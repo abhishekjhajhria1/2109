@@ -8,7 +8,9 @@
   Supersedes [ADR-0118](0118-the-calm-look.md) in part (its warm charcoal,
   and its rule that colour carries only a temperature or an action) and the
   `glass-and-depth` skill's rule that glass belongs only to the navigation
-  layer. Not yet on a device.
+  layer. Not yet on a device. **Superseded in part by
+  [ADR-0154](0154-everything-and-the-liquid-bar.md)** (5 Nov 2026): Dawn is
+  cool morning instead of warm paper, and sheets are glass.
 - **Date:** 2026-11-05
 - **Deciders:** the owner (*"Id like to go with option 1 but won't that make
   our app look totally ai generated...dunno I don't want this app to feel

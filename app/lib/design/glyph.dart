@@ -268,6 +268,352 @@ abstract final class Glyphs {
       ..lineTo(8, 6.5)
       ..lineTo(2.5, 11.5),
   );
+
+  // ── The marks on Everything's tiles (ADR-0154) ────────────────────────────
+  //
+  // One per kind of place a reader can go, each a line drawing on the same
+  // grid and at the same weight as the marks above, so a tile on the
+  // Everything sheet and a row in Settings speak one language.
+
+  /// Everything: nine dots in a square, the mark every phone uses for "all
+  /// the apps".
+  static final GlyphSpec all = GlyphSpec(
+    build: Path.new,
+    dots: const [
+      Offset(6, 6),
+      Offset(12, 6),
+      Offset(18, 6),
+      Offset(6, 12),
+      Offset(12, 12),
+      Offset(18, 12),
+      Offset(6, 18),
+      Offset(12, 18),
+      Offset(18, 18),
+    ],
+    dotRadius: 2.1,
+  );
+
+  /// Searching: a lens and its handle.
+  static final GlyphSpec search = GlyphSpec(
+    build: () => Path()
+      ..addOval(Rect.fromCircle(center: const Offset(10.5, 10.5), radius: 6))
+      ..moveTo(15, 15)
+      ..lineTo(20, 20),
+  );
+
+  /// A list of things to do: three lines, the first two ticked.
+  static final GlyphSpec list = GlyphSpec(
+    build: () => Path()
+      ..moveTo(4, 7)
+      ..lineTo(5.6, 8.6)
+      ..lineTo(8.4, 5.6)
+      ..moveTo(11, 7)
+      ..lineTo(20, 7)
+      ..moveTo(4, 13)
+      ..lineTo(5.6, 14.6)
+      ..lineTo(8.4, 11.6)
+      ..moveTo(11, 13)
+      ..lineTo(20, 13)
+      ..moveTo(11, 19)
+      ..lineTo(20, 19),
+    dots: const [Offset(6.2, 19)],
+    dotRadius: 1.3,
+  );
+
+  /// A week: a calendar page with its rings and a row of days.
+  static final GlyphSpec calendar = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3.5, 5, 17, 15.5),
+          const Radius.circular(3),
+        ),
+      )
+      ..moveTo(3.5, 10)
+      ..lineTo(20.5, 10)
+      ..moveTo(8, 3)
+      ..lineTo(8, 6.5)
+      ..moveTo(16, 3)
+      ..lineTo(16, 6.5),
+    dots: const [Offset(8, 14.5), Offset(12, 14.5), Offset(16, 14.5)],
+    dotRadius: 1.3,
+  );
+
+  /// Months ahead: three pages fanned, the front one dated.
+  static final GlyphSpec months = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3.5, 8, 13, 12.5),
+          const Radius.circular(2.5),
+        ),
+      )
+      ..moveTo(7, 5.5)
+      ..lineTo(17.5, 5.5)
+      ..quadraticBezierTo(19, 5.5, 19, 7)
+      ..lineTo(19, 17)
+      ..moveTo(10, 3)
+      ..lineTo(20, 3)
+      ..quadraticBezierTo(21.5, 3, 21.5, 4.5)
+      ..lineTo(21.5, 14)
+      ..moveTo(3.5, 12)
+      ..lineTo(16.5, 12),
+  );
+
+  /// The evening: a crescent moon.
+  static final GlyphSpec moon = GlyphSpec(
+    build: () => Path()
+      ..moveTo(15.5, 4)
+      ..cubicTo(9.5, 4.2, 5.5, 8.5, 5.5, 13)
+      ..cubicTo(5.5, 17.4, 9.1, 20.5, 13.5, 20.5)
+      ..cubicTo(16.6, 20.5, 19.2, 18.9, 20.5, 16.5)
+      ..cubicTo(14.5, 17.5, 10.5, 11, 15.5, 4)
+      ..close(),
+  );
+
+  /// A week looked back on: bars of different heights on a base line.
+  static final GlyphSpec bars = GlyphSpec(
+    build: () => Path()
+      ..moveTo(3.5, 20)
+      ..lineTo(20.5, 20)
+      ..moveTo(7, 20)
+      ..lineTo(7, 13)
+      ..moveTo(12, 20)
+      ..lineTo(12, 6)
+      ..moveTo(17, 20)
+      ..lineTo(17, 10),
+  );
+
+  /// A quiet phone: rings closing on one point.
+  static final GlyphSpec focus = GlyphSpec(
+    build: () => Path()
+      ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 8.5))
+      ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 4.5)),
+    dots: const [Offset(12, 12)],
+    dotRadius: 1.4,
+  );
+
+  /// Something to keep: a plus in a rounded square.
+  static final GlyphSpec plus = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 6)
+      ..lineTo(12, 18)
+      ..moveTo(6, 12)
+      ..lineTo(18, 12),
+  );
+
+  /// A room recorded: a waveform.
+  static final GlyphSpec wave = GlyphSpec(
+    build: () => Path()
+      ..moveTo(4, 10.5)
+      ..lineTo(4, 13.5)
+      ..moveTo(8, 7)
+      ..lineTo(8, 17)
+      ..moveTo(12, 4)
+      ..lineTo(12, 20)
+      ..moveTo(16, 8)
+      ..lineTo(16, 16)
+      ..moveTo(20, 10.5)
+      ..lineTo(20, 13.5),
+  );
+
+  /// Words to listen for: a tag on a string.
+  static final GlyphSpec tag = GlyphSpec(
+    build: () => Path()
+      ..moveTo(4, 4)
+      ..lineTo(11.5, 4)
+      ..lineTo(20.5, 13)
+      ..lineTo(13, 20.5)
+      ..lineTo(4, 11.5)
+      ..close(),
+    dots: const [Offset(8.5, 8.5)],
+    dotRadius: 1.6,
+  );
+
+  /// One's own topic: a four-pointed star.
+  static final GlyphSpec star = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 3)
+      ..quadraticBezierTo(13, 11, 21, 12)
+      ..quadraticBezierTo(13, 13, 12, 21)
+      ..quadraticBezierTo(11, 13, 3, 12)
+      ..quadraticBezierTo(11, 11, 12, 3)
+      ..close(),
+  );
+
+  /// A card of one's own: two cards, one over the other.
+  static final GlyphSpec cards = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3.5, 8, 13, 12),
+          const Radius.circular(2.5),
+        ),
+      )
+      ..moveTo(7.5, 5)
+      ..lineTo(18, 5)
+      ..quadraticBezierTo(20.5, 5, 20.5, 7.5)
+      ..lineTo(20.5, 16),
+  );
+
+  /// People together: two heads and shoulders.
+  static final GlyphSpec people = GlyphSpec(
+    build: () => Path()
+      ..addOval(Rect.fromCircle(center: const Offset(9, 8.5), radius: 3.5))
+      ..moveTo(2.5, 20)
+      ..cubicTo(2.5, 16, 5.5, 14, 9, 14)
+      ..cubicTo(12.5, 14, 15.5, 16, 15.5, 20)
+      ..moveTo(15.5, 5.5)
+      ..cubicTo(17.5, 5.5, 19, 7, 19, 8.8)
+      ..cubicTo(19, 10.6, 17.5, 12, 15.5, 12)
+      ..moveTo(17.5, 14.4)
+      ..cubicTo(19.8, 15, 21.5, 16.8, 21.5, 20),
+  );
+
+  /// Handing something on: an arrow leaving a tray.
+  static final GlyphSpec share = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 14)
+      ..lineTo(12, 3.5)
+      ..moveTo(8, 7.5)
+      ..lineTo(12, 3.5)
+      ..lineTo(16, 7.5)
+      ..moveTo(8.5, 10.5)
+      ..lineTo(5.5, 10.5)
+      ..lineTo(5.5, 20.5)
+      ..lineTo(18.5, 20.5)
+      ..lineTo(18.5, 10.5)
+      ..lineTo(15.5, 10.5),
+  );
+
+  /// An AI: a spark with a smaller one beside it.
+  static final GlyphSpec spark = GlyphSpec(
+    build: () => Path()
+      ..moveTo(10, 4)
+      ..quadraticBezierTo(11, 11, 17, 12)
+      ..quadraticBezierTo(11, 13, 10, 20)
+      ..quadraticBezierTo(9, 13, 3, 12)
+      ..quadraticBezierTo(9, 11, 10, 4)
+      ..close()
+      ..moveTo(18, 3)
+      ..lineTo(18, 7)
+      ..moveTo(16, 5)
+      ..lineTo(20, 5),
+  );
+
+  /// Another app, connected: a plug.
+  static final GlyphSpec plug = GlyphSpec(
+    build: () => Path()
+      ..moveTo(9, 3.5)
+      ..lineTo(9, 8)
+      ..moveTo(15, 3.5)
+      ..lineTo(15, 8)
+      ..moveTo(6, 8)
+      ..lineTo(18, 8)
+      ..lineTo(18, 11)
+      ..cubicTo(18, 14.3, 15.3, 17, 12, 17)
+      ..cubicTo(8.7, 17, 6, 14.3, 6, 11)
+      ..close()
+      ..moveTo(12, 17)
+      ..lineTo(12, 21),
+  );
+
+  /// The browser: a window with its bar.
+  static final GlyphSpec window = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3, 4.5, 18, 15),
+          const Radius.circular(3),
+        ),
+      )
+      ..moveTo(3, 9)
+      ..lineTo(21, 9),
+    dots: const [Offset(6, 6.8), Offset(8.8, 6.8)],
+    dotRadius: 0.9,
+  );
+
+  /// What the app may read: a shield.
+  static final GlyphSpec shield = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 3)
+      ..lineTo(19.5, 6)
+      ..lineTo(19.5, 11.5)
+      ..cubicTo(19.5, 16, 16.4, 19.4, 12, 21)
+      ..cubicTo(7.6, 19.4, 4.5, 16, 4.5, 11.5)
+      ..lineTo(4.5, 6)
+      ..close()
+      ..moveTo(8.8, 12)
+      ..lineTo(11.2, 14.4)
+      ..lineTo(15.4, 9.8),
+  );
+
+  /// How it looks: a drop of colour.
+  static final GlyphSpec drop = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 3.5)
+      ..cubicTo(12, 3.5, 5.5, 10.5, 5.5, 14.5)
+      ..cubicTo(5.5, 18.1, 8.4, 21, 12, 21)
+      ..cubicTo(15.6, 21, 18.5, 18.1, 18.5, 14.5)
+      ..cubicTo(18.5, 10.5, 12, 3.5, 12, 3.5)
+      ..close(),
+  );
+
+  /// A rhythm: a clock face.
+  static final GlyphSpec clock = GlyphSpec(
+    build: () => Path()
+      ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 8.5))
+      ..moveTo(12, 7)
+      ..lineTo(12, 12)
+      ..lineTo(15.5, 14),
+  );
+
+  /// Practice: a flame, the heat a skill keeps (ADR-0153).
+  static final GlyphSpec flame = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 21)
+      ..cubicTo(8.1, 21, 5.5, 18.3, 5.5, 14.8)
+      ..cubicTo(5.5, 10.5, 9.5, 8.5, 10.5, 3)
+      ..cubicTo(13.5, 5, 15, 8, 14.6, 10.8)
+      ..cubicTo(15.8, 10.3, 16.6, 9.2, 16.9, 8)
+      ..cubicTo(18, 9.6, 18.5, 12.2, 18.5, 14.8)
+      ..cubicTo(18.5, 18.3, 15.9, 21, 12, 21)
+      ..close(),
+  );
+
+  /// Your data: a drawer, opened.
+  static final GlyphSpec archive = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3.5, 4, 17, 5),
+          const Radius.circular(1.5),
+        ),
+      )
+      ..moveTo(5, 9)
+      ..lineTo(5, 20)
+      ..lineTo(19, 20)
+      ..lineTo(19, 9)
+      ..moveTo(10, 13)
+      ..lineTo(14, 13),
+  );
+
+  /// A document: a page with a line of title and two of text.
+  static final GlyphSpec page = GlyphSpec(
+    build: () => Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(5, 3, 14, 18),
+          const Radius.circular(2.5),
+        ),
+      )
+      ..moveTo(8.5, 8)
+      ..lineTo(15.5, 8)
+      ..moveTo(8.5, 12)
+      ..lineTo(15.5, 12)
+      ..moveTo(8.5, 16)
+      ..lineTo(12.5, 16),
+  );
 }
 
 /// Draws a [GlyphSpec] at [size], stroked at the weight the grid implies.

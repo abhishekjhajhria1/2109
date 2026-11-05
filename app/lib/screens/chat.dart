@@ -107,6 +107,12 @@ class AskScreen extends StatefulWidget {
   /// Puts a line on the list and answers the task's id; the core by default.
   final String? Function(String said, DateTime at)? add;
 
+  /// Words typed somewhere else and handed here to be asked - Everything's
+  /// search, when no place in the app matched (ADR-0154). Ask takes them
+  /// when it is built, or at once if it already is, and sets this back to
+  /// null. Nothing is asked of any model by this: it is the same as typing.
+  static final ValueNotifier<String?> handed = ValueNotifier<String?>(null);
+
   @override
   State<AskScreen> createState() => _AskScreenState();
 }
@@ -122,7 +128,24 @@ class _AskScreenState extends State<AskScreen> {
   final Set<int> _added = <int>{};
 
   @override
+  void initState() {
+    super.initState();
+    AskScreen.handed.addListener(_take);
+    // Handed over before this screen was ever built: asked after the first
+    // frame, once the core is in reach.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _take());
+  }
+
+  void _take() {
+    final String? said = AskScreen.handed.value;
+    if (!mounted || said == null) return;
+    AskScreen.handed.value = null;
+    _send(said);
+  }
+
+  @override
   void dispose() {
+    AskScreen.handed.removeListener(_take);
     _words.dispose();
     _scroll.dispose();
     super.dispose();

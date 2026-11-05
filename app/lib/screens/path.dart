@@ -46,6 +46,7 @@ import '../core/answers.dart';
 import '../core/view.dart';
 import '../design/atmosphere.dart';
 import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -1018,32 +1019,57 @@ class _AtlasDoor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final double k = drawScale(context);
     return Semantics(
       button: true,
       label: 'Open the Atlas: every concept as a map',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: M.touch * k),
-          padding: const EdgeInsets.only(top: 6),
-          alignment: Alignment.centerLeft,
-          child: Row(
-            children: <Widget>[
-              Glyph(Glyphs.map, size: 20 * k, color: p.accent),
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(
-                  'Open the Atlas',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: weighted(Typo.body, 600).copyWith(color: p.accent),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 10),
+        // The Atlas's own tile, as on Everything (ADR-0154), on a pane of
+        // frost: a door with a colour and a name, not a line of blue text.
+        child: Pressable(
+          onTap: onTap,
+          builder: (BuildContext context, bool down, Duration follow) =>
+              AnimatedOpacity(
+                opacity: down ? 0.7 : 1,
+                duration: follow,
+                child: Frost(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+                  child: Row(
+                    children: <Widget>[
+                      HueTile(hue: Hue.indigo, glyph: Glyphs.map, size: 40),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'Open the Atlas',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: weighted(
+                                Typo.body,
+                                600,
+                              ).copyWith(color: p.ink),
+                            ),
+                            Text(
+                              'Every concept as a map',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Typo.sub.copyWith(color: p.inkSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Glyph(
+                        Glyphs.arrow,
+                        size: 18 * drawScale(context),
+                        color: p.inkSoft,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
         ),
       ),
     );

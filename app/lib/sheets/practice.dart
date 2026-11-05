@@ -24,6 +24,8 @@ import '../core/practice_clock.dart';
 import '../core/view.dart';
 import '../design/atmosphere.dart';
 import '../design/feel.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
@@ -172,9 +174,12 @@ class _SkillPane extends StatelessWidget {
                   down: down,
                   follow: follow,
                   child: Frost(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                     child: Row(
                       children: <Widget>[
+                        // The skill's door, as on Everything (ADR-0154).
+                        HueTile(hue: Hue.orange, glyph: Glyphs.flame, size: 40),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

@@ -62,6 +62,11 @@ fourth, the room, arrived with Settings (ADR-0139).
 | **Sheet** | a concept, a note, roadmaps | a tap on a row | drag down, tap behind, system back | no |
 | **Room** | Settings and its groups; the Atlas (`fill`) | a row, the disc on You, Path's button | the back arrow, system back, a swipe from the leading edge | no |
 
+**Everything** (ADR-0154) is a sheet, not a fifth kind: every place in the
+app as a door, opened from **All** beside the bar or a swipe up from it. A
+new surface gets a door there - find its folder in `sheets/everything.dart`
+- as well as the row or button it is reached by in context.
+
 Rules that follow:
 
 - **System back must do something sensible in every state**, in this order:

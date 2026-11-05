@@ -46,6 +46,8 @@ import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/party.dart';
 import '../core/view.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -108,6 +110,35 @@ enum SettingsGroup {
 
   /// The group's name.
   final String heading;
+
+  /// The group's tile, the same here and on Everything (ADR-0154): a door
+  /// keeps one colour wherever it is drawn.
+  GlyphSpec get glyph => switch (this) {
+    butler => Glyphs.ask,
+    path => Glyphs.path,
+    rhythm => Glyphs.clock,
+    signals => Glyphs.shield,
+    learns => Glyphs.bars,
+    look => Glyphs.drop,
+    ways => Glyphs.inbox,
+    connectors => Glyphs.plug,
+    ai => Glyphs.spark,
+    data => Glyphs.archive,
+  };
+
+  /// The tile's colour.
+  Hue get hue => switch (this) {
+    butler => Hue.violet,
+    path => Hue.green,
+    rhythm => Hue.teal,
+    signals => Hue.green,
+    learns => Hue.cyan,
+    look => Hue.pink,
+    ways => Hue.orange,
+    connectors => Hue.blue,
+    ai => Hue.indigo,
+    data => Hue.graphite,
+  };
 
   /// The title its room and row carry: the butler's group is called by the
   /// butler's name, which is the reader's to choose.
@@ -278,6 +309,7 @@ class _SettingsIndexState extends State<SettingsIndex> {
               for (final (String name, SettingsGroup group, String _) in found)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: group.hue, glyph: group.glyph),
                   title: name,
                   subtitle: group.title(view),
                   onTap: () => _open(group),
@@ -286,6 +318,7 @@ class _SettingsIndexState extends State<SettingsIndex> {
               for (final SettingsGroup group in SettingsGroup.values)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: group.hue, glyph: group.glyph),
                   title: group.title(view),
                   subtitle: group.summary(view),
                   subtitleLines: 2,

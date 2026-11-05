@@ -257,6 +257,11 @@ same list as the first eight groups, in a reader's words.
   and the Atlas opens as a room from a button on Path; Settings as a room
   with a search; light, dark and Dusk; two panes on tablets and open folds
   (ADR-0098, 0101, 0139)
+- **Everything** (5 Nov 2026, ADR-0154, not yet on a device): every place in
+  the app on one sheet, like a phone's app drawer, behind **All** beside the
+  bar or a swipe up - search, *Right now* from the core, six folders of
+  coloured doors; the bar's lens glides and follows a drag; sheets in glass;
+  Dawn in cool morning light
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this
@@ -339,5 +344,8 @@ number says where it sits in the plan.
     (M05); the store floor (M04). Reporting an AI answer (M06) is built
     (ADR-0147)
 28. Closed testing (M08), then production (M31)
-29. The design language and glass through the app (M03, M09, M15, M16)
+29. The design language and glass through the app (M03, M09, M15, M16) -
+    the bar, the sheets and Everything are glass since ADR-0154; still to
+    come: the bar shrinking on scroll, pure black, Dusk retinted, Today on
+    Now and Next
 30. The truth pass's last pieces (M01)

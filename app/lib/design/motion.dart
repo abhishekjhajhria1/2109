@@ -58,6 +58,12 @@ abstract final class D {
   /// peers, and a slide between siblings implies one is inside the other.
   static const Duration destination = Duration(milliseconds: 140);
 
+  /// The bar's lens gliding to the destination just chosen (ADR-0154), on
+  /// [ease]: a tap set it moving, no finger is on it. Dragged along the bar it
+  /// follows the finger 1:1 and settles on this when let go. Travel - under
+  /// Reduce Motion the lens is simply where it belongs.
+  static const Duration lens = Duration(milliseconds: 320);
+
   /// A feature arriving. Rises 6pt, once ever.
   static const Duration arrive = Duration(milliseconds: 340);
 

@@ -5,5 +5,5 @@
     <color name="glance_faint">#6B6E75</color>
     <!-- The paper behind the launcher's mark: `ground` in tokens.dart. Not
          in values-night: a launcher icon is the same mark in either theme. -->
-    <color name="ic_launcher_background">#FAF8F4</color>
+    <color name="ic_launcher_background">#F5F6FB</color>
 </resources>

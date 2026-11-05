@@ -38,6 +38,8 @@ import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/atmosphere.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -1080,6 +1082,7 @@ class _Waiting extends StatelessWidget {
           children: [
             AppRow(
               flat: true,
+              leading: HueTile(hue: Hue.orange, glyph: Glyphs.inbox),
               title: '${today.inboxCount} to read',
               subtitle: 'about ${today.inboxMinutes} minutes',
               onTap: () => openDesk(context, DeskPart.saved),
@@ -1130,6 +1133,7 @@ class _Notes extends StatelessWidget {
           children: <Widget>[
             AppRow(
               flat: true,
+              leading: HueTile(hue: Hue.orange, glyph: Glyphs.note),
               title: 'All notes',
               subtitle: more > 0
                   ? '$more more · pinned, labelled and put away'
@@ -1271,6 +1275,7 @@ class _Day extends StatelessWidget {
                 ],
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: Hue.coral, glyph: Glyphs.list),
                   title: 'Things to do',
                   subtitle: 'Write one down, or see them all',
                   onTap: () => showTasks(context),
@@ -1839,6 +1844,7 @@ class _Ward extends StatelessWidget {
               if (weekly)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: Hue.cyan, glyph: Glyphs.bars),
                   title: 'Look back at your week',
                   subtitle: week.said,
                   subtitleLines: 2,
@@ -1847,6 +1853,7 @@ class _Ward extends StatelessWidget {
               if (evening)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: Hue.indigo, glyph: Glyphs.moon),
                   title: 'Look back at today',
                   subtitle: ward.lookBack.said,
                   subtitleLines: 2,

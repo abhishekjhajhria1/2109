@@ -108,40 +108,60 @@ class SunriseWash extends StatelessWidget {
     // First light from the top, a lavender pool to the right and a little
     // aqua low on the left: the site's sunrise, as three plain gradients.
     return IgnorePointer(
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[a.dawn, clear],
+      // Painted once and never again while the page scrolls over it.
+      child: RepaintBoundary(
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          // **Faded out at its foot as a whole.** The two pools reach past
+          // the wash's own height, and without this they stopped in a hard
+          // line across the page - plain on Night, where the ground under
+          // them is dark (found in the camera, 5 Nov 2026).
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (Rect r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: <double>[0, 0.55, 1],
+              colors: <Color>[
+                Color(0xFFFFFFFF),
+                Color(0xFFFFFFFF),
+                Color(0x00FFFFFF),
+              ],
+            ).createShader(r),
+            child: Stack(
+              fit: StackFit.expand,
+              children: <Widget>[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[a.dawn, clear],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.9, -0.5),
-                  radius: 0.95,
-                  colors: <Color>[a.dusk, clear],
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0.9, -0.5),
+                      radius: 0.95,
+                      colors: <Color>[a.dusk, clear],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(-1, 0.2),
-                  radius: 0.8,
-                  colors: <Color>[a.mist, clear],
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(-1, 0.2),
+                      radius: 0.8,
+                      colors: <Color>[a.mist, clear],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

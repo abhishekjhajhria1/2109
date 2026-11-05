@@ -87,20 +87,21 @@ class Palette {
     required this.isDark,
   });
 
-  /// Warm paper (ADR-0118, after ADR-0054).
+  /// Dawn: cool morning light (ADR-0154, after ADR-0118's warm paper).
   ///
-  /// **Soft daylight**: a ground a few points warm of white, ink a little off
-  /// black, every grey raised until it reads (the faint grey was 2.85:1 and is
-  /// now 5.2), and the four temperatures ordered by depth - on paper more known
-  /// is deeper ink, so a reader who cannot tell the hues apart still gets the
-  /// order.
+  /// The ground the site's first light falls on - a few points cool of white,
+  /// so frost and the coloured tiles read as light rather than as stickers on
+  /// cream. Kept from the paper: ink a little off black, every grey raised
+  /// until it reads (the faint grey was 2.85:1 and is now 5.2), and the four
+  /// temperatures ordered by depth - on paper more known is deeper ink, so a
+  /// reader who cannot tell the hues apart still gets the order.
   static const Palette light = Palette(
-    ground: Color(0xFFFAF8F4),
+    ground: Color(0xFFF5F6FB),
     surface: Color(0xFFFFFFFF),
-    surfaceSunk: Color(0xFFEFEBE4),
-    surfaceHover: Color(0xFFF5F2EC),
-    rule: Color(0xFFC9C3B8),
-    ruleSoft: Color(0xFFE3DED5),
+    surfaceSunk: Color(0xFFE8EAF4),
+    surfaceHover: Color(0xFFEEF0F8),
+    rule: Color(0xFFC2C6D6),
+    ruleSoft: Color(0xFFDEE1EC),
     ink: Color(0xFF1F2328),
     inkSoft: Color(0xFF4A5059),
     inkFaint: Color(0xFF646973),
@@ -112,7 +113,7 @@ class Palette {
     accent: Color(0xFF3451C7),
     onAccent: Color(0xFFFFFFFF),
     link: Color(0x241F2328),
-    land: Color(0xFFEFEBE4),
+    land: Color(0xFFE8EAF4),
     landRise: Color(0xFFFFFFFF),
     glass: Color(0xD9FFFFFF),
     glassEdge: Color(0x1A1F2328),

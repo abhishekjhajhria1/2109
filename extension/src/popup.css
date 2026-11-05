@@ -88,12 +88,12 @@
   /* Warm paper (ADR-0118, which replaced ADR-0054's graphite). The same
      values as the phone's `Palette.light` - the browser and the phone draw one
      learner in one set of colours. */
-  --ground: #faf8f4;
+  --ground: #f5f6fb;
   --surface: #ffffff;
-  --surface-sunk: #efebe4;
-  --surface-hover: #f5f2ec;
-  --rule: #c9c3b8;
-  --rule-soft: #e3ded5;
+  --surface-sunk: #e8eaf4;
+  --surface-hover: #eef0f8;
+  --rule: #c2c6d6;
+  --rule-soft: #dee1ec;
   --ink: #1f2328;
   --ink-soft: #4a5059;
   --ink-faint: #646973;

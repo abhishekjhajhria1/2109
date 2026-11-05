@@ -102,7 +102,7 @@ function skin() {
         seen: "#c8641f",
         cooling: "#a24174",
         mastered: "#05542e",
-        ground: "#faf8f4",
+        ground: "#f5f6fb",
       };
 }
 

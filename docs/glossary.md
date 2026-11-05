@@ -468,6 +468,27 @@ The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
 a full screen inside a destination, entered from a row, left by the back
 arrow, system back or an edge swipe. Settings and its groups are rooms.
 
+**Everything** *(ADR-0154)*
+The sheet that holds every place in the app, like a phone's app drawer:
+search at the top, *Right now* (only what the core can prove - cards due, a
+practice clock running, the list, what waits to be read), then every
+**door** in folders. Opened from **All**, the round button beside the bar,
+or a swipe up from the bar. **Not a fifth destination**: it keeps no state
+and decides nothing; each door opens the sheet, room or destination that
+already existed.
+
+**Door** *(ADR-0154)*
+One place on Everything: a name, a **hue tile** and what it opens. A door
+to a destination closes Everything; a door to a sheet or room opens over
+it, so closing that comes back to Everything.
+
+**Hue tile** *(ADR-0154)*
+A rounded square in one of ten colours with one white mark - how a door is
+drawn on Everything, beside a Settings group and beside the rows on Today
+and Path that open the same place. **A hue says which door, nothing more**:
+never a fact about the reader, and never without its word beside it (I-35).
+Not a temperature, and not a kind of block.
+
 ## The party
 
 **Box** *(the party)*
