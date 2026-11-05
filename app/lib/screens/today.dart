@@ -37,6 +37,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
+import '../design/atmosphere.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -110,11 +111,52 @@ class Today extends StatelessWidget {
       children: [
         CustomScrollView(
           slivers: [
+            // The sky and the glass card that rises into it share one
+            // sliver: a viewport paints an earlier sliver over a later one,
+            // so a card in the next sliver would sit behind the landscape.
             SliverToBoxAdapter(
-              child: _Hero(
-                view: view,
-                day: now ?? DateTime.now(),
-                onOpenMap: onOpenMap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _Hero(
+                    view: view,
+                    day: now ?? DateTime.now(),
+                    onOpenMap: onOpenMap,
+                  ),
+                  const _Safe(),
+                  // **The day's first word, on glass over the reader's own
+                  // sky** (ADR-0152): the pane rises into the bottom of the
+                  // landscape, so the sky is what the glass is lit by.
+                  Measured(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: M.margin),
+                      child: Transform.translate(
+                        offset: const Offset(0, -36),
+                        child: Frost(
+                          blur: true,
+                          padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: <Widget>[
+                              _Legend(
+                                census: today.census,
+                                recall: today.recall,
+                                lanterns: view.scene.lanterns,
+                              ),
+                              const SizedBox(height: 16),
+                              // **The one display voice on the screen.** Which
+                              // sentence gets it is decided in one place,
+                              // because two things set in Fraunces thirty
+                              // points apart is a screen with two headlines,
+                              // and the reader picks the wrong one.
+                              _Lead(view: view, today: today),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             SliverToBoxAdapter(
@@ -123,7 +165,7 @@ class Today extends StatelessWidget {
                   padding: EdgeInsets.only(
                     left: M.margin,
                     right: M.margin,
-                    top: 10,
+                    top: 0,
                     bottom: bottomRoom(context) + foot,
                   ),
                   child: Column(
@@ -137,19 +179,8 @@ class Today extends StatelessWidget {
                       // exists to say, and one who could hide the key would
                       // have an app with no door. ADR-0081 section 2.
                       // Only on a launch that started safe (ADR-0084) —
-                      // absent every other day, which is nearly all of them.
-                      const _Safe(),
-                      _Legend(
-                        census: today.census,
-                        recall: today.recall,
-                        lanterns: view.scene.lanterns,
-                      ),
-                      const SizedBox(height: 22),
-                      // **The one display voice on the screen.** Which sentence
-                      // gets it is decided in one place, because two things set
-                      // in Fraunces thirty points apart is a screen with two
-                      // headlines, and the reader picks the wrong one.
-                      _Lead(view: view, today: today),
+                      // absent every other day, which is nearly all of them:
+                      // drawn above, under the sky.
                       // **Ward, when it has something to offer** (ADR-0138):
                       // an introduction until the reader sets it up, the
                       // look-back in the evening, and a word when a kind of
@@ -1212,30 +1243,40 @@ class _Day extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(said, style: Typo.body.copyWith(color: p.inkSoft)),
             ),
-          Ledger(
-            children: <Widget>[
-              for (final DayBlock block in day.blocks) ...<Widget>[
+          // **On frosted glass, each block marked by its kind** (ADR-0152):
+          // a class, study, the gym, the reader's own - the colour beside the
+          // word that says it, never alone.
+          Frost(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+            child: Ledger(
+              children: <Widget>[
+                for (final DayBlock block in day.blocks) ...<Widget>[
+                  AppRow(
+                    flat: true,
+                    leading: _KindMark(kind: block.kind),
+                    title: block.title,
+                    subtitle: <String>[
+                      ?kindWord(block.kind),
+                      clockSaid(block.starts),
+                      '${block.minutes} min',
+                      block.why,
+                    ].join(' · '),
+                    subtitleLines: 2,
+                    onTap: _open(context, block),
+                  ),
+                  // Study mode under the study block on now or next (ADR-0128),
+                  // once the reader allowed it. Their tap starts it.
+                  if (identical(block, _focusable(day)))
+                    FocusStartRow(block: block),
+                ],
                 AppRow(
                   flat: true,
-                  title: block.title,
-                  subtitle:
-                      '${clockSaid(block.starts)} · ${block.minutes} min · '
-                      '${block.why}',
-                  subtitleLines: 2,
-                  onTap: _open(context, block),
+                  title: 'Things to do',
+                  subtitle: 'Write one down, or see them all',
+                  onTap: () => showTasks(context),
                 ),
-                // Study mode under the study block on now or next (ADR-0128),
-                // once the reader allowed it. Their tap starts it.
-                if (identical(block, _focusable(day)))
-                  FocusStartRow(block: block),
               ],
-              AppRow(
-                flat: true,
-                title: 'Things to do',
-                subtitle: 'Write one down, or see them all',
-                onTap: () => showTasks(context),
-              ),
-            ],
+            ),
           ),
         ],
       ),
@@ -1264,6 +1305,32 @@ class _Day extends StatelessWidget {
       'class' || 'exercise' => () => showLife(context),
       _ => null,
     };
+  }
+}
+
+/// A block's kind as a mark: a short bar in its colour, or nothing for a
+/// kind that keeps the ground (a rest, a break, a review).
+class _KindMark extends StatelessWidget {
+  const _KindMark({required this.kind});
+
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color? tint = kindTint(context, kind);
+    final double k = drawScale(context);
+    return SizedBox(
+      width: 4 * k,
+      height: 34 * k,
+      child: tint == null
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(2 * k),
+              ),
+            ),
+    );
   }
 }
 

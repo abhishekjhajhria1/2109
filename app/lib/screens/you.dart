@@ -37,6 +37,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/view.dart';
 import '../design/glyph.dart';
+import '../design/atmosphere.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -71,6 +72,8 @@ class You extends StatelessWidget {
 
     return Stack(
       children: <Widget>[
+        // First light at the top of the page (ADR-0152).
+        const Positioned(top: 0, left: 0, right: 0, child: SunriseWash()),
         CustomScrollView(
           slivers: <Widget>[
             SliverToBoxAdapter(

@@ -131,19 +131,19 @@
     /* Warm charcoal (ADR-0118), the phone's `Palette.dark`: never pure
        black, which smears light text for readers with astigmatism. The panel
        separates from the ground by value, #25231f on #1a1917. */
-    --ground: #1a1917;
-    --surface: #25231f;
-    --surface-sunk: #131210;
-    --surface-hover: #2c2a26;
-    --rule: #4a4640;
-    --rule-soft: #302e2a;
-    --ink: #eeebe5;
-    --ink-soft: #c0bbb2;
-    --ink-faint: #a29d94;
+    --ground: #0b0d1c;
+    --surface: #151830;
+    --surface-sunk: #070815;
+    --surface-hover: #1c2038;
+    --rule: #3a3f5c;
+    --rule-soft: #232740;
+    --ink: #f1f2f8;
+    --ink-soft: #c3c7d9;
+    --ink-faint: #a3a8be;
 
     /* The same sequence, as emitted light — a step brighter than on paper, so
        on a black ground each reads as light rather than as paint. */
-    --t-unlit: #77726a;
+    --t-unlit: #7a7f96;
     --t-unlit-ring: #55585f;
     --t-seen: #c57444;
     --t-encoded: #ddb458;

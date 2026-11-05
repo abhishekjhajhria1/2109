@@ -15,6 +15,16 @@ question with one rule, and it is the rule this project already half-had:
 > **Glass belongs to the navigation layer that floats above content. Never to
 > the content itself.**
 
+> **Amended 5 Nov 2026 (ADR-0152, the owner: "maybe we can use glassmorphisim
+> liquid glass elements").** Two exceptions, both in `design/atmosphere.dart`:
+> **drawn frost** (`Frost`) - a translucent pane with a rim and a line of
+> light, *no blur* - for content that sits still over the soft first light
+> (`SunriseWash`), where a blur would change nothing visible; and **one real
+> glass pane per screen over a picture** (`Frost(blur: true)`), Today's lead
+> over the reader's own sky. Never a drop shadow under a translucent pane, and
+> every pane solid under high contrast. Blurred glass over moving content is
+> still only the bar and the sheets.
+
 ## The three-layer model
 
 ```

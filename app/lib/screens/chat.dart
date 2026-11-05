@@ -38,6 +38,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
@@ -220,6 +221,8 @@ class _AskScreenState extends State<AskScreen> {
 
     return Stack(
       children: <Widget>[
+        // First light at the top of the page (ADR-0152).
+        const Positioned(top: 0, left: 0, right: 0, child: SunriseWash()),
         Positioned.fill(
           child: CustomScrollView(
             controller: _scroll,

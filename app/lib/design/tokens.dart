@@ -7,7 +7,12 @@
 /// decoration, which is why the app is not a `MaterialApp` - Material arrives
 /// carrying a seed colour and paints everything with it.
 ///
-/// If you are adding a colour and it means neither, use ink.
+/// **Since ADR-0152, one more meaning, in one place**: the kind of a block in
+/// the day - a class, study, exercise, practice, a task, busy - drawn beside
+/// its word, from `atmosphere.dart`'s `kindTint`, never from here. The light
+/// the app sits in (first light, frost) lives there too.
+///
+/// If you are adding a colour and it means none of these, use ink.
 ///
 /// **The browser carries this palette too** (since 25 Oct 2026):
 /// `extension/src/popup.css` and `content.js` repeat it, held to it by
@@ -115,33 +120,34 @@ class Palette {
     isDark: false,
   );
 
-  /// Warm charcoal (ADR-0118, after ADR-0054).
+  /// Night (ADR-0152, after ADR-0118's warm charcoal).
   ///
-  /// **Not black.** Pure black behind light text smears for readers with
-  /// astigmatism, which is why Google's dark guidance starts near #121212; this
-  /// is a warm charcoal a step above that, and the temperatures are light on it,
-  /// brighter the more is known.
+  /// **Deep blue, not black**, the night of saekhi.com: pure black behind
+  /// light text smears for readers with astigmatism, and a blue this deep
+  /// still reads as night on an OLED screen while letting the dawn's aurora
+  /// and the frosted panes over it be seen. The temperatures are the warm
+  /// charcoal's, light on it and brighter the more is known.
   static const Palette dark = Palette(
-    ground: Color(0xFF1A1917),
-    surface: Color(0xFF25231F),
-    surfaceSunk: Color(0xFF131210),
-    surfaceHover: Color(0xFF2C2A26),
-    rule: Color(0xFF4A4640),
-    ruleSoft: Color(0xFF302E2A),
-    ink: Color(0xFFEEEBE5),
-    inkSoft: Color(0xFFC0BBB2),
-    inkFaint: Color(0xFFA29D94),
-    unlit: Color(0xFF77726A),
+    ground: Color(0xFF0B0D1C),
+    surface: Color(0xFF151830),
+    surfaceSunk: Color(0xFF070815),
+    surfaceHover: Color(0xFF1C2038),
+    rule: Color(0xFF3A3F5C),
+    ruleSoft: Color(0xFF232740),
+    ink: Color(0xFFF1F2F8),
+    inkSoft: Color(0xFFC3C7D9),
+    inkFaint: Color(0xFFA3A8BE),
+    unlit: Color(0xFF7A7F96),
     seen: Color(0xFFC57444),
     encoded: Color(0xFFDDB458),
     mastered: Color(0xFF9DEFBA),
     cooling: Color(0xFFD187AA),
-    accent: Color(0xFFAFC0FF),
+    accent: Color(0xFFADBEFF),
     onAccent: Color(0xFF14214F),
-    link: Color(0x21EEEBE5),
-    land: Color(0xFF201E1B),
-    landRise: Color(0xFF2C2A26),
-    glass: Color(0xD91F1D1A),
+    link: Color(0x21F1F2F8),
+    land: Color(0xFF12152A),
+    landRise: Color(0xFF1C2038),
+    glass: Color(0xD9141730),
     glassEdge: Color(0x1AFFFFFF),
     glow: 1,
     isDark: true,

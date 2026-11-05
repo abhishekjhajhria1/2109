@@ -44,6 +44,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
+import '../design/atmosphere.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -99,76 +100,86 @@ class _PathScreenState extends State<PathScreen> {
       tag: several && only == null,
     );
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Measured(
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: MediaQuery.paddingOf(context).top + 12,
-                bottom: bottomRoom(context),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // The title and the held count on one line where they
-                        // fit, and the count under the title where they do
-                        // not — at 200% on the narrow phone they do not.
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.end,
-                          runSpacing: 4,
+    return Stack(
+      children: <Widget>[
+        // First light at the top of the page (ADR-0152).
+        const Positioned(top: 0, left: 0, right: 0, child: SunriseWash()),
+        CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Measured(
+                child: Padding(
+                  padding: EdgeInsets.only(
+                    top: MediaQuery.paddingOf(context).top + 12,
+                    bottom: bottomRoom(context),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: M.margin,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              'Path',
-                              style: Typo.hero(context).copyWith(color: p.ink),
+                            // The title and the held count on one line where they
+                            // fit, and the count under the title where they do
+                            // not — at 200% on the narrow phone they do not.
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  'Path',
+                                  style: Typo.hero(
+                                    context,
+                                  ).copyWith(color: p.ink),
+                                ),
+                                if (roadmap.total > 0) _Held(roadmap: roadmap),
+                              ],
                             ),
-                            if (roadmap.total > 0) _Held(roadmap: roadmap),
+                            const SizedBox(height: 6),
+                            Text(
+                              _toward(roadmap),
+                              style: Typo.body.copyWith(color: p.inkSoft),
+                            ),
+                            if (widget.onOpenAtlas != null)
+                              _AtlasDoor(onTap: widget.onOpenAtlas!),
+                            if (several) ...[
+                              const SizedBox(height: 18),
+                              for (final PathStanding standing in paths)
+                                _Track(
+                                  standing: standing,
+                                  name: view.examName(standing.exam),
+                                ),
+                              const SizedBox(height: 8),
+                              _Chips(
+                                paths: paths,
+                                view: view,
+                                only: only,
+                                onPick: (String? exam) =>
+                                    setState(() => _only = exam),
+                              ),
+                            ],
+                            if (rows.isEmpty) ...[
+                              const SizedBox(height: 28),
+                              Text(
+                                'The path fills in as concepts come into scope.',
+                                style: Typo.body.copyWith(color: p.inkSoft),
+                              ),
+                            ],
                           ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          _toward(roadmap),
-                          style: Typo.body.copyWith(color: p.inkSoft),
-                        ),
-                        if (widget.onOpenAtlas != null)
-                          _AtlasDoor(onTap: widget.onOpenAtlas!),
-                        if (several) ...[
-                          const SizedBox(height: 18),
-                          for (final PathStanding standing in paths)
-                            _Track(
-                              standing: standing,
-                              name: view.examName(standing.exam),
-                            ),
-                          const SizedBox(height: 8),
-                          _Chips(
-                            paths: paths,
-                            view: view,
-                            only: only,
-                            onPick: (String? exam) =>
-                                setState(() => _only = exam),
-                          ),
-                        ],
-                        if (rows.isEmpty) ...[
-                          const SizedBox(height: 28),
-                          Text(
-                            'The path fills in as concepts come into scope.',
-                            style: Typo.body.copyWith(color: p.inkSoft),
-                          ),
-                        ],
-                      ],
-                    ),
+                      ),
+                      if (rows.isNotEmpty) _Route(rows: rows, view: view),
+                    ],
                   ),
-                  if (rows.isNotEmpty) _Route(rows: rows, view: view),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ],
     );
