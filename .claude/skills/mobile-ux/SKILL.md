@@ -24,7 +24,8 @@ screen's library doc comment before any widget exists.
 |---|---|
 | Today | What should I do right now? |
 | Path | In what order, and how far along am I? |
-| Atlas | What do I actually know? |
+| Ask | What do you want to know, or get done? (ADR-0150) |
+| Atlas (a room, behind *Open the Atlas* on Path) | What do I actually know? |
 | You | What have I kept? (Where you stand is Path's, ADR-0139.) |
 | Settings (a room, behind the disc on You) | How is the app set up for me? |
 | Review | This one card. |
@@ -56,10 +57,10 @@ fourth, the room, arrived with Settings (ADR-0139).
 
 | Kind | Examples | Enters by | Leaves by | Keeps state |
 |---|---|---|---|---|
-| **Destination** | Today, Path, Atlas, You | the navbar, cross-fade 140ms | another tab | yes, alive while hidden |
+| **Destination** | Today, Path, Ask, You | the navbar, cross-fade 140ms | another tab | yes, alive while hidden |
 | **Mode** | Review | one row on Today | one visible exit, and system back | no, runs to completion |
 | **Sheet** | a concept, a note, roadmaps | a tap on a row | drag down, tap behind, system back | no |
-| **Room** | Settings and its groups | a row, or the disc on You | the back arrow, system back, a swipe from the leading edge | no |
+| **Room** | Settings and its groups; the Atlas (`fill`) | a row, the disc on You, Path's button | the back arrow, system back, a swipe from the leading edge | no |
 
 Rules that follow:
 

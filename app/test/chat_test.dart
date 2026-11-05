@@ -1,0 +1,226 @@
+/// Ask, in the Atlas's place in the bar, and the Atlas behind a button on
+/// Path (ADR-0150).
+///
+/// Built from literal core answers in the shapes `brain_ask`,
+/// `brain_intention_read` and `brain_heard` send, never from mocks.
+library;
+
+import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/view.dart';
+import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/chat.dart';
+import 'package:constellation/screens/path.dart';
+import 'package:constellation/shell/navbar.dart';
+import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/shell.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// `brain_intention_read` for "remind me to call Asha at 6 pm".
+final IntentionRead _remind = IntentionRead.parse(
+  '{"title":"Call Asha","said":"at 6 pm","due_ms":null,'
+  '"planned_ms":1793023200000,"all_day":false,'
+  '"deadline":false,"marked":true}',
+)!;
+
+/// `brain_ask` for a question something kept answers.
+final Asked _kept = Asked.parse(
+  '{"asking":true,"lend":false,"said":"One thing you kept says this.",'
+  '"cited":[{"kind":"note","id":"note-1","title":"Interview prep",'
+  '"passage":"Tell the story of the project first.","url":null}]}',
+);
+
+Exchange _answers(String said, DateTime at) => switch (said) {
+  'Remind me to call Asha at 6 pm' => Exchange(
+    said: said,
+    at: at,
+    intention: _remind,
+  ),
+  'What did I keep about interviews?' => Exchange(
+    said: said,
+    at: at,
+    asked: _kept,
+  ),
+  'Explain ratios' => Exchange(
+    said: said,
+    at: at,
+    concepts: const <Touched>[Touched(concept: 'ratios', title: 'Ratios')],
+  ),
+  _ => Exchange(said: said, at: at),
+};
+
+void main() {
+  testWidgets('Ask is in the bar where the Atlas was', (WidgetTester _) async {
+    expect(Dest.values, <Dest>[Dest.today, Dest.path, Dest.ask, Dest.you]);
+    expect(Dest.ask.label, 'Ask');
+  });
+
+  testWidgets('a first visit offers three tries, and a try is asked', (
+    WidgetTester tester,
+  ) async {
+    final List<String> asked = <String>[];
+    await _pump(
+      tester,
+      AskScreen(
+        view: _view(),
+        answer: (String said, DateTime at) {
+          asked.add(said);
+          return _answers(said, at);
+        },
+      ),
+    );
+    expect(find.text('Ask'), findsOneWidget);
+    expect(find.text('Try'), findsOneWidget);
+    await tester.tap(find.text('What did I keep about interviews?'));
+    await tester.pumpAndSettle();
+    expect(asked, <String>['What did I keep about interviews?']);
+    // The answer is the core's, cited; the tries are gone once there is a
+    // conversation.
+    expect(find.text('From what you kept'), findsOneWidget);
+    expect(find.text('Your note “Interview prep”'), findsOneWidget);
+    expect(find.text('Try'), findsNothing);
+  });
+
+  testWidgets('something to do is offered, and is on the list only on Add', (
+    WidgetTester tester,
+  ) async {
+    final List<String> added = <String>[];
+    await _pump(
+      tester,
+      AskScreen(
+        view: _view(),
+        answer: _answers,
+        add: (String said, DateTime at) {
+          added.add(said);
+          return 'task-1';
+        },
+      ),
+    );
+    await tester.enterText(
+      find.byType(EditableText),
+      'Remind me to call Asha at 6 pm',
+    );
+    await tester.tap(find.bySemanticsLabel('Send'));
+    await tester.pumpAndSettle();
+    expect(find.text('For your list'), findsOneWidget);
+    expect(find.text('Call Asha'), findsOneWidget);
+    expect(added, isEmpty, reason: 'nothing is recorded without a tap');
+    await tester.tap(find.bySemanticsLabel('Add to your list'));
+    await tester.pumpAndSettle();
+    expect(added, <String>['Remind me to call Asha at 6 pm']);
+    expect(find.text('On your list'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add to your list'), findsNothing);
+  });
+
+  testWidgets('a concept named opens, and nothing answered says so', (
+    WidgetTester tester,
+  ) async {
+    final List<WidgetBuilder> pushed = <WidgetBuilder>[];
+    await _pump(
+      tester,
+      AskScreen(view: _view(), answer: _answers),
+      pushed: pushed,
+    );
+    await tester.enterText(find.byType(EditableText), 'Explain ratios');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(find.text('In your roadmaps'), findsOneWidget);
+    await tester.tap(find.text('Ratios'));
+    await tester.pump();
+    expect(pushed, hasLength(1), reason: 'the concept, as a sheet');
+
+    await tester.enterText(find.byType(EditableText), 'Will it rain?');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Nothing on this phone answers that yet'),
+      findsOneWidget,
+    );
+    // What was typed is cleared once it is asked.
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      isEmpty,
+    );
+  });
+
+  testWidgets('Path opens the Atlas from its button', (
+    WidgetTester tester,
+  ) async {
+    int opened = 0;
+    await _pump(tester, PathScreen(view: _view(), onOpenAtlas: () => opened++));
+    await tester.tap(
+      find.bySemanticsLabel('Open the Atlas: every concept as a map'),
+    );
+    await tester.pump();
+    expect(opened, 1);
+  });
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  List<WidgetBuilder>? pushed,
+}) async {
+  tester.view
+    ..physicalSize = const Size(412, 915)
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(size: Size(412, 915)),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SettingsHost(
+          child: Chrome(
+            palette: Palette.dark,
+            child: ShellScope(
+              go: (Dest _) {},
+              pushSheet: (WidgetBuilder b) => pushed?.add(b),
+              dismissTop: () => false,
+              claimBack: (bool Function() _) {},
+              releaseBack: (bool Function() _) {},
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+CoreView _view({String library = '{}', Resurfaced? back}) => CoreView(
+  today: TodayView.parse(
+    '{"headline":"Nothing due.","due_cards":0,"due_minutes":0,'
+    '"inbox_count":0,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'
+    '"census":{"unlit":4},"exams":[],"offer":null,"concepts_known":0,'
+    '"mastered":0}',
+  ),
+  exams: const <ExamStanding>[],
+  nodes: const <MapNode>[],
+  roadmap: RoadmapView.parse('{"slipping":[],"ready":[],"blocked":[]}'),
+  ladder: const <LadderRung>[],
+  titles: const <String, String>{},
+  routine: RoutineView.parse('{}'),
+  kept: null,
+  checkIn: null,
+  outlook: null,
+  opCount: 0,
+  library: LibraryView.parse(library),
+  examNames: const <String, String>{},
+  examGroups: const <String, String>{},
+  examBlurbs: const <String, String>{},
+  notes: const <NoteRow>[],
+  wanted: const <String>[],
+  resurfaced: back,
+  // A literal `brain_ward` answer, as the core sends it (ADR-0138).
+  ward: WardView.parse(
+    '{"name":"Saekhi","setting":null,"part":"evening","hello":"Good evening",'
+    '"date":"Saturday 25 October","you":"1 page to read.",'
+    '"morning":{"said":null,"lines":[],"body":null},'
+    '"look_back":{"said":"A quiet day. Nothing was due.","done":[],'
+    '"reviewed":[],"reviewed_more":false,"moves":[],"ask_mood":true},'
+    '"paused":[],"helpful":1}',
+  ),
+);

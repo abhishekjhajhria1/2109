@@ -70,6 +70,27 @@ abstract final class Glyphs {
     dotRadius: 2.4,
   );
 
+  /// Ask: a word bubble with a point in it - somebody to ask, and the one
+  /// thing that matters in the answer (ADR-0150).
+  static final GlyphSpec ask = GlyphSpec(
+    build: () => Path()
+      ..moveTo(7, 5)
+      ..lineTo(17, 5)
+      ..arcToPoint(const Offset(20, 8), radius: const Radius.circular(3))
+      ..lineTo(20, 13)
+      ..arcToPoint(const Offset(17, 16), radius: const Radius.circular(3))
+      ..lineTo(12, 16)
+      ..lineTo(8, 19.5)
+      ..lineTo(8, 16)
+      ..lineTo(7, 16)
+      ..arcToPoint(const Offset(4, 13), radius: const Radius.circular(3))
+      ..lineTo(4, 8)
+      ..arcToPoint(const Offset(7, 5), radius: const Radius.circular(3))
+      ..close(),
+    dots: const [Offset(12, 10.5)],
+    dotRadius: 1.7,
+  );
+
   /// You: one point at the centre of its own sky.
   static final GlyphSpec you = GlyphSpec(
     build: () =>

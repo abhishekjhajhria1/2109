@@ -51,7 +51,7 @@ void main() {
     );
     expect(
       barFor(chosen: true, arriving: false),
-      <Dest>[Dest.today, Dest.path, Dest.atlas, Dest.you],
+      <Dest>[Dest.today, Dest.path, Dest.ask, Dest.you],
       reason:
           'the Map arrives with the syllabus it draws, never by being '
           'earned: it used to wait for twenty lit concepts',

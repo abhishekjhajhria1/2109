@@ -240,12 +240,23 @@ same list as the first eight groups, in a reader's words.
 - The assistant is called Saekhi, or a name the reader brings (ADR-0144)
 
 **Around it**
-- Today, Path, Atlas and You; Settings as a room with a search; light,
-  dark and Dusk; two panes on tablets and open folds (ADR-0098, 0101, 0139)
+- Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
+  core on the phone - something to do offered for the list, a question
+  answered from what was kept, a concept opened, anything else searched -
+  and the Atlas opens as a room from a button on Path; Settings as a room
+  with a search; light, dark and Dusk; two panes on tablets and open folds
+  (ADR-0098, 0101, 0139)
+- **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
+  a relay that holds the key and keeps nothing asked; any model by
+  configuration, Mistral Small on Cloudflare by default; *Report this
+  answer* under every AI answer (M06) - **not deployed**
 - *Studying with you*: a friend, a guardian or a group, sealed end to end
   (ADR-0096) - **host not deployed**
 - Connect Saekhi to AI apps such as Claude (ADR-0089) - **host not
   deployed**
+- Horizon, the connector host and the party host are deployed by one GitHub
+  workflow once the owner adds a Cloudflare token (ADR-0148,
+  `docs/runbooks/switch-on-the-servers.md`)
 - Accounts and sync on the server - **not deployed**
 - Doom-surfing notices in the extension (ADR-0099)
 - Store readiness: release signing, the Play forms answered, privacy policy
@@ -297,7 +308,8 @@ number says where it sits in the plan.
 19. Sign in with Google (optional), sync, and the name from Google (M43)
 20. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
     Notion, Todoist, Obsidian, Fitbit, Strava, Samsung (M43)
-21. Deploying the three hosts: friends, AI apps, accounts and sync
+21. Deploying the hosts: the workflow is built (ADR-0148) and waits on the
+    owner's Cloudflare token and Brevo; accounts and sync are not in it
 22. Files shared between your devices on one Wi-Fi, and photo backup
 23. Desktop and web apps; moving heavy work to a bigger machine
 24. iPhone (M28); a native read path for answers without opening the app
@@ -306,7 +318,8 @@ number says where it sits in the plan.
 **Getting onto Play, and the look**
 25. A session on a real phone that proves everything since ADR-0110 (M07)
 26. The application id, the Play account and the upload key - the owner's
-    (M05); the store floor (M04); reporting an AI answer (M06)
+    (M05); the store floor (M04). Reporting an AI answer (M06) is built
+    (ADR-0147)
 27. Closed testing (M08), then production (M31)
 28. The design language and glass through the app (M03, M09, M15, M16)
 29. The truth pass's last pieces (M01)

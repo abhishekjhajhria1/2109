@@ -26,13 +26,18 @@ import '../design/type.dart';
 
 /// One of the four peers.
 ///
+/// **Ask took the Atlas's place on 5 Nov 2026** (ADR-0150): the owner wanted
+/// the conversation one tap away, and the Atlas moved to a button on Path,
+/// which is about the same thing - how far along the reader is - and opens it
+/// as a full room.
+///
 /// **Library is deliberately not here.** An inbox tab with a zero on it is a
 /// chore you were given. What the reader kept lives on You, in the Desk
 /// (ADR-0117), and Today's *N to read* row is a door to it.
 enum Dest {
   today('Today'),
   path('Path'),
-  atlas('Atlas'),
+  ask('Ask'),
   you('You');
 
   const Dest(this.label);
@@ -45,7 +50,7 @@ enum Dest {
   GlyphSpec get glyph => switch (this) {
     Dest.today => Glyphs.today,
     Dest.path => Glyphs.path,
-    Dest.atlas => Glyphs.map,
+    Dest.ask => Glyphs.ask,
     Dest.you => Glyphs.you,
   };
 }

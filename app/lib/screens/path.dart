@@ -44,6 +44,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
+import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -55,10 +56,14 @@ import '../sheets/concept.dart';
 
 /// The second destination. Arrives once an exam is chosen.
 class PathScreen extends StatefulWidget {
-  const PathScreen({super.key, required this.view});
+  const PathScreen({super.key, required this.view, this.onOpenAtlas});
 
   /// Everything the core currently says.
   final CoreView view;
+
+  /// Opens the Atlas, which left the bar for this screen (ADR-0150). Absent
+  /// in a photograph of Path standing on its own.
+  final VoidCallback? onOpenAtlas;
 
   @override
   State<PathScreen> createState() => _PathScreenState();
@@ -131,6 +136,8 @@ class _PathScreenState extends State<PathScreen> {
                           _toward(roadmap),
                           style: Typo.body.copyWith(color: p.inkSoft),
                         ),
+                        if (widget.onOpenAtlas != null)
+                          _AtlasDoor(onTap: widget.onOpenAtlas!),
                         if (several) ...[
                           const SizedBox(height: 18),
                           for (final PathStanding standing in paths)
@@ -983,4 +990,47 @@ String _need(
   // almost everything carries distinguishes nothing, and the row is better as
   // one clean line. The band heading has already said these are all ready.
   return '';
+}
+
+/// The way to the Atlas (ADR-0150): every concept as a map, which is how far
+/// along the reader is drawn as a place rather than a route. A button, not a
+/// tab, since 5 Nov 2026: Ask has the Atlas's place in the bar.
+class _AtlasDoor extends StatelessWidget {
+  const _AtlasDoor({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    return Semantics(
+      button: true,
+      label: 'Open the Atlas: every concept as a map',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: M.touch * k),
+          padding: const EdgeInsets.only(top: 6),
+          alignment: Alignment.centerLeft,
+          child: Row(
+            children: <Widget>[
+              Glyph(Glyphs.map, size: 20 * k, color: p.accent),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  'Open the Atlas',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: weighted(Typo.body, 600).copyWith(color: p.accent),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

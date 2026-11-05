@@ -62,9 +62,17 @@ arranging the shelf is not writing.
 The lower half of You: what the reader kept, in three ideas - *Coming up*
 (found dates and the way to the task list), *Notes* (the shelf) and *Saved*
 (kept pages by their queue) - under the one search. **Not a destination**:
-the bar is still Today, Path, Atlas, You, and a door that names a section
+the bar is Today, Path, Ask, You (ADR-0150), and a door that names a section
 (`openDesk`) opens You there. **Not a sheet** either: the notes and library
 sheets it replaced are gone, so there is one way to each thing.
+
+**Ask** *(ADR-0150)*
+The third destination, in the place the Atlas had: a box at the thumb and a
+conversation the core answers on the phone - something to do offered for the
+list (written only on *Add*), a question answered from what was kept, a
+concept opened, anything else searched. **Not a model chat**: no model is
+asked anything there without a tap, and the conversation is not kept. Not
+the `ask` query (ADR-0129), which is one of the answers it shows.
 
 **Settings** *(ADR-0117)*
 The full-height sheet behind You's gear: everything the reader can switch,
@@ -580,7 +588,7 @@ nothing.
 The companion column beside a list on a window two panes wide - a tablet, a
 desktop window, an open fold. A sheet opened there is drawn in it, with no
 scrim; a new one replaces it; it never navigates. **Not a destination** (Today,
-Path, Atlas, You) and **not a mode** (a review), which still cover the window.
+Path, Ask, You) and **not a mode** (a review), which still cover the window.
 
 **Drift** *(ADR-0099)*
 Time spent, in one sitting, on a site the reader named as where they lose

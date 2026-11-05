@@ -266,8 +266,9 @@ class _DeskState extends State<Desk> {
           ),
         // **A question is answered first, from what was kept** (ADR-0129):
         // the reader's own passages, cited - then the search as ever.
-        if (query.isNotEmpty) _Answer(asked: _question(query), question: query),
-        if (query.isNotEmpty) _Found(found: _find(query)),
+        if (query.isNotEmpty)
+          KeptAnswer(asked: _question(query), question: query),
+        if (query.isNotEmpty) FoundList(found: _find(query)),
         if (query.isEmpty) ...<Widget>[
           _comingUp(coming),
           // **One of the reader's own, back when it matters** (ADR-0130):
@@ -649,11 +650,10 @@ class _ItemRow extends StatelessWidget {
   }
 }
 
-/// What a search found, in the core's order, or one line saying nothing was.
 /// The answer to a question, from what the reader kept (ADR-0129). Absent
-/// when the query is not a question.
-class _Answer extends StatelessWidget {
-  const _Answer({required this.asked, required this.question});
+/// when the query is not a question. Shared with Ask (ADR-0150).
+class KeptAnswer extends StatelessWidget {
+  const KeptAnswer({super.key, required this.asked, required this.question});
 
   final Asked asked;
 
@@ -711,8 +711,10 @@ class _Answer extends StatelessWidget {
   }
 }
 
-class _Found extends StatelessWidget {
-  const _Found({required this.found});
+/// What a search found, in the core's order, or one line saying nothing was.
+/// Shared with Ask (ADR-0150).
+class FoundList extends StatelessWidget {
+  const FoundList({super.key, required this.found});
 
   final Found found;
 

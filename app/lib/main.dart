@@ -44,6 +44,7 @@ import 'design/tokens.dart';
 import 'design/type.dart';
 import 'screens/arrival.dart';
 import 'screens/atlas_list.dart';
+import 'screens/chat.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
 import 'screens/today.dart';
@@ -62,6 +63,7 @@ import 'sheets/week.dart';
 import 'screens/you.dart';
 import 'shell/navbar.dart';
 import 'shell/prefs.dart';
+import 'shell/room.dart';
 import 'shell/shell.dart';
 import 'shell/target.dart';
 
@@ -239,7 +241,7 @@ class _ThemedState extends State<_Themed> {
                 onGo: (Dest dest) => _visit(context, switch (dest) {
                   Dest.today => 'today',
                   Dest.path => 'path',
-                  Dest.atlas => 'map',
+                  Dest.ask => 'ask',
                   Dest.you => 'you',
                 }),
                 build: (BuildContext context, Dest dest) => _Shared(
@@ -498,7 +500,7 @@ class _OpenedState extends State<_Opened> {
           // in the bar yet, and the picker is the right place to land.
           final bool chosen =
               CoreHost.maybeActOn(context)?.view?.today.hasChosenExam ?? false;
-          if (chosen) ShellScope.of(context).go(Dest.atlas);
+          if (chosen) _openAtlas(context);
         case Opening.join:
           // A party code's link, opened by this phone's camera (ADR-0096):
           // the code is put in front of the reader, and nothing joins until
@@ -775,7 +777,7 @@ Widget _screen(
     // Always tappable. The sky on Today is a picture *of* the map, so a tap
     // that went nowhere was the strangest of the gates: the thing was already
     // on screen (ADR-0071).
-    onOpenMap: () => ShellScope.of(context).go(Dest.atlas),
+    onOpenMap: () => _openAtlas(context),
     // Review is a mode, not a destination: pushed over everything, full-bleed,
     // with no navbar to slip out through mid-answer.
     //
@@ -785,15 +787,34 @@ Widget _screen(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
   ),
-  Dest.path => PathScreen(view: view),
-  Dest.atlas => AtlasHome(view: view),
+  Dest.path => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
+  Dest.ask => AskScreen(view: view),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one
     // tap away — from the first day, like everything else (ADR-0071).
-    onOpenMap: () => ShellScope.of(context).go(Dest.atlas),
+    onOpenMap: () => _openAtlas(context),
   ),
 };
+
+/// The Atlas, as a room over whichever destination asked for it (ADR-0150):
+/// Path's button, Today's sky and the rows that aim at a concept, You's
+/// portrait, and the Sky widget. It reads the core's view as it changes, so a
+/// card graded while it is open shows on the map behind.
+void _openAtlas(BuildContext context) {
+  _visit(context, 'map');
+  showRoom(
+    context,
+    title: 'Atlas',
+    fill: true,
+    body: (BuildContext c) => Builder(
+      builder: (BuildContext c) {
+        final CoreView? view = CoreHost.maybeOf(c);
+        return view == null ? const SizedBox.shrink() : AtlasHome(view: view);
+      },
+    ),
+  );
+}
 
 /// What the navigation bar holds.
 ///
@@ -812,5 +833,5 @@ Widget _screen(
 /// destination, so this list is the whole rule.
 List<Dest> barFor({required bool chosen, required bool arriving}) => <Dest>[
   Dest.today,
-  if (chosen && !arriving) ...<Dest>[Dest.path, Dest.atlas, Dest.you],
+  if (chosen && !arriving) ...<Dest>[Dest.path, Dest.ask, Dest.you],
 ];

@@ -39,6 +39,7 @@ import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
 import 'package:constellation/screens/arrival.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/screens/chat.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
@@ -390,7 +391,7 @@ void main() {
         dark: dark,
         scale: scale,
         name: 'path-day-one',
-        child: PathScreen(view: view),
+        child: PathScreen(view: view, onOpenAtlas: () {}),
       );
       await _shoot(
         tester,
@@ -935,7 +936,7 @@ void main() {
             dark: dark,
             scale: scale,
             name: 'path',
-            child: PathScreen(view: view),
+            child: PathScreen(view: view, onOpenAtlas: () {}),
           );
         }
       }
@@ -956,7 +957,7 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'path-horizon',
-        child: PathScreen(view: view),
+        child: PathScreen(view: view, onOpenAtlas: () {}),
         drive: (WidgetTester t) async {
           await t.scrollUntilVisible(
             find.text('WAITING ON SOMETHING · 26'),
@@ -1274,6 +1275,63 @@ void main() {
       );
     }
 
+    // **Ask, in the Atlas's place in the bar** (ADR-0150): a first visit with
+    // its three tries, and a conversation the core answered - something for
+    // the list, an answer from what was kept, a concept, and a line the phone
+    // has nothing for. The answers are literal core answers, as in
+    // `chat_test.dart`.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, true, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(view: base, answer: _chatAnswers)
+              : const SizedBox.shrink(),
+        ),
+        // Reached as a thumb reaches it: the bar's third tab.
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+        },
+      );
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat-asked',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(view: base, answer: _chatAnswers)
+              : const SizedBox.shrink(),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+          for (final String said in <String>[
+            'Remind me to call Asha at 6 pm',
+            'What did I keep about interviews?',
+            'Explain ratios',
+          ]) {
+            await t.enterText(find.byType(EditableText), said);
+            await t.testTextInput.receiveAction(TextInputAction.send);
+            await t.pump(const Duration(milliseconds: 400));
+          }
+        },
+      );
+    }
+
     for (final bool dark in [false, true]) {
       // Path for somebody on two paths: a track each, chips, a tag per step.
       await _shoot(
@@ -1282,7 +1340,7 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'path-two',
-        child: PathScreen(view: two),
+        child: PathScreen(view: two, onOpenAtlas: () {}),
       );
       // Today for the same reader: the lead path in the core's sentence, the
       // tag on each Next row, and a review offered as a run.
@@ -1782,3 +1840,33 @@ String _tasksJson() {
       DateTime(2026, 9, 2, hour, minute).millisecondsSinceEpoch;
   return '{"open":[{"task":"task-essay","title":"Hand in the essay","due_ms":${at(19, 0)},"planned_ms":null,"minutes":30,"concept":null,"note":null,"note_title":null,"line":null,"done":false,"made_ms":${at(15, 45)}},{"task":"task-line","title":"Come back to: “This will be in the exam.”","due_ms":null,"planned_ms":${at(19, 5)},"minutes":null,"concept":null,"note":"note-1","note_title":"Lecture, 2 September","line":"This will be in the exam.","done":false,"made_ms":${at(15, 46)}}],"done":[{"task":"task-lab","title":"Booked the lab","due_ms":null,"planned_ms":null,"minutes":null,"concept":null,"note":null,"note_title":null,"line":null,"done":true,"made_ms":${at(9, 0)}}]}';
 }
+
+/// Literal core answers for the Ask frames (ADR-0150), in the shapes
+/// `brain_intention_read`, `brain_ask` and `brain_heard` send.
+Exchange _chatAnswers(String said, DateTime at) => switch (said) {
+  'Remind me to call Asha at 6 pm' => Exchange(
+    said: said,
+    at: at,
+    intention: IntentionRead.parse(
+      '{"title":"Call Asha","said":"at 6 pm","due_ms":null,'
+      '"planned_ms":${DateTime(at.year, at.month, at.day, 18).millisecondsSinceEpoch},'
+      '"all_day":false,"deadline":false,"marked":true}',
+    ),
+  ),
+  'What did I keep about interviews?' => Exchange(
+    said: said,
+    at: at,
+    asked: Asked.parse(
+      '{"asking":true,"lend":false,"said":"One thing you kept says this.",'
+      '"cited":[{"kind":"note","id":"note-1","title":"Interview prep",'
+      '"passage":"Tell the story of the project first: what was broken, '
+      'what you changed, what it did.","url":null}]}',
+    ),
+  ),
+  'Explain ratios' => Exchange(
+    said: said,
+    at: at,
+    concepts: const <Touched>[Touched(concept: 'ratios', title: 'Ratios')],
+  ),
+  _ => Exchange(said: said, at: at),
+};
