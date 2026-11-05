@@ -14,6 +14,7 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
 
+import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/shot.dart' as edge;
 import '../core/view.dart';
@@ -24,6 +25,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
+import 'facts.dart';
 import 'note.dart';
 
 /// Opens the review of a PDF, by uri.
@@ -95,12 +97,15 @@ class DocumentReading {
 }
 
 class DocumentSheet extends StatefulWidget {
-  const DocumentSheet({super.key, required this.uri, this.reading});
+  const DocumentSheet({super.key, required this.uri, this.reading, this.facts});
 
   final String uri;
 
   /// What to draw, for a test. Null in the app, which reads the file.
   final DocumentReading? reading;
+
+  /// The facts to draw, for a test (ADR-0151).
+  final Facts? facts;
 
   @override
   State<DocumentSheet> createState() => _DocumentSheetState();
@@ -108,6 +113,7 @@ class DocumentSheet extends StatefulWidget {
 
 class _DocumentSheetState extends State<DocumentSheet> {
   DocumentReading? _reading;
+  Facts _facts = Facts.none;
   bool _working = true;
 
   @override
@@ -115,6 +121,7 @@ class _DocumentSheetState extends State<DocumentSheet> {
     super.initState();
     if (widget.reading != null) {
       _reading = widget.reading;
+      _facts = widget.facts ?? Facts.none;
       _working = false;
     } else {
       _look();
@@ -128,6 +135,9 @@ class _DocumentSheetState extends State<DocumentSheet> {
     setState(() {
       if (pdf != null && brain != null) {
         _reading = DocumentReading.of(pdf, brain.documentNote(pdf.text));
+        // What the PDF holds that the reader may act on (ADR-0151): a fee,
+        // a last date, a link to apply at. Nothing is written.
+        _facts = Facts.parse(brain.facts(pdf.text, DateTime.now()));
       }
       _working = false;
     });
@@ -177,6 +187,7 @@ class _DocumentSheetState extends State<DocumentSheet> {
           const SizedBox(height: 10),
           Text(caveat, style: Typo.caption.copyWith(color: p.inkFaint)),
         ],
+        FactsBlock(facts: _facts),
         const SizedBox(height: 22),
         Ledger(
           children: <Widget>[

@@ -75,6 +75,35 @@ Future<bool> openPage(String url) async {
   }
 }
 
+/// Opens the dialler on [dial], ready to call; nothing is dialled until the
+/// reader presses call there, and no permission is needed (ADR-0151).
+Future<bool> openDial(String dial) async {
+  try {
+    return await _channel.invokeMethod<bool>('dial', <String, Object?>{
+          'number': dial,
+        }) ??
+        false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Opens the reader's email app on a new message to [address] (ADR-0151).
+Future<bool> openWrite(String address) async {
+  try {
+    return await _channel.invokeMethod<bool>('write', <String, Object?>{
+          'address': address,
+        }) ??
+        false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
 // ---- The calendar's busy times (ADR-0146) ----
 
 /// Whether the phone lets the calendar be read. Asked only to draw the

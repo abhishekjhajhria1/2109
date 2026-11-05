@@ -1026,6 +1026,13 @@ char *brain_calendar_with(BrainHandle *handle, double now_ms, int16_t utc_offset
 char *brain_moved_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json, const char *kept_json);
 
+/* The facts in a page the reader hands over (ADR-0151): {title, dates:
+   [found date, as brain_found_dates], facts: [{kind: link|phone|email|amount|
+   reference|address, said, value, label, minor, currency}], withheld}.
+   One-time codes and card numbers are left out. Writes nothing. */
+char *brain_facts(BrainHandle *handle, const char *text, double now_ms,
+                  int16_t utc_offset_minutes);
+
 /* The next three months from a calendar file, a WhatsApp chat export, a
    timetable or a photo's lines, read into a draft: {source, weekly: [{name,
    kind, slots}], tasks: [{title, due_ms, timed, when, said}], said}. Writes

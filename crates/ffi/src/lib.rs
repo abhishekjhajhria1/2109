@@ -3356,6 +3356,30 @@ pub unsafe extern "C" fn brain_moved_with(
     })
 }
 
+/// The facts in a page the reader hands over - dates, links, phone numbers,
+/// emails, amounts, reference numbers, addresses and a title - with one-time
+/// codes and card numbers left out (ADR-0151). Writes nothing. See
+/// `brain_wire::facts::facts`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_facts(
+    handle: *mut Brain,
+    text: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "facts", move |_| {
+        brain_wire::facts::facts(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// The next three months from a calendar file, a chat export, a timetable
 /// or a photo's lines, read into a draft the reader looks over before
 /// anything is kept (ADR-0146). See `brain_wire::life::quarterly`.

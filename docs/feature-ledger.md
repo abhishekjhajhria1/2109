@@ -168,6 +168,11 @@ same list as the first eight groups, in a reader's words.
 - A kept link's words, so it reads offline and is searched by what it says
   (ADR-0115)
 - *About the same thing*: what else you kept on it (ADR-0115)
+- **Found in this** (5 Nov 2026, ADR-0151, not yet on a device): a shared
+  screenshot, photo or PDF gives its deadlines, links (a form, a meeting
+  link, a document), phone numbers, emails, fees, roll and application
+  numbers, PNRs and addresses, each with Remind me, Add to calendar, open,
+  call, email, map or Copy; one-time codes and card numbers are left out
 
 **It plans the day** - around what's due and how you are
 - *Your day* on Today, planned by the core around the routine, tasks, what
@@ -281,14 +286,16 @@ number says where it sits in the plan.
    there (M39)
 5. The widget with what is next by name, ticked from the home screen (M21);
    more kinds of widget (the calendar widget, M46, is built in iteration 2)
-6. More read out of a kept screenshot: links, numbers, amounts, actions,
-   a title (M33)
+6. More read out of a screenshot (M33): facts in a shared one are built
+   (ADR-0151); not yet on a screenshot already kept, notes and labels on a
+   screenshot, the link it came from, Ask over kept facts
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
    answers (M34); downloading a model of our own is being researched
 8. The opt-in notification catch (M30)
 9. A spending log by voice or tap (M42)
 10. A PDF link downloaded on a tap (the rest of M23)
-11. Speech to text that hears Hindi and Hinglish; call recording
+11. Speech to text that hears Hindi and Hinglish; call recording - parked
+    by the owner on 5 Nov 2026 (`dec-speech-later`)
 
 **Doing your best and improving**
 12. Goals: pick one, get a plan the right size, a weekly check-in (M37)

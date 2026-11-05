@@ -159,6 +159,28 @@ class Appointments(private val activity: Activity) {
                 )
             }
 
+            "dial" -> {
+                // Only digits and a leading plus reach the dialler (ADR-0151):
+                // the core made the number, and nothing else rides in a tel:.
+                val number = call.argument<String>("number")
+                if (number.isNullOrBlank() || !Regex("^\\+?[0-9]{6,15}$").matches(number)) {
+                    result.error("bad-args", "a number to dial is digits", null)
+                    return
+                }
+                result.success(open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))))
+            }
+
+            "write" -> {
+                val address = call.argument<String>("address")
+                if (address.isNullOrBlank() || address.contains('?') || !address.contains('@')) {
+                    result.error("bad-args", "an email address is needed", null)
+                    return
+                }
+                result.success(
+                    open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(address, "@.+-_")}"))),
+                )
+            }
+
             else -> result.notImplemented()
         }
     }

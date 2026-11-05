@@ -41,7 +41,6 @@ pub fn found_dates(
             .into_iter()
             .take(take)
             .map(|(page, found)| {
-                let (begins, ends) = found.calendar();
                 let reminded = open
                     .iter()
                     .filter(|task| {
@@ -53,35 +52,57 @@ pub fn found_dates(
                     })
                     .find_map(|task| task.planned)
                     .map(|planned| planned.as_millis());
-                FoundDateDto {
-                    note: page.note.as_str().to_owned(),
-                    note_title: page.title.clone(),
-                    block: found.block.as_str().to_owned(),
-                    said: found.said.clone(),
-                    title: found.title.clone(),
-                    line: found.line.clone(),
-                    start_ms: found.start().as_millis(),
-                    end_ms: ends.as_millis(),
-                    begins_ms: begins.as_millis(),
-                    days: (found.last_day - found.day + 1) as u32,
-                    all_day: found.all_day(),
-                    deadline: found.deadline,
-                    place: found.place.clone(),
-                    about: about(page, &found),
-                    remind: found
-                        .reminders(now)
-                        .into_iter()
-                        .map(|reminder| ReminderDto {
-                            label: reminder.label,
-                            at_ms: reminder.at.as_millis(),
-                        })
-                        .collect(),
-                    reminded_ms: reminded,
-                }
+                date_dto(
+                    &found,
+                    now,
+                    page.note.as_str(),
+                    page.title.clone(),
+                    about(page, &found),
+                    reminded,
+                )
             })
             .collect(),
         total,
     })
+}
+
+/// One found date, shaped for a surface: shared with the facts in a page the
+/// reader hands over (ADR-0151), which has no note yet - `note` is empty
+/// there.
+pub(crate) fn date_dto(
+    found: &FoundDate,
+    now: brain_core::time::Now,
+    note: &str,
+    note_title: Option<String>,
+    about: String,
+    reminded: Option<i64>,
+) -> FoundDateDto {
+    let (begins, ends) = found.calendar();
+    FoundDateDto {
+        note: note.to_owned(),
+        note_title,
+        block: found.block.as_str().to_owned(),
+        said: found.said.clone(),
+        title: found.title.clone(),
+        line: found.line.clone(),
+        start_ms: found.start().as_millis(),
+        end_ms: ends.as_millis(),
+        begins_ms: begins.as_millis(),
+        days: u32::try_from(found.last_day - found.day + 1).unwrap_or(1),
+        all_day: found.all_day(),
+        deadline: found.deadline,
+        place: found.place.clone(),
+        about,
+        remind: found
+            .reminders(now)
+            .into_iter()
+            .map(|reminder| ReminderDto {
+                label: reminder.label,
+                at_ms: reminder.at.as_millis(),
+            })
+            .collect(),
+        reminded_ms: reminded,
+    }
 }
 
 /// What goes in a calendar entry's description: where the date was found.
@@ -226,7 +247,7 @@ struct FoundDatesDto {
 }
 
 #[derive(Serialize)]
-struct FoundDateDto {
+pub(crate) struct FoundDateDto {
     note: String,
     note_title: Option<String>,
     block: String,

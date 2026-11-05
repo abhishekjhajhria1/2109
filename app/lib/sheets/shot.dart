@@ -36,6 +36,7 @@ import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'concept.dart';
+import 'facts.dart';
 import 'note.dart';
 
 /// Opens the sheet for a shared image.
@@ -110,6 +111,9 @@ class _ShotSheetState extends State<ShotSheet> {
   String get _what => widget.scan == null ? 'image' : 'screen';
 
   ShotReading? _read;
+
+  /// What the page holds that the reader may act on (ADR-0151).
+  Facts _facts = Facts.none;
   String? _failed;
   bool _working = true;
 
@@ -138,10 +142,18 @@ class _ShotSheetState extends State<ShotSheet> {
         return;
       }
       final Brain? brain = CoreHost.maybeActOn(context)?.brain;
-      final String? json = brain?.readShot(scan, DateTime.now());
+      final DateTime now = DateTime.now();
+      final String? json = brain?.readShot(scan, now);
+      final ShotReading? read = json == null ? null : ShotReading.parse(json);
+      // The page's own words, the app taken off them, read for what can be
+      // acted on. Nothing is written.
+      final String? facts = (read == null || read.isBlank)
+          ? null
+          : brain?.facts(read.text, now);
       if (!mounted) return;
       setState(() {
-        if (json != null) _read = ShotReading.parse(json);
+        _read = read;
+        if (facts != null) _facts = Facts.parse(facts);
         _working = false;
       });
     } on Object catch (e) {
@@ -253,6 +265,9 @@ class _ShotSheetState extends State<ShotSheet> {
         ),
         const SizedBox(height: 6),
         Text(_shape(r), style: Typo.caption.copyWith(color: p.inkFaint)),
+        // **What can be done with it, first** (ADR-0151): a deadline, a form,
+        // a number to call - the things a screenshot of a class group holds.
+        FactsBlock(facts: _facts),
         if (r.about != null) ...[
           const SizedBox(height: 22),
           const _Label('About'),

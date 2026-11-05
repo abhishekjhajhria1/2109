@@ -98,6 +98,7 @@ pub mod day;
 pub mod deck;
 pub mod diagram;
 pub mod drift;
+pub mod facts;
 pub mod fsrs;
 pub mod graph;
 pub mod ids;

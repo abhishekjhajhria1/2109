@@ -2417,6 +2417,91 @@ class FoundDate {
 }
 
 /// The dates still ahead in the reader's notes, soonest first.
+/// One thing in a page the reader handed over that they may act on
+/// (ADR-0151): a link, a phone number, an email, an amount, a reference
+/// number or an address. [said] is what a row shows; [value] is what an
+/// action uses - the address to open, the number to dial, the text to copy.
+class Fact {
+  const Fact({
+    required this.kind,
+    required this.said,
+    required this.value,
+    this.label,
+    this.minor,
+    this.currency,
+  });
+
+  /// `link`, `phone`, `email`, `amount`, `reference` or `address`.
+  final String kind;
+  final String said;
+  final String value;
+
+  /// A link's kind (`form`, `meeting`, `document`, `video`, `page`) or a
+  /// reference's name (`Roll number`).
+  final String? label;
+
+  /// An amount in its currency's hundredths.
+  final int? minor;
+  final String? currency;
+}
+
+/// Everything the core found in a page the reader handed over (ADR-0151).
+class Facts {
+  const Facts({
+    required this.title,
+    required this.dates,
+    required this.facts,
+    required this.withheld,
+  });
+
+  static const Facts none = Facts(
+    title: null,
+    dates: <FoundDate>[],
+    facts: <Fact>[],
+    withheld: 0,
+  );
+
+  /// A title proposed from the page.
+  final String? title;
+
+  /// Dates and deadlines, in the notes' own shape.
+  final List<FoundDate> dates;
+  final List<Fact> facts;
+
+  /// One-time codes and card numbers that were left out.
+  final int withheld;
+
+  bool get isEmpty => dates.isEmpty && facts.isEmpty && withheld == 0;
+
+  static Facts parse(String json) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return none;
+    }
+    if (decoded is! Map<String, dynamic>) return none;
+    return Facts(
+      title: _maybe(decoded, 'title'),
+      dates: FoundDates.parse(json).dates,
+      facts: <Fact>[
+        for (final Object? row
+            in (decoded['facts'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            Fact(
+              kind: _str(row, 'kind'),
+              said: _str(row, 'said'),
+              value: _str(row, 'value'),
+              label: _maybe(row, 'label'),
+              minor: (row['minor'] as num?)?.toInt(),
+              currency: _maybe(row, 'currency'),
+            ),
+      ],
+      withheld: (decoded['withheld'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class FoundDates {
   const FoundDates({required this.dates, required this.total});
 

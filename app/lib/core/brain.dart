@@ -2021,6 +2021,26 @@ class Brain {
     }
   }
 
+  /// The facts in a page the reader handed over - dates, links, phone
+  /// numbers, emails, amounts, reference numbers, addresses - with one-time
+  /// codes and card numbers left out (ADR-0151). Writes nothing.
+  String facts(String text, DateTime now) {
+    final Pointer<Utf8> arg = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_facts',
+        _lib.lookupFunction<_QuarterlyC, _QuarterlyD>('brain_facts')(
+          _handle,
+          arg,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(arg);
+    }
+  }
+
   /// The next three months from a calendar file, a WhatsApp chat export, a
   /// timetable or a photo's lines, read into a draft for the reader to look
   /// over. Writes nothing.
