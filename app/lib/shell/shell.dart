@@ -227,13 +227,7 @@ class Shell extends StatefulWidget {
     required this.destinations,
     required this.build,
     this.onGo,
-    this.everything,
   });
-
-  /// Opens Everything - every place in the app on one sheet (ADR-0154) -
-  /// from the bar's All button, a swipe up from the bar, or the rail. Handed
-  /// a context below the shell's scope. Null draws no All button.
-  final void Function(BuildContext context)? everything;
 
   /// Which peers exist yet. Nothing is ever drawn locked, so a destination that
   /// has not arrived is simply absent from this list.
@@ -567,16 +561,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                         CrossAxisAlignment.stretch,
                                     children: [
                                       if (zone.railed)
-                                        Builder(
-                                          builder: (BuildContext c) => _Rail(
-                                            current: _current,
-                                            onChanged: _go,
-                                            destinations: dests,
-                                            onEverything:
-                                                widget.everything == null
-                                                ? null
-                                                : () => widget.everything!(c),
-                                          ),
+                                        _Rail(
+                                          current: _current,
+                                          onChanged: _go,
+                                          destinations: dests,
                                         ),
                                       SizedBox(width: mainWidth, child: inset),
                                       // The seam itself: nothing is drawn on it.
@@ -673,18 +661,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                               left: 0,
                               right: pane == null ? 0 : width - mainWidth,
                               bottom: 0,
-                              // **A `Builder`, so Everything opens with a
-                              // context below the `ShellScope`** - the one
-                              // this method has is above it (see the peers).
-                              child: Builder(
-                                builder: (BuildContext c) => GlassNav(
-                                  current: _current,
-                                  onChanged: _go,
-                                  destinations: dests,
-                                  onEverything: widget.everything == null
-                                      ? null
-                                      : () => widget.everything!(c),
-                                ),
+                              child: GlassNav(
+                                current: _current,
+                                onChanged: _go,
+                                destinations: dests,
                               ),
                             ),
                         ],
@@ -1039,7 +1019,6 @@ class _Rail extends StatelessWidget {
     required this.current,
     required this.onChanged,
     required this.destinations,
-    this.onEverything,
   });
 
   /// How much of the window the rail takes.
@@ -1048,9 +1027,6 @@ class _Rail extends StatelessWidget {
   final Dest current;
   final ValueChanged<Dest> onChanged;
   final List<Dest> destinations;
-
-  /// Opens Everything, at the foot of the rail (ADR-0154).
-  final VoidCallback? onEverything;
 
   @override
   Widget build(BuildContext context) {
@@ -1079,23 +1055,6 @@ class _Rail extends StatelessWidget {
                 onTap: () => onChanged(d),
               ),
             ),
-          if (onEverything != null) ...<Widget>[
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-              child: Semantics(
-                label: 'All of Saekhi',
-                button: true,
-                excludeSemantics: true,
-                child: _RailTab(
-                  glyph: Glyphs.all,
-                  label: 'All',
-                  selected: false,
-                  onTap: onEverything!,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

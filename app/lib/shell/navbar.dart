@@ -1,21 +1,20 @@
-/// The floating navigation bar: liquid glass, a lens, and the way to
-/// everything (ADR-0154).
+/// The floating navigation bar: one pane of liquid glass and a lens
+/// (ADR-0154, quieted by ADR-0155).
 ///
 /// Glass belongs to the navigation layer that floats above content (Apple's
-/// Liquid Glass rule, and the `glass-and-depth` skill's). Since 5 Nov 2026 the
-/// bar is two islands of it, as iOS 26 draws a tab bar beside its search:
+/// Liquid Glass rule, and the `glass-and-depth` skill's). The four
+/// destinations sit on one pane, with a **lens** - a slightly brighter pane -
+/// under the one showing. It glides to a destination when one is tapped, and
+/// follows the finger 1:1 when the reader drags along the bar, switching as it
+/// passes each one, the way a lens slides under the tabs on saekhi.com.
 ///
-/// - **the four destinations**, with a **lens** - a brighter pane of glass -
-///   under the one showing. It glides to a destination when one is tapped, and
-///   follows the finger 1:1 when the reader drags along the bar, switching as
-///   it passes each one, the way a lens slides under the tabs on saekhi.com;
-/// - **All**, a round island that opens Everything - every place in the app on
-///   one sheet, like a phone's app drawer. A swipe up from the bar opens it
-///   too, as an app drawer opens on Android.
+/// **Quiet on purpose** (ADR-0155, the owner: the look was "very cartoonish"
+/// and the glass should "have touch of minimalism"): no All button, no drop
+/// shadow, a hairline rim, and the destination showing in ink rather than in
+/// colour - the lens is the mark. Every other place is found by typing it in
+/// Ask (`sheets/doors.dart`).
 ///
-/// **One `BackdropFilter` for both islands**, clipped to their two shapes: each
-/// backdrop filter is its own render pass on Impeller, and two side by side
-/// would sample each other's edges.
+/// **One `BackdropFilter` for the whole bar**, never one per destination.
 library;
 
 import 'dart:math' as math;
@@ -88,7 +87,6 @@ class GlassNav extends StatefulWidget {
     required this.current,
     required this.onChanged,
     required this.destinations,
-    this.onEverything,
   });
 
   /// Which peer is showing.
@@ -103,9 +101,6 @@ class GlassNav extends StatefulWidget {
   /// from the first chosen path, all four are here. There is no greyed tab,
   /// because a greyed tab is a list of what you cannot have.
   final List<Dest> destinations;
-
-  /// Opens Everything. Null draws no All button and ignores a swipe up.
-  final VoidCallback? onEverything;
 
   @override
   State<GlassNav> createState() => _GlassNavState();
@@ -137,14 +132,6 @@ class _GlassNavState extends State<GlassNav> {
     // The bar's own height: 5pt of inset above and below the tabs, the rim.
     final double tall = tab + 10 + M.hair * 2;
     final List<Dest> dests = widget.destinations;
-    final VoidCallback? everything = widget.onEverything;
-    // At a large text size the round island keeps to its mark alone, so the
-    // four words beside it still fit.
-    final bool roomy = k < 1.3;
-    final double island = everything == null
-        ? 0
-        : (roomy ? tall : math.min(tall, 64.0 * k));
-    final double gap = everything == null ? 0 : 10;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -157,7 +144,7 @@ class _GlassNavState extends State<GlassNav> {
         height: tall,
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
-            final double barWidth = box.maxWidth - gap - island;
+            final double barWidth = box.maxWidth;
             final double tabWidth = (barWidth - 10) / dests.length;
             final double lensAt = _finger == null
                 ? _index * tabWidth
@@ -217,48 +204,17 @@ class _GlassNavState extends State<GlassNav> {
                 ],
               ),
             );
-            final Widget islands = Row(
-              children: <Widget>[
-                SizedBox(width: barWidth, child: bar),
-                if (everything != null) ...<Widget>[
-                  SizedBox(width: gap),
-                  SizedBox(
-                    width: island,
-                    child: _All(
-                      onTap: everything,
-                      solid: solid,
-                      scale: k,
-                      worded: roomy,
+            return Squircle(
+              radius: R.navbar,
+              child: solid
+                  ? bar
+                  : BackdropFilter(
+                      // One filter, for the whole bar. Skipped entirely when
+                      // more contrast was asked for: a blur behind a solid
+                      // fill is a GPU bill for nothing.
+                      filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                      child: bar,
                     ),
-                  ),
-                ],
-              ],
-            );
-            return GestureDetector(
-              // A swipe up from the bar opens Everything, as an app drawer
-              // opens from the foot of an Android home screen.
-              onVerticalDragEnd: everything == null
-                  ? null
-                  : (DragEndDetails d) {
-                      if ((d.primaryVelocity ?? 0) < -250) everything();
-                    },
-              child: ClipPath(
-                clipper: _Islands(
-                  bar: barWidth,
-                  gap: gap,
-                  island: island,
-                  radius: R.navbar,
-                ),
-                child: solid
-                    ? islands
-                    : BackdropFilter(
-                        // One filter, for both islands. Skipped entirely when
-                        // more contrast was asked for: a blur behind a solid
-                        // fill is a GPU bill for nothing.
-                        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                        child: islands,
-                      ),
-              ),
             );
           },
         ),
@@ -274,49 +230,7 @@ double _tabHeight(BuildContext context, double k) {
   return math.max(M.touch * k, 14 * k + 22 * k + 3 * k + labelLine);
 }
 
-/// The two islands' outline: the bar's rounded rectangle and All's circle.
-class _Islands extends CustomClipper<Path> {
-  const _Islands({
-    required this.bar,
-    required this.gap,
-    required this.island,
-    required this.radius,
-  });
-
-  final double bar;
-  final double gap;
-  final double island;
-  final double radius;
-
-  @override
-  Path getClip(Size size) {
-    final Path path = Path()
-      ..addRSuperellipse(
-        RSuperellipse.fromRectAndRadius(
-          Rect.fromLTWH(0, 0, bar, size.height),
-          Radius.circular(radius),
-        ),
-      );
-    if (island > 0) {
-      path.addRSuperellipse(
-        RSuperellipse.fromRectAndRadius(
-          Rect.fromLTWH(bar + gap, 0, island, size.height),
-          Radius.circular(math.min(island, size.height) / 2),
-        ),
-      );
-    }
-    return path;
-  }
-
-  @override
-  bool shouldReclip(_Islands old) =>
-      old.bar != bar ||
-      old.gap != gap ||
-      old.island != island ||
-      old.radius != radius;
-}
-
-/// One island's glass: a tint over the blur, a rim all round and the light
+/// The bar's glass: a tint over the blur, a rim all round and the light
 /// catching its top edge. **No drop shadow** - under translucency Flutter
 /// paints it through the pane as a darker box (ADR-0152).
 class _Pane extends StatelessWidget {
@@ -392,26 +306,15 @@ class _Lens extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: dark
-                    ? const <Color>[Color(0x33FFFFFF), Color(0x14FFFFFF)]
-                    : const <Color>[Color(0xFFFFFFFF), Color(0xB3FFFFFF)],
+                    ? const <Color>[Color(0x24FFFFFF), Color(0x0FFFFFFF)]
+                    : const <Color>[Color(0xF2FFFFFF), Color(0xA6FFFFFF)],
               ),
         border: Border.all(
           color: solid
               ? p.accent
-              : (dark ? const Color(0x47FFFFFF) : const Color(0xFFFFFFFF)),
-          width: M.hair * 2,
+              : (dark ? const Color(0x33FFFFFF) : const Color(0x141F2A5C)),
+          width: M.hair,
         ),
-        boxShadow: solid || dark
-            ? null
-            : const <BoxShadow>[
-                // The lens is opaque enough to cast: a soft shade under its
-                // foot, the one thing that lifts it off the bar by day.
-                BoxShadow(
-                  color: Color(0x1F1F2A5C),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
-                ),
-              ],
       ),
       child: const SizedBox.expand(),
     );
@@ -435,10 +338,10 @@ class _Tab extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     // Vibrancy: text on translucency goes one step heavier and one step higher
-    // in contrast, never lighter. The destination showing takes the accent,
-    // as a selected tab does in Liquid Glass; the rest inkSoft - never
-    // inkFaint, which disappears against a bright sky passing under the glass.
-    final Color tint = selected ? p.accent : p.inkSoft;
+    // in contrast, never lighter. The destination showing is ink and a step
+    // heavier, the lens under it says the rest (ADR-0155); the others inkSoft
+    // - never inkFaint, which disappears against a bright sky passing under.
+    final Color tint = selected ? p.ink : p.inkSoft;
 
     return Semantics(
       // Its own node: under the bar's swipe it would otherwise merge into
@@ -467,73 +370,12 @@ class _Tab extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: weighted(
                   Typo.label,
-                  selected ? 650 : 500,
+                  selected ? 600 : 500,
                 ).copyWith(color: tint),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// All: the round island that opens Everything.
-class _All extends StatelessWidget {
-  const _All({
-    required this.onTap,
-    required this.solid,
-    required this.scale,
-    required this.worded,
-  });
-
-  final VoidCallback onTap;
-  final bool solid;
-  final double scale;
-
-  /// Whether the word sits under the mark; at large text sizes the island
-  /// keeps its mark alone and the word goes to the screen reader only.
-  final bool worded;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'All of Saekhi',
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) =>
-            AnimatedScale(
-              scale: down && !reduced(context) ? D.pressScale : 1,
-              duration: follow,
-              curve: ease,
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  _Pane(radius: 999, solid: solid),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Glyph(Glyphs.all, size: 22 * scale, color: p.ink),
-                      if (worded) ...<Widget>[
-                        SizedBox(height: 3 * scale),
-                        Text(
-                          'All',
-                          maxLines: 1,
-                          style: weighted(
-                            Typo.label,
-                            600,
-                          ).copyWith(color: p.ink),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
       ),
     );
   }

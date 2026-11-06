@@ -7,7 +7,10 @@
   first light (`shell/sheet.dart`), Dawn moved from warm paper to cool
   morning, lighter wells by night. Supersedes ADR-0152 in part (Dawn's warm
   paper; sheets as solid surfaces) and the `taste` rule that tiles are
-  neutral. Not yet on a device.
+  neutral. Not yet on a device. **Superseded in part by
+  [ADR-0155](0155-quieter-glass-and-places-found-in-ask.md)** (6 Nov 2026):
+  the All button and the Everything sheet are gone (Ask finds the places),
+  and the tiles are soft tints.
 - **Date:** 2026-11-05
 - **Deciders:** the owner, with Claude. Their words, 5 Nov 2026: *"Along with
   what we discussed can we make app more easily navigate able rn we have kept

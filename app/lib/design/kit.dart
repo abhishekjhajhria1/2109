@@ -99,7 +99,7 @@ class Squircle extends StatelessWidget {
 ///   the temperature is a pip on the subline, so a panel of five rows reads as
 ///   one list with five states rather than as five coloured buttons. See [Tile].
 ///   The one exception is a door (ADR-0154): a row that opens a place may lead
-///   with that place's `HueTile`, the same colour it has on Everything.
+///   with that place's `HueTile`, the same colour it has wherever it is drawn.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.children});
 

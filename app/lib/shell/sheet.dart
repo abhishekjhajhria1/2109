@@ -564,11 +564,13 @@ class _Glass extends StatelessWidget {
           ),
           child: Stack(
             children: <Widget>[
+              // A breath of it, not the destination's full sunrise
+              // (ADR-0155): the sheet is for reading.
               const Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
-                child: SunriseWash(height: 240),
+                child: Opacity(opacity: 0.45, child: SunriseWash(height: 200)),
               ),
               child,
             ],

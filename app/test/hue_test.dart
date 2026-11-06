@@ -1,7 +1,8 @@
-/// The coloured tiles (ADR-0154): a white mark holds on every hue.
+/// The doors' tiles (ADR-0155): a soft tint, the mark a deeper shade of it.
 library;
 
 import 'package:constellation/design/hue.dart';
+import 'package:constellation/design/tokens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,23 +15,31 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  test('a white mark is 3:1 or better against the deep end of every hue', () {
-    for (final Hue h in Hue.values) {
-      expect(
-        _contrast(const Color(0xFFFFFFFF), h.deep),
-        greaterThanOrEqualTo(3.0),
-        reason: '${h.name} is too light to hold a white mark',
-      );
+  test('the mark holds 3:1 on its tint, by day and by night', () {
+    for (final (Palette ground, bool dark) in <(Palette, bool)>[
+      (Palette.light, false),
+      (Palette.dark, true),
+      (Palette.dusk, true),
+    ]) {
+      for (final Hue h in Hue.values) {
+        // The tint as it lands on the ground under it.
+        final Color well = Color.alphaBlend(
+          HueTile.well(h, dark: dark),
+          ground.ground,
+        );
+        expect(
+          _contrast(HueTile.mark(h, dark: dark), well),
+          greaterThanOrEqualTo(3.0),
+          reason: '${h.name} on ${dark ? 'a dark' : 'the light'} ground',
+        );
+      }
     }
   });
 
-  test('every hue runs from lighter to deeper, the light from the top left', () {
+  test('the tint is a whisper: never louder than a fifth of the colour by day',
+      () {
     for (final Hue h in Hue.values) {
-      expect(
-        h.light.computeLuminance(),
-        greaterThan(h.deep.computeLuminance()),
-        reason: h.name,
-      );
+      expect(HueTile.well(h, dark: false).a, lessThanOrEqualTo(0.2));
     }
   });
 }

@@ -41,6 +41,7 @@ import '../core/view.dart';
 import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -51,6 +52,7 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../shell/shell.dart';
 import '../sheets/concept.dart';
+import '../sheets/doors.dart';
 import '../sheets/tasks.dart' show intentionSaid;
 import 'desk.dart' show FoundList, KeptAnswer;
 
@@ -97,7 +99,13 @@ typedef Answerer = Exchange Function(String said, DateTime at);
 
 /// The destination.
 class AskScreen extends StatefulWidget {
-  const AskScreen({super.key, required this.view, this.answer, this.add});
+  const AskScreen({
+    super.key,
+    required this.view,
+    this.answer,
+    this.add,
+    this.doors,
+  });
 
   final CoreView view;
 
@@ -107,11 +115,10 @@ class AskScreen extends StatefulWidget {
   /// Puts a line on the list and answers the task's id; the core by default.
   final String? Function(String said, DateTime at)? add;
 
-  /// Words typed somewhere else and handed here to be asked - Everything's
-  /// search, when no place in the app matched (ADR-0154). Ask takes them
-  /// when it is built, or at once if it already is, and sets this back to
-  /// null. Nothing is asked of any model by this: it is the same as typing.
-  static final ValueNotifier<String?> handed = ValueNotifier<String?>(null);
+  /// The Atlas and Review, which only the app's root can open. With them,
+  /// Ask offers the places in the app the words name (ADR-0155); without
+  /// them (a test that does not ask for it), it offers none.
+  final RootDoors? doors;
 
   @override
   State<AskScreen> createState() => _AskScreenState();
@@ -130,22 +137,23 @@ class _AskScreenState extends State<AskScreen> {
   @override
   void initState() {
     super.initState();
-    AskScreen.handed.addListener(_take);
-    // Handed over before this screen was ever built: asked after the first
-    // frame, once the core is in reach.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _take());
+    // The places the words name follow the typing.
+    _words.addListener(_typed);
   }
 
-  void _take() {
-    final String? said = AskScreen.handed.value;
-    if (!mounted || said == null) return;
-    AskScreen.handed.value = null;
-    _send(said);
+  void _typed() {
+    if (mounted) setState(() {});
+  }
+
+  /// Opens a place the words named, and leaves Ask ready for the next thing.
+  void _go(Door door) {
+    _words.clear();
+    door.open(context);
   }
 
   @override
   void dispose() {
-    AskScreen.handed.removeListener(_take);
+    _words.removeListener(_typed);
     _words.dispose();
     _scroll.dispose();
     super.dispose();
@@ -300,7 +308,22 @@ class _AskScreenState extends State<AskScreen> {
           child: Measured(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: M.margin),
-              child: _Box(words: _words, onSend: _send),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (widget.doors != null)
+                    _Places(
+                      found: doorsFound(
+                        widget.view,
+                        widget.doors!,
+                        _words.text,
+                      ),
+                      onGo: _go,
+                    ),
+                  _Box(words: _words, onSend: _send),
+                ],
+              ),
             ),
           ),
         ),
@@ -499,6 +522,49 @@ class _AddButton extends StatelessWidget {
 }
 
 /// The box to type in, and the arrow that sends it. At the thumb.
+/// The places in the app the words name, offered above the box as the
+/// reader types (ADR-0155): *gym* offers Classes and gym, *map* the Atlas.
+/// A row each, on one quiet pane; nothing when nothing matches, so a
+/// question is never crowded by guesses.
+class _Places extends StatelessWidget {
+  const _Places({required this.found, required this.onGo});
+
+  final List<Door> found;
+  final ValueChanged<Door> onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    if (found.isEmpty) return const SizedBox.shrink();
+    final Palette p = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Frost(
+        padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
+        radius: R.button,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Text(
+                'Go to',
+                style: Typo.caption.copyWith(color: p.inkSoft),
+              ),
+            ),
+            for (final Door d in found)
+              AppRow(
+                flat: true,
+                leading: HueTile(hue: d.hue, glyph: d.glyph, size: 28),
+                title: d.name,
+                onTap: () => onGo(d),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Box extends StatelessWidget {
   const _Box({required this.words, required this.onSend});
 
@@ -517,7 +583,7 @@ class _Box extends StatelessWidget {
           Expanded(
             child: Writing(
               controller: words,
-              hint: 'Ask Saekhi',
+              hint: 'Ask, or name a place to go',
               action: TextInputAction.send,
               capitalization: TextCapitalization.sentences,
               onSubmitted: (_) => onSend(),

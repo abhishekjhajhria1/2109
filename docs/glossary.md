@@ -468,26 +468,20 @@ The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
 a full screen inside a destination, entered from a row, left by the back
 arrow, system back or an edge swipe. Settings and its groups are rooms.
 
-**Everything** *(ADR-0154)*
-The sheet that holds every place in the app, like a phone's app drawer:
-search at the top, *Right now* (only what the core can prove - cards due, a
-practice clock running, the list, what waits to be read), then every
-**door** in folders. Opened from **All**, the round button beside the bar,
-or a swipe up from the bar. **Not a fifth destination**: it keeps no state
-and decides nothing; each door opens the sheet, room or destination that
-already existed.
+**Door** *(ADR-0154, ADR-0155)*
+One place in the app - the list, classes and the gym, a skill, Settings'
+rhythm - with a name, the other words it is found by, a **hue tile** and
+what it opens (`sheets/doors.dart`). Typed in Ask, a door is offered under
+*Go to* above the box. A door to a destination closes any sheet; one to a
+sheet or room opens it. (ADR-0154's Everything sheet and *All* button are
+gone.)
 
-**Door** *(ADR-0154)*
-One place on Everything: a name, a **hue tile** and what it opens. A door
-to a destination closes Everything; a door to a sheet or room opens over
-it, so closing that comes back to Everything.
-
-**Hue tile** *(ADR-0154)*
-A rounded square in one of ten colours with one white mark - how a door is
-drawn on Everything, beside a Settings group and beside the rows on Today
-and Path that open the same place. **A hue says which door, nothing more**:
-never a fact about the reader, and never without its word beside it (I-35).
-Not a temperature, and not a kind of block.
+**Hue tile** *(ADR-0154, ADR-0155)*
+A rounded square softly tinted in one of ten colours, its mark a deeper
+shade of the same colour - how a door is drawn beside a Settings group, the
+rows on Today and Path that open a place, and in Ask's *Go to*. **A hue says
+which door, nothing more**: never a fact about the reader, and never without
+its word beside it (I-35). Not a temperature, and not a kind of block.
 
 ## The party
 

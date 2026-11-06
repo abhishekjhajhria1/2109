@@ -25,9 +25,10 @@ question with one rule, and it is the rule this project already half-had:
 > every pane solid under high contrast. Blurred glass over moving content is
 > still only the bar and the sheets.
 
-> **Amended again 5 Nov 2026 (ADR-0154).** The bar is two islands - the
-> destinations with a sliding **lens**, and **All** - under **one**
-> `BackdropFilter` clipped to both shapes (`shell/navbar.dart`). **Sheets are
+> **Amended again 5-6 Nov 2026 (ADR-0154, ADR-0155).** The bar is one pane
+> with a sliding **lens** under the destination showing - no shadow, a
+> hairline rim, the selected tab in ink (`shell/navbar.dart`). Restraint is
+> the owner's word for the glass: *"touch of minimalism"*. **Sheets are
 > glass** (`shell/sheet.dart`): a thick, near-opaque tint over a blur of the
 > receding page, first light at the top, no drop shadow through it. Inside a
 > glass sheet, group with a lighter *unblurred* pane, never another blur.

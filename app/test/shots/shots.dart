@@ -46,7 +46,7 @@ import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/connect.dart';
-import 'package:constellation/sheets/everything.dart';
+import 'package:constellation/sheets/doors.dart';
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
@@ -205,8 +205,6 @@ void main() {
               // draws - so four labels on a 360pt phone at 200% had never been
               // photographed.
               destinations: barFor(chosen: true, arriving: false),
-              // The All button, as the app draws it (ADR-0154).
-              everything: (BuildContext _) {},
               build: (BuildContext context, Dest dest) => Today(
                 view: view,
                 onOpenMap: () {},
@@ -258,8 +256,6 @@ void main() {
           name: 'landscape',
           child: Shell(
             destinations: barFor(chosen: true, arriving: false),
-            // The All button, as the app draws it (ADR-0154).
-            everything: (BuildContext _) {},
             build: (BuildContext context, Dest dest) => Today(
               view: view,
               onOpenMap: () {},
@@ -381,8 +377,6 @@ void main() {
         name: 'today-day-one',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          // The All button, as the app draws it (ADR-0154).
-          everything: (BuildContext _) {},
           build: (BuildContext context, Dest dest) => Today(
             view: view,
             onOpenMap: () {},
@@ -408,44 +402,6 @@ void main() {
         name: 'you-day-one',
         child: SettingsHost(child: You(view: view)),
       );
-    }
-  });
-
-  testWidgets('everything', (WidgetTester tester) async {
-    // **Every place in the app on one sheet** (ADR-0154), opened the way a
-    // reader opens it - the All button - over Today, with cards due and one
-    // thing on the list so *Right now* has what the core can prove.
-    final CoreView view = _weekView(weekIn, territory: _shippedWorld());
-    for (final Phone phone in phones) {
-      for (final bool dark in [false, true]) {
-        for (final double scale in scales) {
-          await _shoot(
-            tester,
-            phone: phone,
-            dark: dark,
-            scale: scale,
-            name: 'everything',
-            child: Shell(
-              destinations: barFor(chosen: true, arriving: false),
-              everything: (BuildContext c) => ShellScope.of(c).pushSheet(
-                (BuildContext _) => Everything(
-                  view: view,
-                  doors: EverythingDoors(atlas: (_) {}, review: (_) {}),
-                ),
-              ),
-              build: (BuildContext context, Dest dest) => Today(
-                view: view,
-                onOpenMap: () {},
-                onReview: () {},
-                now: DateTime(2026, 9, 2),
-              ),
-            ),
-            drive: (WidgetTester t) async {
-              await t.tap(find.bySemanticsLabel('All of Saekhi'));
-            },
-          );
-        }
-      }
     }
   });
 
@@ -1134,8 +1090,6 @@ void main() {
       palette: Palette.dusk,
       child: Shell(
         destinations: barFor(chosen: true, arriving: false),
-        // The All button, as the app draws it (ADR-0154).
-        everything: (BuildContext _) {},
         build: (BuildContext context, Dest dest) => Today(
           view: scenic,
           onOpenMap: () {},
@@ -1248,8 +1202,6 @@ void main() {
           child: SettingsHost(
             child: Shell(
               destinations: barFor(chosen: true, arriving: false),
-              // The All button, as the app draws it (ADR-0154).
-              everything: (BuildContext _) {},
               build: (BuildContext context, Dest dest) {
                 inner = context;
                 return Today(
@@ -1343,8 +1295,6 @@ void main() {
         name: 'chat',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          // The All button, as the app draws it (ADR-0154).
-          everything: (BuildContext _) {},
           build: (BuildContext context, Dest dest) => dest == Dest.ask
               ? AskScreen(view: base, answer: _chatAnswers)
               : const SizedBox.shrink(),
@@ -1363,8 +1313,6 @@ void main() {
         name: 'chat-asked',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          // The All button, as the app draws it (ADR-0154).
-          everything: (BuildContext _) {},
           build: (BuildContext context, Dest dest) => dest == Dest.ask
               ? AskScreen(view: base, answer: _chatAnswers)
               : const SizedBox.shrink(),
@@ -1381,6 +1329,30 @@ void main() {
             await t.testTextInput.receiveAction(TextInputAction.send);
             await t.pump(const Duration(milliseconds: 400));
           }
+        },
+      );
+      // **Go to** (ADR-0155): a place named in Ask, offered above the box.
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat-go-to',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(
+                  view: base,
+                  answer: _chatAnswers,
+                  doors: RootDoors(atlas: (_) {}, review: (_) {}),
+                )
+              : const SizedBox.shrink(),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+          await t.enterText(find.byType(EditableText), 'week');
+          await t.pump();
         },
       );
     }
@@ -1405,8 +1377,6 @@ void main() {
         name: 'today-two',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          // The All button, as the app draws it (ADR-0154).
-          everything: (BuildContext _) {},
           build: (BuildContext context, Dest dest) => Today(
             view: two,
             onOpenMap: () {},

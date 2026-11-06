@@ -269,29 +269,11 @@ abstract final class Glyphs {
       ..lineTo(2.5, 11.5),
   );
 
-  // ── The marks on Everything's tiles (ADR-0154) ────────────────────────────
+  // ── The marks on the doors' tiles (ADR-0154) ──────────────────────────────
   //
   // One per kind of place a reader can go, each a line drawing on the same
   // grid and at the same weight as the marks above, so a tile on the
-  // Everything sheet and a row in Settings speak one language.
-
-  /// Everything: nine dots in a square, the mark every phone uses for "all
-  /// the apps".
-  static final GlyphSpec all = GlyphSpec(
-    build: Path.new,
-    dots: const [
-      Offset(6, 6),
-      Offset(12, 6),
-      Offset(18, 6),
-      Offset(6, 12),
-      Offset(12, 12),
-      Offset(18, 12),
-      Offset(6, 18),
-      Offset(12, 18),
-      Offset(18, 18),
-    ],
-    dotRadius: 2.1,
-  );
+  // row in Settings and a place in Ask's *Go to* speak one language.
 
   /// Searching: a lens and its handle.
   static final GlyphSpec search = GlyphSpec(

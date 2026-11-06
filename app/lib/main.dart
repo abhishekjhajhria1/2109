@@ -52,7 +52,7 @@ import 'screens/today.dart';
 import 'sheets/capture.dart';
 import 'sheets/caught.dart';
 import 'sheets/document.dart';
-import 'sheets/everything.dart';
+import 'sheets/doors.dart';
 import 'sheets/kept.dart' show keepShared;
 import 'sheets/listen.dart';
 import 'sheets/look_back.dart';
@@ -248,8 +248,6 @@ class _ThemedState extends State<_Themed> {
                   Dest.ask => 'ask',
                   Dest.you => 'you',
                 }),
-                // Every place in the app on one sheet (ADR-0154).
-                everything: (BuildContext c) => showEverything(c, _doors),
                 build: (BuildContext context, Dest dest) => _Shared(
                   child: _Opened(
                     child: _Copied(
@@ -794,7 +792,7 @@ Widget _screen(
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
   ),
   Dest.path => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
-  Dest.ask => AskScreen(view: view),
+  Dest.ask => AskScreen(view: view, doors: _doors),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one
@@ -803,9 +801,9 @@ Widget _screen(
   ),
 };
 
-/// The two doors Everything cannot reach from a sheet (ADR-0154): the Atlas
-/// and Review, both built here at the root.
-const EverythingDoors _doors = EverythingDoors(
+/// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
+/// Review, both built here at the root.
+const RootDoors _doors = RootDoors(
   atlas: _openAtlas,
   review: _review,
 );

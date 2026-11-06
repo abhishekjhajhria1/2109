@@ -111,7 +111,7 @@ enum SettingsGroup {
   /// The group's name.
   final String heading;
 
-  /// The group's tile, the same here and on Everything (ADR-0154): a door
+  /// The group's tile, the same here and in Ask's *Go to* (ADR-0155): a door
   /// keeps one colour wherever it is drawn.
   GlyphSpec get glyph => switch (this) {
     butler => Glyphs.ask,

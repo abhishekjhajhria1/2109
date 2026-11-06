@@ -1025,7 +1025,7 @@ class _AtlasDoor extends StatelessWidget {
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.only(top: 10),
-        // The Atlas's own tile, as on Everything (ADR-0154), on a pane of
+        // The Atlas's own tile (ADR-0155), on a pane of
         // frost: a door with a colour and a name, not a line of blue text.
         child: Pressable(
           onTap: onTap,

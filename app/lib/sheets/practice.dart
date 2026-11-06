@@ -177,7 +177,7 @@ class _SkillPane extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                     child: Row(
                       children: <Widget>[
-                        // The skill's door, as on Everything (ADR-0154).
+                        // The skill's door, in its own soft tint (ADR-0155).
                         HueTile(hue: Hue.orange, glyph: Glyphs.flame, size: 40),
                         const SizedBox(width: 14),
                         Expanded(

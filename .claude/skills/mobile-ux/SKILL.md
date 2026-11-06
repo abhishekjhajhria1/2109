@@ -62,10 +62,11 @@ fourth, the room, arrived with Settings (ADR-0139).
 | **Sheet** | a concept, a note, roadmaps | a tap on a row | drag down, tap behind, system back | no |
 | **Room** | Settings and its groups; the Atlas (`fill`) | a row, the disc on You, Path's button | the back arrow, system back, a swipe from the leading edge | no |
 
-**Everything** (ADR-0154) is a sheet, not a fifth kind: every place in the
-app as a door, opened from **All** beside the bar or a swipe up from it. A
-new surface gets a door there - find its folder in `sheets/everything.dart`
-- as well as the row or button it is reached by in context.
+**Doors** (ADR-0155): every place in the app is a door in
+`sheets/doors.dart`, and Ask offers it when the reader types its name. A new
+surface gets a door there - with the words it will be searched by - as well
+as the row or button it is reached by in context. **No button in the bar
+for it**: the owner turned down an *All* button (6 Nov 2026).
 
 Rules that follow:
 

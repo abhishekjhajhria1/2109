@@ -1,11 +1,8 @@
 /// The coloured tiles that say where a door leads (ADR-0154).
 ///
-/// The owner, 5 Nov 2026: *"can we make app more easily navigate able rn we
-/// have kept wayy too minimal ... let's take inspiration from apple's app
-/// drawer"*. A phone's own app drawer is found by colour and shape before it
-/// is read: every app is a rounded square of its own colour with one white
-/// mark on it, and the name under it. Saekhi's doors take the same form, on
-/// the Everything sheet and beside the rows that open them.
+/// A door is found by colour and shape before it is read (ADR-0154). Since
+/// 6 Nov 2026 (ADR-0155) the colour is a soft tint and the mark a deeper
+/// shade of it, beside the rows that open a place and in Ask's *Go to*.
 ///
 /// ## What a hue may claim
 ///
@@ -17,19 +14,20 @@
 /// (I-35): the name under it on the sheet, the row's title beside it in a
 /// list.
 ///
-/// ## Why the same colours by day and by night
+/// ## The same hue by day and by night
 ///
-/// An app's icon is the same in light and dark on every phone, and a reader
-/// learns a door by its colour; a door that changes colour at sunset is two
-/// doors. The deep end of every gradient holds a white mark at 3:1 or better
-/// (`test/hue_test.dart`), and the name beside the tile carries the meaning
-/// either way.
+/// A reader learns a door by its colour; a door that changes colour at
+/// sunset is two doors. The tint and the mark change in weight with the
+/// ground, never in hue. The mark holds 3:1 against its tint on both
+/// grounds (`test/hue_test.dart`), and the name beside the tile carries the
+/// meaning either way.
 library;
 
 import 'package:flutter/widgets.dart';
 
 import 'glyph.dart';
 import 'kit.dart';
+import 'skin.dart';
 
 /// The colours a door may be. Each is a gradient from a lighter top-left to
 /// a deeper bottom-right: light falling on a rounded square.
@@ -54,11 +52,14 @@ enum Hue {
   final Color deep;
 }
 
-/// A door's tile: a rounded square in its [hue] with one white [glyph].
+/// A door's tile: a rounded square softly tinted in its [hue], with the
+/// [glyph] drawn in a deeper shade of the same colour (ADR-0155).
 ///
-/// The radius keeps the 0.28 ratio every tile in the app has, so a tile of
-/// any size has the same corner as the 32pt one in a row. **No drop shadow**:
-/// the tile sits on glass, and a shadow through glass is a darker box.
+/// **Quiet on purpose.** ADR-0154 drew these as saturated gradients with a
+/// white mark, like app icons; the owner found the result "very cartoonish"
+/// (6 Nov 2026). Now the colour is a tint, not a fill: enough to tell doors
+/// apart at a glance, never louder than the words beside it. No gradient,
+/// no highlight, no shadow. The radius keeps the app's 0.28 ratio.
 class HueTile extends StatelessWidget {
   const HueTile({
     super.key,
@@ -73,9 +74,19 @@ class HueTile extends StatelessWidget {
   /// The side, in logical points, before the reader's text size.
   final double size;
 
+  /// The tile's fill on this ground: the hue at a whisper.
+  static Color well(Hue hue, {required bool dark}) =>
+      hue.deep.withAlpha(dark ? 0x3D : 0x1F);
+
+  /// The mark's colour: the hue's light end by night; by day its deep end,
+  /// darkened a touch so it holds 3:1 on the tint (`test/hue_test.dart`).
+  static Color mark(Hue hue, {required bool dark}) =>
+      dark ? hue.light : Color.lerp(hue.deep, const Color(0xFF000000), 0.22)!;
+
   @override
   Widget build(BuildContext context) {
     final double side = size * drawScale(context);
+    final bool dark = Skin.of(context).isDark;
     final bool solid = MediaQuery.highContrastOf(context);
     return Squircle(
       radius: side * 0.28,
@@ -83,37 +94,18 @@ class HueTile extends StatelessWidget {
         dimension: side,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            // More contrast asked for: one deep colour, no light across it.
-            color: solid ? hue.deep : null,
-            gradient: solid
-                ? null
-                : LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: <Color>[hue.light, hue.deep],
-                  ),
+            color: well(hue, dark: dark),
+            // More contrast asked for: the tile gets an edge to stand on.
+            border: solid
+                ? Border.all(color: mark(hue, dark: dark), width: 1)
+                : null,
+            borderRadius: BorderRadius.circular(side * 0.28),
           ),
-          child: DecoratedBox(
-            // The light along the top edge, the one detail that makes a
-            // coloured square read as a thing rather than a swatch.
-            decoration: BoxDecoration(
-              gradient: solid
-                  ? null
-                  : const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.center,
-                      colors: <Color>[Color(0x40FFFFFF), Color(0x00FFFFFF)],
-                    ),
-            ),
-            child: Center(
-              child: Glyph(
-                glyph,
-                size: side * 0.56,
-                color: const Color(0xFFFFFFFF),
-                // A touch heavier than a row's mark: white on colour is
-                // vibrancy, and a thin white line on a gradient thins out.
-                weight: side * 0.56 * 2.2 / 24,
-              ),
+          child: Center(
+            child: Glyph(
+              glyph,
+              size: side * 0.56,
+              color: mark(hue, dark: dark),
             ),
           ),
         ),
