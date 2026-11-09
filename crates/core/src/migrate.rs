@@ -360,6 +360,15 @@ pub const STEPS: &[Step] = &[
                  with its heat, levels and achievements read from them \
                  (ADR-0153)",
     },
+    Step {
+        from: 26,
+        to: 27,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "SleepSet: when the reader sleeps, asked on day one, with \
+                 quiet hours worked out from the nights when it is not fixed \
+                 (ADR-0156)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

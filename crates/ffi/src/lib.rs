@@ -3330,6 +3330,31 @@ pub unsafe extern "C" fn brain_calendar_with(
     })
 }
 
+/// Day one, answered (ADR-0156): whether the reader has said what they are
+/// working towards, which first questions they answered, and when they sleep
+/// as the core uses it. `now_ms` is taken for the shape every `_with` call
+/// shares and not read. See `brain_wire::life::start_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_start_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let _ = now_ms;
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "start_with", move |brain| {
+        brain_wire::life::start_with(
+            &brain.session,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// What moved in today's plan since this part of the day began (ADR-0146).
 /// See `brain_wire::life::moved_with`.
 ///

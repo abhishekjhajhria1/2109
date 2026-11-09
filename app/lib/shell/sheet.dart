@@ -31,12 +31,9 @@
 /// design book asks of every panel.
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/widgets.dart';
 
-import '../design/atmosphere.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
@@ -375,7 +372,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
                     maxHeight: maxH + under,
                     minHeight: widget.tall ?? false ? maxH + under : 0,
                   ),
-                  child: _Glass(
+                  child: _Paper(
                     child: Column(
                       key: _panelKey,
                       mainAxisSize: MainAxisSize.min,
@@ -489,20 +486,10 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   }
 }
 
-/// The sheet's panel: glass, with first light at its top (ADR-0154).
-///
-/// **A thick material** (`glass-and-depth`): the page behind has receded and
-/// dimmed, and the blur is what says it is still there - the reader half
-/// sees the screen they came from move as the sheet is dragged. The tint is
-/// near-opaque so every word on the sheet sits on something solid. The
-/// sunrise the destinations open on (ADR-0152) lights its top, so a sheet
-/// belongs to the same morning as the screen under it.
-///
-/// **No drop shadow under the glass**: Flutter paints it under the whole
-/// box, and through translucency it shows as a darker panel. More contrast
-/// asked for: the plain surface, its shadow, no blur.
-class _Glass extends StatelessWidget {
-  const _Glass({required this.child});
+/// The sheet's panel: a page lifted over the screen it came from (ADR-0156,
+/// after ADR-0154's glass).
+class _Paper extends StatelessWidget {
+  const _Paper({required this.child});
 
   final Widget child;
 
@@ -513,70 +500,23 @@ class _Glass extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final bool solid = MediaQuery.highContrastOf(context);
-    if (solid) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: _top,
-          border: Border(
-            top: BorderSide(color: p.rule, width: M.hair * 2),
+    // **Paper, not glass** (ADR-0156, the owner: "minimal and cool, inspired
+    // from earlier design"): a solid surface, a hairline along the top, the
+    // shade of a lifted page. Glass is the bar's alone.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: _top,
+        border: Border(top: BorderSide(color: p.rule, width: M.hair)),
+        boxShadow: [
+          BoxShadow(
+            color: p.isDark ? const Color(0xB3000000) : const Color(0x24171A22),
+            blurRadius: 40,
+            offset: const Offset(0, -8),
           ),
-          boxShadow: [
-            BoxShadow(
-              color: p.isDark
-                  ? const Color(0xB3000000)
-                  : const Color(0x33171A22),
-              blurRadius: 40,
-              offset: const Offset(0, -8),
-            ),
-          ],
-        ),
-        child: Squircle(radius: R.sheet, topOnly: true, child: child),
-      );
-    }
-    return Squircle(
-      radius: R.sheet,
-      topOnly: true,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: _top,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: p.isDark
-                  ? <Color>[
-                      p.surface.withAlpha(0xD6),
-                      p.surface.withAlpha(0xF0),
-                    ]
-                  : const <Color>[Color(0xE6FFFFFF), Color(0xF7FFFFFF)],
-            ),
-            border: Border(
-              top: BorderSide(
-                color: p.isDark
-                    ? const Color(0x33FFFFFF)
-                    : const Color(0xFFFFFFFF),
-                width: M.hair * 2,
-              ),
-            ),
-          ),
-          child: Stack(
-            children: <Widget>[
-              // A breath of it, not the destination's full sunrise
-              // (ADR-0155): the sheet is for reading.
-              const Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                child: Opacity(opacity: 0.45, child: SunriseWash(height: 200)),
-              ),
-              child,
-            ],
-          ),
-        ),
+        ],
       ),
+      child: Squircle(radius: R.sheet, topOnly: true, child: child),
     );
   }
 }

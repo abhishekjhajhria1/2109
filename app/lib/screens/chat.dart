@@ -105,6 +105,7 @@ class AskScreen extends StatefulWidget {
     this.answer,
     this.add,
     this.doors,
+    this.autofocus = false,
   });
 
   final CoreView view;
@@ -119,6 +120,10 @@ class AskScreen extends StatefulWidget {
   /// Ask offers the places in the app the words name (ADR-0155); without
   /// them (a test that does not ask for it), it offers none.
   final RootDoors? doors;
+
+  /// Whether the keyboard comes up at once: true when Ask is opened from
+  /// Today's box, where the tap was the reader saying they want to type.
+  final bool autofocus;
 
   @override
   State<AskScreen> createState() => _AskScreenState();
@@ -252,8 +257,6 @@ class _AskScreenState extends State<AskScreen> {
 
     return Stack(
       children: <Widget>[
-        // First light at the top of the page (ADR-0152).
-        const Positioned(top: 0, left: 0, right: 0, child: SunriseWash()),
         Positioned.fill(
           child: CustomScrollView(
             controller: _scroll,
@@ -321,7 +324,11 @@ class _AskScreenState extends State<AskScreen> {
                       ),
                       onGo: _go,
                     ),
-                  _Box(words: _words, onSend: _send),
+                  _Box(
+                    words: _words,
+                    onSend: _send,
+                    autofocus: widget.autofocus,
+                  ),
                 ],
               ),
             ),
@@ -566,10 +573,15 @@ class _Places extends StatelessWidget {
 }
 
 class _Box extends StatelessWidget {
-  const _Box({required this.words, required this.onSend});
+  const _Box({
+    required this.words,
+    required this.onSend,
+    this.autofocus = false,
+  });
 
   final TextEditingController words;
   final VoidCallback onSend;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -584,6 +596,7 @@ class _Box extends StatelessWidget {
             child: Writing(
               controller: words,
               hint: 'Ask, or name a place to go',
+              autofocus: autofocus,
               action: TextInputAction.send,
               capitalization: TextCapitalization.sentences,
               onSubmitted: (_) => onSend(),

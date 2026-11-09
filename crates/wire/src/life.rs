@@ -379,7 +379,8 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 /// Builds one of ADR-0145's ops from its kind and a JSON object of its
 /// fields, refusing anything malformed rather than guessing.
 ///
-/// Kinds and fields:
+/// Kinds and fields (`sleep`: `fixed`, `bed`, `wake` as local minutes,
+/// ADR-0156):
 /// - `exercise_plan`: `kind` (gym, run, sport, yoga, home, walk), `per_week`,
 ///   `minutes`, `from` and `until` (local minutes), `hard`.
 /// - `exercise_logged`: `minutes`. `exercise_skipped`: nothing.
@@ -508,6 +509,14 @@ pub fn life_op(
                 next: words("next"),
                 lesson: words("lesson").map(CaptureId::new),
             }
+        }
+        "sleep" => {
+            let bed: u16 = small(&fields, "bed")?;
+            let wake: u16 = small(&fields, "wake")?;
+            if bed >= 24 * 60 || wake >= 24 * 60 {
+                return Err("bed and wake are minutes past midnight".to_owned());
+            }
+            OpKind::SleepSet { fixed: flag(&fields, "fixed"), bed, wake }
         }
         other => return Err(format!("unknown life op {other:?}")),
     };
@@ -891,4 +900,88 @@ mod tests {
             serde_json::from_str(&quarterly(photo, 0.0, 330).expect("answers")).expect("json");
         assert_eq!(read["weekly"][0]["name"], "Physics");
     }
+
+    #[test]
+    fn day_one_reads_started_from_a_goal_and_the_hours_from_the_answer() {
+        use brain_core::op::PendingOp;
+        let mut session = Session::new();
+        let v = |s: &Session| -> Value {
+            serde_json::from_str(&start_with(s, 330, "{}").unwrap()).unwrap()
+        };
+        let fresh = v(&session);
+        assert_eq!(fresh["started"], false);
+        assert_eq!(fresh["sleep"], Value::Null);
+        assert_eq!(fresh["hours_from"], "usual");
+        assert_eq!((fresh["bed"].as_i64(), fresh["wake"].as_i64()), (Some(1380), Some(420)));
+
+        for (n, (kind, fields)) in [
+            ("sleep", r#"{"fixed":true,"bed":60,"wake":540}"#),
+            (
+                "skill",
+                r#"{"skill":"g","name":"Guitar","target_hours":0,"per_week":3,"minutes":30}"#,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let json = life_op(&format!("op-{n}"), 1_000.0, kind, fields).unwrap();
+            session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        }
+        let after = v(&session);
+        assert_eq!(after["started"], true);
+        assert_eq!(after["skills"], 1);
+        assert_eq!(after["sleep"], "fixed");
+        assert_eq!(after["hours_from"], "said");
+        // Bed at one in the morning reads past midnight.
+        assert_eq!(after["bed"], 1500);
+        assert_eq!(after["wake"], 540);
+        assert!(op("sleep", r#"{"fixed":true,"bed":1440,"wake":420}"#).is_err());
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Day one (ADR-0156)
+
+/// What day one has been told, and when the reader sleeps, from the nights in
+/// `phone_json` (the same shape the day reads; `{}` will do): `{started,
+/// exams, courses, skills, topics, gym, sleep: "fixed" | "not_fixed" | null,
+/// bed, wake, hours_from: "said" | "nights" | "usual"}`. `bed` and `wake` are
+/// local minutes past midnight; `bed` may be past 1440 (after midnight).
+pub fn start_with(
+    session: &Session,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let s = session.start(&phone.nights, utc_offset_minutes);
+    encode(&StartDto {
+        started: s.started,
+        exams: s.exams,
+        courses: s.courses,
+        skills: s.skills,
+        topics: s.topics,
+        gym: s.gym,
+        sleep: s.sleep.map(|said| if said.fixed { "fixed" } else { "not_fixed" }),
+        bed: s.hours.bed,
+        wake: s.hours.wake,
+        hours_from: match s.hours.from {
+            brain_core::rest::HoursFrom::Said => "said",
+            brain_core::rest::HoursFrom::Nights => "nights",
+            brain_core::rest::HoursFrom::Usual => "usual",
+        },
+    })
+}
+
+#[derive(Serialize)]
+struct StartDto {
+    started: bool,
+    exams: usize,
+    courses: usize,
+    skills: usize,
+    topics: usize,
+    gym: bool,
+    sleep: Option<&'static str>,
+    bed: i64,
+    wake: i64,
+    hours_from: &'static str,
 }

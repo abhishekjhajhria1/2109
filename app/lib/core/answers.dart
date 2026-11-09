@@ -4309,3 +4309,76 @@ class Achievement {
   final String name;
   final DateTime? at;
 }
+
+
+/// Day one, answered (ADR-0156). From `brain_start_with`.
+///
+/// [started] is the one thing the shell reads: until the reader has said
+/// what they are working towards - a roadmap, a course, a skill or a topic of
+/// their own - the app asks; from then on it shows everything.
+class StartView {
+  const StartView({
+    required this.started,
+    required this.exams,
+    required this.courses,
+    required this.skills,
+    required this.topics,
+    required this.gym,
+    required this.sleep,
+    required this.bed,
+    required this.wake,
+    required this.hoursFrom,
+  });
+
+  /// Nothing said yet, as on an empty log - and the honest default before
+  /// the core has answered.
+  static const StartView none = StartView(
+    started: false,
+    exams: 0,
+    courses: 0,
+    skills: 0,
+    topics: 0,
+    gym: false,
+    sleep: null,
+    bed: 23 * 60,
+    wake: 7 * 60,
+    hoursFrom: 'usual',
+  );
+
+  static StartView parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final Map<String, dynamic> m = decoded;
+    return StartView(
+      started: m['started'] == true,
+      exams: _int(m, 'exams'),
+      courses: _int(m, 'courses'),
+      skills: _int(m, 'skills'),
+      topics: _int(m, 'topics'),
+      gym: m['gym'] == true,
+      sleep: m['sleep'] as String?,
+      bed: _int(m, 'bed'),
+      wake: _int(m, 'wake'),
+      hoursFrom: (m['hours_from'] as String?) ?? 'usual',
+    );
+  }
+
+  final bool started;
+  final int exams;
+  final int courses;
+  final int skills;
+  final int topics;
+  final bool gym;
+
+  /// `fixed`, `not_fixed`, or null when not answered.
+  final String? sleep;
+
+  /// Bed, local minutes; past 1440 when it is after midnight.
+  final int bed;
+
+  /// Waking, local minutes.
+  final int wake;
+
+  /// Where the hours came from: `said`, `nights` or `usual`.
+  final String hoursFrom;
+}

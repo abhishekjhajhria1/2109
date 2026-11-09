@@ -219,6 +219,9 @@ pub struct Plan {
     /// Whether the reader allowed Study mode (ADR-0128), so a study block may
     /// offer it. Set by `Session` from the log; the plan itself never starts it.
     pub focus: bool,
+    /// When quiet hours begin tonight, from the reader's own bedtime
+    /// (ADR-0156). Nothing rings after it.
+    pub quiet_from: Option<Timestamp>,
 }
 
 /// Everything the plan is built from that the log knows.
@@ -249,6 +252,9 @@ pub struct Known<'a> {
     /// from the timetable and today's exercise session (ADR-0146). Placed as
     /// they are; everything the plan suggests flows around them.
     pub fixed: Vec<Block>,
+    /// When the reader sleeps (ADR-0156): what they said, or what their
+    /// nights say, or 23:00 to 07:00. Quiet hours run from bed to waking.
+    pub sleep: crate::rest::Hours,
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
@@ -318,12 +324,19 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     let tomorrow_starts = local(24 * 60);
 
     let short = signals.slept.is_some_and(|slept| slept < SHORT_NIGHT);
-    let quiet_from = local(if short { QUIET_FROM_AFTER_SHORT } else { QUIET_FROM });
-    let wakes = local(QUIET_UNTIL);
+    // The reader's own hours (ADR-0156); 23:00 to 07:00 when nothing is
+    // known, which is what QUIET_FROM and QUIET_UNTIL were before.
+    let quiet_from = local(known.sleep.quiet_from(short));
+    let wakes = local(known.sleep.wake);
     let tone = known.tone;
 
     if now_ms >= quiet_from {
-        return Plan { said: Some(late(tone)), quiet: true, ..Plan::default() };
+        return Plan {
+            said: Some(late(tone)),
+            quiet: true,
+            quiet_from: Some(Timestamp::from_millis(quiet_from)),
+            ..Plan::default()
+        };
     }
 
     // ---- how much the day holds ----
@@ -659,7 +672,15 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
 
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
 
-    Plan { blocks, said, nudges, minutes: capacity, quiet: false, focus: false }
+    Plan {
+        blocks,
+        said,
+        nudges,
+        minutes: capacity,
+        quiet: false,
+        focus: false,
+        quiet_from: Some(Timestamp::from_millis(quiet_from)),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1130,6 +1151,7 @@ mod tests {
             low_evening: false,
             sizing: crate::life::Sizing::default(),
             fixed: Vec::new(),
+            sleep: crate::rest::Hours::USUAL,
         }
     }
 
@@ -1249,6 +1271,36 @@ mod tests {
         // And before seven, the day starts at seven.
         let early = plan(&known(None, &[]), Signals::default(), now(WEDNESDAY, 5, 30), IST);
         assert_eq!(at(&early.blocks[0]), local(WEDNESDAY, 7, 0));
+    }
+
+    #[test]
+    fn the_readers_own_hours_move_quiet_hours_both_ways() {
+        let tasks = [
+            task("a", Some(local(WEDNESDAY, 23, 59)), None, Some(40)),
+            task("b", Some(local(WEDNESDAY, 23, 59)), None, Some(40)),
+        ];
+        let open: Vec<&Task> = tasks.iter().collect();
+        // Bed at 21:30 (ADR-0156): nothing runs past it, nothing rings after it.
+        let mut early = known(None, &open);
+        early.sleep =
+            crate::rest::Hours::of(21 * 60 + 30, 6 * 60, crate::rest::HoursFrom::Said);
+        let evening = plan(&early, Signals::default(), now(WEDNESDAY, 20, 0), IST);
+        let bed = local(WEDNESDAY, 21, 30);
+        assert!(!evening.blocks.is_empty());
+        for block in &evening.blocks {
+            assert!(at(block) + i64::from(block.minutes) * MINUTE <= bed, "{block:?}");
+        }
+        assert_eq!(evening.quiet_from, Some(Timestamp::from_millis(bed)));
+        assert!(plan(&early, Signals::default(), now(WEDNESDAY, 21, 45), IST).quiet);
+
+        // Bed at one in the morning: half past eleven is still the day.
+        let mut late = known(None, &open);
+        late.sleep = crate::rest::Hours::of(60, 9 * 60, crate::rest::HoursFrom::Said);
+        let night = plan(&late, Signals::default(), now(WEDNESDAY, 23, 30), IST);
+        assert!(!night.quiet, "a student up till one is not in quiet hours at 23:30");
+        // And their morning starts when they wake, not at seven.
+        let morning = plan(&late, Signals::default(), now(WEDNESDAY, 7, 0), IST);
+        assert!(morning.blocks.iter().all(|b| at(b) >= local(WEDNESDAY, 9, 0)));
     }
 
     #[test]

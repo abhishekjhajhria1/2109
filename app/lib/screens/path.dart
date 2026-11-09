@@ -104,8 +104,6 @@ class _PathScreenState extends State<PathScreen> {
 
     return Stack(
       children: <Widget>[
-        // First light at the top of the page (ADR-0152).
-        const Positioned(top: 0, left: 0, right: 0, child: SunriseWash()),
         CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
@@ -134,7 +132,7 @@ class _PathScreenState extends State<PathScreen> {
                               runSpacing: 4,
                               children: [
                                 Text(
-                                  'Path',
+                                  'Grow',
                                   style: Typo.hero(
                                     context,
                                   ).copyWith(color: p.ink),

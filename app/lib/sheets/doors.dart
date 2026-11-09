@@ -215,11 +215,11 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         open: doors.review,
       ),
       Door(
-        name: 'Your path',
+        name: 'Grow',
         glyph: Glyphs.path,
         hue: Hue.green,
-        also: 'roadmap syllabus progress',
-        open: _go(Dest.path),
+        also: 'path roadmap syllabus progress skills goals',
+        open: _go(Dest.grow),
       ),
       Door(
         name: 'Atlas',
@@ -242,13 +242,6 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         hue: Hue.orange,
         also: 'yours own subjects',
         open: showYours,
-      ),
-      Door(
-        name: 'Ask',
-        glyph: Glyphs.ask,
-        hue: Hue.indigo,
-        also: 'question chat search ai',
-        open: _go(Dest.ask),
       ),
     ]),
     Folder('Practise', <Door>[

@@ -251,16 +251,19 @@ same list as the first eight groups, in a reader's words.
 - The assistant is called Saekhi, or a name the reader brings (ADR-0144)
 
 **Around it**
-- Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
+- Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
+  Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question
   answered from what was kept, a concept opened, anything else searched -
   and the Atlas opens as a room from a button on Path; Settings as a room
   with a search; light, dark and Dusk; two panes on tablets and open folds
   (ADR-0098, 0101, 0139)
-- **Find any place by typing it in Ask** (6 Nov 2026, ADR-0155, not yet on
-  a device): *gym*, *map*, *settings* offers the place under *Go to*; the
-  bar's lens glides and follows a drag; sheets in glass; soft tinted tiles
-  beside the rows that open a place; Dawn in cool morning light
+- **Day one for everyone** (9 Nov 2026, ADR-0156, not yet on a device):
+  four questions - what you study, what you would like to learn (one is
+  required), the gym, sleep - each skippable but the goal, a skipped
+  schedule learned from the phone; quiet hours from your own bedtime; the
+  bar is Today, Grow, You with the Ask box on Today; any place found by
+  typing it in Ask; paper and ink, glass only on the bar
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this

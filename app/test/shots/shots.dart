@@ -37,7 +37,7 @@ import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
-import 'package:constellation/screens/arrival.dart';
+import 'package:constellation/screens/begin.dart';
 import 'package:constellation/screens/atlas.dart';
 import 'package:constellation/screens/chat.dart';
 import 'package:constellation/screens/path.dart';
@@ -95,9 +95,25 @@ void main() {
   final Map<String, dynamic> dayOne = _fixture('day-one.json');
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
-  testWidgets('arrival', (WidgetTester tester) async {
-    final List<ExamStanding> exams = _shippedStandings();
-
+  testWidgets('begin', (WidgetTester tester) async {
+    // **Day one** (ADR-0156): the first of four questions, as a new reader
+    // meets it - nothing added yet, one button at the foot.
+    final CoreView fresh = CoreView(
+      today: TodayView.parse('{}'),
+      exams: const <ExamStanding>[],
+      nodes: const <MapNode>[],
+      roadmap: RoadmapView.parse('{}'),
+      ladder: const <LadderRung>[],
+      titles: const <String, String>{},
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      checkIn: null,
+      outlook: null,
+      opCount: 0,
+      library: LibraryView.parse('{}'),
+      examNames: _examNames,
+      examGroups: _examGroups,
+    );
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
         for (final double scale in scales) {
@@ -106,26 +122,12 @@ void main() {
             phone: phone,
             dark: dark,
             scale: scale,
-            name: 'arrival',
+            name: 'begin',
             child: Shell(
               // Day one has one destination and therefore no bar.
               destinations: const [Dest.today],
-              build: (BuildContext context, Dest dest) => Arrival(
-                exams: exams,
-                // The camera has no core, so it stands in for the lexicon the
-                // same way it stands in for the queue.
-                names: (String id) => _examNames[id] ?? id,
-                groups: (String id) => _examGroups[id] ?? 'More',
-                // **The real blurbs, off disk.** They are the line a reader
-                // chooses on, so a photograph of this screen with stand-in text
-                // would be a photograph of a different screen — and their
-                // lengths are exactly what decides whether the row wraps.
-                blurbs: (String id) => _shippedBlurbs()[id] ?? '',
-                // Each sigil from the roadmap's real concepts, off disk.
-                concepts: (String id) =>
-                    _shippedWorld().syllabi[id] ?? const <String>[],
-                onChoose: (_) {},
-              ),
+              build: (BuildContext context, Dest dest) =>
+                  Begin(view: fresh, arrive: (_) {}),
             ),
           );
         }
@@ -209,6 +211,8 @@ void main() {
                 view: view,
                 onOpenMap: () {},
                 onReview: () {},
+                // The Ask box at the foot, as the app draws it (ADR-0156).
+                onAsk: () {},
                 // Fixed, or the eyebrow's date makes a golden that fails
                 // every morning - and **the fixture's own day**, 2 Sep 2026:
                 // the season beside the date is the core's answer for that
@@ -1237,45 +1241,6 @@ void main() {
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView two = _twoPaths(base, world, weekIn);
 
-    // The first-start question: one path followed, Start pressed.
-    final List<ExamStanding> chosen = <ExamStanding>[
-      for (final ExamStanding e in _shippedStandings())
-        ExamStanding(
-          id: e.id,
-          concepts: e.concepts,
-          chosen: e.id == 'gmat',
-          shares: e.shares,
-        ),
-    ];
-    for (final (Phone phone, bool dark, double scale)
-        in <(Phone, bool, double)>[
-          (phones.first, false, 1.0),
-          (phones.first, true, 1.0),
-          (phones.last, true, 2.0),
-        ]) {
-      await _shoot(
-        tester,
-        phone: phone,
-        dark: dark,
-        scale: scale,
-        name: 'ask',
-        child: Shell(
-          destinations: const [Dest.today],
-          build: (BuildContext context, Dest dest) => Arrival(
-            exams: chosen,
-            names: (String id) => _examNames[id] ?? id,
-            groups: (String id) => _examGroups[id] ?? 'More',
-            blurbs: (String id) => _shippedBlurbs()[id] ?? '',
-            concepts: (String id) => world.syllabi[id] ?? const <String>[],
-            inScope: 41,
-            onChoose: (_) {},
-            onStart: (_) {},
-          ),
-        ),
-        drive: (WidgetTester t) => t.tap(find.text('Start with 1 path')),
-      );
-    }
-
     // **Ask, in the Atlas's place in the bar** (ADR-0150): a first visit with
     // its three tries, and a conversation the core answered - something for
     // the list, an answer from what was kept, a concept, and a line the phone
@@ -1295,13 +1260,12 @@ void main() {
         name: 'chat',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
+          build: (BuildContext context, Dest dest) => dest == Dest.today
               ? AskScreen(view: base, answer: _chatAnswers)
               : const SizedBox.shrink(),
         ),
         // Reached as a thumb reaches it: the bar's third tab.
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
           await t.pump(const Duration(milliseconds: 400));
         },
       );
@@ -1313,12 +1277,11 @@ void main() {
         name: 'chat-asked',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
+          build: (BuildContext context, Dest dest) => dest == Dest.today
               ? AskScreen(view: base, answer: _chatAnswers)
               : const SizedBox.shrink(),
         ),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
           await t.pump(const Duration(milliseconds: 400));
           for (final String said in <String>[
             'Remind me to call Asha at 6 pm',
@@ -1340,7 +1303,7 @@ void main() {
         name: 'chat-go-to',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
+          build: (BuildContext context, Dest dest) => dest == Dest.today
               ? AskScreen(
                   view: base,
                   answer: _chatAnswers,
@@ -1349,7 +1312,6 @@ void main() {
               : const SizedBox.shrink(),
         ),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
           await t.pump(const Duration(milliseconds: 400));
           await t.enterText(find.byType(EditableText), 'week');
           await t.pump();
@@ -1584,9 +1546,6 @@ Map<String, String> get _examGroups => _content.groups;
 /// screen is to show the map a reader gets — a fixture world would be a picture
 /// of a syllabus nobody has.
 Territory _shippedWorld() => _content.world;
-
-/// Exam id to the curator's one line about it, from the shipped bundles.
-Map<String, String> _shippedBlurbs() => _content.blurbs;
 
 /// Every roadmap the app ships, as the picker's own rows, none of them chosen.
 ///

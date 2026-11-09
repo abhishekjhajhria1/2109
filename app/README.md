@@ -14,8 +14,8 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
 |---|---|
 | `lib/core/` | The FFI boundary. `brain.dart` binds the C API, `answers.dart` parses every DTO, `view.dart` holds `CoreHost` — the single read/write path. |
 | `lib/design/` | The design system: palette, type, glyphs (stroke paths, never a font), the hue tiles a door wears (`hue.dart`), first light and frost (`atmosphere.dart`), metrics, motion, and the sky painter. |
-| `lib/shell/` | Four peers, the liquid-glass bar with its lens, glass sheets and rooms. **No `Navigator`, no Material.** |
-| `lib/screens/` | Arrival, Today, Path, Ask, You, the Atlas, and Review. |
+| `lib/shell/` | Three peers (Today, Grow, You), the liquid-glass bar with its lens, sheets and rooms. **No `Navigator`, no Material.** |
+| `lib/screens/` | Day one (`begin.dart`), Today, Grow (`path.dart`), You, Ask, the Atlas, and Review. |
 | `lib/sheets/` | Every sheet: a concept, the list, the week, a skill, Settings and the rest - and the doors (`doors.dart`): every place, found by typing it in Ask (ADR-0155). |
 
 ## The rules that bite

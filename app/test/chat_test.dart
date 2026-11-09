@@ -51,9 +51,11 @@ Exchange _answers(String said, DateTime at) => switch (said) {
 };
 
 void main() {
-  testWidgets('Ask is in the bar where the Atlas was', (WidgetTester _) async {
-    expect(Dest.values, <Dest>[Dest.today, Dest.path, Dest.ask, Dest.you]);
-    expect(Dest.ask.label, 'Ask');
+  testWidgets('the bar is Today, Grow and You; Ask is a box on Today', (
+    WidgetTester _,
+  ) async {
+    expect(Dest.values, <Dest>[Dest.today, Dest.grow, Dest.you]);
+    expect(Dest.grow.label, 'Grow');
   });
 
   testWidgets('a first visit offers three tries, and a try is asked', (

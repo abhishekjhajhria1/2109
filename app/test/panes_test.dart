@@ -243,7 +243,7 @@ Future<void> _mount(WidgetTester tester, Size size, {Rect? seam}) async {
         child: Chrome(
           palette: Palette.light,
           child: Shell(
-            destinations: const <Dest>[Dest.today, Dest.path],
+            destinations: const <Dest>[Dest.today, Dest.grow],
             build: (BuildContext context, Dest dest) => const _List(),
           ),
         ),

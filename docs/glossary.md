@@ -476,12 +476,30 @@ what it opens (`sheets/doors.dart`). Typed in Ask, a door is offered under
 sheet or room opens it. (ADR-0154's Everything sheet and *All* button are
 gone.)
 
-**Hue tile** *(ADR-0154, ADR-0155)*
-A rounded square softly tinted in one of ten colours, its mark a deeper
-shade of the same colour - how a door is drawn beside a Settings group, the
-rows on Today and Path that open a place, and in Ask's *Go to*. **A hue says
-which door, nothing more**: never a fact about the reader, and never without
-its word beside it (I-35). Not a temperature, and not a kind of block.
+**Hue tile** *(ADR-0154 to ADR-0156)*
+A small sunk square with one ink mark - how a door is drawn beside a
+Settings group, the rows on Today and Grow that open a place, and in Ask's
+*Go to*. Each door still carries a hue (its family), which is not painted
+since ADR-0156. Never without its word beside it (I-35).
+
+**Day one** *(ADR-0156)*
+The first launch: four questions, one to a page - what the reader is
+studying, what they would like to learn, when they go to the gym, whether
+they sleep at a fixed time. Each answer is an op written on the tap
+(`CourseSet`, `ExamChosen`, `ConceptDeclared`, `SkillSet`,
+`ExercisePlanSet`, `SleepSet`). **Started** is the core's answer to whether
+the reader has said what they are working towards; until then day one
+stays up, and the bar appears with it.
+
+**Sleeping hours** *(ADR-0156)*
+When the reader goes to bed and wakes, as the core uses it for quiet hours:
+their `SleepSet` answer when fixed, else worked out from the latest
+fortnight of nights the phone reports, else 23:00 to 07:00. Bed after
+midnight is kept past 1440. Nights stay an argument, never an op.
+
+**Grow** *(ADR-0156)*
+The second destination: what the reader is working towards - roadmaps, the
+route through them, skills, and the door to the Atlas. Path, renamed.
 
 ## The party
 

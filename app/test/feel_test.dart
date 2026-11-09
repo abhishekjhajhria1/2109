@@ -253,7 +253,7 @@ Future<void> _shell(
         child: Chrome(
           palette: Palette.light,
           child: Shell(
-            destinations: const <Dest>[Dest.today, Dest.path],
+            destinations: const <Dest>[Dest.today, Dest.grow],
             build: (BuildContext c, Dest d) => page(c),
           ),
         ),

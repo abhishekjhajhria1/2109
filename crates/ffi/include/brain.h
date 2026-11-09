@@ -1021,6 +1021,14 @@ char *brain_life_op(BrainHandle *handle, const char *op_id, double at_ms, const 
 char *brain_calendar_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                           const char *phone_json);
 
+/* Day one, answered (ADR-0156): {started, exams, courses, skills, topics,
+   gym, sleep: "fixed"|"not_fixed"|null, bed, wake, hours_from: "said"|
+   "nights"|"usual"}. bed and wake are local minutes; bed may pass 1440.
+   phone_json carries the nights as brain_day_with reads them; "{}" will do.
+   now_ms is not read. */
+char *brain_start_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json);
+
 /* What moved in today's plan since this part of the day began: {said, kept}.
    Hand back the last `kept` as kept_json, or "" the first time. */
 char *brain_moved_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,

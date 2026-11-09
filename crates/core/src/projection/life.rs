@@ -121,6 +121,18 @@ pub struct Session {
     pub lesson: Option<CaptureId>,
 }
 
+/// When the reader said they sleep, as the last `SleepSet` left it
+/// (ADR-0156). Read with the nights by `crate::rest::hours`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct SleepSaid {
+    /// Whether at a fixed time; when not, the hours are worked out.
+    pub fixed: bool,
+    /// Bed, local minutes past midnight.
+    pub bed: u16,
+    /// Waking, local minutes past midnight.
+    pub wake: u16,
+}
+
 /// How often a task was put off, and what the reader said is in the way.
 #[derive(Clone, Default, PartialEq, Eq, Debug)]
 pub struct Putting {
@@ -150,6 +162,7 @@ pub struct Life {
     /// Skills taken off the list, kept so they come back with their hours.
     dropped_skills: BTreeMap<SkillId, Skill>,
     practice: Vec<Session>,
+    sleep: Option<SleepSaid>,
 }
 
 impl Projection for Life {
@@ -248,6 +261,12 @@ impl Projection for Life {
                     Some((op.at, *obstacle));
             }
             OpKind::LightDaySet { day } => self.light = *day,
+            OpKind::SleepSet { fixed, bed, wake } => {
+                // A bed and a waking an instant apart is not a night: kept as
+                // "not fixed", so the nights decide.
+                let (bed, wake) = ((*bed).min(1439), (*wake).min(1439));
+                self.sleep = Some(SleepSaid { fixed: *fixed && bed != wake, bed, wake });
+            }
             OpKind::SkillSet { skill, name, target_hours, per_week, minutes, dropped } => {
                 let name: String = name.trim().chars().take(LONGEST_NAME).collect();
                 if name.is_empty() {
@@ -382,5 +401,10 @@ impl Life {
     /// The weekday the reader keeps light.
     pub fn light_day(&self) -> Option<Weekday> {
         self.light
+    }
+
+    /// When the reader said they sleep, if they said (ADR-0156).
+    pub fn sleep(&self) -> Option<SleepSaid> {
+        self.sleep
     }
 }

@@ -6,7 +6,9 @@
   soft tints; the bar's lens without a shadow and the selected destination
   in ink; a fainter first light inside sheets. Supersedes
   [ADR-0154](0154-everything-and-the-liquid-bar.md) in part. Not yet on a
-  device.
+  device. **Superseded in part by
+  [ADR-0156](0156-day-one-questions-three-tabs-and-paper.md)** (9 Nov 2026):
+  tiles are ink on the well, and Ask is a box on Today, not a tab.
 - **Date:** 2026-11-06
 - **Deciders:** the owner, with Claude. Their words, 6 Nov 2026: *"The theme
   looks very cartoonish can we do another round of adjustments and remove

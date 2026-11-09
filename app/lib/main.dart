@@ -27,12 +27,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'core/answers.dart' show ExamStanding;
 import 'core/glance.dart';
 import 'core/opening.dart';
 import 'core/practice_clock.dart';
 import 'core/shot.dart' as edge;
-import 'core/updates.dart' show CatalogEntry;
 import 'core/view.dart';
 import 'design/chrome.dart';
 import 'design/instrument.dart' show Ledger;
@@ -43,7 +41,7 @@ import 'design/sky.dart' show paintSkyPng;
 import 'design/skin.dart';
 import 'design/tokens.dart';
 import 'design/type.dart';
-import 'screens/arrival.dart';
+import 'screens/begin.dart';
 import 'screens/atlas_list.dart';
 import 'screens/chat.dart';
 import 'screens/path.dart';
@@ -239,13 +237,12 @@ class _ThemedState extends State<_Themed> {
               view: view,
               child: Shell(
                 destinations: barFor(
-                  chosen: view.today.hasChosenExam,
+                  chosen: view.start.started,
                   arriving: _arriving,
                 ),
                 onGo: (Dest dest) => _visit(context, switch (dest) {
                   Dest.today => 'today',
-                  Dest.path => 'path',
-                  Dest.ask => 'ask',
+                  Dest.grow => 'path',
                   Dest.you => 'you',
                 }),
                 build: (BuildContext context, Dest dest) => _Shared(
@@ -500,10 +497,10 @@ class _OpenedState extends State<_Opened> {
         case Opening.capture:
           showCapture(context);
         case Opening.map:
-          // The Sky widget (ADR-0078). On day one there is no path and no Atlas
-          // in the bar yet, and the picker is the right place to land.
+          // The Sky widget (ADR-0078). On day one the questions are the right
+          // place to land, not the map.
           final bool chosen =
-              CoreHost.maybeActOn(context)?.view?.today.hasChosenExam ?? false;
+              CoreHost.maybeActOn(context)?.view?.start.started ?? false;
           if (chosen) _openAtlas(context);
         case Opening.join:
           // A party code's link, opened by this phone's camera (ADR-0096):
@@ -728,53 +725,13 @@ Widget _screen(
   required bool arriving,
   required ValueChanged<bool> arrive,
 }) => switch (dest) {
-  // Day one is the picker, and `exams.isEmpty` is the only reliable signal for
-  // it — a fresh core still reports ten cards due from the bundled deck. It
-  // stays up while the reader is choosing, which is now several taps.
-  Dest.today when !view.today.hasChosenExam || arriving => Arrival(
-    // What shipped, then what only the database has (ADR-0055), on the same
-    // shelves: a roadmap written this morning is followable today.
-    exams: <ExamStanding>[
-      ...view.exams,
-      for (final CatalogEntry c in view.catalog)
-        ExamStanding(
-          id: c.id,
-          concepts: c.concepts,
-          chosen: view.today.exams.contains(c.id),
-          shares: 0,
-        ),
-    ],
-    waiting: view.waiting,
-    names: view.examName,
-    groups: view.examGroup,
-    blurbs: view.examBlurb,
-    concepts: (String exam) => view.territory.syllabi[exam] ?? const <String>[],
-    inScope: view.roadmap.total,
-    // **Every row toggles, and each tap is its op** (ADR-0055) — nothing is
-    // held on the screen to be lost, and a second tap undoes the first.
-    onChoose: (String exam) {
-      arrive(true);
-      // The core's own list of what is followed — which includes a path whose
-      // content has not arrived, where `view.exams` would not.
-      final bool following = view.today.exams.contains(exam);
-      final CoreHostState host = CoreHost.actOn(context);
-      host.act(
-        (brain) => following
-            ? brain.dropExam(exam, DateTime.now())
-            : brain.chooseExam(exam, DateTime.now()),
-      );
-      // Followed and not on the phone: fetch it now. Offline this does
-      // nothing, and the row says it is coming.
-      if (!following) unawaited(host.follow(exam));
-    },
-    // The first-start answer, either way, is an op: a "not now" is as much a
-    // decision as a yes, and the log is where a decision can be audited.
-    onStart: (bool observe) {
-      CoreHost.actOn(
-        context,
-      ).act((brain) => brain.allowObserving(observe, DateTime.now()));
-      arrive(false);
-    },
+  // Day one asks a few questions (ADR-0156): what the reader is studying and
+  // would like to learn - one is required - then the gym and sleep, either
+  // skippable and learned from the phone instead. `start.started` is the
+  // core's answer; the screen stays up while the questions go on.
+  Dest.today when !view.start.started || arriving => Begin(
+    view: view,
+    arrive: arrive,
   ),
   Dest.today => Today(
     view: view,
@@ -790,9 +747,11 @@ Widget _screen(
     onReview: () => ShellScope.of(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
+    // The Ask box at Today's foot (ADR-0156): a room where answers appear
+    // where you type, and any place in the app is one word away.
+    onAsk: () => _openAsk(context),
   ),
-  Dest.path => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
-  Dest.ask => AskScreen(view: view, doors: _doors),
+  Dest.grow => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one
@@ -801,20 +760,33 @@ Widget _screen(
   ),
 };
 
+/// Ask, as a room over Today (ADR-0156): opened from the box at Today's
+/// foot, the keyboard up, answers appearing above the box.
+void _openAsk(BuildContext context) {
+  showRoom(
+    context,
+    title: 'Ask',
+    fill: true,
+    body: (BuildContext c) => Builder(
+      builder: (BuildContext c) {
+        final CoreView? view = CoreHost.maybeOf(c);
+        return view == null
+            ? const SizedBox.shrink()
+            : AskScreen(view: view, doors: _doors, autofocus: true);
+      },
+    ),
+  );
+}
+
 /// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
 /// Review, both built here at the root.
-const RootDoors _doors = RootDoors(
-  atlas: _openAtlas,
-  review: _review,
-);
+const RootDoors _doors = RootDoors(atlas: _openAtlas, review: _review);
 
 /// Review over everything, run from today's sitting - the same mode Today's
 /// row opens.
 void _review(BuildContext context) {
   final int? run = CoreHost.maybeOf(context)?.today.sitting;
-  ShellScope.of(
-    context,
-  ).pushSheet((BuildContext _) => Review(run: run));
+  ShellScope.of(context).pushSheet((BuildContext _) => Review(run: run));
 }
 
 /// The Atlas, as a room over whichever destination asked for it (ADR-0150):
@@ -853,5 +825,5 @@ void _openAtlas(BuildContext context) {
 /// destination, so this list is the whole rule.
 List<Dest> barFor({required bool chosen, required bool arriving}) => <Dest>[
   Dest.today,
-  if (chosen && !arriving) ...<Dest>[Dest.path, Dest.ask, Dest.you],
+  if (chosen && !arriving) ...<Dest>[Dest.grow, Dest.you],
 ];

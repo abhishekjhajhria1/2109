@@ -25,6 +25,9 @@ question with one rule, and it is the rule this project already half-had:
 > every pane solid under high contrast. Blurred glass over moving content is
 > still only the bar and the sheets.
 
+> **Amended 9 Nov 2026 (ADR-0156): glass is the bar's alone again.** No
+> first light, no frost, sheets are paper. The note below describes the bar.
+>
 > **Amended again 5-6 Nov 2026 (ADR-0154, ADR-0155).** The bar is one pane
 > with a sliding **lens** under the destination showing - no shadow, a
 > hairline rim, the selected tab in ink (`shell/navbar.dart`). Restraint is

@@ -197,7 +197,21 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
     Today {
         exercise: life.exercise().map(|plan| {
             let busy = taken(life, inputs.busy, now, offset);
-            exercise_week(plan, life, &busy, sizing.light_day, short, exam_close, now, offset)
+            // The reader's own bedtime (ADR-0156), half an hour earlier
+            // after a short night: a hard session ends an hour before it.
+            let quiet =
+                crate::rest::hours(life.sleep(), inputs.nights, offset).quiet_from(short);
+            exercise_week(
+                plan,
+                life,
+                &busy,
+                sizing.light_day,
+                short,
+                quiet,
+                exam_close,
+                now,
+                offset,
+            )
         }),
         sgpa_tenths: sgpa(&courses),
         courses,
@@ -318,7 +332,8 @@ fn local_minute(at: Timestamp, offset: i16) -> i64 {
 /// Where this week's sessions go (ADR-0145).
 ///
 /// A weekly target, never a daily streak. Sessions go in the plan's window,
-/// a hard one ending an hour before quiet hours; hard sessions keep a day
+/// a hard one ending an hour before the reader's bedtime (`quiet`, local
+/// minutes, past 1440 when bed is after midnight); hard sessions keep a day
 /// between them. A missed or skipped day is re-placed on the next day that
 /// fits; never two in one day; and when the week cannot fit them all, it says
 /// so instead of piling them up.
@@ -329,6 +344,7 @@ pub fn exercise_week(
     busy: &[(Timestamp, Timestamp)],
     light_day: bool,
     short: bool,
+    quiet: i64,
     exam_close: bool,
     now: Now,
     offset: i16,
@@ -347,7 +363,6 @@ pub fn exercise_week(
     let target = if exam_close { plan.per_week.min(EXAM_SESSIONS) } else { plan.per_week };
     let minutes =
         if exam_close { plan.minutes.min(EXAM_SESSION_MINUTES) } else { plan.minutes };
-    let quiet = if short { crate::day::QUIET_FROM_AFTER_SHORT } else { crate::day::QUIET_FROM };
     let latest_end =
         i64::from(plan.until).min(if plan.hard { quiet - HARD_BEFORE_SLEEP } else { quiet });
     let latest_start = latest_end - i64::from(minutes);

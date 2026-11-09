@@ -28,6 +28,7 @@ import 'package:flutter/widgets.dart';
 import 'glyph.dart';
 import 'kit.dart';
 import 'skin.dart';
+import 'tokens.dart';
 
 /// The colours a door may be. Each is a gradient from a lighter top-left to
 /// a deeper bottom-right: light falling on a rounded square.
@@ -52,14 +53,13 @@ enum Hue {
   final Color deep;
 }
 
-/// A door's tile: a rounded square softly tinted in its [hue], with the
-/// [glyph] drawn in a deeper shade of the same colour (ADR-0155).
+/// A door's tile: a small sunk square with one ink mark (ADR-0156).
 ///
-/// **Quiet on purpose.** ADR-0154 drew these as saturated gradients with a
-/// white mark, like app icons; the owner found the result "very cartoonish"
-/// (6 Nov 2026). Now the colour is a tint, not a fill: enough to tell doors
-/// apart at a glance, never louder than the words beside it. No gradient,
-/// no highlight, no shadow. The radius keeps the app's 0.28 ratio.
+/// **Ink and paper.** ADR-0154 drew these as saturated gradients, ADR-0155
+/// as soft tints; on 9 Nov 2026 the owner asked for the calm, earlier look,
+/// so the tile is the app's own well with the mark in ink - shape tells the
+/// doors apart, and the word beside the tile names it. [hue] is kept on each
+/// door (it says which family a door belongs to) and is not painted.
 class HueTile extends StatelessWidget {
   const HueTile({
     super.key,
@@ -74,39 +74,24 @@ class HueTile extends StatelessWidget {
   /// The side, in logical points, before the reader's text size.
   final double size;
 
-  /// The tile's fill on this ground: the hue at a whisper.
-  static Color well(Hue hue, {required bool dark}) =>
-      hue.deep.withAlpha(dark ? 0x3D : 0x1F);
+  /// The tile's fill on this palette: the well.
+  static Color well(Palette p) => p.surfaceSunk;
 
-  /// The mark's colour: the hue's light end by night; by day its deep end,
-  /// darkened a touch so it holds 3:1 on the tint (`test/hue_test.dart`).
-  static Color mark(Hue hue, {required bool dark}) =>
-      dark ? hue.light : Color.lerp(hue.deep, const Color(0xFF000000), 0.22)!;
+  /// The mark's colour: soft ink, as every glyph beside a row.
+  static Color mark(Palette p) => p.inkSoft;
 
   @override
   Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
     final double side = size * drawScale(context);
-    final bool dark = Skin.of(context).isDark;
-    final bool solid = MediaQuery.highContrastOf(context);
     return Squircle(
       radius: side * 0.28,
       child: SizedBox.square(
         dimension: side,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: well(hue, dark: dark),
-            // More contrast asked for: the tile gets an edge to stand on.
-            border: solid
-                ? Border.all(color: mark(hue, dark: dark), width: 1)
-                : null,
-            borderRadius: BorderRadius.circular(side * 0.28),
-          ),
+        child: ColoredBox(
+          color: well(p),
           child: Center(
-            child: Glyph(
-              glyph,
-              size: side * 0.56,
-              color: mark(hue, dark: dark),
-            ),
+            child: Glyph(glyph, size: side * 0.56, color: mark(p)),
           ),
         ),
       ),

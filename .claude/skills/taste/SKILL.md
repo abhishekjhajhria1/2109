@@ -105,8 +105,9 @@ them rather than inventing a tint, so both themes stay honest.
 
 Since 5 Nov 2026 a door - a place in the app - may wear a **hue tile**
 (`design/hue.dart`): one colour per door, the same everywhere it is drawn,
-always beside its name - **a soft tint, never a saturated fill** (ADR-0155:
-the saturated version read as "very cartoonish"). The test is the one question above: a hue claims
+always beside its name. Since ADR-0156 it is **ink on the app's well, no
+colour at all** - saturated tiles read as "very cartoonish" (ADR-0155) and
+the owner then asked for the calm, earlier look. The test is the one question above: a hue claims
 only *which door this is*. The moment a hue changes with the reader's state
 (redder as a deadline nears, warmer as a skill does) it is claiming a fact,
 and that belongs to a temperature, a kind or a heat - with its own word.

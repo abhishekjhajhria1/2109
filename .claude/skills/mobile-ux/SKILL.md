@@ -22,10 +22,11 @@ screen's library doc comment before any widget exists.
 
 | Screen | The question it answers |
 |---|---|
-| Today | What should I do right now? |
-| Path | In what order, and how far along am I? |
-| Ask | What do you want to know, or get done? (ADR-0150) |
-| Atlas (a room, behind *Open the Atlas* on Path) | What do I actually know? |
+| Day one (`begin.dart`, ADR-0156) | What are you working towards, and what is your week like? |
+| Today | What should I do right now? (Its foot holds the Ask box.) |
+| Grow (Path, renamed, ADR-0156) | What am I working towards, in what order, and how far along am I? |
+| Ask (a room, from Today's box) | What do you want to know, or get done? |
+| Atlas (a room, behind *Open the Atlas* on Grow) | What do I actually know? |
 | You | What have I kept? (Where you stand is Path's, ADR-0139.) |
 | Settings (a room, behind the disc on You) | How is the app set up for me? |
 | Review | This one card. |
@@ -57,7 +58,7 @@ fourth, the room, arrived with Settings (ADR-0139).
 
 | Kind | Examples | Enters by | Leaves by | Keeps state |
 |---|---|---|---|---|
-| **Destination** | Today, Path, Ask, You | the navbar, cross-fade 140ms | another tab | yes, alive while hidden |
+| **Destination** | Today, Grow, You (ADR-0156) | the navbar, cross-fade 140ms | another tab | yes, alive while hidden |
 | **Mode** | Review | one row on Today | one visible exit, and system back | no, runs to completion |
 | **Sheet** | a concept, a note, roadmaps | a tap on a row | drag down, tap behind, system back | no |
 | **Room** | Settings and its groups; the Atlas (`fill`) | a row, the disc on You, Path's button | the back arrow, system back, a swipe from the leading edge | no |

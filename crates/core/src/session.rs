@@ -1898,6 +1898,7 @@ impl Session {
                 now,
                 utc_offset_minutes,
             ),
+            sleep: self.sleep_hours(&phone.nights, utc_offset_minutes),
         };
         let shape = self.shape();
         let watching = companion.may_watch();
@@ -1918,6 +1919,35 @@ impl Session {
         // (ADR-0128); starting it is always the reader's tap.
         plan.focus = shape.may_focus();
         plan
+    }
+
+    /// Day one, answered (ADR-0156): whether the reader has said what they
+    /// are working towards, and which of the first questions they answered.
+    pub fn start(
+        &self,
+        nights: &[crate::rest::Night],
+        utc_offset_minutes: i16,
+    ) -> crate::start::Start {
+        let life = self.life();
+        crate::start::start(
+            self.exams().len(),
+            life.courses().count(),
+            life.skills().count(),
+            self.yours().len(),
+            life.exercise().is_some(),
+            life.sleep(),
+            self.sleep_hours(nights, utc_offset_minutes),
+        )
+    }
+
+    /// When the reader sleeps (ADR-0156): what they said when it is fixed,
+    /// else what the nights the phone reported say, else 23:00 to 07:00.
+    pub fn sleep_hours(
+        &self,
+        nights: &[crate::rest::Night],
+        utc_offset_minutes: i16,
+    ) -> crate::rest::Hours {
+        crate::rest::hours(self.life().sleep(), nights, utc_offset_minutes)
     }
 
     /// Life around the studying (ADR-0145): exercise, courses, what is in
@@ -2302,8 +2332,10 @@ impl Session {
         const BEFORE_SESSION: i64 = 10 * 60_000;
         const AFTER_CLASS: i64 = 5 * 60_000;
         let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
-        let quiet =
-            crate::butler::local_instant(today, crate::day::QUIET_FROM, utc_offset_minutes);
+        // The reader's own bedtime (ADR-0156), as the plan worked it out.
+        let quiet = plan.quiet_from.unwrap_or_else(|| {
+            crate::butler::local_instant(today, crate::day::QUIET_FROM, utc_offset_minutes)
+        });
         let mut out = Vec::new();
         for block in &plan.blocks {
             match block.kind {

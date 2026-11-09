@@ -75,6 +75,7 @@ class Today extends StatelessWidget {
     required this.view,
     required this.onOpenMap,
     required this.onReview,
+    this.onAsk,
     this.now,
   });
 
@@ -86,6 +87,10 @@ class Today extends StatelessWidget {
 
   /// The capsule was pressed.
   final VoidCallback onReview;
+
+  /// Opens Ask (ADR-0156): the box at the foot of the screen. Null draws no
+  /// box, as in a test that does not ask for it.
+  final VoidCallback? onAsk;
 
   /// The day the eyebrow names. Null in the app, where it is today; the camera
   /// fixes it, because a photograph that changes every morning is a golden that
@@ -107,7 +112,12 @@ class Today extends StatelessWidget {
     // could stack it stopped being true, and a list that reserves one row while
     // the foot draws two hides its own last line with nowhere left to scroll.
     // [_Foot.room] is the one answer both sides read.
-    final double foot = _Foot.room(context, due ? _verb : null) + 40;
+    // **With the Ask box, the foot is one row** (ADR-0156): the box and the
+    // capture key. The review moves up into the page, under the lead, so the
+    // foot never stacks into half the screen at a large text size.
+    final bool asks = onAsk != null;
+    final bool footFill = due && !asks;
+    final double foot = _Foot.room(context, footFill ? _verb : null) + 40;
 
     return Stack(
       children: [
@@ -126,9 +136,9 @@ class Today extends StatelessWidget {
                     onOpenMap: onOpenMap,
                   ),
                   const _Safe(),
-                  // **The day's first word, on glass over the reader's own
-                  // sky** (ADR-0152): the pane rises into the bottom of the
-                  // landscape, so the sky is what the glass is lit by.
+                  // **The day's first word, on a plain pane** rising into the
+                  // bottom of the reader's own sky (ADR-0152; paper, not
+                  // glass, since ADR-0156).
                   Measured(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: M.margin),
@@ -173,6 +183,13 @@ class Today extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // The review, first thing under the lead, when the
+                      // foot holds the Ask box instead (ADR-0156).
+                      if (due && asks)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: _begin(today),
+                        ),
                       // ---- the spine, which the reader cannot compose ----
                       //
                       // The census, the one display sentence, and — in the foot
@@ -236,8 +253,9 @@ class Today extends StatelessWidget {
           child: ShellFoot(
             child: CapsuleFoot(
               child: _Foot(
-                fill: due ? _begin(today) : null,
+                fill: footFill ? _begin(today) : null,
                 onCapture: () => showCapture(context),
+                onAsk: onAsk,
               ),
             ),
           ),
@@ -493,7 +511,7 @@ class Today extends StatelessWidget {
 /// about it — a control found without looking. It is the fill that gives way,
 /// because the fill is the thing that changes from day to day anyway.
 class _Foot extends StatelessWidget {
-  const _Foot({required this.fill, required this.onCapture});
+  const _Foot({required this.fill, required this.onCapture, this.onAsk});
 
   /// The reader's own queue, when there is one. Typed as a [Capsule] rather
   /// than a `Widget` because the arrangement below turns on its verb, and a
@@ -501,6 +519,9 @@ class _Foot extends StatelessWidget {
   final Capsule? fill;
 
   final VoidCallback onCapture;
+
+  /// Opens Ask, from the box that leads the foot (ADR-0156).
+  final VoidCallback? onAsk;
 
   /// Between the two objects, and above them when they stack.
   static const double _gap = 10;
@@ -547,8 +568,18 @@ class _Foot extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget key = CaptureKey(onTap: onCapture);
     final Capsule? fill = this.fill;
+    final VoidCallback? onAsk = this.onAsk;
     if (fill == null) {
-      return Row(children: <Widget>[const Spacer(), key]);
+      return Row(
+        children: <Widget>[
+          if (onAsk != null)
+            Expanded(child: AskBox(onTap: onAsk))
+          else
+            const Spacer(),
+          if (onAsk != null) const SizedBox(width: _gap),
+          key,
+        ],
+      );
     }
 
     if (!stacks(context, fill.label)) {
@@ -1894,5 +1925,55 @@ void openResurfaced(BuildContext context, Resurfaced back) {
     showNote(context, back.id);
   } else {
     showKeptPage(context, capture: back.id, title: back.title);
+  }
+}
+
+/// The Ask box at Today's foot (ADR-0156): a field you tap to ask anything,
+/// or to name a place to go. It opens Ask with the keyboard up; it is not
+/// itself a field, so nothing typed can be lost behind a closed screen.
+class AskBox extends StatelessWidget {
+  const AskBox({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    return Semantics(
+      button: true,
+      label: 'Ask Saekhi, or name a place to go',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        builder: (BuildContext context, bool down, Duration follow) =>
+            AnimatedContainer(
+              duration: follow,
+              height: Capsule.height * k,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: down ? p.surfaceHover : p.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: p.rule, width: M.hair * 2),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Glyph(Glyphs.ask, size: 18 * k, color: p.inkSoft),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      // At a large text size the short word, whole, rather
+                      // than the phrase cut off.
+                      k >= 1.3 ? 'Ask' : 'Ask, or name a place',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Typo.body.copyWith(color: p.inkSoft),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ),
+    );
   }
 }

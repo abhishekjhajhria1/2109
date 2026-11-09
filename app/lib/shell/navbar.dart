@@ -31,20 +31,21 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 
-/// One of the four peers.
+/// One of the three peers (ADR-0156).
 ///
-/// **Ask took the Atlas's place on 5 Nov 2026** (ADR-0150): the owner wanted
-/// the conversation one tap away, and the Atlas moved to a button on Path,
-/// which is about the same thing - how far along the reader is - and opens it
-/// as a full room.
+/// **Today, Grow, You** since 9 Nov 2026 (the owner chose it, after Raven's
+/// "more done, less time on screen"): Today is the day and the place to ask
+/// - the Ask box sits at its foot and answers appear where you type; Grow is
+/// what the reader is working towards, roadmaps and skills (Path, renamed);
+/// You is what they kept, and Settings. Ask stopped being a tab: it is a box
+/// on the screen people open most, and a room when it is used.
 ///
 /// **Library is deliberately not here.** An inbox tab with a zero on it is a
 /// chore you were given. What the reader kept lives on You, in the Desk
 /// (ADR-0117), and Today's *N to read* row is a door to it.
 enum Dest {
   today('Today'),
-  path('Path'),
-  ask('Ask'),
+  grow('Grow'),
   you('You');
 
   const Dest(this.label);
@@ -56,8 +57,7 @@ enum Dest {
   /// The mark above the word.
   GlyphSpec get glyph => switch (this) {
     Dest.today => Glyphs.today,
-    Dest.path => Glyphs.path,
-    Dest.ask => Glyphs.ask,
+    Dest.grow => Glyphs.path,
     Dest.you => Glyphs.you,
   };
 }

@@ -925,6 +925,23 @@ pub enum OpKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         day: Option<Weekday>,
     },
+    /// When the reader sleeps, in their own answer (ADR-0156): asked on day
+    /// one, changeable in Settings.
+    ///
+    /// **`fixed: false` is an answer too**: "not at a fixed time" asks the
+    /// core to work their hours out from the nights the phone reports, which
+    /// it also does when nothing was said. `bed` and `wake` are local minutes
+    /// past midnight, as `RoutineSet`'s hour is: a fact about a person's life,
+    /// not a moment. Ignored when `fixed` is false. **The whole answer,
+    /// superseding the last.**
+    SleepSet {
+        /// Whether they go to bed and wake around the same time most days.
+        fixed: bool,
+        /// When they go to bed, local minutes past midnight (0-1439).
+        bed: u16,
+        /// When they wake, local minutes past midnight (0-1439).
+        wake: u16,
+    },
 
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
@@ -1060,7 +1077,8 @@ impl OpKind {
             | OpKind::CourseSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
-            | OpKind::LightDaySet { .. } => Category::Intent,
+            | OpKind::LightDaySet { .. }
+            | OpKind::SleepSet { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -1176,6 +1194,7 @@ impl OpKind {
             | OpKind::Practised { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
+            | OpKind::SleepSet { .. }
             | OpKind::AiCallMade { .. } => 1,
         }
     }

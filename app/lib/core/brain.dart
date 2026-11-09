@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 26;
+const int expectedSchema = 27;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -1998,6 +1998,12 @@ class Brain {
   /// and the dated things in the week ahead, every line the core's.
   String calendarWith(DateTime now, String phoneJson) =>
       _with('brain_calendar_with', now, phoneJson);
+
+  /// Day one, answered (ADR-0156): whether the reader has said what they are
+  /// working towards, which first questions they answered, and when they
+  /// sleep as the core uses it.
+  String startWith(DateTime now, String phoneJson) =>
+      _with('brain_start_with', now, phoneJson);
 
   /// What moved in today's plan since this part of the day began. Hand back
   /// the last answer's `kept`, or an empty string the first time.
