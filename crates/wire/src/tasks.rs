@@ -242,8 +242,24 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
     }
 }
 
+/// The wire's word for a kind of block, shared by the day and the week.
+pub(crate) fn kind_word(kind: BlockKind) -> &'static str {
+    match kind {
+        BlockKind::Rest => "rest",
+        BlockKind::Task => "task",
+        BlockKind::Review => "review",
+        BlockKind::Learn => "learn",
+        BlockKind::Break => "break",
+        BlockKind::Class => "class",
+        BlockKind::Exercise => "exercise",
+        BlockKind::Busy => "busy",
+    }
+}
+
 fn day_dto(plan: &Plan) -> DayDto {
     DayDto {
+        wake: plan.wake,
+        bed: plan.bed,
         focus: plan.focus,
         said: plan.said.clone(),
         quiet: plan.quiet,
@@ -252,16 +268,7 @@ fn day_dto(plan: &Plan) -> DayDto {
             .blocks
             .iter()
             .map(|block| BlockDto {
-                kind: match block.kind {
-                    BlockKind::Rest => "rest",
-                    BlockKind::Task => "task",
-                    BlockKind::Review => "review",
-                    BlockKind::Learn => "learn",
-                    BlockKind::Break => "break",
-                    BlockKind::Class => "class",
-                    BlockKind::Exercise => "exercise",
-                    BlockKind::Busy => "busy",
-                },
+                kind: kind_word(block.kind),
                 starts_ms: block.starts.as_millis(),
                 minutes: block.minutes,
                 title: block.title.clone(),
@@ -348,6 +355,10 @@ struct DayDto {
     blocks: Vec<BlockDto>,
     /// The instants worth a nudge, in time order.
     nudges: Vec<NudgeDto>,
+    /// The reader's waking and bed, local minutes past midnight (bed past
+    /// 1440 after midnight), for the day's arc (ADR-0159).
+    wake: i64,
+    bed: i64,
 }
 
 /// One block of it.

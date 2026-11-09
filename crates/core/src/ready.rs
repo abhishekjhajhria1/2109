@@ -95,6 +95,9 @@ pub enum Kind {
         name: String,
         /// The session's length.
         minutes: u16,
+        /// Where it fits today, local minutes past midnight, when the day
+        /// has room (ADR-0159): the task is planned there.
+        at: Option<i64>,
     },
     /// The sleeping hours the nights suggest, to keep as the reader's own.
     Sleep {
@@ -150,14 +153,16 @@ impl Offer {
                 Some(OpKind::ClassMarked { course: course.clone(), attended: !other })
             }
             Kind::InTheWay { .. } => None,
-            Kind::Practise { name, minutes, .. } => {
+            Kind::Practise { name, minutes, at, .. } => {
                 let today = local_day(now.instant(), utc_offset_minutes);
                 Some(OpKind::TaskSet {
                     task: TaskId::new(id),
                     title: format!("Practise {name}"),
-                    // Due today, so the plan finds it a place this evening.
+                    // Due today, so the plan finds it a place this evening;
+                    // planned at the free time the offer named, when it
+                    // named one (ADR-0159).
                     due: Some(local_instant(today, 24 * 60 - 1, utc_offset_minutes)),
-                    planned: None,
+                    planned: at.map(|minute| local_instant(today, minute, utc_offset_minutes)),
                     minutes: Some(*minutes),
                     concept: None,
                     source: None,
@@ -187,6 +192,58 @@ pub struct Inputs<'a> {
     pub skills: Vec<(SkillId, String, u8, u32, u16, Option<Timestamp>)>,
     /// When the reader sleeps, as the core uses it.
     pub hours: Hours,
+    /// Today's plan as stretches of local minutes, with a word for each -
+    /// `(start, end, "the gym")` - so a session can be fitted into a gap
+    /// and the gap named by what it follows (ADR-0159).
+    pub day: Vec<(i64, i64, String)>,
+}
+
+/// The first gap in today's plan that holds `minutes`, from now (rounded up
+/// to the next quarter hour) until half an hour before bed, with the word for
+/// what it comes straight after. `None` when the day has no such room.
+pub fn fit(
+    day: &[(i64, i64, String)],
+    minutes: i64,
+    now_minute: i64,
+    hours: &Hours,
+) -> Option<(i64, Option<String>)> {
+    let first = ((now_minute.max(hours.wake) + 14) / 15) * 15;
+    let last_end = hours.bed - 30;
+    let mut starts: Vec<i64> = vec![first];
+    starts.extend(day.iter().map(|(_, end, _)| *end).filter(|end| *end >= first));
+    starts.sort_unstable();
+    starts.dedup();
+    for start in starts {
+        let end = start + minutes;
+        if end > last_end {
+            break;
+        }
+        let clear = day.iter().all(|(s, e, _)| end <= *s || start >= *e);
+        if clear {
+            let after = day
+                .iter()
+                .find(|(_, e, _)| *e <= start && start - *e <= 15)
+                .map(|(_, _, word)| word.clone());
+            return Some((start, after));
+        }
+    }
+    None
+}
+
+/// A time of day as a reader says it: `7:30 pm`, `9 am`.
+pub fn said_time(minute: i64) -> String {
+    let m = minute.rem_euclid(24 * 60);
+    let (h, min) = (m / 60, m % 60);
+    let half = if h < 12 { "am" } else { "pm" };
+    let h12 = match h % 12 {
+        0 => 12,
+        h => h,
+    };
+    if min == 0 {
+        format!("{h12} {half}")
+    } else {
+        format!("{h12}:{min:02} {half}")
+    }
 }
 
 fn weekday_index(day: Weekday) -> usize {
@@ -298,17 +355,28 @@ pub fn offers(inputs: &Inputs<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Off
         if behind == 0 || today_done || behind < days_left {
             continue;
         }
+        let now_minute =
+            (now_ms.div_euclid(60_000) + i64::from(utc_offset_minutes)).rem_euclid(24 * 60);
+        let slot = fit(&inputs.day, i64::from(*minutes), now_minute, &inputs.hours);
+        let fits = match &slot {
+            Some((at, Some(after))) => {
+                format!(" {minutes} minutes fit at {}, after {after}.", said_time(*at))
+            }
+            Some((at, None)) => format!(" {minutes} minutes fit at {}.", said_time(*at)),
+            None => String::new(),
+        };
         out.push(Offer {
             key: format!("practise:{}:{monday}", skill.as_str()),
             helper: Helper::Coach,
             title: format!("{} min of {name} today?", minutes),
-            said: format!("{done} of {per_week} sessions this week."),
+            said: format!("{done} of {per_week} sessions this week.{fits}"),
             go: "Add to today",
             other: None,
             kind: Kind::Practise {
                 skill: skill.clone(),
                 name: name.clone(),
                 minutes: *minutes,
+                at: slot.map(|(at, _)| at),
             },
         });
     }
@@ -363,6 +431,7 @@ mod tests {
             in_the_way: Vec::new(),
             skills: Vec::new(),
             hours: Hours::USUAL,
+            day: Vec::new(),
         }
     }
 
@@ -442,7 +511,7 @@ mod tests {
         let got = offers(&i, now, IST);
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].title, "30 min of Guitar today?");
-        assert_eq!(got[0].said, "0 of 5 sessions this week.");
+        assert!(got[0].said.starts_with("0 of 5 sessions this week."), "{}", got[0].said);
         match got[0].go(false, "t1", now, IST) {
             Some(OpKind::TaskSet { title, minutes, due, .. }) => {
                 assert_eq!(title, "Practise Guitar");
@@ -454,6 +523,52 @@ mod tests {
         // Three of four done with five days left: no nag.
         i.skills = vec![(SkillId::new("g"), "Guitar".to_owned(), 4, 3, 30, None)];
         assert!(offers(&i, now, IST).is_empty());
+    }
+
+    #[test]
+    fn a_session_is_fitted_into_the_days_first_gap_and_named_by_what_it_follows() {
+        let (notes, tasks) = (Notes::default(), Tasks::default());
+        let life = Life::default();
+        let now = Now::at(Timestamp::from_millis(NOON));
+        let mut i = inputs(&life, &notes, &tasks);
+        i.skills = vec![(SkillId::new("g"), "Guitar".to_owned(), 5, 0, 45, None)];
+        // From noon: a class until 13:00, then the afternoon is clear.
+        i.day = vec![(11 * 60, 13 * 60, "Physics".to_owned())];
+        let got = offers(&i, now, IST);
+        assert!(
+            got[0].said.ends_with("45 minutes fit at 1 pm, after Physics."),
+            "{}",
+            got[0].said
+        );
+        match got[0].go(false, "t1", now, IST) {
+            Some(OpKind::TaskSet { planned: Some(at), .. }) => {
+                let minute =
+                    (at.as_millis().div_euclid(60_000) + i64::from(IST)).rem_euclid(1440);
+                assert_eq!(minute, 13 * 60, "planned where the offer said");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn fit_skips_what_is_planned_and_stops_before_bed() {
+        let day = vec![
+            (14 * 60, 16 * 60, "Chemistry lab".to_owned()),
+            (18 * 60, 19 * 60, "the gym".to_owned()),
+        ];
+        let usual = Hours::USUAL;
+        // 17:30 and 45 minutes would run into the gym: after it instead.
+        assert_eq!(
+            fit(&day, 45, 17 * 60 + 30, &usual),
+            Some((19 * 60, Some("the gym".to_owned())))
+        );
+        // Rounded up to the quarter hour, in a clear morning.
+        assert_eq!(fit(&day, 30, 9 * 60 + 2, &usual), Some((9 * 60 + 15, None)));
+        // Too late: nothing fits before half an hour ahead of bed.
+        assert_eq!(fit(&day, 60, 22 * 60, &usual), None);
+        assert_eq!(said_time(19 * 60 + 30), "7:30 pm");
+        assert_eq!(said_time(9 * 60), "9 am");
+        assert_eq!(said_time(0), "12 am");
     }
 
     #[test]

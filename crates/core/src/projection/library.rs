@@ -293,6 +293,12 @@ impl Library {
             .collect()
     }
 
+    /// Every kept item, in id order: all three triage states, since an
+    /// archived page is still kept (ADR-0159's counts on You).
+    pub fn items(&self) -> Vec<&Item> {
+        self.items.values().collect()
+    }
+
     /// Items in one triage state, newest first.
     ///
     /// Newest first because an inbox read oldest-first is a guilt list. The

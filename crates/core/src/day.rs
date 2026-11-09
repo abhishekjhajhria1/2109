@@ -242,6 +242,12 @@ pub struct Plan {
     /// Tasks in the plan that came from a line of a note (ADR-0157), so a
     /// block can say where it came from.
     pub from_notes: Vec<TaskId>,
+    /// The reader's own waking, local minutes past midnight (ADR-0159), so
+    /// Today can draw the day as an arc from waking to bed.
+    pub wake: i64,
+    /// Their bed, local minutes after the midnight before the day it ends:
+    /// past 1440 when it falls after midnight.
+    pub bed: i64,
 }
 
 /// Everything the plan is built from that the log knows.
@@ -355,6 +361,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             said: Some(late(tone)),
             quiet: true,
             quiet_from: Some(Timestamp::from_millis(quiet_from)),
+            wake: known.sleep.wake,
+            bed: known.sleep.bed,
             ..Plan::default()
         };
     }
@@ -701,6 +709,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         focus: false,
         quiet_from: Some(Timestamp::from_millis(quiet_from)),
         from_notes: Vec::new(),
+        wake: known.sleep.wake,
+        bed: known.sleep.bed,
     }
 }
 

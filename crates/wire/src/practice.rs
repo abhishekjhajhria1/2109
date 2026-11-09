@@ -16,14 +16,14 @@ pub fn practice_with(
 ) -> Result<String, String> {
     let read = practice::read(session.life(), at(now_ms), utc_offset_minutes);
     encode(&PracticeDto {
-        skills: read.skills.iter().map(skill_dto).collect(),
+        skills: read.skills.iter().map(|s| skill_dto(s, session)).collect(),
         first_day: read.first_day,
         calendar: read.calendar,
         week_minutes: read.week_minutes,
     })
 }
 
-fn skill_dto(s: &Standing) -> SkillDto {
+fn skill_dto(s: &Standing, session: &Session) -> SkillDto {
     SkillDto {
         skill: s.skill.as_str().to_owned(),
         name: s.name.clone(),
@@ -47,7 +47,35 @@ fn skill_dto(s: &Standing) -> SkillDto {
             .map(|(a, at)| AchievementDto { name: a.word(), at_ms: at.as_millis() })
             .collect(),
         calendar: s.calendar.clone(),
+        journal: s
+            .journal
+            .iter()
+            .map(|e| EntryDto {
+                at_ms: e.at.as_millis(),
+                minutes: e.minutes,
+                focus: e.focus.clone(),
+                next: e.next.clone(),
+                lesson: e.lesson.as_ref().map(|c| c.as_str().to_owned()),
+                lesson_title: e
+                    .lesson
+                    .as_ref()
+                    .and_then(|c| session.library().item(c))
+                    .map(|item| item.title.clone()),
+            })
+            .collect(),
     }
+}
+
+/// One session in a skill's journal (ADR-0159), with the counted lesson's
+/// own title when it is still kept.
+#[derive(Serialize)]
+struct EntryDto {
+    at_ms: i64,
+    minutes: u16,
+    focus: Option<String>,
+    next: Option<String>,
+    lesson: Option<String>,
+    lesson_title: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -79,6 +107,7 @@ struct SkillDto {
     pace: Option<String>,
     achievements: Vec<AchievementDto>,
     calendar: Vec<u32>,
+    journal: Vec<EntryDto>,
 }
 
 #[derive(Serialize)]
@@ -132,6 +161,10 @@ mod tests {
         assert_eq!(g["achievements"][0]["name"], "First session");
         assert_eq!(v["calendar"].as_array().unwrap().len(), 182);
         assert_eq!(v["week_minutes"], 70);
+        // The session is the skill's journal (ADR-0159).
+        assert_eq!(g["journal"][0]["focus"], "barre chords");
+        assert_eq!(g["journal"][0]["next"], "F major");
+        assert_eq!(g["journal"][0]["minutes"], 70);
     }
 
     #[test]

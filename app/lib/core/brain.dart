@@ -1866,6 +1866,9 @@ class Brain {
   /// The week, looked back on (ADR-0131).
   String week(DateTime now) => _atLocal('brain_week', now);
 
+  /// Your things (ADR-0159): counts by kind, dates found ahead, the newest.
+  String things(DateTime now) => _atLocal('brain_things', now);
+
   // ---- Signals, one by one (ADR-0141) ----
 
   /// Which signals the reader allowed: `{apps, steps}`.
@@ -1903,6 +1906,11 @@ class Brain {
   /// Ward, likewise.
   String wardWith(DateTime now, String phoneJson) =>
       _with('brain_ward_with', now, phoneJson);
+
+  /// The week ahead (ADR-0159): seven days planned by the core, from the
+  /// same phone answer.
+  String weekAhead(DateTime now, String phoneJson) =>
+      _with('brain_week_ahead', now, phoneJson);
 
   String _with(String name, DateTime now, String phoneJson) {
     final Pointer<Utf8> phone = phoneJson.toNativeUtf8();

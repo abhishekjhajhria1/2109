@@ -51,8 +51,8 @@ void main() {
       expect(find.text('Your day is clear.'), findsOneWidget);
       expect(find.textContaining('cards due'), findsNothing);
 
-      // Ask does a job.
-      await walk.tap('Ask, or name a place');
+      // Ask does a job. Ask is a tab since ADR-0159.
+      await walk.tap('Ask');
       await walk.ask("email my professor that I'll miss class tomorrow");
       expect(find.text('Your email'), findsOneWidget);
       expect(find.text('Open in email'), findsOneWidget);
@@ -60,10 +60,17 @@ void main() {
         find.text('Wrote the email. Nothing is sent until you tap Send.'),
         findsOneWidget,
       );
-      await walk.back();
-      expect(find.text('Your email'), findsNothing, reason: 'back to Today');
+      await walk.tap('Today');
+      // The Ask tab stays built behind Today, so what counts is what can
+      // be touched: Today is in front again.
+      expect(
+        find.text('Your email').hitTestable(),
+        findsNothing,
+        reason: 'back to Today',
+      );
+      expect(find.text('Your day is clear.').hitTestable(), findsOneWidget);
 
-      // **Grow shows what they said they study**, and offers an exam rather
+      // **Path shows what they said they study**, and offers an exam rather
       // than claiming one.
       await walk.tap('Path');
       expect(find.text('Your courses'), findsOneWidget);

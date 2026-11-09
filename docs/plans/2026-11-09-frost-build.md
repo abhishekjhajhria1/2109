@@ -46,31 +46,32 @@ same commit that does the work. ADR-0159 records the decisions.
 
 ## Phase 2 - the core serves the new screens
 
-- [ ] **The week ahead** (`Session::week_ahead`, `brain_week_ahead`): seven
+- [x] **The week ahead** (`Session::week_ahead`, `brain_week_ahead`): seven
       days planned by the same planner as Today - each day's blocks by kind
       for a strip, what is due that day, and one sentence for the week ("A
       full Monday, then the quiz on Friday"). Today's Week toggle draws it.
-- [ ] **The day's arc**: the reader's own waking and bed times on the day
+- [x] **The day's arc**: the reader's own waking and bed times on the day
       DTO (from `rest::hours`), so Today draws the day from 7:00 to 11:30 with
       now on it and the day's blocks as points.
-- [ ] **Your things** (`Session::things`, `brain_things`): counts by kind
+- [x] **Your things** (`Session::things`, `brain_things`): counts by kind
       (notes, screenshots and pictures, links and pages, PDFs and recordings,
       what is new) and **facts found across what was kept** - dates, fees,
       deadlines from kept screenshots and PDFs, each with its action (the rest
       of M33).
-- [ ] **Practice placed in the day** (Goated): the Coach's offer names the
+- [x] **Practice placed in the day** (Goated): the Coach's offer names the
       free time that fits - "25 minutes fit at 7:30, after the gym" - found by
       the core in the day's gaps inside waking hours, and the task it writes
       is placed there.
-- [ ] **A lesson counts as practice** (Goated): a video or Reel shared in or
+- [x] **A lesson counts as practice** (Goated): a video or Reel shared in or
       kept can be counted toward a skill - `Practised { lesson }`, a field the
       log already has - from the kept item and from the share review.
-- [ ] **Attendance said as a number to act on**: "go to the next 3 to be
+- [x] **Attendance said as a number to act on**: "go to the next 3 to be
       safe" from the core (check M51's answer first; add what is missing).
+      (Already in the core: `safe_misses` and `to_recover` per course.)
 - [ ] **The running clock in a notification** (Goated): while a session
       runs, an ongoing notification shows the time and Stop, so practice is
       timed with the app closed.
-- [ ] **Each session's words as the skill's journal** (Goated): what was
+- [x] **Each session's words as the skill's journal** (Goated): what was
       worked on and what is next, shown as a journal on the skill, with the
       lessons counted beside them.
 

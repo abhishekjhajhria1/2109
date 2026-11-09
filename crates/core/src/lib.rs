@@ -85,6 +85,7 @@
     )
 )]
 
+pub mod ahead;
 pub mod archive;
 pub mod ask;
 pub mod blocks;
@@ -130,6 +131,7 @@ pub mod shared;
 pub mod start;
 pub mod syllabus;
 pub mod sync;
+pub mod things;
 pub mod time;
 pub mod todo;
 pub mod voice;

@@ -201,6 +201,27 @@ pub struct Standing {
     pub achievements: Vec<(Achievement, Timestamp)>,
     /// Minutes on each of the last [`CALENDAR_DAYS`] local days, oldest first.
     pub calendar: Vec<u32>,
+    /// The skill's journal (ADR-0159): the latest sessions, newest first,
+    /// each with what it worked on, what was next and the lesson counted.
+    pub journal: Vec<Entry>,
+}
+
+/// How many sessions a skill's journal shows.
+pub const JOURNAL: usize = 6;
+
+/// One session in a skill's journal.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Entry {
+    /// When it ended.
+    pub at: Timestamp,
+    /// How long, in minutes.
+    pub minutes: u16,
+    /// What it worked on, in the reader's words.
+    pub focus: Option<String>,
+    /// What it said to work on next time.
+    pub next: Option<String>,
+    /// A saved lesson - a video or a Reel - counted as this practice.
+    pub lesson: Option<crate::ids::CaptureId>,
 }
 
 /// Every practice, across all skills.
@@ -318,6 +339,21 @@ fn standing(
         next: sessions.iter().max_by_key(|s| s.at).and_then(|s| s.next.clone()),
         pace: pace(skill, sessions, minutes, today, offset),
         achievements: achievements(sessions, offset),
+        journal: {
+            let mut latest: Vec<&&Session> = sessions.iter().collect();
+            latest.sort_by_key(|s| std::cmp::Reverse(s.at));
+            latest
+                .into_iter()
+                .take(JOURNAL)
+                .map(|s| Entry {
+                    at: s.at,
+                    minutes: s.minutes,
+                    focus: s.focus.clone(),
+                    next: s.next.clone(),
+                    lesson: s.lesson.clone(),
+                })
+                .collect()
+        },
         calendar,
     }
 }

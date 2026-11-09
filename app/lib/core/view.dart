@@ -254,6 +254,8 @@ class CoreView {
     this.signals = const <String, bool>{},
     this.resurfaced,
     this.week = WeekView.none,
+    this.ahead = WeekAhead.none,
+    this.things = ThingsView.none,
     this.lendToAsk = false,
     this.tasks = TasksView.none,
     this.practice = PracticeView.none,
@@ -291,6 +293,13 @@ class CoreView {
 
   /// The week, looked back on (ADR-0131).
   final WeekView week;
+
+  /// The week ahead (ADR-0159): seven days planned by the core, a strip and
+  /// a line each, and a sentence for the week.
+  final WeekAhead ahead;
+
+  /// Your things (ADR-0159): what was kept, by kind, with dates found ahead.
+  final ThingsView things;
 
   /// Whether the reader's own AI may word answers from cited passages
   /// (ADR-0143).
@@ -1291,6 +1300,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       calendar: brain.calendarWith(now, _phone),
       resurfaced: Resurfaced.parse(brain.resurface(now)),
       week: WeekView.parse(brain.week(now)),
+      ahead: WeekAhead.parse(brain.weekAhead(now, _phone)),
+      things: ThingsView.parse(brain.things(now)),
       lendToAsk: Asked.parse(brain.ask('', now)).lend,
       signals: <String, bool>{
         for (final MapEntry<String, Object?> e

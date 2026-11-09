@@ -1,0 +1,279 @@
+//! The week ahead (ADR-0159): seven days planned by the same planner as
+//! Today, each day said in a line, and one sentence for the week.
+//!
+//! `Session::week_ahead` plans each day with `day::plan`, from that day's
+//! own morning, and hands the plans here with what falls due each day. This
+//! module only reads them: what each day holds, by kind, for a strip; what is
+//! due; a line for the day; and a sentence that names the fullest day and
+//! the first thing due - "A full Monday, then the Chemistry quiz on Friday."
+//!
+//! Every word is the core's (I-9). The screen draws the strip and prints the
+//! lines.
+
+use crate::butler::weekday_name;
+use crate::day::{BlockKind, Plan};
+
+/// One block of a day ahead, for its strip.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Stretch {
+    /// What kind of block.
+    pub kind: BlockKind,
+    /// Local minutes past midnight it starts.
+    pub start: i64,
+    /// How long, in minutes.
+    pub minutes: u32,
+}
+
+/// One day of the week ahead.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DayAhead {
+    /// The local day number.
+    pub day: i64,
+    /// Monday as 0.
+    pub weekday: usize,
+    /// The day of the month.
+    pub date: u32,
+    /// Whether it is today.
+    pub today: bool,
+    /// Its blocks, in time order, rests and breaks left out.
+    pub stretches: Vec<Stretch>,
+    /// What falls due that day, by name.
+    pub due: Vec<String>,
+    /// One line for the day: "2 classes · study · the gym".
+    pub line: String,
+    /// The minutes the day holds, rests and breaks left out.
+    pub load: u32,
+}
+
+/// The week ahead.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WeekAhead {
+    /// One sentence for the week.
+    pub said: String,
+    /// Seven days, today first.
+    pub days: Vec<DayAhead>,
+}
+
+/// The week, from each day's plan and what is due each day.
+///
+/// `plans` is today's plan and the six after it, in order; `due` is each
+/// thing due this week with the local day it falls on.
+pub fn read(
+    plans: &[(i64, Plan)],
+    due: &[(i64, String)],
+    today: i64,
+    utc_offset_minutes: i16,
+) -> WeekAhead {
+    let days: Vec<DayAhead> = plans
+        .iter()
+        .map(|(day, plan)| {
+            let stretches: Vec<Stretch> = plan
+                .blocks
+                .iter()
+                .filter(|b| !matches!(b.kind, BlockKind::Rest | BlockKind::Break))
+                .map(|b| Stretch {
+                    kind: b.kind,
+                    // Minutes past the day's own local midnight.
+                    start: (b.starts.as_millis().div_euclid(60_000)
+                        + i64::from(utc_offset_minutes))
+                    .rem_euclid(1440),
+                    minutes: b.minutes,
+                })
+                .collect();
+            let due_today: Vec<String> =
+                due.iter().filter(|(d, _)| d == day).map(|(_, t)| t.clone()).collect();
+            let load = stretches.iter().map(|s| s.minutes).sum();
+            DayAhead {
+                day: *day,
+                weekday: crate::butler::weekday_of(*day),
+                date: crate::dates::civil_of(*day).2,
+                today: *day == today,
+                line: line(&stretches, &due_today),
+                stretches,
+                due: due_today,
+                load,
+            }
+        })
+        .collect();
+    WeekAhead { said: said(&days), days }
+}
+
+/// One line for a day: what it holds, in the order a reader plans around -
+/// classes, then what is due, then study, the gym and the rest.
+fn line(stretches: &[Stretch], due: &[String]) -> String {
+    let count = |kind: BlockKind| stretches.iter().filter(|s| s.kind == kind).count();
+    let mut parts: Vec<String> = Vec::new();
+    match count(BlockKind::Class) {
+        0 => {}
+        1 => parts.push("a class".to_owned()),
+        n => parts.push(format!("{n} classes")),
+    }
+    for thing in due.iter().take(2) {
+        parts.push(format!("{thing} due"));
+    }
+    if count(BlockKind::Learn) + count(BlockKind::Review) > 0 {
+        parts.push("study".to_owned());
+    }
+    if count(BlockKind::Exercise) > 0 {
+        parts.push("the gym".to_owned());
+    }
+    match count(BlockKind::Task) {
+        0 => {}
+        1 => parts.push("a task".to_owned()),
+        n => parts.push(format!("{n} tasks")),
+    }
+    if count(BlockKind::Busy) > 0 {
+        parts.push("busy in your calendar".to_owned());
+    }
+    if parts.is_empty() {
+        return "Nothing planned".to_owned();
+    }
+    let mut out = parts.join(" · ");
+    if let Some(first) = out.get(0..1) {
+        out = first.to_uppercase() + &out[1..];
+    }
+    out
+}
+
+/// The week in a sentence: the fullest day, and the first thing due after
+/// it. Said only from what the plans hold; never a count of hours.
+fn said(days: &[DayAhead]) -> String {
+    let fullest = days.iter().filter(|d| d.load > 0).max_by(|a, b| {
+        // The earlier day wins a tie, so the sentence reads forward.
+        a.load.cmp(&b.load).then(b.day.cmp(&a.day))
+    });
+    let first_due = days.iter().find_map(|d| d.due.first().map(|t| (d, t.clone())));
+    let name = |d: &DayAhead| {
+        if d.today {
+            "today".to_owned()
+        } else {
+            weekday_name(d.weekday).to_owned()
+        }
+    };
+    match (fullest, first_due) {
+        (None, None) => "A clear week.".to_owned(),
+        (Some(full), None) => {
+            if full.today {
+                "Today is the fullest day; the rest of the week is lighter.".to_owned()
+            } else {
+                format!("A full {}, and nothing falls due.", name(full))
+            }
+        }
+        (None, Some((day, thing))) => format!("A quiet week, with {thing} due {}.", on(day)),
+        (Some(full), Some((day, thing))) if full.day == day.day => {
+            format!("{} is the one to watch: {thing} is due.", capital(&name(full)))
+        }
+        (Some(full), Some((day, thing))) if full.day < day.day => {
+            if full.today {
+                format!("A full day today, then {thing} {}.", on(day))
+            } else {
+                format!("A full {}, then {thing} {}.", name(full), on(day))
+            }
+        }
+        (Some(full), Some((day, thing))) => {
+            format!("{} {}, and a full {} after it.", capital(&thing), on(day), name(full))
+        }
+    }
+}
+
+/// "on Friday", or "today" / "tomorrow".
+fn on(day: &DayAhead) -> String {
+    if day.today {
+        "today".to_owned()
+    } else {
+        format!("on {}", weekday_name(day.weekday))
+    }
+}
+
+fn capital(s: &str) -> String {
+    let mut chars = s.chars();
+    chars
+        .next()
+        .map_or_else(String::new, |c| c.to_uppercase().collect::<String>() + chars.as_str())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::butler::local_instant;
+    use crate::day::Block;
+
+    const MONDAY: i64 = 20_402; // a Monday: (20402 + 3) % 7 == 0
+
+    fn block(day: i64, kind: BlockKind, minute: i64, minutes: u32) -> Block {
+        Block {
+            kind,
+            starts: local_instant(day, minute, 330),
+            minutes,
+            title: String::new(),
+            why: String::new(),
+            task: None,
+            concept: None,
+            chosen: false,
+        }
+    }
+
+    fn plan(blocks: Vec<Block>) -> Plan {
+        Plan { blocks, ..Plan::default() }
+    }
+
+    fn week(full_monday: bool) -> Vec<(i64, Plan)> {
+        (0..7)
+            .map(|d| {
+                let day = MONDAY + d;
+                let blocks = match d {
+                    0 if full_monday => vec![
+                        block(day, BlockKind::Class, 600, 60),
+                        block(day, BlockKind::Learn, 675, 45),
+                        block(day, BlockKind::Class, 840, 120),
+                        block(day, BlockKind::Exercise, 1080, 60),
+                    ],
+                    2 => vec![block(day, BlockKind::Class, 600, 60)],
+                    _ => Vec::new(),
+                };
+                (day, plan(blocks))
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_week_names_its_fullest_day_then_the_first_thing_due() {
+        let due = vec![(MONDAY + 4, "the Chemistry quiz".to_owned())];
+        let ahead = read(&week(true), &due, MONDAY + 1, 330);
+        assert_eq!(ahead.days.len(), 7);
+        assert_eq!(ahead.said, "A full Monday, then the Chemistry quiz on Friday.");
+        assert_eq!(ahead.days[0].weekday, 0);
+        assert!(ahead.days[1].today);
+    }
+
+    #[test]
+    fn a_day_is_said_by_what_it_holds_and_its_strip_is_in_local_minutes() {
+        let ahead = read(&week(true), &[], MONDAY, 330);
+        let monday = &ahead.days[0];
+        assert_eq!(monday.line, "2 classes · study · the gym");
+        assert_eq!(monday.stretches[0].start, 600, "10:00, local");
+        assert_eq!(monday.stretches[0].minutes, 60);
+        assert_eq!(monday.load, 285);
+        assert_eq!(ahead.days[1].line, "Nothing planned");
+        assert_eq!(ahead.said, "Today is the fullest day; the rest of the week is lighter.");
+    }
+
+    #[test]
+    fn what_is_due_rides_in_the_days_line() {
+        let due = vec![(MONDAY + 2, "Lab report".to_owned())];
+        let ahead = read(&week(false), &due, MONDAY, 330);
+        assert_eq!(ahead.days[2].line, "A class · Lab report due");
+        assert_eq!(ahead.said, "Wednesday is the one to watch: Lab report is due.");
+    }
+
+    #[test]
+    fn an_empty_week_says_so_plainly() {
+        let empty: Vec<(i64, Plan)> = (0..7).map(|d| (MONDAY + d, Plan::default())).collect();
+        assert_eq!(read(&empty, &[], MONDAY, 330).said, "A clear week.");
+        let due = vec![(MONDAY + 3, "the fee".to_owned())];
+        assert_eq!(
+            read(&empty, &due, MONDAY, 330).said,
+            "A quiet week, with the fee due on Thursday."
+        );
+    }
+}

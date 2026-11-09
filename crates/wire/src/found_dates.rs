@@ -278,3 +278,73 @@ struct ReminderDto {
     label: &'static str,
     at_ms: i64,
 }
+
+/// Your things (ADR-0159): what the reader kept, counted by kind, the dates
+/// found across notes and kept pages that are still ahead, and the newest.
+pub fn things(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let things = session.things(at(now_ms), utc_offset_minutes);
+    encode(&ThingsDto {
+        notes: things.notes,
+        pictures: things.pictures,
+        links: things.links,
+        documents: things.documents,
+        new: things.new,
+        found: things
+            .found
+            .into_iter()
+            .map(|f| FoundThingDto {
+                title: f.title,
+                said: f.said,
+                from: f.from,
+                start_ms: f.at.as_millis(),
+                note: f.note.map(|n| n.as_str().to_owned()),
+                capture: f.capture.map(|c| c.as_str().to_owned()),
+            })
+            .collect(),
+        recent: things
+            .recent
+            .into_iter()
+            .map(|r| RecentDto {
+                title: r.title,
+                kind: r.kind,
+                at_ms: r.at.as_millis(),
+                note: r.note.map(|n| n.as_str().to_owned()),
+                capture: r.capture.map(|c| c.as_str().to_owned()),
+            })
+            .collect(),
+    })
+}
+
+#[derive(Serialize)]
+struct ThingsDto {
+    notes: usize,
+    pictures: usize,
+    links: usize,
+    documents: usize,
+    new: usize,
+    found: Vec<FoundThingDto>,
+    recent: Vec<RecentDto>,
+}
+
+#[derive(Serialize)]
+struct FoundThingDto {
+    title: String,
+    said: String,
+    from: String,
+    start_ms: i64,
+    note: Option<String>,
+    capture: Option<String>,
+}
+
+#[derive(Serialize)]
+struct RecentDto {
+    title: String,
+    kind: &'static str,
+    at_ms: i64,
+    note: Option<String>,
+    capture: Option<String>,
+}

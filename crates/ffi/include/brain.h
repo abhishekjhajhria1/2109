@@ -1005,6 +1005,13 @@ char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                       const char *phone_json);
 
+/* The week ahead (ADR-0159): today and the six days after it, each planned
+   by the same planner as brain_day_with - {said, days: [{weekday, date,
+   today, line, due, load, stretches: [{kind, start, minutes}]}]}, start in
+   local minutes past midnight. phone_json as brain_day_with reads it. */
+char *brain_week_ahead(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json);
+
 /* Life around the studying (ADR-0145): this week's exercise, courses with
    attendance and marks, what cannot be missed, what keeps moving, the weeks
    ahead that are too full, today's size and the stop sign. */
@@ -1115,6 +1122,12 @@ char *brain_week(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes)
  * said, task, title, start_ms}], total}. `limit` zero is all. */
 char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                       uint32_t limit);
+
+/* Your things (ADR-0159): {notes, pictures, links, documents, new, found:
+ * [{title, said, from, start_ms, note, capture}], recent: [{title, kind,
+ * at_ms, note, capture}]} - dates still ahead in notes and kept pages, the
+ * newest things first. */
+char *brain_things(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
 
 /* Concepts whose name is being typed, best first: [{id, title, state}].
  * `limit` zero is ten (ADR-0140). */

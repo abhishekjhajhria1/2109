@@ -49,6 +49,10 @@ Map<String, dynamic> _obj(String json) =>
 /// never a cast that throws: a core answering an error object where a list
 /// was expected must draw as nothing, not grey the screen (ADR-0157 found
 /// it, with *Ready for your go-ahead*).
+/// A JSON array already decoded, or none: never throws on another shape.
+List<Object?> _list(Object? value) =>
+    value is List ? value.cast<Object?>() : const <Object?>[];
+
 List<Map<String, dynamic>> _rows(String json) {
   final Object? decoded = jsonDecode(json);
   if (decoded is! List) return const <Map<String, dynamic>>[];
@@ -3284,6 +3288,8 @@ class DayView {
     required this.blocks,
     required this.nudges,
     this.focus = false,
+    this.wake = 7 * 60,
+    this.bed = 23 * 60,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3303,6 +3309,8 @@ class DayView {
       quiet: m['quiet'] == true,
       focus: m['focus'] == true,
       minutes: _int(m, 'minutes'),
+      wake: m['wake'] is num ? (m['wake'] as num).toInt() : 7 * 60,
+      bed: m['bed'] is num ? (m['bed'] as num).toInt() : 23 * 60,
       blocks: <DayBlock>[
         for (final Object? row in (m['blocks'] as List?) ?? const <Object?>[])
           if (row is Map<String, dynamic>) DayBlock.from(row),
@@ -3316,6 +3324,14 @@ class DayView {
 
   /// One sentence for the day, or null.
   final String? said;
+
+  /// The reader's own waking, local minutes past midnight (ADR-0159): where
+  /// the day's arc starts.
+  final int wake;
+
+  /// Their bed, local minutes past the midnight before - past 1440 when it
+  /// falls after midnight: where the arc ends.
+  final int bed;
 
   /// Quiet hours now: nothing more is planned tonight.
   final bool quiet;
@@ -4219,6 +4235,7 @@ class SkillStanding {
     this.last,
     this.next,
     this.pace,
+    this.journal = const <JournalEntry>[],
   });
 
   factory SkillStanding.from(Map<String, dynamic> m) {
@@ -4248,8 +4265,15 @@ class SkillStanding {
             Achievement(name: _str(a, 'name'), at: _instant(a['at_ms'])),
       ],
       calendar: _minutes(m['calendar']),
+      journal: <JournalEntry>[
+        for (final Object? e in _list(m['journal']))
+          if (e is Map<String, dynamic>) JournalEntry.from(e),
+      ],
     );
   }
+
+  /// The skill's journal (ADR-0159): the latest sessions, newest first.
+  final List<JournalEntry> journal;
 
   final String skill;
   final String name;
@@ -4590,4 +4614,240 @@ class ScrollWatch {
   /// between them.
   final int quietFrom;
   final int quietTo;
+}
+
+/// The week ahead (ADR-0159): seven days the core planned, today first.
+class WeekAhead {
+  const WeekAhead({required this.said, required this.days});
+
+  static const WeekAhead none = WeekAhead(said: '', days: <DayAhead>[]);
+
+  factory WeekAhead.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return WeekAhead(
+      said: _maybe(m, 'said') ?? '',
+      days: <DayAhead>[
+        for (final Object? row in _list(m['days']))
+          if (row is Map<String, dynamic>) DayAhead.from(row),
+      ],
+    );
+  }
+
+  /// One sentence for the week, the core's.
+  final String said;
+
+  /// Seven days, today first.
+  final List<DayAhead> days;
+}
+
+/// One day ahead: its strip, what is due, and its line.
+class DayAhead {
+  const DayAhead({
+    required this.weekday,
+    required this.date,
+    required this.today,
+    required this.line,
+    required this.due,
+    required this.load,
+    required this.stretches,
+  });
+
+  factory DayAhead.from(Map<String, dynamic> m) => DayAhead(
+    weekday: _maybe(m, 'weekday') ?? '',
+    date: _int(m, 'date'),
+    today: m['today'] == true,
+    line: _maybe(m, 'line') ?? '',
+    due: <String>[
+      for (final Object? d in _list(m['due']))
+        if (d is String) d,
+    ],
+    load: _int(m, 'load'),
+    stretches: <Stretch>[
+      for (final Object? row in _list(m['stretches']))
+        if (row is Map<String, dynamic>) Stretch.from(row),
+    ],
+  );
+
+  /// "Mon".
+  final String weekday;
+
+  /// The day of the month.
+  final int date;
+  final bool today;
+
+  /// The core's line for the day.
+  final String line;
+
+  /// What falls due that day.
+  final List<String> due;
+
+  /// The minutes it holds.
+  final int load;
+
+  final List<Stretch> stretches;
+}
+
+/// One block of a day ahead, in local minutes past midnight.
+class Stretch {
+  const Stretch({
+    required this.kind,
+    required this.start,
+    required this.minutes,
+  });
+
+  factory Stretch.from(Map<String, dynamic> m) => Stretch(
+    kind: _maybe(m, 'kind') ?? '',
+    start: _int(m, 'start'),
+    minutes: _int(m, 'minutes'),
+  );
+
+  final String kind;
+  final int start;
+  final int minutes;
+}
+
+/// Your things (ADR-0159): what the reader kept, counted by kind, the dates
+/// found in it that are still ahead, and the newest things.
+class ThingsView {
+  const ThingsView({
+    required this.notes,
+    required this.pictures,
+    required this.links,
+    required this.documents,
+    required this.fresh,
+    required this.found,
+    required this.recent,
+  });
+
+  static const ThingsView none = ThingsView(
+    notes: 0,
+    pictures: 0,
+    links: 0,
+    documents: 0,
+    fresh: 0,
+    found: <FoundThing>[],
+    recent: <RecentThing>[],
+  );
+
+  factory ThingsView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return ThingsView(
+      notes: _int(m, 'notes'),
+      pictures: _int(m, 'pictures'),
+      links: _int(m, 'links'),
+      documents: _int(m, 'documents'),
+      fresh: _int(m, 'new'),
+      found: <FoundThing>[
+        for (final Object? row in _list(m['found']))
+          if (row is Map<String, dynamic>) FoundThing.from(row),
+      ],
+      recent: <RecentThing>[
+        for (final Object? row in _list(m['recent']))
+          if (row is Map<String, dynamic>) RecentThing.from(row),
+      ],
+    );
+  }
+
+  final int notes;
+  final int pictures;
+  final int links;
+  final int documents;
+
+  /// Kept and not yet looked at.
+  final int fresh;
+  final List<FoundThing> found;
+  final List<RecentThing> recent;
+}
+
+/// A date found in something kept.
+class FoundThing {
+  const FoundThing({
+    required this.title,
+    required this.said,
+    required this.from,
+    required this.start,
+    this.note,
+    this.capture,
+  });
+
+  factory FoundThing.from(Map<String, dynamic> m) => FoundThing(
+    title: _maybe(m, 'title') ?? '',
+    said: _maybe(m, 'said') ?? '',
+    from: _maybe(m, 'from') ?? '',
+    start: DateTime.fromMillisecondsSinceEpoch(_int(m, 'start_ms')),
+    note: _maybe(m, 'note'),
+    capture: _maybe(m, 'capture'),
+  );
+
+  final String title;
+
+  /// When, as written.
+  final String said;
+
+  /// Where it was found, worded by the core.
+  final String from;
+  final DateTime start;
+  final String? note;
+  final String? capture;
+}
+
+/// One of the newest things kept.
+class RecentThing {
+  const RecentThing({
+    required this.title,
+    required this.kind,
+    required this.at,
+    this.note,
+    this.capture,
+  });
+
+  factory RecentThing.from(Map<String, dynamic> m) => RecentThing(
+    title: _maybe(m, 'title') ?? '',
+    kind: _maybe(m, 'kind') ?? '',
+    at: DateTime.fromMillisecondsSinceEpoch(_int(m, 'at_ms')),
+    note: _maybe(m, 'note'),
+    capture: _maybe(m, 'capture'),
+  );
+
+  final String title;
+
+  /// "Note", "Screenshot", "PDF", "Page", "Video".
+  final String kind;
+  final DateTime at;
+  final String? note;
+  final String? capture;
+}
+
+/// One session in a skill's journal (ADR-0159).
+class JournalEntry {
+  const JournalEntry({
+    required this.at,
+    required this.minutes,
+    this.focus,
+    this.next,
+    this.lesson,
+    this.lessonTitle,
+  });
+
+  factory JournalEntry.from(Map<String, dynamic> m) => JournalEntry(
+    at: _instant(m['at_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    minutes: _int(m, 'minutes'),
+    focus: _maybe(m, 'focus'),
+    next: _maybe(m, 'next'),
+    lesson: _maybe(m, 'lesson'),
+    lessonTitle: _maybe(m, 'lesson_title'),
+  );
+
+  final DateTime at;
+  final int minutes;
+
+  /// What it worked on.
+  final String? focus;
+
+  /// What it said to work on next time.
+  final String? next;
+
+  /// The saved lesson counted as this practice, and its title.
+  final String? lesson;
+  final String? lessonTitle;
 }

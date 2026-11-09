@@ -3261,6 +3261,28 @@ pub unsafe extern "C" fn brain_day_with(
     })
 }
 
+/// The week ahead (ADR-0159). See `brain_wire::signals::week_ahead`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_week_ahead(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "week_ahead", move |brain| {
+        brain_wire::signals::week_ahead(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Ward, from everything the phone read today (ADR-0141). See
 /// `brain_wire::butler::ward_with`.
 ///
@@ -3685,6 +3707,21 @@ pub unsafe extern "C" fn brain_week(
 ) -> *mut c_char {
     answering(handle, "week", move |brain| {
         brain_wire::butler::week(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// Your things (ADR-0159). See `brain_wire::found_dates::things`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_things(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "things", move |brain| {
+        brain_wire::found_dates::things(&brain.session, now_ms, utc_offset_minutes)
     })
 }
 

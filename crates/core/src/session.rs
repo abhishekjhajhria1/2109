@@ -1843,6 +1843,64 @@ impl Session {
         plan
     }
 
+    /// Your things (ADR-0159): what was kept, counted by kind, the dates
+    /// found across it that are still ahead, and the most recent.
+    pub fn things(&self, now: Now, utc_offset_minutes: i16) -> crate::things::Things {
+        crate::things::read(self.notes(), self.library(), now, utc_offset_minutes)
+    }
+
+    /// The week ahead (ADR-0159): today and the six days after it, each
+    /// planned by the same planner as Today from its own midnight, with what
+    /// falls due on each, read into a strip, a line a day and a sentence.
+    ///
+    /// Today uses everything the phone said; a later day uses only what is
+    /// true of later days - the nights (for the sleeping hours) and the
+    /// calendar's busy times, which the phone sends for the week.
+    pub fn week_ahead(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::ahead::WeekAhead {
+        use crate::butler::{local_day, local_instant};
+        let today = local_day(now.instant(), utc_offset_minutes);
+        let later = Phone {
+            nights: phone.nights.clone(),
+            busy: phone.busy.clone(),
+            ..Phone::default()
+        };
+        let plans: Vec<(i64, crate::day::Plan)> = (0..7)
+            .map(|d| {
+                let day = today + d;
+                let plan = if d == 0 {
+                    self.planned_with(now, utc_offset_minutes, phone)
+                } else {
+                    let morning = Now::at(local_instant(day, 1, utc_offset_minutes));
+                    self.planned_with(morning, utc_offset_minutes, &later)
+                };
+                (day, plan)
+            })
+            .collect();
+        let in_week = |day: i64| (today..today + 7).contains(&day);
+        let mut due: Vec<(i64, String)> = self
+            .tasks()
+            .open()
+            .iter()
+            .filter_map(|t| {
+                t.due.map(|at| (local_day(at, utc_offset_minutes), t.title.clone()))
+            })
+            .filter(|(day, _)| in_week(*day))
+            .collect();
+        if let Some(exam) = self.companion().exam_date() {
+            let day = local_day(exam, utc_offset_minutes);
+            if in_week(day) {
+                due.push((day, "the exam".to_owned()));
+            }
+        }
+        due.sort();
+        crate::ahead::read(&plans, &due, today, utc_offset_minutes)
+    }
+
     /// The day as ADR-0103 plans it, before Ward adds what it says and the
     /// limit takes away what the reader stopped answering.
     fn planned(
@@ -2006,8 +2064,40 @@ impl Session {
                 })
                 .collect(),
             hours: self.sleep_hours(nights, utc_offset_minutes),
+            day: self.day_stretches(now, utc_offset_minutes, nights),
         };
         crate::ready::offers(&inputs, now, utc_offset_minutes)
+    }
+
+    /// Today's plan as `(start, end, word)` in local minutes past midnight,
+    /// rests and breaks left out, for fitting a session into a gap
+    /// (ADR-0159). The word is what a reader calls the block: "the gym", a
+    /// class's own name, "study".
+    fn day_stretches(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+    ) -> Vec<(i64, i64, String)> {
+        use crate::day::BlockKind;
+        let phone = Phone { nights: nights.to_vec(), ..Phone::default() };
+        self.planned_with(now, utc_offset_minutes, &phone)
+            .blocks
+            .iter()
+            .filter(|b| !matches!(b.kind, BlockKind::Rest | BlockKind::Break))
+            .map(|b| {
+                let start = (b.starts.as_millis().div_euclid(60_000)
+                    + i64::from(utc_offset_minutes))
+                .rem_euclid(24 * 60);
+                let word = match b.kind {
+                    BlockKind::Exercise => "the gym".to_owned(),
+                    BlockKind::Learn | BlockKind::Review => "study".to_owned(),
+                    BlockKind::Busy => "something in your calendar".to_owned(),
+                    _ => b.title.clone(),
+                };
+                (start, start + i64::from(b.minutes), word)
+            })
+            .collect()
     }
 
     /// Day one, answered (ADR-0156): whether the reader has said what they
