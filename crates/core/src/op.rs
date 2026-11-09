@@ -516,7 +516,7 @@ pub enum OpKind {
     /// The roster is in the log rather than in a setting for the reason
     /// [`OpKind::WatchingAllowed`] is: it is durable, it has to reach this
     /// person's other devices, and "who could see me in March" has to be
-    /// answerable a year later. See ADR-0033.
+    /// answerable a year later. See ADR-0100 §7.
     PartnerPinned {
         /// Who. The account id they are known by on the server.
         partner: PartnerId,
@@ -542,7 +542,7 @@ pub enum OpKind {
     /// One switch for the whole party; the per-person control is removing the
     /// person. **The safe state is the absence of this op** - a log that has
     /// never carried one shares nothing - so nothing has to be written on first
-    /// run to make the default true. ADR-0033 section 3.
+    /// run to make the default true. ADR-0100 §7.
     SharingAllowed {
         /// How much a partner may see.
         grain: ShareGrain,
@@ -1006,7 +1006,7 @@ pub enum Category {
     /// Showing up. The passive activity record.
     Activity,
     /// Who else is here, and what they may see. The only ops in the log that
-    /// are about somebody other than its author. See ADR-0033.
+    /// are about somebody other than its author. See ADR-0100 §7.
     Company,
     /// Resources spent on the user's behalf.
     Metering,
@@ -1829,7 +1829,7 @@ pub enum AiPurpose {
 /// Ordered least to most, and [`ShareGrain::Nothing`] is first so that
 /// `default()` and the absence of a [`OpKind::SharingAllowed`] agree. Nothing
 /// here carries a number, a total or a date: the anti-comparison rule in
-/// ADR-0009 and ADR-0033 section 4 is what these variants are constrained by.
+/// ADR-0100 §1 and ADR-0100 §7 is what these variants are constrained by.
 #[derive(
     Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
 )]

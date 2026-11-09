@@ -27,7 +27,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/services.dart' show TextCapitalization;
 import 'package:flutter/widgets.dart';
@@ -385,19 +384,6 @@ class _Button extends StatelessWidget {
     );
   }
 }
-
-/// Whether a spoken capture is worth offering here at all.
-///
-/// Asked once by whatever draws the row, so a phone with no recogniser gets no
-/// button rather than a button that fails when pressed.
-Future<bool> canSpeak() => Dictation.available();
-
-/// The JSON the matcher takes, for a caller that wants to know the shape.
-///
-/// Exposed only so a test can build the same argument the sheet does without
-/// reaching into private state.
-String namedIds(List<Touched> named) =>
-    jsonEncode(named.map((Touched t) => t.concept).toList(growable: false));
 
 /// The words to expect: this reader's own syllabus.
 ///

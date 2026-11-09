@@ -418,7 +418,7 @@ void main() {
     expect(find.bySemanticsLabel('Capture something'), findsOneWidget);
   });
 
-  testWidgets('Today carries notes once there are some, through one door', (
+  testWidgets('Today carries notes, once its band is on, through one door', (
     WidgetTester tester,
   ) async {
     // ADR-0110 put writing back on Today (superseding ADR-0054 §6), and
@@ -476,6 +476,13 @@ CoreView _view({
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
+  // The notes band is off the default Today (ADR-0117, and Dart's own
+  // default agrees since ADR-0158): on here, as a reader turns it on.
+  composition: const CompositionView(
+    bands: <String>['noticed', 'missing', 'day', 'asked', 'notes'],
+    isDefault: false,
+    offerable: <BandChoice>[],
+  ),
   notes: notes ?? NoteRow.parseAll(_notes),
   noteShelf: noteShelf,
   wanted: wanted ?? parseWanted(_wanted),

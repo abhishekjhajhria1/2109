@@ -276,6 +276,14 @@ same list as the first eight groups, in a reader's words.
   calendar; **replies** and a line for the list for a message shared in;
   **stop the scroll**, a word once a stretch in apps you name, never in
   quiet hours
+- **Today, minimal and true** (9 Nov 2026, ADR-0158, walked with the real
+  core, not yet on a device): the hour's own light at the top with the date
+  and Saekhi's one sentence, a Now card with what is on or next and its one
+  action, the go-ahead list, the day as a timeline; learning moved to Grow
+  (the still landscape, the moon, *1 of 41 held*) and reading to You; a
+  student with courses and no exam is told nothing that is not theirs, and
+  sees their courses on Grow; the camera passes whole for the first time
+  since early November
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this

@@ -702,7 +702,7 @@ kbd {
  * A mode, not a pane. It covers everything including the navbar, because a
  * navigation control you can press mid-card is one that loses your place.
  *
- * Per ADR-0010 each grade shows an interval and nothing else. An earlier draft
+ * Per ADR-0100 §2 each grade shows an interval and nothing else. An earlier draft
  * put a temperature pip under every button; building the query for it proved
  * that at the instant of review elapsed time is zero, so recall is 1.0 whatever
  * grade was given and all four pips would have read the same. What differs is

@@ -137,14 +137,6 @@ class RowRule extends StatelessWidget {
   /// Where the text starts on the row above.
   final double inset;
 
-  /// The inset for a row, from the rule that produces it rather than from the
-  /// number it comes to.
-  ///
-  /// `15 + tile + 11` is 58 with a tile and 15 without — both published numbers,
-  /// from one expression, so they cannot drift apart.
-  static double forRow(BuildContext context, {required bool hasTile}) =>
-      hasTile ? padH + M.tile * drawScale(context) + gap : padH;
-
   /// A panel's inner horizontal padding.
   static const double padH = 15;
 

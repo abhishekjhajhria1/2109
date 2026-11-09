@@ -197,7 +197,7 @@ pub const STEPS: &[Step] = &[
         to: 7,
         change: Change::Widens,
         apply: nothing,
-        reason: "the party arrived: PartnerPinned, PartnerReleased and SharingAllowed - the                  first ops about somebody other than the log's author (ADR-0033)",
+        reason: "the party arrived: PartnerPinned, PartnerReleased and SharingAllowed - the                  first ops about somebody other than the log's author (ADR-0100 §7)",
     },
     Step {
         from: 7,

@@ -18,7 +18,7 @@
 //! draft, takes out what is wrong, and only *Keep* writes the ordinary
 //! `CourseSet` and `TaskSet` ops. A chat's senders are never kept - only what
 //! a message said and when (a fact about somebody else does not belong in a
-//! log that lasts forever; ADR-0033's reason).
+//! log that lasts forever; ADR-0100 §7's reason).
 //!
 //! # Rules, not a model
 //!

@@ -22,7 +22,7 @@
 //!
 //! # What is deliberately not in here
 //!
-//! The anti-comparison rule (ADR-0009, ADR-0033 §4) is not a style note on this
+//! The anti-comparison rule (ADR-0100 §1, ADR-0100 §7) is not a style note on this
 //! file; it is the whole specification of the payload:
 //!
 //! - **No counts and no totals.** Not "34 concepts", not "12 of 48". A guardian

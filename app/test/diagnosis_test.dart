@@ -353,4 +353,11 @@ CoreView _view(
   diagnoses: Diagnosis.parseAll(diagnoses),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
+  // Off the default Today since ADR-0158; on here, as a reader would
+  // switch it on in What Today shows.
+  composition: const CompositionView(
+    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
+    isDefault: false,
+    offerable: <BandChoice>[],
+  ),
 );

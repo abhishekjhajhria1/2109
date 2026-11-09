@@ -1458,14 +1458,6 @@ class Brain {
   /// whether or not anything changed.
   String outlook(DateTime now) => _at('brain_outlook', now);
 
-  /// The four calibrations — session length, leech threshold, weekly intake,
-  /// overall recall.
-  ///
-  /// Each null until there is enough history to be true, and **a surface must
-  /// draw the absence rather than a default**: a fitted number and a guess look
-  /// identical once they are on a screen.
-  String calibration() => _plain('brain_calibration');
-
   /// What that routine came to: the promise joined to the record.
   ///
   /// Returns `null` as JSON when nothing was ever promised, and a surface must
@@ -2960,10 +2952,6 @@ class Brain {
     append(_twoTextOp('brain_concept_declared_op', concept, title, at));
     return concept;
   }
-
-  /// Renames a concept of the reader's own.
-  void renameConcept(String concept, String title, DateTime at) =>
-      append(_twoTextOp('brain_concept_declared_op', concept, title, at));
 
   /// What a share from another app becomes, as the core decides (ADR-0102):
   /// `{"kind": "link" | "duplicate" | "text" | "nothing", ...}`.

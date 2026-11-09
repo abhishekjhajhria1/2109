@@ -1167,7 +1167,7 @@ struct Answered {
 /// Who is in the party, in the order they must be drawn, and what they see.
 ///
 /// Carries no liveness: whether somebody showed up today comes from the server
-/// and is cached by the surface, never stored here. See ADR-0033.
+/// and is cached by the surface, never stored here. See ADR-0100 §7.
 ///
 /// # Safety
 /// `handle` must be live.

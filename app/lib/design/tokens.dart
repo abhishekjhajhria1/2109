@@ -40,7 +40,7 @@ enum Temperature {
   /// Learned: encoded well enough to have been recalled once.
   encoded('Encoded'),
 
-  /// Held. The top of the scale (ADR-0025 — teal, not blue-white).
+  /// Held. The top of the scale (ADR-0100 §4 — teal, not blue-white).
   mastered('Mastered'),
 
   /// Forgetting. Known once, and slipping now.

@@ -838,7 +838,7 @@ const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
  *
  * `Again` never comes through here: the core has no learning steps, so its
  * shortest honest interval is a day, and a failed card returning before the
- * session ends is this file's policy rather than the scheduler's. See ADR-0010.
+ * session ends is this file's policy rather than the scheduler's. See ADR-0100 §2.
  */
 function formatInterval(days) {
   if (days < 1.5) return "tomorrow";
@@ -877,7 +877,7 @@ function here(index) {
  * design put a temperature pip under every one of them — "this is where the
  * concept lands" — and building the query for it proved the idea wrong: at the
  * instant of review elapsed time is zero, so recall is 1.0 whatever grade you
- * gave, and all four pips would have read the same colour. See ADR-0010.
+ * gave, and all four pips would have read the same colour. See ADR-0100 §2.
  */
 function renderGrades(card) {
   const grades = $("grades");

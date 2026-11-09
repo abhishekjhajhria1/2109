@@ -10,6 +10,10 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../core/life.dart';
+import '../design/atmosphere.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
+import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -90,31 +94,46 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final Color edge = switch (tone) {
-      _Tone.warn => p.cooling,
-      _Tone.ask => p.accent,
-      _Tone.calm => p.rule,
-    };
     final (String, VoidCallback)? a = action;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: edge,
-          width: tone == _Tone.calm ? M.hair : 1.4,
-        ),
-      ),
+    // **One calm pane, whatever the tone** (ADR-0158). The coloured borders
+    // said warn or ask with colour alone (I-35); the title already says it
+    // in words, and a warning now leads with the faded temperature's mark.
+    return Frost(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(title, style: weighted(Typo.row, 600).copyWith(color: p.ink)),
+          Row(
+            children: <Widget>[
+              if (tone == _Tone.warn) ...<Widget>[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: p.cooling,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  title,
+                  style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           Text(body, style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45)),
           if (a != null) ...<Widget>[
             const SizedBox(height: 10),
-            Act(label: a.$1, main: tone == _Tone.ask, onTap: a.$2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IntrinsicWidth(
+                child: Act(label: a.$1, main: tone == _Tone.ask, onTap: a.$2),
+              ),
+            ),
           ],
         ],
       ),
@@ -350,40 +369,34 @@ class _Door extends StatelessWidget {
 
   final bool started;
 
+  /// One quiet row, the same before and after it is set up (ADR-0158): an
+  /// accent border and a full-width button made the invitation the loudest
+  /// thing on Today, louder than what was on now.
   @override
-  Widget build(BuildContext context) {
-    if (started) {
-      return Act(
-        label: 'Your week: exercise, classes, marks',
-        onTap: () => showLife(context),
-      );
-    }
-    final Palette p = Skin.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.accent, width: 1.4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            'Set up your week',
-            style: weighted(Typo.row, 600).copyWith(color: p.ink),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Add your gym or workout plan and your courses. Saekhi places '
-            'the sessions, moves a missed one, and keeps your attendance and '
-            'marks in view.',
-            style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
-          ),
-          const SizedBox(height: 10),
-          Act(label: 'Set up', main: true, onTap: () => showLife(context)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => WeekRow(started: started);
+}
+
+/// The door to *Your week* - exercise, classes and marks - as a row: an
+/// invitation until something is set up, the way back in after. Today and
+/// You both draw it.
+class WeekRow extends StatelessWidget {
+  const WeekRow({super.key, required this.started});
+
+  /// Whether a gym plan or a course has been set up.
+  final bool started;
+
+  @override
+  Widget build(BuildContext context) => Frost(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    child: AppRow(
+      flat: true,
+      leading: HueTile(hue: Hue.teal, glyph: Glyphs.calendar),
+      title: started ? 'Your week' : 'Set up your week',
+      subtitle: started
+          ? 'Exercise, classes and marks'
+          : 'Your gym plan and courses: the sessions placed, attendance kept',
+      subtitleLines: 2,
+      onTap: () => showLife(context),
+    ),
+  );
 }

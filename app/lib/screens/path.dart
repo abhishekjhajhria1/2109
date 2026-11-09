@@ -43,6 +43,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/life.dart';
 import '../core/view.dart';
 import '../design/atmosphere.dart';
 import '../design/glyph.dart';
@@ -55,7 +56,10 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
+import '../sheets/life.dart' show showLife;
 import '../sheets/practice.dart';
+import '../sheets/roadmaps.dart' show showRoadmaps;
+import 'picture.dart';
 
 /// The second destination. Arrives once an exam is chosen.
 class PathScreen extends StatefulWidget {
@@ -140,13 +144,33 @@ class _PathScreenState extends State<PathScreen> {
                                 if (roadmap.total > 0) _Held(roadmap: roadmap),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _toward(roadmap),
-                              style: Typo.body.copyWith(color: p.inkSoft),
-                            ),
+                            // What it is towards - only when there is an exam
+                            // or a roadmap to name (ADR-0158): "Toward your
+                            // exam" to a student with none was not true.
+                            if (roadmap.exams.isNotEmpty) ...<Widget>[
+                              const SizedBox(height: 6),
+                              Text(
+                                _toward(roadmap),
+                                style: Typo.body.copyWith(color: p.inkSoft),
+                              ),
+                            ],
+                            // **The picture of the path** (ADR-0158): the
+                            // landscape, the moon and what it holds, moved
+                            // here from Today. A tap opens the Atlas.
+                            if (roadmap.total > 0) ...<Widget>[
+                              const SizedBox(height: 16),
+                              PathPicture(
+                                view: view,
+                                onOpen: widget.onOpenAtlas,
+                              ),
+                            ],
                             if (widget.onOpenAtlas != null)
                               _AtlasDoor(onTap: widget.onOpenAtlas!),
+                            // **The reader's courses** (ADR-0158): day one
+                            // says they can be changed "later, in Grow", and
+                            // until now Grow did not show them. Each opens
+                            // Your week, where they are kept.
+                            _Courses(courses: view.life.courses),
                             // Practice towards a skill (ADR-0153): beside
                             // the syllabus, since the hours are a path too.
                             SkillsBlock(practice: view.practice),
@@ -166,7 +190,31 @@ class _PathScreenState extends State<PathScreen> {
                                     setState(() => _only = exam),
                               ),
                             ],
-                            if (rows.isEmpty) ...[
+                            // **No exam or roadmap yet: the way to one**
+                            // (ADR-0158), where a sentence about scope stood.
+                            if (rows.isEmpty && roadmap.exams.isEmpty) ...[
+                              const SizedBox(height: 28),
+                              const Heading('An exam or a roadmap'),
+                              Frost(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 2,
+                                ),
+                                child: AppRow(
+                                  flat: true,
+                                  leading: HueTile(
+                                    hue: Hue.indigo,
+                                    glyph: Glyphs.path,
+                                  ),
+                                  title: 'Add an exam or a roadmap',
+                                  subtitle:
+                                      'GMAT, GRE, CAT, a career path - the '
+                                      'route through it, in order',
+                                  subtitleLines: 2,
+                                  onTap: () => showRoadmaps(context, view),
+                                ),
+                              ),
+                            ] else if (rows.isEmpty) ...[
                               const SizedBox(height: 28),
                               Text(
                                 'The path fills in as concepts come into scope.',
@@ -209,6 +257,43 @@ class _PathScreenState extends State<PathScreen> {
     final bool acronym =
         names.length == 1 && names.first == names.first.toUpperCase();
     return acronym ? 'Toward the $list' : 'Toward $list';
+  }
+}
+
+/// The reader's courses on Grow (ADR-0158): each with the core's sentence
+/// about its attendance, and Your week behind every row. Absent with none.
+class _Courses extends StatelessWidget {
+  const _Courses({required this.courses});
+
+  final List<CourseLine> courses;
+
+  @override
+  Widget build(BuildContext context) {
+    if (courses.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const Heading('Your courses'),
+          Frost(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            child: Ledger(
+              children: <Widget>[
+                for (final CourseLine course in courses)
+                  AppRow(
+                    flat: true,
+                    title: course.name,
+                    subtitle: course.attendance,
+                    subtitleLines: 2,
+                    onTap: () => showLife(context),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -366,6 +451,9 @@ class _Held extends StatelessWidget {
     final Palette p = Skin.of(context);
     final int total = roadmap.total;
     final int held = (roadmap.mastery * total).round().clamp(0, total);
+    // **Words a student reads, not an instrument's** (ADR-0158): "1 of 41
+    // held", the count in the readout's face and the rest in sentence case,
+    // where it was "01 / 41 HELD".
     return Semantics(
       label: '$held of $total held',
       excludeSemantics: true,
@@ -373,12 +461,12 @@ class _Held extends StatelessWidget {
         TextSpan(
           children: <InlineSpan>[
             TextSpan(
-              text: padded(held),
+              text: '$held',
               style: Typo.readout.copyWith(color: p.ink),
             ),
             TextSpan(
-              text: ' / $total HELD',
-              style: Typo.instrument.copyWith(color: p.inkFaint),
+              text: ' of $total held',
+              style: Typo.sub.copyWith(color: p.inkSoft),
             ),
           ],
         ),
@@ -997,7 +1085,9 @@ String _need(
   // Five. Below that the number is noise on a screen where almost everything
   // opens two or three things; above it, the concept genuinely is a gateway and
   // a reader would want to know before choosing what to do next.
-  if (entry.unlocks >= 5) return 'Opens ${entry.unlocks}';
+  // "Unlocks", not "Opens" (ADR-0158): what learning it leads to, said so a
+  // student reads it without the map's vocabulary.
+  if (entry.unlocks >= 5) return 'Unlocks ${entry.unlocks}';
   // **And otherwise nothing.** The first pass fell back to the syllabus weight,
   // which put "Core" on four consecutive rows — the same wall of identical
   // sublines in a different word. Most concepts in a syllabus are core; a label

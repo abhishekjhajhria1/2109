@@ -457,7 +457,7 @@ char *brain_scene(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes
  *
  * Carries no liveness. Whether somebody showed up today is a day-resolution
  * answer from the server, cached by the surface and never stored in the log -
- * see ADR-0033. Draw the partners in the order given; do not re-sort. */
+ * see ADR-0100 §7. Draw the partners in the order given; do not re-sort. */
 char *brain_party(BrainHandle *handle);
 
 /* Every highlight in one saved thing, oldest first. */

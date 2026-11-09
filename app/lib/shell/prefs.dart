@@ -179,9 +179,6 @@ class SettingsHost extends StatefulWidget {
   static void set(BuildContext context, Settings settings) =>
       _scope(context).set(settings);
 
-  /// The sky style alone, which is all most callers want.
-  static SkyStyle skyOf(BuildContext context) => of(context).skyStyle;
-
   static _SettingsScope _scope(BuildContext context) {
     final _SettingsScope? scope = context
         .dependOnInheritedWidgetOfExactType<_SettingsScope>();

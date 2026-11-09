@@ -879,7 +879,7 @@ impl Brain {
     /// Who is in the party, and how much of the graph they may see.
     ///
     /// Carries no liveness - that is a server answer the surface caches. See
-    /// `brain_wire::party` and ADR-0033.
+    /// `brain_wire::party` and ADR-0100 §7.
     pub fn party(&self) -> Result<String, String> {
         brain_wire::party(&self.session)
     }

@@ -44,11 +44,11 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
-import '../sheets/life.dart' show Act, showLife;
 import '../sheets/capture.dart';
 import '../sheets/settings.dart';
 import '../shell/shell.dart';
 import 'desk.dart';
+import 'today_life.dart' show WeekRow;
 
 /// The fourth destination. Present from the first chosen path (ADR-0071).
 class You extends StatelessWidget {
@@ -129,11 +129,9 @@ class You extends StatelessWidget {
                       ],
                       const SizedBox(height: 18),
                       // **Your week** (ADR-0145): exercise, classes and marks,
-                      // one tap from You as well as from Today.
-                      Act(
-                        label: 'Your week: exercise, classes, marks',
-                        onTap: () => showLife(context),
-                      ),
+                      // one tap from You as well as from Today - the same quiet
+                      // row on both (ADR-0158), where an outlined pill stood.
+                      WeekRow(started: view.life.started),
                       const SizedBox(height: 24),
                       Desk(view: view),
                     ],

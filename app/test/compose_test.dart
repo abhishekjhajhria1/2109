@@ -34,13 +34,19 @@ import 'fonts.dart';
 void main() {
   setUpAll(loadShippedFonts);
 
-  testWidgets('the default composition draws the bands it always drew', (
+  testWidgets('the default composition is what to do now, and only that', (
     WidgetTester tester,
   ) async {
+    // ADR-0158: what was saved to read is You's, curiosity is Grow's; both
+    // are one switch away, and neither is on the default Today.
     await _pump(tester, _view());
 
-    expect(find.text('3 to read'), findsOneWidget, reason: 'waiting');
-    expect(find.bySemanticsLabel('While you are here'), findsOneWidget, reason: 'curiosity');
+    expect(find.text('3 to read'), findsNothing, reason: 'waiting is You\'s');
+    expect(
+      find.bySemanticsLabel('While you are here'),
+      findsNothing,
+      reason: 'curiosity is Grow\'s',
+    );
   });
 
   testWidgets('a band the reader dropped is not in the tree at all', (
@@ -62,14 +68,11 @@ void main() {
     // Curiosity is last in `DEFAULT_BANDS` and last in `_band`'s switch, so
     // asking for it first is the one arrangement a screen ignoring the
     // composition could not accidentally produce.
-    await _pump(
-      tester,
-      _view(bands: <String>['curiosity', 'waiting']),
-    );
+    await _pump(tester, _view(bands: <String>['curiosity', 'waiting']));
 
-    final double curiosity = tester.getTopLeft(
-      find.bySemanticsLabel('While you are here'),
-    ).dy;
+    final double curiosity = tester
+        .getTopLeft(find.bySemanticsLabel('While you are here'))
+        .dy;
     final double waiting = tester.getTopLeft(find.text('3 to read')).dy;
 
     expect(

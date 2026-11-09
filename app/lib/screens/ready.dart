@@ -28,6 +28,7 @@ import '../design/feel.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
+import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
@@ -46,29 +47,42 @@ class ReadyList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (offers.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const SizedBox(height: M.sectionGap),
-          SectionLabel(
-            'Ready for your go-ahead',
-            trailing: offers.length > 1 ? '${offers.length}' : null,
-          ),
-          for (final Offer offer in offers) ...<Widget>[
-            _OfferCard(offer: offer, asks: asks),
-            const SizedBox(height: 10),
-          ],
-        ],
-      ),
+    // **What was answered goes, and the list closes over it** (ADR-0158):
+    // the height collapses and what is below rises to meet it - the
+    // dismissed whisper's 200 milliseconds - rather than jumping.
+    return AnimatedSize(
+      duration: travel(context, D.whisperOut),
+      curve: ease,
+      alignment: Alignment.topCenter,
+      child: offers.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const SizedBox(height: M.sectionGap),
+                  SectionLabel(
+                    'Ready for your go-ahead',
+                    trailing: offers.length > 1 ? '${offers.length}' : null,
+                  ),
+                  for (final Offer offer in offers) ...<Widget>[
+                    _OfferCard(
+                      key: ValueKey<String>(offer.key),
+                      offer: offer,
+                      asks: asks,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+            ),
     );
   }
 }
 
 class _OfferCard extends StatelessWidget {
-  const _OfferCard({required this.offer, required this.asks});
+  const _OfferCard({super.key, required this.offer, required this.asks});
 
   final Offer offer;
   final List<AskLine> asks;
@@ -80,15 +94,23 @@ class _OfferCard extends StatelessWidget {
     return Semantics(
       container: true,
       child: Frost(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(
-              offer.helper,
-              style: Typo.instrument.copyWith(color: p.inkFaint),
+            // Who prepared it, and the quiet way to put it away: a word at
+            // the top, out of the way of the answers (ADR-0158).
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    offer.helper,
+                    style: Typo.instrument.copyWith(color: p.inkFaint),
+                  ),
+                ),
+                _NotNow(onTap: () => notNow(context, offer)),
+              ],
             ),
-            const SizedBox(height: 6),
             Text(
               offer.title,
               style: weighted(Typo.row, 600).copyWith(color: p.ink),
@@ -122,7 +144,6 @@ class _OfferCard extends StatelessWidget {
                           goAhead(context, offer, asks: asks, other: true),
                     ),
                   ),
-                _NotNow(onTap: () => notNow(context, offer)),
               ],
             ),
           ],
@@ -132,8 +153,8 @@ class _OfferCard extends StatelessWidget {
   }
 }
 
-/// The quiet third answer: a word, not a button, because it is the one the
-/// reader should not have to look for and should not hit by accident.
+/// The quiet answer: a word at the card's top, not a button beside the
+/// others, because it is the one the reader should not hit by accident.
 class _NotNow extends StatelessWidget {
   const _NotNow({required this.onTap});
 
@@ -150,9 +171,9 @@ class _NotNow extends StatelessWidget {
         onTap: onTap,
         builder: (BuildContext context, bool down, Duration follow) =>
             Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              alignment: Alignment.centerRight,
+              padding: const EdgeInsets.only(left: 12),
               child: Text(
                 'Not now',
                 style: Typo.body.copyWith(color: down ? p.ink : p.inkSoft),

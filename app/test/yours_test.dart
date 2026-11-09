@@ -127,7 +127,9 @@ void main() {
   ) async {
     await _pump(
       tester,
-      SingleChildScrollView(child: YoursSheet(view: _view(yours: _yours))),
+      SingleChildScrollView(
+        child: YoursSheet(view: _view(yours: _yours)),
+      ),
     );
     expect(find.text('Three-set Venn'), findsOneWidget);
     // Unlit goes unsaid, as on every other row: the count is the line.
@@ -252,6 +254,13 @@ CoreView _view({String? yours, String? next, String counts = '{}'}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
+  // Off the default Today since ADR-0158; on here, as a reader would
+  // switch it on in What Today shows.
+  composition: const CompositionView(
+    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
+    isDefault: false,
+    offerable: <BandChoice>[],
+  ),
   sources: parseSourceCounts(counts),
   yours: yours == null ? const <OwnConcept>[] : OwnConcept.parseAll(yours),
 );

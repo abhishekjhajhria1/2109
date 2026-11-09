@@ -148,7 +148,7 @@ class _BeginState extends State<Begin> {
       given();
       return;
     }
-    showRoadmaps(context, widget.view);
+    showRoadmaps(context, widget.view, closeOnPick: true);
   }
 
   String get _stamp => DateTime.now().microsecondsSinceEpoch.toRadixString(36);

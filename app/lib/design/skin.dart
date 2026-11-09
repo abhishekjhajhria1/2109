@@ -32,7 +32,7 @@ class Skin extends InheritedWidget {
   bool updateShouldNotify(Skin old) => old.palette != palette;
 }
 
-/// One scroll feel, and it is Apple's (ADR-0024).
+/// One scroll feel, and it is Apple's (ADR-0100 §3).
 ///
 /// `BouncingScrollPhysics` on **every** platform, including Android and desktop.
 /// Two surfaces that scroll differently are two products, and the rubber band at

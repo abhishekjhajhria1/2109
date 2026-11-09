@@ -72,6 +72,13 @@ CoreView _view({int? sitting}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{'gmat': 'GMAT Focus', 'gre': 'GRE Quant'},
   examGroups: const <String, String>{},
+  // Off the default Today since ADR-0158; on here, as a reader would
+  // switch it on in What Today shows.
+  composition: const CompositionView(
+    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
+    isDefault: false,
+    offerable: <BandChoice>[],
+  ),
 );
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -121,7 +128,7 @@ void main() {
     expect(find.text('GMAT Focus'), findsNWidgets(3));
     expect(find.text('GRE Quant'), findsNWidgets(3));
     // The step both paths want says so, after what it opens.
-    expect(find.text('Opens 8 · Both'), findsOneWidget);
+    expect(find.text('Unlocks 8 · Both'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
   });
 
@@ -155,7 +162,7 @@ void main() {
     );
 
     expect(find.text(_mixSaid), findsOneWidget);
-    expect(find.text('opens 8 · both paths'), findsOneWidget);
+    expect(find.text('unlocks 8 · both paths'), findsOneWidget);
     // Unlit is the default on Next and goes unsaid; the path is what is said.
     expect(find.text('GRE Quant'), findsOneWidget);
     expect(find.textContaining('Unlit'), findsNothing);

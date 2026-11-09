@@ -116,13 +116,6 @@ class AiSetup {
   final String baseUrl;
   final String model;
 
-  AiSetup with_({String? baseUrl, String? model}) => AiSetup(
-    provider: provider,
-    dialect: dialect,
-    baseUrl: baseUrl ?? this.baseUrl,
-    model: model ?? this.model,
-  );
-
   Map<String, dynamic> toJson() => <String, dynamic>{
     'provider': provider,
     'dialect': dialect,

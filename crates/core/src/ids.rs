@@ -141,7 +141,7 @@ id_type! {
     /// The same shape as a [`UserId`] and deliberately a different type: a
     /// party is the one place the code holds two people's identifiers at once,
     /// and the compiler refusing to swap them is worth more here than anywhere
-    /// else in the codebase. See ADR-0033.
+    /// else in the codebase. See ADR-0100 §7.
     PartnerId
 }
 

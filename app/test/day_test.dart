@@ -88,8 +88,10 @@ void main() {
         taskSaid(line, now),
         'Planned ${daySaid(line.planned!, now)} · From a note',
       );
-      expect(taskSaid(const TaskRow(task: 't', title: 'x', done: false), now),
-          'No date');
+      expect(
+        taskSaid(const TaskRow(task: 't', title: 'x', done: false), now),
+        'No date',
+      );
     });
   });
 
@@ -129,9 +131,14 @@ void main() {
       );
       expect(find.text('Hand in the essay'), findsOneWidget);
       expect(
-        find.textContaining('30 min · Due today'),
+        find.textContaining('Task · 30 min'),
         findsOneWidget,
-        reason: 'the time, the length and the core’s reason',
+        reason: 'the kind and the length',
+      );
+      expect(
+        find.textContaining('Due today'),
+        findsOneWidget,
+        reason: 'and the core’s reason, under them (ADR-0158)',
       );
       expect(find.text('Things to do'), findsOneWidget, reason: 'the door');
     });
@@ -205,9 +212,7 @@ Future<void> _pumpSheet(WidgetTester tester, Widget sheet) async {
       textDirection: TextDirection.ltr,
       child: Chrome(
         palette: Palette.dark,
-        child: SettingsHost(
-          child: SingleChildScrollView(child: sheet),
-        ),
+        child: SettingsHost(child: SingleChildScrollView(child: sheet)),
       ),
     ),
   );

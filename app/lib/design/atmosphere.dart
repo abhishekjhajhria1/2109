@@ -29,15 +29,11 @@ class Frost extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.radius = R.card,
-    this.blur = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
-
-  /// Kept for callers; a pane is never blurred now.
-  final bool blur;
 
   @override
   Widget build(BuildContext context) {

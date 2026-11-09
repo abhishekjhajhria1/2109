@@ -490,17 +490,8 @@ class CompositionView {
   /// What a core that has never been asked answers, and what a screen draws
   /// before the first reply arrives: the default Today, in its usual order.
   static const CompositionView none = CompositionView(
-    bands: <String>[
-      'noticed',
-      'missing',
-      'fading',
-      'day',
-      'asked',
-      'waiting',
-      'notes',
-      'next',
-      'curiosity',
-    ],
+    // The core's `DEFAULT_BANDS` (ADR-0158): what to do now, and only that.
+    bands: <String>['noticed', 'missing', 'day', 'asked'],
     isDefault: true,
     offerable: <BandChoice>[],
   );
@@ -966,7 +957,7 @@ class FromNote {
   final String? title;
 }
 
-/// What one grade would do — the interval, not the temperature (ADR-0010).
+/// What one grade would do — the interval, not the temperature (ADR-0100 §2).
 class GradeOutcome {
   const GradeOutcome({
     required this.grade,
@@ -3032,7 +3023,7 @@ class SceneTree {
 }
 
 /// Who is in the reader's party and how much of their graph the party may
-/// see, from the log (ADR-0033, ADR-0096). Names are what this reader calls
+/// see, from the log (ADR-0100 §7, ADR-0096). Names are what this reader calls
 /// them. Alphabetical, as the core answers, and never re-sorted here.
 class PartyView {
   const PartyView({

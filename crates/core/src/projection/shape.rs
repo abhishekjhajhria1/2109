@@ -65,16 +65,14 @@ pub const BAND_ORDER: &[Band] = &[
 /// their pinned notes on it turns the band on. It was here from 17 Oct
 /// (ADR-0110), and a reader who composed Today in that time keeps exactly
 /// what they chose.
-pub const DEFAULT_BANDS: &[Band] = &[
-    Band::Noticed,
-    Band::Missing,
-    Band::Fading,
-    Band::Day,
-    Band::Asked,
-    Band::Waiting,
-    Band::Next,
-    Band::Curiosity,
-];
+///
+/// **Today answers what to do now, and only that** (ADR-0158, 9 Nov 2026).
+/// The owner found it "no where minimal or cool", so what is about learning
+/// moved to Grow - what is fading and what to learn next, which Grow already
+/// draws as *Slipping back* and its route - and what was saved to read moved
+/// to You. Curiosity went with them. Each is still one switch away in *What
+/// Today shows*, and a reader who composed Today keeps what they chose.
+pub const DEFAULT_BANDS: &[Band] = &[Band::Noticed, Band::Missing, Band::Day, Band::Asked];
 
 /// What the reader has asked for.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -299,7 +297,7 @@ impl Shape {
     /// The bands to actually draw: wanted, and arrived.
     ///
     /// **A band whose feature has not arrived is not drawn and is not listed
-    /// anywhere.** ADR-0028: there is no list of what you cannot have. A band
+    /// anywhere.** ADR-0100 §5: there is no list of what you cannot have. A band
     /// the reader turned on before it arrived stays on in the log and simply
     /// appears when it does - turning something off is not the same as never
     /// having had it, and the log keeps both.
@@ -606,6 +604,17 @@ mod tests {
     }
 
     #[test]
+    fn the_default_today_is_what_to_do_now_and_the_rest_is_one_switch_away() {
+        // ADR-0158: learning moved to Grow, reading to You. Nothing left the
+        // composer: every band taken out of the default is still offered.
+        for band in [Band::Fading, Band::Waiting, Band::Next, Band::Curiosity] {
+            assert!(!DEFAULT_BANDS.contains(&band), "{band:?} is not on the default Today");
+            assert!(BAND_ORDER.contains(&band), "{band:?} is still composable");
+        }
+        assert!(DEFAULT_BANDS.contains(&Band::Day));
+    }
+
+    #[test]
     fn notes_are_not_on_the_default_today_but_are_one_switch_away() {
         // ADR-0117: the notes live on You; a reader who never composed Today
         // does not see the band, and the composer still offers it, switched
@@ -698,8 +707,7 @@ mod tests {
 
     #[test]
     fn a_band_whose_feature_has_not_arrived_is_not_drawn() {
-        let ops =
-            Ops::default().push(0, OpKind::TodayComposed { bands: DEFAULT_BANDS.to_vec() });
+        let ops = Ops::default().push(0, OpKind::TodayComposed { bands: BAND_ORDER.to_vec() });
         let shape = ops.shape();
         let readiness = ops.readiness();
 

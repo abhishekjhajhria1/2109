@@ -49,14 +49,24 @@ fn bundle() -> &'static str {
           "prompt": "Invert and multiply divides by what?", "answer": "the reciprocal" },
         { "id": "gq-lin-1", "concept": "algebra/linear",
           "prompt": "Solve 2x + 3 = 11", "answer": "x = 4" }
+      ],
+      "exams": [
+        { "id": "quant", "name": "Quant", "concepts": [
+          { "concept": "arithmetic/fractions", "weight": "core" },
+          { "concept": "algebra/linear", "weight": "core" }
+        ] }
       ]
     }"#
 }
 
-/// Loads content and returns a session that can be asked something.
+/// Loads content, follows its one path, and returns a session that can be
+/// asked something. On a path, because a reader with none is asked nothing
+/// new (ADR-0158) - and day one puts every exam-taker on one (ADR-0156).
 fn loaded() -> Session {
     let mut session = Session::new();
     brain_wire::load_content(&mut session, bundle()).expect("the bundle loads");
+    let op = brain_wire::exam_chosen_op("op-path", at(0), "quant").expect("an op");
+    brain_wire::append(&mut session, &op).expect("it records");
     session
 }
 
@@ -96,12 +106,14 @@ fn a_reader_who_has_done_nothing_is_still_asked_something() {
 #[test]
 fn answering_a_curated_card_writes_it_into_the_reader_own_log() {
     let mut session = loaded();
-    assert_eq!(session.op_count(), 0, "loading content writes nothing - ADR-0021");
+    // Loading content writes nothing (ADR-0021); following the path is the
+    // reader's one op.
+    assert_eq!(session.op_count(), 1, "only the path chosen");
 
     review(&mut session, "op-1", 0, "gq-frac-1", 3);
 
-    // Two ops: the card became theirs, then they answered it.
-    assert_eq!(session.op_count(), 2);
+    // Two more: the card became theirs, then they answered it.
+    assert_eq!(session.op_count(), 3);
     assert!(
         session.knowledge().holds(&CardId::new("gq-frac-1")),
         "after one answer the card is in the log, not merely in the deck"
@@ -114,7 +126,7 @@ fn the_second_answer_to_the_same_card_writes_only_the_review() {
     review(&mut session, "op-1", 0, "gq-frac-1", 3);
     review(&mut session, "op-2", 4, "gq-frac-1", 3);
 
-    assert_eq!(session.op_count(), 3, "created once, answered twice");
+    assert_eq!(session.op_count(), 4, "the path, then created once, answered twice");
 }
 
 #[test]
@@ -165,7 +177,9 @@ fn a_republished_bundle_corrects_a_question_nobody_has_answered() {
         &mut session,
         r#"{"format":1,"concepts":[{"id":"arithmetic/fractions"}],
             "cards":[{"id":"gq-frac-1","concept":"arithmetic/fractions",
-                      "prompt":"1/2 + 1/3?","answer":"5/6, not 2/5"}]}"#,
+                      "prompt":"1/2 + 1/3?","answer":"5/6, not 2/5"}],
+            "exams":[{"id":"quant","name":"Quant",
+                      "concepts":[{"concept":"arithmetic/fractions","weight":"core"}]}]}"#,
     )
     .expect("the corrected bundle loads");
 
@@ -223,10 +237,15 @@ fn new_questions_stop_arriving_once_the_backlog_is_long() {
             r#"{{"id":"k-{n:02}","concept":"c","prompt":"q{n}","answer":"a{n}"}}"#
         ));
     }
-    deck.push_str("]}");
+    deck.push_str(
+        r#"],"exams":[{"id":"big","name":"Big","concepts":[{"concept":"c","weight":"core"}]}]}"#,
+    );
 
     let mut session = Session::new();
     brain_wire::load_content(&mut session, &deck).expect("a big deck loads");
+    // On its path: with none, nothing new is asked (ADR-0158).
+    let op = brain_wire::exam_chosen_op("op-path", at(0), "big").expect("an op");
+    brain_wire::append(&mut session, &op).expect("it records");
 
     // A fresh reader gets a session's worth, not the whole deck.
     assert_eq!(queue(&session, 0).len(), 10);

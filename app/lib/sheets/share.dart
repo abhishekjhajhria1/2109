@@ -14,7 +14,7 @@
 ///
 /// ## The rules it inherits
 ///
-/// This is the shape ADR-0033 settled before the surfaces were deleted, and the
+/// This is the shape ADR-0100 §7 settled before the surfaces were deleted, and the
 /// refusals came with it:
 ///
 /// - **Rendered on the device, never uploaded.** The image is drawn from the

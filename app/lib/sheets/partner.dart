@@ -223,7 +223,7 @@ class _PartnerSheetState extends State<PartnerSheet> {
   }
 
   static String _spoken(String name, String? grain) {
-    // Never how many: their forest is a picture, not a score (ADR-0033).
+    // Never how many: their forest is a picture, not a score (ADR-0100 §7).
     return grain == 'warmth'
         ? "$name's landscape: a tree for each concept they have met, each at "
               'the temperature they hold it.'

@@ -289,6 +289,10 @@ fn a_new_reader_is_asked_about_foundations_before_what_they_unlock() {
     // the log can supply it, because a new reader has done nothing.
     let mut session = Session::new();
     brain_wire::load_content(&mut session, &bundle()).expect("the bundle loads");
+    // A new reader on a path, as day one makes every reader who studies for
+    // an exam (ADR-0156): with no path, nothing new is asked (ADR-0158).
+    let op = brain_wire::exam_chosen_op("op-gmat", 1_700_000_000_000.0, "gmat").expect("an op");
+    brain_wire::append(&mut session, &op).expect("it records");
 
     let queue = session.due_cards(now());
     assert!(!queue.is_empty(), "a new reader has something to answer");

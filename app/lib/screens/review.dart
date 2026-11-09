@@ -7,7 +7,7 @@
 ///
 /// Three rules this screen exists to honour:
 ///
-/// - **The grades carry the interval, never a colour** (ADR-0010). There is no
+/// - **The grades carry the interval, never a colour** (ADR-0100 §2). There is no
 ///   red *Again* and no green *Easy*; colour in this app is a temperature and a
 ///   grade is not one. What tells the four apart is the word and the number of
 ///   days each would buy — which is the honest thing to weigh anyway.

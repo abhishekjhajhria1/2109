@@ -3,7 +3,7 @@
 /// One row per band that has arrived, each a tap to keep or drop. **Nothing
 /// here is a list of what you cannot have**: a band whose feature has not
 /// arrived is not a row at all, because the core has already left it out of
-/// `offerable` (ADR-0028). So this sheet grows by itself as the ladder does,
+/// `offerable` (ADR-0100 §5). So this sheet grows by itself as the ladder does,
 /// and there is no branch on this side deciding what anybody deserves to see.
 ///
 /// ## Three things are not offered, and the sheet says so

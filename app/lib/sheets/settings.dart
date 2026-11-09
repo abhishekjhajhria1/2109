@@ -1205,7 +1205,7 @@ class _ToneChoice extends StatelessWidget {
 /// iOS has **no API** by which an app can learn a screenshot was taken outside
 /// itself — not restricted, absent. So on an iPhone there is no screenshot row
 /// here at all, rather than a switch that would do nothing. Nothing is drawn
-/// locked and there is no list of what you cannot have (ADR-0028).
+/// locked and there is no list of what you cannot have (ADR-0100 §5).
 ///
 /// **Since ADR-0083 Android answers the same**, so the screenshot row is drawn
 /// on no phone at all: a screenshot arrives by share, which needs no switch.

@@ -774,7 +774,7 @@ class Party extends ChangeNotifier {
 
 /// How a partner's last day reads, against this reader's own today: *here
 /// today*, *here yesterday*, *last here Tuesday*, or *not here this week* -
-/// a day and nothing finer (ADR-0033's liveness).
+/// a day and nothing finer (ADR-0100 §7's liveness).
 String presence(String? seen, DateTime now) {
   if (seen == null) return '';
   final DateTime? day = DateTime.tryParse(seen);

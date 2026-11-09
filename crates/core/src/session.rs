@@ -824,12 +824,16 @@ impl Session {
 
         // Nothing at all. The rarest branch and the most carefully worded: a
         // reader who has done nothing yet must not be told they are finished.
+        //
+        // **"Your day is clear."** since ADR-0158. It said "Nothing here yet.
+        // Everything starts with one thing you read." - written when reading
+        // was the only way in. Since day one (ADR-0156) a reader arrives with
+        // courses, a skill or a topic, and was told nothing was here.
         if due == 0 && agenda.slipping.is_empty() && unread == 0 {
             return if knowledge.concepts().next().is_none() {
                 Headline {
                     kind: HeadlineKind::Empty,
-                    said: "Nothing here yet. Everything starts with one thing you read."
-                        .to_owned(),
+                    said: "Your day is clear.".to_owned(),
                     about: None,
                 }
             } else {
@@ -1212,11 +1216,14 @@ impl Session {
             // and each followed path's bundle - and ranking all of it put
             // `quant/...` ahead of `tech/...` for every reader on every path.
             // A concept the reader has already met stays askable wherever it
-            // lives: that question is a review, not an introduction. Before
-            // any path is chosen there is nothing to be off, so all of it is.
-            .filter(|(unmet, _, _, entry)| {
-                !*unmet || scope.is_empty() || scope.contains_key(&entry.concept)
-            })
+            // lives: that question is a review, not an introduction.
+            //
+            // **And with no path at all, nothing new** (ADR-0158). ADR-0093
+            // let a reader with no path be asked anything, when no path meant
+            // not having decided yet. Since day one (ADR-0156) a reader can
+            // start with courses, a skill or a topic and no exam - and was
+            // told "10 cards due" of GMAT arithmetic they never chose.
+            .filter(|(unmet, _, _, entry)| !*unmet || scope.contains_key(&entry.concept))
             .collect();
 
         // Met-first, then learning order, then id. Every key is total, so the
@@ -5956,15 +5963,15 @@ mod tests {
     }
 
     #[test]
-    fn with_no_path_chosen_the_whole_deck_is_still_askable() {
-        // No scope is not an empty scope: before a path exists there is
-        // nothing to be off, and refusing every question would be a blank
-        // review screen for a reader who has not decided yet.
+    fn with_no_path_chosen_nothing_new_is_introduced() {
+        // ADR-0158: a reader who started with courses or a skill and no exam
+        // is not handed the seed deck's questions. Found walking the app as
+        // a student on 9 Nov 2026: "10 cards due" for Physics and Chemistry.
         let session = Session::new()
             .with_graph(graph())
             .with_syllabus(syllabus())
             .with_deck(deck_of(&[("k-elsewhere", "elsewhere")]));
-        assert_eq!(session.due_cards(now(0)).len(), 1);
+        assert!(session.due_cards(now(0)).is_empty());
     }
 
     #[test]

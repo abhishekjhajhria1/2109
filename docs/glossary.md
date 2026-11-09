@@ -533,6 +533,22 @@ copied.
 Where a block of the day came from, in the core's words: *Your timetable*,
 *Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
 
+**Now card** *(ADR-0158)*
+The pane under Today's lead that answers *what should I do right now*: the
+block of the day that is on (*Now · until 11 am*, a hairline filling as it
+goes) or next (*Next · 2 pm · in 25 min*), with its one action. The day's
+other blocks follow as *Later today*.
+
+**The hour's light** *(ADR-0158)*
+The wash at the top of Today: the sky's colour at this hour on the reader's
+clock, from the landscape's table, let down into the ground. A fact about
+the hour, never about the reader.
+
+**Path picture** *(ADR-0158)*
+The landscape - a mountain per path, a tree per concept at its temperature,
+the moon lit by recall - as Grow's framed, still picture, with the census
+under it. Today's opening until ADR-0158.
+
 **Scroll watch** / **stop the scroll** *(ADR-0157)*
 A word once a stretch when the reader has been in an app they named for
 longer than they chose. The choice is the consent, `ScrollWatchSet

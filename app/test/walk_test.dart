@@ -1,0 +1,80 @@
+/// A student's first day, walked through the real app with the **real
+/// core** (ADR-0158).
+///
+/// Every other test here builds a `CoreView` by hand; none of them runs the
+/// compiled core, and none of them catches a sentence the core says that no
+/// reader should hear. This one does: it boots `ConstellationApp` over a
+/// temporary folder, answers day one as two students would - one with
+/// college courses and a skill, one preparing for an exam - and checks what
+/// each is told. It found, on 9 Nov 2026, a courses-only student told "10
+/// cards due" of GMAT arithmetic, Grow saying "Toward your exam" to someone
+/// with none, day one's roadmap sheet trapping the page behind it, and an
+/// empty day called "Nothing here yet".
+///
+/// **It needs a host build of the core**, which the phone build does not
+/// make: `cargo build -p brain-ffi`, then
+/// `LD_LIBRARY_PATH=../target/debug flutter test test/walk_test.dart`.
+/// Where no host core loads, it is skipped and says so; it never passes by
+/// asserting nothing.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fonts.dart';
+import 'walk.dart';
+
+void main() {
+  setUpAll(loadShippedFonts);
+
+  testWidgets(
+    'a student with courses and a skill is told nothing that is not theirs',
+    (WidgetTester tester) async {
+      final Walk walk = await Walk.begin(tester);
+
+      // Day one, page 1: two college courses, typed with a comma.
+      await walk.tap('College courses');
+      await walk.type('Physics, Chemistry');
+      expect(find.text('Physics'), findsOneWidget);
+      expect(find.text('Chemistry'), findsOneWidget);
+      await walk.tap('Continue');
+      // Page 2: a skill.
+      await walk.tap('A skill');
+      await walk.type('Guitar');
+      await walk.tap('Continue');
+      // The gym and sleep, skipped; the phone not asked.
+      await walk.tap('Skip this question');
+      await walk.tap('Skip this question');
+      await walk.tap('Not now');
+
+      // **Today tells them nothing that is not theirs**: no exam was chosen,
+      // so nothing is due - the day is simply clear.
+      expect(find.text('Your day is clear.'), findsOneWidget);
+      expect(find.textContaining('cards due'), findsNothing);
+
+      // Ask does a job.
+      await walk.tap('Ask, or name a place');
+      await walk.ask("email my professor that I'll miss class tomorrow");
+      expect(find.text('Your email'), findsOneWidget);
+      expect(find.text('Open in email'), findsOneWidget);
+      expect(
+        find.text('Wrote the email. Nothing is sent until you tap Send.'),
+        findsOneWidget,
+      );
+      await walk.back();
+      expect(find.text('Your email'), findsNothing, reason: 'back to Today');
+
+      // **Grow shows what they said they study**, and offers an exam rather
+      // than claiming one.
+      await walk.tap('Grow');
+      expect(find.text('Your courses'), findsOneWidget);
+      expect(find.text('Add an exam or a roadmap'), findsOneWidget);
+      expect(find.textContaining('Toward'), findsNothing);
+      expect(find.text('Guitar'), findsOneWidget);
+    },
+    skip: !hostCore,
+  );
+
+  if (!hostCore) {
+    test('the walk needs a host core', () {}, skip: noHostCore);
+  }
+}
