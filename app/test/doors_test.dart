@@ -90,10 +90,10 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'progress');
     await tester.pump();
     expect(find.text('Go to'), findsOneWidget);
-    expect(find.text('Grow'), findsWidgets);
-    await tester.tap(find.text('Grow').last);
+    expect(find.text('Path'), findsWidgets);
+    await tester.tap(find.text('Path').last);
     await tester.pump();
-    expect(went, <Dest>[Dest.grow]);
+    expect(went, <Dest>[Dest.path]);
   });
 
   testWidgets('a word the app knows another way finds it too', (

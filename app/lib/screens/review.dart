@@ -29,6 +29,7 @@ import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
+import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -311,9 +312,8 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return ColoredBox(
-      color: p.ground,
+    return MovingLight(
+      seed: 2,
       child: _done
           ? _CloseScreen(
               reviewed: _index,
@@ -733,36 +733,35 @@ class _FromNote extends StatelessWidget {
       excludeSemantics: true,
       child: Pressable(
         onTap: () => showNote(context, from.note),
-        builder: (BuildContext context, bool down, Duration follow) =>
-            Pressed(
-              down: down,
-              follow: follow,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
+        builder: (BuildContext context, bool down, Duration follow) => Pressed(
+          down: down,
+          follow: follow,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  children: <InlineSpan>[
                     TextSpan(
-                      children: <InlineSpan>[
-                        TextSpan(
-                          text: title == null
-                              ? 'From a note of yours'
-                              : 'From your note ',
-                        ),
-                        if (title != null)
-                          TextSpan(
-                            text: title,
-                            style: TextStyle(color: p.ink),
-                          ),
-                      ],
+                      text: title == null
+                          ? 'From a note of yours'
+                          : 'From your note ',
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Typo.caption.copyWith(color: p.inkSoft),
-                  ),
+                    if (title != null)
+                      TextSpan(
+                        text: title,
+                        style: TextStyle(color: p.ink),
+                      ),
+                  ],
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Typo.caption.copyWith(color: p.inkSoft),
               ),
             ),
+          ),
+        ),
       ),
     );
   }
@@ -840,7 +839,9 @@ class _GradeRow extends StatelessWidget {
       parent: reveal,
       curve: const Interval(0.18, 1, curve: ease),
     );
-    final bool stacked = drawScale(context) >= 1.35;
+    // Geist sets a little wider than Plex did (ADR-0159), so the row stacks
+    // a step sooner and Again keeps its margin in its tile.
+    final bool stacked = drawScale(context) >= 1.3;
     final List<Widget> buttons = [
       for (final (int grade, String word) in _grades)
         _GradeButton(
@@ -1175,5 +1176,3 @@ String humanInterval(double days) {
   if (days < 365) return '${(days / 30).round()} mo';
   return '${(days / 365).round()} yr';
 }
-
-

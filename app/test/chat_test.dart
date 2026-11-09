@@ -51,11 +51,12 @@ Exchange _answers(String said, DateTime at) => switch (said) {
 };
 
 void main() {
-  testWidgets('the bar is Today, Grow and You; Ask is a box on Today', (
+  testWidgets('the bar is Ask, Today, Path and You (ADR-0159)', (
     WidgetTester _,
   ) async {
-    expect(Dest.values, <Dest>[Dest.today, Dest.grow, Dest.you]);
-    expect(Dest.grow.label, 'Grow');
+    expect(Dest.values, <Dest>[Dest.ask, Dest.today, Dest.path, Dest.you]);
+    expect(Dest.path.label, 'Path');
+    expect(Dest.ask.label, 'Ask');
   });
 
   testWidgets('a first visit offers three tries, and a try is asked', (

@@ -25,6 +25,7 @@ library;
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/light.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/curious.dart';
 import 'package:constellation/shell/navbar.dart' show Dest;
@@ -44,44 +45,45 @@ void main() {
   ) async {
     await _pump(tester, Curious(view: _view()));
 
-    final ColoredBox ground = tester.widget<ColoredBox>(
-      find
-          .descendant(
-            of: find.byType(Curious),
-            matching: find.byType(ColoredBox),
-          )
-          .first,
-    );
+    // Since ADR-0159 a mode stands on its own moving light, whose base is
+    // opaque: a mode is drawn over a live destination, so a translucent
+    // ground would show two screens at once.
     expect(
-      ground.color.a,
-      1.0,
-      reason:
-          'a mode is drawn over a live destination, so a translucent ground '
-          'shows two screens at once',
+      find.descendant(
+        of: find.byType(Curious),
+        matching: find.byType(MovingLight),
+      ),
+      findsOneWidget,
     );
-    expect(
-      ground.color,
-      Palette.light.ground,
-      reason: 'the ground, not some other surface colour',
-    );
+    expect(Palette.light.base.a, 1.0);
+    expect(Palette.dark.base.a, 1.0);
+    expect(Palette.dusk.base.a, 1.0);
 
     // And it covers the window rather than only the text it holds.
     final Size covered = tester.getSize(
       find
           .descendant(
             of: find.byType(Curious),
-            matching: find.byType(ColoredBox),
+            matching: find.byType(MovingLight),
           )
           .first,
     );
-    expect(covered, phone, reason: 'the whole window, not a band behind a list');
+    expect(
+      covered,
+      phone,
+      reason: 'the whole window, not a band behind a list',
+    );
   });
 
   testWidgets('Curious can be left without system back', (
     WidgetTester tester,
   ) async {
     bool dismissed = false;
-    await _pump(tester, Curious(view: _view()), onDismiss: () => dismissed = true);
+    await _pump(
+      tester,
+      Curious(view: _view()),
+      onDismiss: () => dismissed = true,
+    );
 
     // Found the way a screen reader finds it: an X on its own says nothing.
     final Finder out = find.bySemanticsLabel('Close');

@@ -65,7 +65,7 @@ void main() {
 
       // **Grow shows what they said they study**, and offers an exam rather
       // than claiming one.
-      await walk.tap('Grow');
+      await walk.tap('Path');
       expect(find.text('Your courses'), findsOneWidget);
       expect(find.text('Add an exam or a roadmap'), findsOneWidget);
       expect(find.textContaining('Toward'), findsNothing);

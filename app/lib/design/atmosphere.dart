@@ -1,15 +1,15 @@
-/// Panes on the page, and the colour of a kind of block in the day.
+/// Panes on the frost, and the colour of a kind of block in the day.
 ///
-/// ADR-0152 put first light and frosted glass here; ADR-0156 took them out
-/// again at the owner's word ("minimal and cool, inspired from earlier
-/// design"), leaving glass to the bar alone. What stays:
+/// ADR-0152 put first light and frosted glass here; ADR-0156 took them out;
+/// ADR-0159 brought frost back over a moving light (`light.dart`), the look
+/// the owner chose on the design canvas. What is here:
 ///
-/// - [Frost]: a plain pane - surface, hairline, no glow, no blur.
+/// - [Frost]: a translucent pane with a rim - no blur of its own, because
+///   the light under it is already frosted.
 /// - [kindTint]: the colour of a kind of thing in the day - a class, study,
 ///   the gym, practice, the reader's own - always beside the word that says
 ///   it, never alone (I-35).
 library;
-
 
 import 'package:flutter/widgets.dart';
 
@@ -17,35 +17,43 @@ import 'metrics.dart';
 import 'skin.dart';
 import 'tokens.dart';
 
-/// A pane on the page (ADR-0156): the surface, a hairline round it, no
-/// glow and no blur.
+/// A pane on the frost (ADR-0159): translucent, so the moving light shows
+/// through it, with a rim lighter than the pane.
 ///
-/// It was frost over first light (ADR-0152); the owner asked for the app to
-/// be minimal and calm again, "inspired from earlier design", with glass left
-/// to the bar. The name stays so every pane changed at once.
+/// ADR-0152 made panes frost over first light, ADR-0156 made them solid
+/// paper; the owner chose frost over moving light on the design canvas.
+/// [strong] is the pane that leads a screen - the Now card - a step more
+/// opaque. **High contrast turns every pane solid**, with a rule round it:
+/// translucency is the first thing a reader who asked for contrast loses.
 class Frost extends StatelessWidget {
   const Frost({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
     this.radius = R.card,
+    this.strong = false,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
 
+  /// The pane that leads the screen.
+  final bool strong;
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final bool solid = MediaQuery.highContrastOf(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface,
+        color: solid
+            ? p.surface
+            : strong
+            ? p.paneStrong
+            : p.pane,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: MediaQuery.highContrastOf(context) ? p.rule : p.ruleSoft,
-          width: M.hair * 2,
-        ),
+        border: Border.all(color: solid ? p.rule : p.rim, width: M.hair * 2),
       ),
       child: Padding(padding: padding, child: child),
     );

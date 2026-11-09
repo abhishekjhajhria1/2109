@@ -73,6 +73,7 @@ class Settings {
   const Settings({
     this.theme = ThemeChoice.system,
     this.skyStyle = SkyStyle.constellation,
+    this.movingLight = true,
   });
 
   factory Settings.fromJson(String json) {
@@ -83,18 +84,32 @@ class Settings {
       skyStyle: parsed['sky'] == 'stream'
           ? SkyStyle.stream
           : SkyStyle.constellation,
+      movingLight: parsed['moving'] != false,
     );
   }
 
   final ThemeChoice theme;
   final SkyStyle skyStyle;
 
-  Settings copyWith({ThemeChoice? theme, SkyStyle? skyStyle}) =>
-      Settings(theme: theme ?? this.theme, skyStyle: skyStyle ?? this.skyStyle);
+  /// Whether the orbs behind the frost drift (ADR-0159). A way of looking,
+  /// like the theme, so it lives here and not in the log. Off holds them
+  /// still; Reduce Motion holds them still whatever this says.
+  final bool movingLight;
 
-  String toJson() => jsonEncode(<String, String>{
+  Settings copyWith({
+    ThemeChoice? theme,
+    SkyStyle? skyStyle,
+    bool? movingLight,
+  }) => Settings(
+    theme: theme ?? this.theme,
+    skyStyle: skyStyle ?? this.skyStyle,
+    movingLight: movingLight ?? this.movingLight,
+  );
+
+  String toJson() => jsonEncode(<String, Object>{
     'theme': theme.wire,
     'sky': skyStyle == SkyStyle.stream ? 'stream' : 'constellation',
+    'moving': movingLight,
   });
 
   /// The palette to draw, given what the phone says.
@@ -108,10 +123,13 @@ class Settings {
 
   @override
   bool operator ==(Object other) =>
-      other is Settings && other.theme == theme && other.skyStyle == skyStyle;
+      other is Settings &&
+      other.theme == theme &&
+      other.skyStyle == skyStyle &&
+      other.movingLight == movingLight;
 
   @override
-  int get hashCode => Object.hash(theme, skyStyle);
+  int get hashCode => Object.hash(theme, skyStyle, movingLight);
 }
 
 /// Where settings are kept between launches.
@@ -172,6 +190,11 @@ class SettingsHost extends StatefulWidget {
 
   /// The settings in scope.
   static Settings of(BuildContext context) => _scope(context).settings;
+
+  /// The settings in scope, or null where there is no host - a widget drawn
+  /// on its own in a test.
+  static Settings? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SettingsScope>()?.settings;
 
   /// Change them. Rebuilds everything that read [of] and nothing else, and
   /// writes the file without waiting for it — a preference that has taken
@@ -329,6 +352,23 @@ class SkyStylePicker extends StatelessWidget {
       label: (SkyStyle s) => s.label,
       onChanged: (SkyStyle s) =>
           SettingsHost.set(context, settings.copyWith(skyStyle: s)),
+    );
+  }
+}
+
+/// Whether the light behind the frost moves (ADR-0159).
+class MovingLightPicker extends StatelessWidget {
+  const MovingLightPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Settings settings = SettingsHost.of(context);
+    return Segmented<bool>(
+      options: const <bool>[true, false],
+      selected: settings.movingLight,
+      label: (bool on) => on ? 'Moving' : 'Still',
+      onChanged: (bool on) =>
+          SettingsHost.set(context, settings.copyWith(movingLight: on)),
     );
   }
 }

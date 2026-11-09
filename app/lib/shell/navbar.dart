@@ -1,5 +1,5 @@
-/// The floating navigation bar: one pane of liquid glass and a lens
-/// (ADR-0154, quieted by ADR-0155).
+/// The floating navigation bar: one pane of glass over the frost and a lens
+/// (ADR-0154, quieted by ADR-0155; four peers since ADR-0159).
 ///
 /// Glass belongs to the navigation layer that floats above content (Apple's
 /// Liquid Glass rule, and the `glass-and-depth` skill's). The four
@@ -31,21 +31,22 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 
-/// One of the three peers (ADR-0156).
+/// One of the four peers (ADR-0159).
 ///
-/// **Today, Grow, You** since 9 Nov 2026 (the owner chose it, after Raven's
-/// "more done, less time on screen"): Today is the day and the place to ask
-/// - the Ask box sits at its foot and answers appear where you type; Grow is
-/// what the reader is working towards, roadmaps and skills (Path, renamed);
-/// You is what they kept, and Settings. Ask stopped being a tab: it is a box
-/// on the screen people open most, and a room when it is used.
+/// **Ask, Today, Path, You**, the owner's order on the design canvas
+/// (9 Nov 2026). Ask is a tab again: the assistant that does the job or
+/// answers, one tap from anywhere. Today is the day. Path is where the reader
+/// is going - roadmaps, review, skills, courses, the gym (Grow until
+/// ADR-0159). You is the reader's things first, then their people and
+/// Settings. The app still opens on Today.
 ///
 /// **Library is deliberately not here.** An inbox tab with a zero on it is a
-/// chore you were given. What the reader kept lives on You, in the Desk
-/// (ADR-0117), and Today's *N to read* row is a door to it.
+/// chore you were given. What the reader kept lives on You, under Your
+/// things.
 enum Dest {
+  ask('Ask'),
   today('Today'),
-  grow('Grow'),
+  path('Path'),
   you('You');
 
   const Dest(this.label);
@@ -56,8 +57,9 @@ enum Dest {
 
   /// The mark above the word.
   GlyphSpec get glyph => switch (this) {
+    Dest.ask => Glyphs.ask,
     Dest.today => Glyphs.today,
-    Dest.grow => Glyphs.path,
+    Dest.path => Glyphs.path,
     Dest.you => Glyphs.you,
   };
 }

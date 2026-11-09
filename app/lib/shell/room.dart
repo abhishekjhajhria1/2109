@@ -23,6 +23,7 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
+import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -98,8 +99,8 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
     final double width = MediaQuery.sizeOf(context).width;
     final bool calm = reduced(context);
 
-    final Widget page = ColoredBox(
-      color: p.ground,
+    final Widget page = MovingLight(
+      seed: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[

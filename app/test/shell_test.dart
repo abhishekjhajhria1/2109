@@ -51,7 +51,7 @@ void main() {
     );
     expect(
       barFor(chosen: true, arriving: false),
-      <Dest>[Dest.today, Dest.grow, Dest.you],
+      <Dest>[Dest.ask, Dest.today, Dest.path, Dest.you],
       reason:
           'the Map arrives with the syllabus it draws, never by being '
           'earned: it used to wait for twenty lit concepts',
@@ -66,14 +66,14 @@ void main() {
     // Every peer starts unvisited except the first, so there is one to see.
     expect(_visible(tester), 1, reason: 'one destination on arrival');
 
-    await tester.tap(find.text('Grow'));
+    await tester.tap(find.text('Path'));
     await tester.pumpAndSettle();
     expect(
       _visible(tester),
       1,
       reason: 'Today must have faded out, not frozen at full opacity',
     );
-    expect(find.text('screen:grow'), findsOneWidget);
+    expect(find.text('screen:path'), findsOneWidget);
 
     await tester.tap(find.text('You'));
     await tester.pumpAndSettle();
@@ -89,7 +89,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await _shell(tester);
-    await tester.tap(find.text('Grow'));
+    await tester.tap(find.text('Path'));
     // **Two pumps, and the second is the point.** `tap` does not build a frame,
     // so the first pump is what applies the `setState` and starts the
     // controller — at which moment its value is still exactly 1. Sampling here
@@ -132,7 +132,7 @@ void main() {
     // Day one: one decision and nowhere else to go, so navigation would be
     // three tabs pointing at empty screens.
     await _shell(tester, destinations: const [Dest.today]);
-    expect(find.text('Grow'), findsNothing);
+    expect(find.text('Path'), findsNothing);
     expect(find.text('You'), findsNothing);
   });
 
@@ -153,7 +153,7 @@ void main() {
         return _Marker(dest: dest);
       },
     );
-    await tester.tap(find.text('Grow'));
+    await tester.tap(find.text('Path'));
     await tester.pumpAndSettle();
     ShellScope.of(inner).pushSheet(
       (BuildContext _) =>
@@ -234,7 +234,7 @@ void main() {
       },
     );
     expect(_labels(tester), contains('screen:today'));
-    expect(_labels(tester), contains('Grow'), reason: 'the bar');
+    expect(_labels(tester), contains('Path'), reason: 'the bar');
 
     showSheet(inner, (BuildContext _) => const Text('in the sheet'));
     await tester.pumpAndSettle();
@@ -247,7 +247,7 @@ void main() {
     );
     expect(
       _labels(tester),
-      isNot(contains('Grow')),
+      isNot(contains('Path')),
       reason: 'nor is the bar, under a scrim that already refuses the tap',
     );
 
@@ -255,7 +255,7 @@ void main() {
     ShellScope.of(inner).dismissTop();
     await tester.pumpAndSettle();
     expect(_labels(tester), contains('screen:today'));
-    expect(_labels(tester), contains('Grow'));
+    expect(_labels(tester), contains('Path'));
     handle.dispose();
   });
 
@@ -321,7 +321,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_statusGround(), findsNothing, reason: 'back at the top');
 
-      await tester.tap(find.text('Grow'));
+      await tester.tap(find.text('Path'));
       await tester.pumpAndSettle();
       expect(_statusGround(), findsOneWidget, reason: 'every other screen');
     },
@@ -345,7 +345,7 @@ void main() {
           ?.find<SystemUiOverlayStyle>(const Offset(20, 10))
           ?.statusBarIconBrightness;
       expect(icons(), Brightness.light, reason: 'over the painted sky');
-      await tester.tap(find.text('Grow'));
+      await tester.tap(find.text('Path'));
       await tester.pumpAndSettle();
       expect(icons(), Brightness.dark, reason: 'a light page, dark icons');
     },
@@ -360,7 +360,7 @@ Finder _statusGround() => find.byWidgetPredicate((Widget w) {
   final Gradient? g = d.gradient;
   return g is LinearGradient &&
       g.colors.length == 3 &&
-      g.colors.first == Palette.light.ground;
+      g.colors.first == Palette.light.ground.withValues(alpha: 0.9);
 });
 
 /// Every label in the semantics tree, in the order a screen reader walks them.
@@ -428,7 +428,7 @@ List<double> _opacities(WidgetTester tester) => tester
 
 Future<void> _shell(
   WidgetTester tester, {
-  List<Dest> destinations = const [Dest.today, Dest.grow, Dest.you],
+  List<Dest> destinations = const [Dest.today, Dest.path, Dest.you],
   Widget Function(BuildContext, Dest)? build,
   ValueChanged<Dest>? onGo,
 }) async {

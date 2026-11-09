@@ -328,93 +328,87 @@ class _BeginState extends State<Begin> {
       BeginStep.rhythm => ('Learn it from my phone', () => unawaited(_learn())),
     };
 
-    return ColoredBox(
-      color: p.ground,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: SingleChildScrollView(
-              child: Measured(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    M.margin,
-                    top + 20,
-                    M.margin,
-                    24,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        children: <Widget>[
-                          if (_step != BeginStep.studying)
-                            _Quiet(label: 'Back', onTap: _back)
-                          else
-                            Text(
-                              'Saekhi',
-                              style: weighted(
-                                Typo.label,
-                                600,
-                              ).copyWith(color: p.ink),
-                            ),
-                          const Spacer(),
+    // No ground of its own since ADR-0159: day one stands on the shell's
+    // moving light, like every destination.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(
+          child: SingleChildScrollView(
+            child: Measured(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(M.margin, top + 20, M.margin, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        if (_step != BeginStep.studying)
+                          _Quiet(label: 'Back', onTap: _back)
+                        else
                           Text(
-                            _step == BeginStep.rhythm ? '' : '$number of 4',
-                            style: Typo.caption.copyWith(color: p.inkSoft),
+                            'Saekhi',
+                            style: weighted(
+                              Typo.label,
+                              600,
+                            ).copyWith(color: p.ink),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 40),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          question,
-                          style: Typo.hero(context).copyWith(color: p.ink),
+                        const Spacer(),
+                        Text(
+                          _step == BeginStep.rhythm ? '' : '$number of 4',
+                          style: Typo.caption.copyWith(color: p.inkSoft),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 40),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        question,
+                        style: Typo.hero(context).copyWith(color: p.ink),
                       ),
-                      const SizedBox(height: 10),
-                      Text(note, style: Typo.body.copyWith(color: p.inkSoft)),
-                      const SizedBox(height: 28),
-                      ..._body(context, p),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(note, style: Typo.body.copyWith(color: p.inkSoft)),
+                    const SizedBox(height: 28),
+                    ..._body(context, p),
+                  ],
                 ),
               ),
             ),
           ),
-          Measured(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(M.margin, 8, M.margin, bottom + 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (onPrimary != null)
-                    Capsule(label: primary, onTap: onPrimary)
-                  else
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        'Add one thing to work towards first - here or on '
-                        'the page before.',
-                        textAlign: TextAlign.center,
-                        style: Typo.sub.copyWith(color: p.inkSoft),
-                      ),
+        ),
+        Measured(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(M.margin, 8, M.margin, bottom + 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (onPrimary != null)
+                  Capsule(label: primary, onTap: onPrimary)
+                else
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Add one thing to work towards first - here or on '
+                      'the page before.',
+                      textAlign: TextAlign.center,
+                      style: Typo.sub.copyWith(color: p.inkSoft),
                     ),
-                  if (_step != BeginStep.learning)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Center(
-                        child: _Quiet(label: _skipWord, onTap: _skip),
-                      ),
+                  ),
+                if (_step != BeginStep.learning)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Center(
+                      child: _Quiet(label: _skipWord, onTap: _skip),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

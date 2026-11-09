@@ -426,6 +426,15 @@ class SettingsGroupBody extends StatelessWidget {
           const _Field(label: 'Theme', child: ThemePicker()),
           const SizedBox(height: 16),
           const _Field(
+            label: 'Moving light',
+            note:
+                'The colours behind the frost drift slowly. Still saves a '
+                'little battery, and they hold still whenever your phone '
+                'asks for less motion.',
+            child: MovingLightPicker(),
+          ),
+          const SizedBox(height: 16),
+          const _Field(
             label: 'The sky',
             note: 'Stellar stream drifts slowly. Constellation holds still.',
             child: SkyStylePicker(),

@@ -241,8 +241,9 @@ class _ThemedState extends State<_Themed> {
                   arriving: _arriving,
                 ),
                 onGo: (Dest dest) => _visit(context, switch (dest) {
+                  Dest.ask => 'ask',
                   Dest.today => 'today',
-                  Dest.grow => 'path',
+                  Dest.path => 'path',
                   Dest.you => 'you',
                 }),
                 build: (BuildContext context, Dest dest) => _Shared(
@@ -747,11 +748,13 @@ Widget _screen(
     onReview: () => ShellScope.of(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
-    // The Ask box at Today's foot (ADR-0156): a room where answers appear
-    // where you type, and any place in the app is one word away.
-    onAsk: () => _openAsk(context),
+    // Ask is a tab since ADR-0159; anything on Today that asks goes there.
+    onAsk: () => ShellScope.of(context).go(Dest.ask),
   ),
-  Dest.grow => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
+  // Ask, the assistant, as a peer (ADR-0159): the job done or the answer
+  // given where you type, and any place in the app one word away.
+  Dest.ask => AskScreen(view: view, doors: _doors),
+  Dest.path => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one
@@ -759,24 +762,6 @@ Widget _screen(
     onOpenMap: () => _openAtlas(context),
   ),
 };
-
-/// Ask, as a room over Today (ADR-0156): opened from the box at Today's
-/// foot, the keyboard up, answers appearing above the box.
-void _openAsk(BuildContext context) {
-  showRoom(
-    context,
-    title: 'Ask',
-    fill: true,
-    body: (BuildContext c) => Builder(
-      builder: (BuildContext c) {
-        final CoreView? view = CoreHost.maybeOf(c);
-        return view == null
-            ? const SizedBox.shrink()
-            : AskScreen(view: view, doors: _doors, autofocus: true);
-      },
-    ),
-  );
-}
 
 /// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
 /// Review, both built here at the root.
@@ -824,6 +809,7 @@ void _openAtlas(BuildContext context) {
 /// at screens with nothing on them yet. The shell draws no bar for a single
 /// destination, so this list is the whole rule.
 List<Dest> barFor({required bool chosen, required bool arriving}) => <Dest>[
+  if (chosen && !arriving) Dest.ask,
   Dest.today,
-  if (chosen && !arriving) ...<Dest>[Dest.grow, Dest.you],
+  if (chosen && !arriving) ...<Dest>[Dest.path, Dest.you],
 ];

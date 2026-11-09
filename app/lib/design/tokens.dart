@@ -85,6 +85,12 @@ class Palette {
     required this.glassEdge,
     required this.glow,
     required this.isDark,
+    required this.base,
+    required this.orbs,
+    required this.frost,
+    required this.pane,
+    required this.paneStrong,
+    required this.rim,
   });
 
   /// Dawn: cool morning light (ADR-0154, after ADR-0118's warm paper).
@@ -96,7 +102,7 @@ class Palette {
   /// temperatures ordered by depth - on paper more known is deeper ink, so a
   /// reader who cannot tell the hues apart still gets the order.
   static const Palette light = Palette(
-    ground: Color(0xFFF5F6FB),
+    ground: Color(0xFFF0F1F8),
     surface: Color(0xFFFFFFFF),
     surfaceSunk: Color(0xFFE8EAF4),
     surfaceHover: Color(0xFFEEF0F8),
@@ -105,7 +111,7 @@ class Palette {
     ink: Color(0xFF1F2328),
     inkSoft: Color(0xFF4A5059),
     inkFaint: Color(0xFF646973),
-    unlit: Color(0xFF8A8D94),
+    unlit: Color(0xFF83868E),
     seen: Color(0xFFC8641F),
     encoded: Color(0xFF896600),
     mastered: Color(0xFF05542E),
@@ -119,6 +125,18 @@ class Palette {
     glassEdge: Color(0x1A1F2328),
     glow: 0,
     isDark: false,
+    base: Color(0xFFECEEF6),
+    orbs: <Color>[
+      Color(0xF28E9BFF),
+      Color(0xF2C9A6FF),
+      Color(0xF27EDFEE),
+      Color(0xF2FFB6CC),
+      Color(0xF2A6EFCD),
+    ],
+    frost: Color(0x4DF6F7FC),
+    pane: Color(0x8CFFFFFF),
+    paneStrong: Color(0xC7FFFFFF),
+    rim: Color(0xCCFFFFFF),
   );
 
   /// Night (ADR-0152, after ADR-0118's warm charcoal).
@@ -129,7 +147,7 @@ class Palette {
   /// and the frosted panes over it be seen. The temperatures are the warm
   /// charcoal's, light on it and brighter the more is known.
   static const Palette dark = Palette(
-    ground: Color(0xFF0B0D1C),
+    ground: Color(0xFF0A0C18),
     surface: Color(0xFF151830),
     surfaceSunk: Color(0xFF070815),
     surfaceHover: Color(0xFF1C2038),
@@ -152,6 +170,18 @@ class Palette {
     glassEdge: Color(0x1AFFFFFF),
     glow: 1,
     isDark: true,
+    base: Color(0xFF070912),
+    orbs: <Color>[
+      Color(0x8C4F5BFF),
+      Color(0x8C9B5CFF),
+      Color(0x8C1FC8E0),
+      Color(0x8CFF5C9A),
+      Color(0x8C2FD38E),
+    ],
+    frost: Color(0x61080A16),
+    pane: Color(0x14FFFFFF),
+    paneStrong: Color(0x1FFFFFFF),
+    rim: Color(0x24FFFFFF),
   );
 
   /// Warm dusk (ADR-0118, after ADR-0098): the in-between, a ground lifted
@@ -181,6 +211,18 @@ class Palette {
     glassEdge: Color(0x1FFFFFFF),
     glow: 0.5,
     isDark: true,
+    base: Color(0xFF1E1C1A),
+    orbs: <Color>[
+      Color(0x80C98A5A),
+      Color(0x80B07FB8),
+      Color(0x806FA8B0),
+      Color(0x80D9A15B),
+      Color(0x8077B38A),
+    ],
+    frost: Color(0x5C24221F),
+    pane: Color(0x14FFFFFF),
+    paneStrong: Color(0x1FFFFFFF),
+    rim: Color(0x24FFFFFF),
   );
 
   /// The page. Everything sits on this.
@@ -270,6 +312,27 @@ class Palette {
   /// glow on paper** — a glow on paper is a smudge. Read as a multiplier, so the drawing code
   /// stays one branch-free expression.
   final double glow;
+
+  /// What the moving light stands on (ADR-0159): the colour under the orbs.
+  final Color base;
+
+  /// The orbs of colour that drift behind the frost, each with its own alpha.
+  /// Never a meaning - the light the app sits in, as the sky was.
+  final List<Color> orbs;
+
+  /// The frost painted over the orbs. A fill, not a blur: the orbs are soft
+  /// gradients by construction, so sampling them each frame would buy nothing
+  /// and cost every frame.
+  final Color frost;
+
+  /// A pane on the frost: translucent, so the light shows through it.
+  final Color pane;
+
+  /// A pane that leads - the Now card, the bar.
+  final Color paneStrong;
+
+  /// The hairline round a pane, lighter than the pane itself.
+  final Color rim;
 
   /// Whether this is the sky. Used only where the themes genuinely differ in
   /// kind rather than in value — a glow, a ring on a near-black panel. Dusk is

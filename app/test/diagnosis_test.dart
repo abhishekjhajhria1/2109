@@ -17,6 +17,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/design/type.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
@@ -91,12 +92,12 @@ void main() {
     // else on the market can say.
     //
     // Asserting on the *face* rather than on a size, because a size is a number
-    // somebody will nudge and a second Fraunces block is the actual defect.
+    // somebody will nudge and a second serif block is the actual defect.
     await _pump(tester, _view(_missingFoundation));
 
     final Iterable<Text> serif = tester
         .widgetList<Text>(find.byType(Text))
-        .where((Text t) => t.style?.fontFamily == 'Fraunces');
+        .where((Text t) => t.style?.fontFamily == serifFamily);
 
     expect(
       serif.map((Text t) => t.data).toList(),
@@ -118,7 +119,7 @@ void main() {
 
     final Iterable<Text> serif = tester
         .widgetList<Text>(find.byType(Text))
-        .where((Text t) => t.style?.fontFamily == 'Fraunces');
+        .where((Text t) => t.style?.fontFamily == serifFamily);
 
     expect(serif.map((Text t) => t.data).toList(), <String>['10 cards due.']);
     // The capsule does not repeat what the headline just said.

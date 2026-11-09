@@ -110,14 +110,15 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
+    final bool solid = MediaQuery.highContrastOf(context);
     return Squircle(
       radius: R.panel,
       child: DecoratedBox(
+        // A pane on the frost (ADR-0159), solid with a rule under High
+        // contrast.
         decoration: BoxDecoration(
-          color: p.surface,
-          // The ring exists only in dark, and only because two near-black fills
-          // cannot separate on value alone.
-          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+          color: solid ? p.surface : p.pane,
+          border: Border.all(color: solid ? p.rule : p.rim, width: M.hair * 2),
           borderRadius: BorderRadius.circular(R.panel),
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: children),

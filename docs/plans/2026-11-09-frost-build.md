@@ -28,19 +28,20 @@ same commit that does the work. ADR-0159 records the decisions.
 
 ## Phase 1 - the look and the four tabs
 
-- [ ] Newsreader (headlines) and Geist (everything else) shipped as variable
+- [x] Newsreader (headlines) and Geist (everything else) shipped as variable
       TTFs with their OFL licences; IBM Plex Mono kept for figures; `type.dart`,
       `pubspec.yaml`, `test/fonts.dart`.
-- [ ] Palettes: a base, five orb colours, the frost, a pane, a stronger pane
+- [x] Palettes: a base, five orb colours, the frost, a pane, a stronger pane
       and a rim, for light, Night and Dusk (`tokens.dart`).
-- [ ] `MovingLight` (`design/light.dart`): orbs + frost, one ticker, paused
+- [x] `MovingLight` (`design/light.dart`): orbs + frost, one ticker, paused
       when covered, still under Reduce Motion or with the switch off.
-- [ ] The shell's ground is the moving light; rooms (Ask's old room, review,
+- [x] The shell's ground is the moving light; rooms (Ask's old room, review,
       day one, settings, the Atlas) stand on their own still copy.
-- [ ] `Frost` panes and rows translucent over the light; sheets stay solid.
-- [ ] The bar: Ask, Today, Path, You (`Dest.ask`, `Dest.path`); Ask is a tab
-      (`AskScreen` as a destination); Today loses the Ask box; Grow is Path.
-- [ ] Settings › Look: Auto / Light / Night, and **Moving light** (a pref,
+- [x] `Frost` panes and rows translucent over the light; sheets stay solid.
+- [x] The bar: Ask, Today, Path, You (`Dest.ask`, `Dest.path`); Ask is a tab
+      (`AskScreen` as a destination); Grow is Path. The app opens on Today.
+- [ ] Today loses the Ask box (with the Today rewrite in phase 3).
+- [x] Settings › Look: Auto / Light / Night, and **Moving light** (a pref,
       like the theme - a look, not a fact about the reader, so not an op).
 
 ## Phase 2 - the core serves the new screens

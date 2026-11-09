@@ -215,11 +215,11 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         open: doors.review,
       ),
       Door(
-        name: 'Grow',
+        name: 'Path',
         glyph: Glyphs.path,
         hue: Hue.green,
-        also: 'path roadmap syllabus progress skills goals',
-        open: _go(Dest.grow),
+        also: 'grow roadmap syllabus progress skills goals courses',
+        open: _go(Dest.path),
       ),
       Door(
         name: 'Atlas',
