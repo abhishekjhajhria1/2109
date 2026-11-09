@@ -766,10 +766,7 @@ class _CapsuleState extends State<Capsule> {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
     final String? detail = widget.detail;
-    final TextStyle label = weighted(
-      Typo.row,
-      600,
-    ).copyWith(color: p.onAccent);
+    final TextStyle label = weighted(Typo.row, 600).copyWith(color: p.onAccent);
 
     return Semantics(
       button: true,
@@ -985,17 +982,17 @@ class SectionLabel extends StatelessWidget {
         excludeSemantics: true,
         child: Row(
           children: <Widget>[
+            // A serif heading over each section since ADR-0159, as drawn
+            // on the design canvas: smaller and lighter than the one display
+            // sentence, so the screen still has one loud thing.
             Expanded(
               child: Text(
                 text,
-                style: Typo.section.copyWith(color: p.inkSoft),
+                style: Typo.title(context).copyWith(color: p.ink),
               ),
             ),
             if (t != null)
-              Text(
-                t,
-                style: Typo.section.copyWith(color: p.inkSoft),
-              ),
+              Text(t, style: Typo.section.copyWith(color: p.inkSoft)),
           ],
         ),
       ),

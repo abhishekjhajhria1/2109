@@ -97,8 +97,14 @@ void main() {
 
     final Iterable<Text> serif = tester
         .widgetList<Text>(find.byType(Text))
-        .where((Text t) => t.style?.fontFamily == serifFamily);
+        .where(
+          (Text t) =>
+              t.style?.fontFamily == serifFamily &&
+              (t.style?.fontSize ?? 0) >= 30,
+        );
 
+    // Section headings are serif too since ADR-0159, at the title size; the
+    // display voice is the one set at the hero's size.
     expect(
       serif.map((Text t) => t.data).toList(),
       <String>['You keep missing Bayes theorem.'],
@@ -119,7 +125,11 @@ void main() {
 
     final Iterable<Text> serif = tester
         .widgetList<Text>(find.byType(Text))
-        .where((Text t) => t.style?.fontFamily == serifFamily);
+        .where(
+          (Text t) =>
+              t.style?.fontFamily == serifFamily &&
+              (t.style?.fontSize ?? 0) >= 30,
+        );
 
     expect(serif.map((Text t) => t.data).toList(), <String>['10 cards due.']);
     // The capsule does not repeat what the headline just said.
