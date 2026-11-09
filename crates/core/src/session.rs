@@ -1915,10 +1915,92 @@ impl Session {
             busy: self.busy(phone),
         };
         let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
+        // Which tasks came from a note, so their blocks can say so (ADR-0157).
+        plan.from_notes =
+            open.iter().filter(|t| t.source.is_some()).map(|t| t.task.clone()).collect();
         // Whether a study block may offer Study mode is the log's answer
         // (ADR-0128); starting it is always the reader's tap.
         plan.focus = shape.may_focus();
         plan
+    }
+
+    /// A job read from what was typed (ADR-0157): a draft message, an event
+    /// or the plan, with a receipt of what was done. `None` for words that
+    /// are not a job.
+    pub fn job(
+        &self,
+        text: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> Option<crate::jobs::Job> {
+        use crate::day::BlockKind;
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        let week_end = now.instant().as_millis() + 7 * 86_400_000;
+        let hours = self.sleep_hours(&phone.nights, utc_offset_minutes);
+        let gym = self
+            .life_today(now, utc_offset_minutes, phone)
+            .exercise
+            .map_or(0, |w| usize::from(w.target));
+        let facts = crate::jobs::PlanFacts {
+            due_this_week: self
+                .tasks()
+                .open()
+                .iter()
+                .filter(|t| t.due.is_some_and(|d| d.as_millis() <= week_end))
+                .count(),
+            classes_today: plan.blocks.iter().filter(|b| b.kind == BlockKind::Class).count(),
+            placed_today: plan
+                .blocks
+                .iter()
+                .filter(|b| {
+                    matches!(b.kind, BlockKind::Task | BlockKind::Review | BlockKind::Learn)
+                })
+                .count(),
+            gym_this_week: gym,
+            bed: hours.bed,
+            wake: hours.wake,
+        };
+        crate::jobs::read(text, now, utc_offset_minutes, facts)
+    }
+
+    /// Everything ready for the reader's go-ahead (ADR-0157): classes just
+    /// ended, lines in notes that say "I will", a task stuck on Later, a
+    /// skill behind its week, the hours the nights suggest.
+    pub fn ready(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+    ) -> Vec<crate::ready::Offer> {
+        let open = self.tasks().open();
+        let life = self.life();
+        let practice = crate::practice::read(life, now, utc_offset_minutes);
+        let inputs = crate::ready::Inputs {
+            notes: self.notes(),
+            tasks: self.tasks(),
+            life,
+            in_the_way: crate::life::ask(life, &open, now)
+                .into_iter()
+                .map(|a| (a.task, a.title))
+                .collect(),
+            skills: practice
+                .skills
+                .iter()
+                .map(|s| {
+                    (
+                        s.skill.clone(),
+                        s.name.clone(),
+                        s.per_week,
+                        s.week_days,
+                        s.session_minutes,
+                        s.last,
+                    )
+                })
+                .collect(),
+            hours: self.sleep_hours(nights, utc_offset_minutes),
+        };
+        crate::ready::offers(&inputs, now, utc_offset_minutes)
     }
 
     /// Day one, answered (ADR-0156): whether the reader has said what they

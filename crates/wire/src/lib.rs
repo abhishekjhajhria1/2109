@@ -926,6 +926,7 @@ pub mod life;
 pub mod link;
 pub mod party;
 pub mod practice;
+pub mod ready;
 pub mod signals;
 pub mod sources;
 pub mod tasks;

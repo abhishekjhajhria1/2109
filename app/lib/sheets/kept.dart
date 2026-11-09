@@ -82,7 +82,12 @@ void keepShared(BuildContext context, String text, String subject) {
     case 'text':
       final Object? words = read['text'];
       if (words is String) {
-        showCaught(context, words, heading: 'Keep what you shared?');
+        showCaught(
+          context,
+          words,
+          heading: 'Keep what you shared?',
+          shared: true,
+        );
       }
   }
 }

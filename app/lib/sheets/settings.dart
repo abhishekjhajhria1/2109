@@ -57,6 +57,7 @@ import '../design/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
 import 'focus.dart';
+import 'life.dart' show Choice;
 import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
@@ -204,6 +205,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
       ('Sleep', SettingsGroup.signals, 'health connect nights rest'),
       ('Screen time', SettingsGroup.signals, 'usage phone digital wellbeing'),
+      (
+        'Stop the scroll',
+        SettingsGroup.signals,
+        'doomscroll reels instagram youtube break',
+      ),
       ('What you copy', SettingsGroup.signals, 'clipboard catching'),
       ('Adapting to you', SettingsGroup.learns, 'observing fit curve model'),
       ('Theme', SettingsGroup.look, 'dark light dusk night colour'),
@@ -381,6 +387,7 @@ class SettingsGroupBody extends StatelessWidget {
                   'which app took most of it. The top few are read on this '
                   'phone each time and never kept.',
             ),
+          _ScrollRow(watch: view.scrollWatch),
           _Signal(
             signal: 'steps',
             label: 'Steps',
@@ -1935,6 +1942,174 @@ class _SleepState extends State<_Sleep> {
           ],
         ),
       },
+    );
+  }
+}
+
+/// **Stop the scroll** (ADR-0157): a word when the reader has been in an
+/// app they named for longer than they said - once a stretch, never in their
+/// quiet hours.
+///
+/// The choice is the consent (rule 4): `ScrollWatchSet` with the minutes
+/// and the apps, off by default, off again with *Off*. Android's *Usage
+/// access* is the phone's half; when the reader has said yes here and the
+/// phone has not, the row says where that switch lives, as screen time
+/// does.
+class _ScrollRow extends StatefulWidget {
+  const _ScrollRow({required this.watch});
+
+  final ScrollWatch watch;
+
+  /// The apps offered to pick from: the ones people most often lose an
+  /// hour in. Any the reader already picked are offered too.
+  static const List<String> usual = <String>[
+    'Instagram',
+    'YouTube',
+    'Snapchat',
+    'Reddit',
+    'X',
+    'Facebook',
+  ];
+
+  @override
+  State<_ScrollRow> createState() => _ScrollRowState();
+}
+
+class _ScrollRowState extends State<_ScrollRow> with WidgetsBindingObserver {
+  bool? _can;
+  bool _granted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final ScreenTime? screen = CoreHost.maybeActOn(context)?.screen;
+    if (screen == null) {
+      if (mounted) setState(() => _can = false);
+      return;
+    }
+    final bool can = await screen.available();
+    final bool granted = can && await screen.granted();
+    if (mounted) {
+      setState(() {
+        _can = can;
+        _granted = granted;
+      });
+    }
+  }
+
+  /// Writes the reader's choice whole; asks the phone for what it needs the
+  /// first time it is turned on.
+  Future<void> _set(int minutes, List<String> apps) async {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    final bool turning = minutes > 0 && !widget.watch.on;
+    core.act((Brain brain) => brain.setScrollWatch(minutes, apps));
+    if (!turning) return;
+    await core.nudges.ask();
+    if (!_granted) await core.screen.ask();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_can != true) return const SizedBox.shrink();
+    final ScrollWatch w = widget.watch;
+    final int minutes = w.on ? w.minutes : 0;
+    final List<String> offered = <String>[
+      ..._ScrollRow.usual,
+      for (final String a in w.apps)
+        if (!_ScrollRow.usual.contains(a)) a,
+    ];
+    final List<String> picked = w.apps;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _Field(
+            label: 'Stop the scroll',
+            note: w.on
+                ? 'A word after $minutes minutes in one of these, once a '
+                      'stretch, never in your quiet hours. Which app is in '
+                      'front is read on this phone and never kept.'
+                : 'A word when you have been in an app you name for longer '
+                      'than you meant. Off until you pick how long.',
+            child: Segmented<int>(
+              options: const <int>[0, 15, 20, 30],
+              selected: minutes,
+              label: (int m) => m == 0 ? 'Off' : '$m min',
+              onChanged: (int m) => unawaited(
+                _set(
+                  m,
+                  picked.isEmpty && m > 0
+                      ? const <String>['Instagram', 'YouTube']
+                      : picked,
+                ),
+              ),
+            ),
+          ),
+          if (w.on) ...<Widget>[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final String app in offered)
+                  Choice(
+                    label: app,
+                    on: picked.contains(app),
+                    onTap: () => unawaited(
+                      _set(
+                        minutes,
+                        picked.contains(app)
+                            ? <String>[
+                                for (final String a in picked)
+                                  if (a != app) a,
+                              ]
+                            : <String>[...picked, app],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (picked.isEmpty)
+              const _Refused(said: 'Pick at least one app to watch.'),
+          ],
+          if (w.on && !_granted) ...<Widget>[
+            const _Refused(
+              said:
+                  'Your phone is not allowing this yet. Turn on Usage access '
+                  'for Saekhi in Android settings.',
+            ),
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: 'Open Usage access',
+                  subtitle: 'The system’s own switch',
+                  onTap: () =>
+                      unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

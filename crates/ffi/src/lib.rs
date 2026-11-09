@@ -3330,6 +3330,133 @@ pub unsafe extern "C" fn brain_calendar_with(
     })
 }
 
+/// Everything ready for the reader's go-ahead (ADR-0157). See
+/// `brain_wire::ready::ready_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ready_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "ready_with", move |brain| {
+        brain_wire::ready::ready_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The op a go-ahead writes, to append (ADR-0157); `other` non-zero for an
+/// offer's second answer. See `brain_wire::ready::ready_op`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ready_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    key: *const c_char,
+    other: i32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let phone = borrow(phone_json).map(str::to_owned);
+    let key = borrow(key).map(str::to_owned);
+    answering(handle, "ready_op", move |brain| {
+        brain_wire::ready::ready_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &key.ok_or("key was null or not valid UTF-8")?,
+            other != 0,
+        )
+    })
+}
+
+/// A job read from what was typed, or `null` (ADR-0157). Writes nothing.
+/// See `brain_wire::ready::job_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_job_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "job_with", move |brain| {
+        brain_wire::ready::job_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The replies that fit a shared message, or `null` (ADR-0157). Reads the
+/// message, keeps nothing. See `brain_wire::ready::replies_for`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_replies(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    text: *const c_char,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "replies", move |_| {
+        brain_wire::ready::replies_for(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// The scroll watch: `{on, minutes, apps, quiet_from, quiet_to}`
+/// (ADR-0157), the quiet hours from the sleep the reader said or the
+/// nights in `phone_json`. `now_ms` is taken for the shape every `_with`
+/// call shares and not read. See `brain_wire::ready::scroll_watch`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_scroll_watch(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let _ = now_ms;
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "scroll_watch", move |brain| {
+        brain_wire::ready::scroll_watch(
+            &brain.session,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Day one, answered (ADR-0156): whether the reader has said what they are
 /// working towards, which first questions they answered, and when they sleep
 /// as the core uses it. `now_ms` is taken for the shape every `_with` call

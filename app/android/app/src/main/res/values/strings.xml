@@ -71,6 +71,11 @@
     <string name="nudge_channel">Your day</string>
     <string name="nudge_channel_description">When something you planned, or your routine, starts. Never between 11 pm and 7 am.</string>
     <!-- The two answers on a reminder (ADR-0124). -->
+    <!-- Stop the scroll (ADR-0157). -->
+    <string name="scroll_channel">Stop the scroll</string>
+    <string name="scroll_channel_description">When you have been in an app you named for longer than you said. Never in your quiet hours.</string>
+    <string name="scroll_title">%1$d minutes on %2$s</string>
+    <string name="scroll_said">Time for a break? This is said once a stretch.</string>
     <string name="nudge_done">Done</string>
     <string name="nudge_later">Later</string>
     <string name="focus_rule">Saekhi Study mode</string>

@@ -271,6 +271,8 @@ fn day_dto(plan: &Plan) -> DayDto {
                 chosen: block.chosen,
                 focus: plan.focus && block.studies(),
                 ends_ms: block.ends().as_millis(),
+                from: block
+                    .source(block.task.as_ref().is_some_and(|t| plan.from_notes.contains(t))),
             })
             .collect(),
         nudges: plan
@@ -366,6 +368,8 @@ struct BlockDto {
     /// allowed it, and it is a block of study.
     focus: bool,
     ends_ms: i64,
+    /// Where the block came from, in a few words (ADR-0157).
+    from: Option<&'static str>,
 }
 
 /// One nudge.

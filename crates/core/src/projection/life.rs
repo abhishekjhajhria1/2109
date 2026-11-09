@@ -66,6 +66,8 @@ pub struct Course {
     pub slots: Vec<ClassSlot>,
     /// A class, or something else the reader does every week (ADR-0146).
     pub kind: CourseKind,
+    /// When a class of it was last marked, attended or missed (ADR-0157).
+    pub last_marked: Option<Timestamp>,
 }
 
 /// One mark in one assessment.
@@ -163,6 +165,10 @@ pub struct Life {
     dropped_skills: BTreeMap<SkillId, Skill>,
     practice: Vec<Session>,
     sleep: Option<SleepSaid>,
+    /// Offers the reader said "Not now" to (ADR-0157), by key.
+    declined: std::collections::BTreeSet<String>,
+    /// The scroll watch: minutes in one app, and which apps (ADR-0157).
+    scroll: Option<(u16, Vec<String>)>,
 }
 
 impl Projection for Life {
@@ -208,9 +214,9 @@ impl Projection for Life {
                 }
                 let previous =
                     self.courses.remove(course).or_else(|| self.dropped.remove(course));
-                let (attended, held, marks, made) = previous
-                    .map(|c| (c.attended, c.held, c.marks, c.made))
-                    .unwrap_or((0, 0, Vec::new(), op.at));
+                let (attended, held, marks, made, last_marked) = previous
+                    .map(|c| (c.attended, c.held, c.marks, c.made, c.last_marked))
+                    .unwrap_or((0, 0, Vec::new(), op.at, None));
                 let next = Course {
                     course: course.clone(),
                     name,
@@ -224,6 +230,7 @@ impl Projection for Life {
                     made,
                     slots: timetable(slots),
                     kind: *kind,
+                    last_marked,
                 };
                 if *dropped {
                     self.dropped.insert(course.clone(), next);
@@ -236,6 +243,7 @@ impl Projection for Life {
                     self.courses.get_mut(course).or_else(|| self.dropped.get_mut(course))
                 {
                     c.held += 1;
+                    c.last_marked = Some(op.at);
                     if *attended {
                         c.attended += 1;
                     }
@@ -266,6 +274,21 @@ impl Projection for Life {
                 // "not fixed", so the nights decide.
                 let (bed, wake) = ((*bed).min(1439), (*wake).min(1439));
                 self.sleep = Some(SleepSaid { fixed: *fixed && bed != wake, bed, wake });
+            }
+            OpKind::OfferDeclined { offer } => {
+                if !offer.is_empty() && offer.len() <= 300 {
+                    self.declined.insert(offer.clone());
+                }
+            }
+            OpKind::ScrollWatchSet { minutes, apps } => {
+                let apps: Vec<String> = apps
+                    .iter()
+                    .map(|a| a.trim().chars().take(40).collect::<String>())
+                    .filter(|a| !a.is_empty())
+                    .take(20)
+                    .collect();
+                self.scroll = (*minutes > 0 && !apps.is_empty())
+                    .then(|| ((*minutes).clamp(5, 240), apps));
             }
             OpKind::SkillSet { skill, name, target_hours, per_week, minutes, dropped } => {
                 let name: String = name.trim().chars().take(LONGEST_NAME).collect();
@@ -406,5 +429,15 @@ impl Life {
     /// When the reader said they sleep, if they said (ADR-0156).
     pub fn sleep(&self) -> Option<SleepSaid> {
         self.sleep
+    }
+
+    /// Whether the reader said "Not now" to this offer (ADR-0157).
+    pub fn declined(&self, offer: &str) -> bool {
+        self.declined.contains(offer)
+    }
+
+    /// The scroll watch, when it is on: minutes, and the apps (ADR-0157).
+    pub fn scroll_watch(&self) -> Option<(u16, &[String])> {
+        self.scroll.as_ref().map(|(m, apps)| (*m, apps.as_slice()))
     }
 }

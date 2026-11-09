@@ -66,6 +66,7 @@ import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show showLife;
+import 'ready.dart';
 import 'today_life.dart';
 
 /// The first destination.
@@ -210,11 +211,24 @@ class Today extends StatelessWidget {
                         back: view.resurfaced,
                         week: view.week,
                       ),
+                      // **Ready for your go-ahead** (ADR-0157): everything
+                      // prepared and waiting on one tap - a note's line, a
+                      // class to mark, a task in the way, a skill behind,
+                      // the hours the nights suggest. Absent when nothing
+                      // is ready.
+                      ReadyList(offers: view.ready, asks: view.life.ask),
                       // **The week in view** (ADR-0145): the stop sign, what
                       // cannot be missed, today's exercise, a class at risk,
                       // what keeps moving, a heavy week ahead - first, so the
-                      // things that matter most are the easiest to see.
-                      TodayLife(life: view.life),
+                      // things that matter most are the easiest to see. What
+                      // the go-ahead list already holds is not drawn twice.
+                      TodayLife(
+                        life: view.life,
+                        ready: <String>{
+                          for (final Offer o in view.ready)
+                            ?(o.task ?? o.course),
+                        },
+                      ),
 
                       // ---- the bands, in the reader's own order ----
                       //
@@ -1290,13 +1304,17 @@ class _Day extends StatelessWidget {
                     flat: true,
                     leading: _KindMark(kind: block.kind),
                     title: block.title,
+                    // **Where it came from** (ADR-0157), in the core's
+                    // words - your timetable, your calendar, a note - so a
+                    // block the reader did not put there says who did.
                     subtitle: <String>[
                       ?kindWord(block.kind),
                       clockSaid(block.starts),
                       '${block.minutes} min',
+                      ?block.from,
                       block.why,
                     ].join(' · '),
-                    subtitleLines: 2,
+                    subtitleLines: 3,
                     onTap: _open(context, block),
                   ),
                   // Study mode under the study block on now or next (ADR-0128),

@@ -45,10 +45,15 @@ String? _maybe(Map<String, dynamic> m, String key) {
 Map<String, dynamic> _obj(String json) =>
     jsonDecode(json) as Map<String, dynamic>;
 
-List<Map<String, dynamic>> _rows(String json) =>
-    ((jsonDecode(json) as List?) ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .toList(growable: false);
+/// The rows of a list answer. **Anything that is not a list is no rows**,
+/// never a cast that throws: a core answering an error object where a list
+/// was expected must draw as nothing, not grey the screen (ADR-0157 found
+/// it, with *Ready for your go-ahead*).
+List<Map<String, dynamic>> _rows(String json) {
+  final Object? decoded = jsonDecode(json);
+  if (decoded is! List) return const <Map<String, dynamic>>[];
+  return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
+}
 
 /// The five temperatures, as the core names them on the wire.
 ///
@@ -3354,6 +3359,7 @@ class DayBlock {
     this.concept,
     this.focus = false,
     this.ends,
+    this.from,
   });
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
@@ -3367,7 +3373,12 @@ class DayBlock {
     concept: m['concept'] as String?,
     focus: m['focus'] == true,
     ends: _instant(m['ends_ms']),
+    from: m['from'] as String?,
   );
+
+  /// Where it came from, in a few words (ADR-0157): `Your timetable`,
+  /// `Your gym plan`, `From a note`. The core's words.
+  final String? from;
 
   /// Whether Study mode may be offered for it (ADR-0128): allowed, and a
   /// block of study. The core's answer.
@@ -4310,7 +4321,6 @@ class Achievement {
   final DateTime? at;
 }
 
-
 /// Day one, answered (ADR-0156). From `brain_start_with`.
 ///
 /// [started] is the one thing the shell reads: until the reader has said
@@ -4381,4 +4391,212 @@ class StartView {
 
   /// Where the hours came from: `said`, `nights` or `usual`.
   final String hoursFrom;
+}
+
+/// One thing ready for the reader's go-ahead (ADR-0157). From
+/// `brain_ready_with`.
+class Offer {
+  const Offer({
+    required this.key,
+    required this.helper,
+    required this.title,
+    required this.said,
+    required this.go,
+    required this.kind,
+    this.other,
+    this.task,
+    this.course,
+  });
+
+  static List<Offer> parseAll(String json) => <Offer>[
+    for (final Map<String, dynamic> m in _rows(json))
+      Offer(
+        key: _str(m, 'key'),
+        helper: _str(m, 'helper'),
+        title: _str(m, 'title'),
+        said: _str(m, 'said'),
+        go: _str(m, 'go'),
+        kind: _str(m, 'kind'),
+        other: m['other'] as String?,
+        task: m['task'] as String?,
+        course: m['course'] as String?,
+      ),
+  ];
+
+  /// Stable: what "Not now" remembers.
+  final String key;
+
+  /// Who prepared it: `Planner`, `Keeper` or `Coach`.
+  final String helper;
+  final String title;
+
+  /// Where it came from and why now.
+  final String said;
+
+  /// The main button's word.
+  final String go;
+
+  /// A second answer's word (a class: `Missed it`), or null.
+  final String? other;
+
+  /// `note`, `class`, `way`, `practise` or `sleep`.
+  final String kind;
+
+  /// The task, for `way`.
+  final String? task;
+
+  /// The course, for `class`.
+  final String? course;
+}
+
+/// A job read from typed words (ADR-0157). From `brain_job_with`.
+class Job {
+  const Job({
+    required this.kind,
+    required this.steps,
+    this.helper = '',
+    this.channel,
+    this.to,
+    this.subject,
+    this.body,
+    this.title,
+    this.starts,
+    this.minutes,
+  });
+
+  static Job? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final Map<String, dynamic> m = decoded;
+    return Job(
+      kind: _str(m, 'kind'),
+      helper: _str(m, 'helper'),
+      steps: <String>[
+        for (final Object? s in (m['steps'] as List?) ?? const <Object?>[])
+          if (s is String) s,
+      ],
+      channel: m['channel'] as String?,
+      to: m['to'] as String?,
+      subject: m['subject'] as String?,
+      body: m['body'] as String?,
+      title: m['title'] as String?,
+      starts: _instant(m['starts_ms']),
+      minutes: _maybe(m, 'minutes') == null ? null : _int(m, 'minutes'),
+    );
+  }
+
+  /// `draft`, `event` or `plan`.
+  final String kind;
+
+  /// Who did it: `Writer` for a draft, `Planner` otherwise. Empty from an
+  /// older core.
+  final String helper;
+
+  /// What was done to get here, after the fact.
+  final List<String> steps;
+
+  /// For a draft: `email` or `message`.
+  final String? channel;
+  final String? to;
+  final String? subject;
+  final String? body;
+
+  /// For an event.
+  final String? title;
+  final DateTime? starts;
+  final int? minutes;
+}
+
+/// Replies that fit a shared message (ADR-0157). From `brain_replies`.
+class ReplyChoices {
+  const ReplyChoices({
+    required this.kind,
+    required this.choices,
+    required this.toDo,
+    this.when,
+    this.task,
+    this.due,
+    this.starts,
+  });
+
+  static ReplyChoices? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final Map<String, dynamic> m = decoded;
+    return ReplyChoices(
+      kind: _str(m, 'kind'),
+      choices: <String>[
+        for (final Object? s in (m['choices'] as List?) ?? const <Object?>[])
+          if (s is String) s,
+      ],
+      toDo: m['to_do'] == true,
+      when: m['when'] as String?,
+      task: m['task'] as String?,
+      due: _instant(m['due_ms']),
+      starts: _instant(m['starts_ms']),
+    );
+  }
+
+  /// `meeting`, `request`, `question`, `thanks` or `note`.
+  final String kind;
+  final List<String> choices;
+
+  /// Whether it asks for something to put on the list.
+  final bool toDo;
+
+  /// The time it names, as written.
+  final String? when;
+
+  /// What it asks for, as a line for the list, when it asks.
+  final String? task;
+
+  /// When that is wanted by, when it says.
+  final DateTime? due;
+
+  /// When a meeting it asks for starts, when it says a time.
+  final DateTime? starts;
+}
+
+/// The scroll watch (ADR-0157). From `brain_scroll_watch`.
+class ScrollWatch {
+  const ScrollWatch({
+    required this.on,
+    required this.minutes,
+    required this.apps,
+    this.quietFrom = 23 * 60,
+    this.quietTo = 7 * 60,
+  });
+
+  static const ScrollWatch off = ScrollWatch(
+    on: false,
+    minutes: 0,
+    apps: <String>[],
+  );
+
+  static ScrollWatch parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return off;
+    final Map<String, dynamic> m = decoded;
+    return ScrollWatch(
+      on: m['on'] == true,
+      minutes: _int(m, 'minutes'),
+      apps: <String>[
+        for (final Object? s in (m['apps'] as List?) ?? const <Object?>[])
+          if (s is String) s,
+      ],
+      quietFrom: _maybe(m, 'quiet_from') == null
+          ? 23 * 60
+          : _int(m, 'quiet_from'),
+      quietTo: _maybe(m, 'quiet_to') == null ? 7 * 60 : _int(m, 'quiet_to'),
+    );
+  }
+
+  final bool on;
+  final int minutes;
+  final List<String> apps;
+
+  /// Bedtime and waking, local minutes after midnight: nothing is said
+  /// between them.
+  final int quietFrom;
+  final int quietTo;
 }

@@ -930,6 +930,15 @@ class MainActivity : FlutterActivity() {
         nudges.ask = { askToNotify(this) }
         nudging.setMethodCallHandler(guarded("nudges") { call, result -> nudges.handle(call, result) })
 
+        // Stop the scroll (ADR-0157): the core's answer, handed over on every
+        // reread, sets or clears the quarter-hour check.
+        val scrolling = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/scroll",
+        )
+        val scrollWatch = ScrollWatch(this)
+        scrolling.setMethodCallHandler(guarded("scroll") { call, result -> scrollWatch.handle(call, result) })
+
         // A date found in a note, handed to the reader's calendar, and its
         // place to their map (ADR-0111). No permission: the calendar app
         // writes the event, at the reader's tap, and nothing is read.

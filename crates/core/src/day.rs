@@ -148,6 +148,23 @@ impl Block {
         matches!(self.kind, BlockKind::Class | BlockKind::Exercise | BlockKind::Busy)
     }
 
+    /// Where this block came from, in a few words (ADR-0157): the reader's
+    /// timetable, gym plan, calendar, path or list - the way Raven's day
+    /// says "Promised in Slack". `from_note` says a task came from a note.
+    pub fn source(&self, from_note: bool) -> Option<&'static str> {
+        match self.kind {
+            BlockKind::Class => Some("Your timetable"),
+            BlockKind::Exercise => Some("Your gym plan"),
+            BlockKind::Busy => Some("Your calendar"),
+            BlockKind::Review => Some("Cards due"),
+            BlockKind::Learn => Some("Your path"),
+            BlockKind::Task if self.chosen => Some("At the time you set"),
+            BlockKind::Task if from_note => Some("From a note"),
+            BlockKind::Task => Some("Your list"),
+            BlockKind::Rest | BlockKind::Break => None,
+        }
+    }
+
     /// When it ends.
     pub fn ends(&self) -> Timestamp {
         Timestamp::from_millis(self.starts.as_millis() + i64::from(self.minutes) * MINUTE)
@@ -222,6 +239,9 @@ pub struct Plan {
     /// When quiet hours begin tonight, from the reader's own bedtime
     /// (ADR-0156). Nothing rings after it.
     pub quiet_from: Option<Timestamp>,
+    /// Tasks in the plan that came from a line of a note (ADR-0157), so a
+    /// block can say where it came from.
+    pub from_notes: Vec<TaskId>,
 }
 
 /// Everything the plan is built from that the log knows.
@@ -680,6 +700,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         quiet: false,
         focus: false,
         quiet_from: Some(Timestamp::from_millis(quiet_from)),
+        from_notes: Vec::new(),
     }
 }
 

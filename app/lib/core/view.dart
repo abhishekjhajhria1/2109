@@ -35,6 +35,7 @@ import 'nudges.dart';
 import 'party.dart';
 import 'rest.dart';
 import 'screen.dart';
+import 'scroll.dart';
 import 'territory.dart';
 import 'updates.dart';
 
@@ -257,6 +258,8 @@ class CoreView {
     this.tasks = TasksView.none,
     this.practice = PracticeView.none,
     this.start = StartView.none,
+    this.ready = const <Offer>[],
+    this.scrollWatch = ScrollWatch.off,
     this.keywords = const <String>[],
     this.watching = false,
   });
@@ -303,6 +306,12 @@ class CoreView {
   /// Day one, answered (ADR-0156): whether the reader has said what they
   /// are working towards, and when they sleep.
   final StartView start;
+
+  /// Everything ready for the reader's go-ahead (ADR-0157).
+  final List<Offer> ready;
+
+  /// The nudge after a stretch in one app, when it is on (ADR-0157).
+  final ScrollWatch scrollWatch;
 
   /// The words to listen for (ADR-0104), as the reader wrote them.
   final List<String> keywords;
@@ -674,6 +683,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// The day's nudges, handed to the phone to set.
   final Nudges nudges = Nudges();
+
+  /// Stop the scroll, handed to the phone to watch (ADR-0157).
+  final ScrollWatcher scroll = ScrollWatcher();
 
   /// Taps made outside the app, waiting to be recorded (ADR-0123).
   final Inbox inbox = Inbox();
@@ -1105,6 +1117,21 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _reread();
   }
 
+  /// Writes the go-ahead on offer [key] - its other answer when [other] -
+  /// and answers the op id, which undoing a task it made needs (ADR-0157).
+  /// Null when the core is not open.
+  String? goAhead(String key, {bool other = false}) {
+    String? id;
+    act((Brain brain) => id = brain.readyGo(key, _phone, other: other));
+    return id;
+  }
+
+  /// A job read from typed words (ADR-0157), or null when the words are not
+  /// one. Writes nothing.
+  Job? job(String text) => query<Job?>(
+    (Brain brain) => Job.parse(brain.jobWith(DateTime.now(), _phone, text)),
+  );
+
   /// Asks the core a question that writes nothing, and rereads nothing
   /// (ADR-0146: the draft of the next three months). Null when the core is not open.
   T? query<T>(T Function(Brain) read) {
@@ -1273,6 +1300,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       tasks: TasksView.parse(brain.tasks()),
       practice: PracticeView.parse(brain.practice(now)),
       start: StartView.parse(brain.startWith(now, _phone)),
+      ready: Offer.parseAll(brain.readyWith(now, _phone)),
+      scrollWatch: ScrollWatch.parse(brain.scrollWatch(now, _phone)),
       keywords: parseKeywords(brain.keywords()),
       watching: brain.mayWatch,
       // A roadmap only the catalogue knows is still named, shelved and
@@ -1316,6 +1345,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // The day's nudges (ADR-0103), replaced whole when they change. Not on a
     // safe start, which starts nothing a log could have asked for.
     if (!_safe) unawaited(nudges.set(next.day.nudges));
+
+    // Stop the scroll (ADR-0157), the log's answer every reread: off in the
+    // log clears the phone's check, wherever it was turned off.
+    if (!_safe) unawaited(scroll.set(next.scrollWatch));
   }
 
   /// Asks the phone for last night's sleep and today's screen time, and

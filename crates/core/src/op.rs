@@ -942,6 +942,24 @@ pub enum OpKind {
         /// When they wake, local minutes past midnight (0-1439).
         wake: u16,
     },
+    /// The reader said "Not now" to something Saekhi prepared for their
+    /// go-ahead (ADR-0157). It is not offered again: a refusal is
+    /// remembered, as every curated suggestion's is.
+    OfferDeclined {
+        /// The offer's key, as the core made it: `note:<id>:<line>`,
+        /// `class:<course>:<day>`, `practise:<skill>:<monday>`, `sleep:..`.
+        offer: String,
+    },
+    /// The reader allowed, changed or stopped a nudge after a stretch in one
+    /// app (ADR-0157, "stop the scroll"). A consent as much as a setting
+    /// (rule 4): off until this says otherwise, and the apps are theirs to
+    /// name. `minutes` of 0 is off.
+    ScrollWatchSet {
+        /// Minutes in one app before the nudge.
+        minutes: u16,
+        /// The apps watched, by the name the phone gives them.
+        apps: Vec<String>,
+    },
 
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
@@ -1060,6 +1078,8 @@ impl OpKind {
             | OpKind::SignalAllowed { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
+            // A consent and its setting (ADR-0157).
+            | OpKind::ScrollWatchSet { .. }
             // What the reader means to do, and the words they want found:
             // both are the reader saying how their time and their attention
             // should be treated.
@@ -1078,7 +1098,8 @@ impl OpKind {
             | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
-            | OpKind::SleepSet { .. } => Category::Intent,
+            | OpKind::SleepSet { .. }
+            | OpKind::OfferDeclined { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -1195,6 +1216,8 @@ impl OpKind {
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
+            | OpKind::OfferDeclined { .. }
+            | OpKind::ScrollWatchSet { .. }
             | OpKind::AiCallMade { .. } => 1,
         }
     }

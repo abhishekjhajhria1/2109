@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 27;
+const int expectedSchema = 28;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -651,6 +651,35 @@ typedef _QuarterlyC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Int16);
 typedef _QuarterlyD =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, int);
+
+/// `brain_replies`: a moment, an offset, the message (ADR-0157).
+typedef _RepliesC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
+typedef _RepliesD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_ready_op`: an op id, a moment, an offset, the phone, the offer's
+/// key, and whether it is the other answer (ADR-0157).
+typedef _ReadyOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int32,
+    );
+typedef _ReadyOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
 
 /// `brain_signal_allowed_op`: an op id, an instant, the signal, allowed.
 typedef _SignalC =
@@ -1998,6 +2027,97 @@ class Brain {
   /// and the dated things in the week ahead, every line the core's.
   String calendarWith(DateTime now, String phoneJson) =>
       _with('brain_calendar_with', now, phoneJson);
+
+  // ---- Ready for your go-ahead, jobs, replies (ADR-0157) ----
+
+  /// Everything ready for the reader's go-ahead, the most pressing first.
+  String readyWith(DateTime now, String phoneJson) =>
+      _with('brain_ready_with', now, phoneJson);
+
+  /// Writes what the go-ahead on offer [key] stands for - its other answer
+  /// when [other] - and answers the op id, which a task's undo needs.
+  String readyGo(String key, String phoneJson, {bool other = false}) {
+    final String id = mintOpId();
+    final DateTime now = DateTime.now();
+    final Pointer<Utf8> opId = id.toNativeUtf8();
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> named = key.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_ready_op',
+          _lib.lookupFunction<_ReadyOpC, _ReadyOpD>('brain_ready_op')(
+            _handle,
+            opId,
+            now.millisecondsSinceEpoch.toDouble(),
+            now.timeZoneOffset.inMinutes,
+            phone,
+            named,
+            other ? 1 : 0,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(phone);
+      calloc.free(named);
+    }
+  }
+
+  /// "Not now" on offer [key]: never offered again.
+  void declineOffer(String key) =>
+      lifeOp('offer_declined', <String, Object?>{'offer': key});
+
+  /// A job read from typed words, or `null`. Writes nothing.
+  String jobWith(DateTime now, String phoneJson, String text) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_job_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_job_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
+  /// Replies that fit a shared message, or `null`. Keeps nothing.
+  String replies(String text, DateTime now) {
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_replies',
+        _lib.lookupFunction<_RepliesC, _RepliesD>('brain_replies')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// The scroll watch: `{on, minutes, apps, quiet_from, quiet_to}`, the
+  /// quiet hours from the sleep said or the nights in [phoneJson].
+  String scrollWatch(DateTime now, String phoneJson) =>
+      _with('brain_scroll_watch', now, phoneJson);
+
+  /// Sets the scroll watch: [minutes] of 0 turns it off (rule 4: a consent).
+  void setScrollWatch(int minutes, List<String> apps) => lifeOp(
+    'scroll_watch',
+    <String, Object?>{'minutes': minutes, 'apps': apps},
+  );
 
   /// Day one, answered (ADR-0156): whether the reader has said what they are
   /// working towards, which first questions they answered, and when they

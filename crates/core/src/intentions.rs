@@ -178,6 +178,16 @@ pub fn read(text: &str, written: Timestamp, utc_offset_minutes: i16) -> Option<I
         said = Some(hour_said.clone());
         removed.push(hour_said);
     }
+    // A day said with a bare hour beside it - *tomorrow at 2* - is that hour
+    // on that day (ADR-0157): the day reader takes the day and leaves the
+    // hour, which used to stay in the title as "Coffee with Max at 2".
+    if day.is_some() && minutes.is_none() {
+        if let Some((hour_said, at)) = bare_hour(rest) {
+            minutes = Some(at);
+            said = said.map(|s| format!("{s} {hour_said}"));
+            removed.push(hour_said);
+        }
+    }
 
     // A time with no day is the next one: today, or tomorrow once it has gone.
     if day.is_none() {

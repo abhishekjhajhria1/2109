@@ -17,6 +17,13 @@
 ///   cited, with *Word this with your AI* when they allowed it (ADR-0143).
 /// - **Words that name a concept** open that concept, where its own AI row
 ///   explains it another way (ADR-0070, ADR-0147).
+/// - **A job** - *email my professor that I'll miss class tomorrow*,
+///   *schedule coffee with Max on Friday at 4*, *plan my week* - is done as
+///   far as this phone can do it (ADR-0157): the draft written, the event
+///   worked out, the day planned, with the steps it took listed after the
+///   fact. Nothing leaves the phone from here: *Open in email* and *Send*
+///   hand the words to the reader's own apps, *Add to calendar* to the
+///   calendar's own new-event screen.
 /// - **Anything else** is searched in what they wrote and kept.
 ///
 /// No model is asked anything without a tap, and none is asked here at all
@@ -32,12 +39,15 @@
 /// kept, as every task is.
 library;
 
-import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/calendar.dart';
 import '../core/view.dart';
+import '../core/when.dart';
 import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
@@ -52,6 +62,7 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../shell/shell.dart';
 import '../sheets/concept.dart';
+import '../sheets/life.dart' show Act;
 import '../sheets/doors.dart';
 import '../sheets/tasks.dart' show intentionSaid;
 import 'desk.dart' show FoundList, KeptAnswer;
@@ -66,6 +77,7 @@ class Exchange {
     this.asked = Asked.none,
     this.found = Found.none,
     this.concepts = const <Touched>[],
+    this.job,
   });
 
   /// What the reader typed.
@@ -86,8 +98,12 @@ class Exchange {
   /// Concepts the words named.
   final List<Touched> concepts;
 
+  /// A job the words gave, done as far as the phone can (ADR-0157), or null.
+  final Job? job;
+
   /// Whether the core had anything at all to say.
   bool get answered =>
+      job != null ||
       intention != null ||
       asked.asking ||
       found.hits.isNotEmpty ||
@@ -167,8 +183,13 @@ class _AskScreenState extends State<AskScreen> {
   Exchange _answer(String said, DateTime at) {
     final Answerer? given = widget.answer;
     if (given != null) return given(said, at);
-    final Brain? brain = CoreHost.maybeActOn(context)?.brain;
-    if (brain == null) return Exchange(said: said, at: at);
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    final Brain? brain = host?.brain;
+    if (host == null || brain == null) return Exchange(said: said, at: at);
+    // **A job first** (ADR-0157): words that ask for something to be done -
+    // written, scheduled, planned - are that, not a line for the list.
+    final Job? job = host.job(said);
+    if (job != null) return Exchange(said: said, at: at, job: job);
     final Asked asked = Asked.parse(brain.ask(said, at));
     final IntentionRead? read = IntentionRead.parse(
       brain.intentionRead(said, now: at),
@@ -285,8 +306,8 @@ class _AskScreenState extends State<AskScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'About your day, your list and what you kept. '
-                          'Answered on this phone.',
+                          'About your day, your list and what you kept - or '
+                          'give it a job. Answered on this phone.',
                           style: Typo.body.copyWith(color: p.inkSoft),
                         ),
                         if (_thread.isEmpty) _Tries(onTry: _send),
@@ -347,6 +368,7 @@ class _Tries extends StatelessWidget {
 
   static const List<String> _tries = <String>[
     'Remind me to revise for an hour at 7 pm',
+    "Email my professor that I'll miss class tomorrow",
     'What did I keep about interviews?',
     'Explain compound interest',
   ];
@@ -445,6 +467,7 @@ class _Said extends StatelessWidget {
               child: Text(e.said, style: Typo.body.copyWith(color: p.ink)),
             ),
           ),
+          if (e.job != null) JobCard(job: e.job!, at: e.at),
           if (read != null) ...<Widget>[
             const SizedBox(height: 18),
             const Heading('For your list'),
@@ -495,6 +518,187 @@ class _Said extends StatelessWidget {
     );
   }
 }
+
+/// A job, done as far as this phone can do it (ADR-0157): what came of it
+/// - the draft, the event, the plan - with the one button that hands it on,
+/// and under it the steps it took, after the fact. Public for the tests.
+class JobCard extends StatelessWidget {
+  const JobCard({super.key, required this.job, required this.at});
+
+  final Job job;
+
+  /// When it was asked, so *tomorrow* is said from then.
+  final DateTime at;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final Job j = job;
+    final DateTime? starts = j.starts;
+    final String heading = switch (j.kind) {
+      'draft' => j.channel == 'email' ? 'Your email' : 'Your message',
+      'event' => 'Your event',
+      _ => 'Your plan',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Signed by its helper, as an offer on Today is (ADR-0157).
+          if (j.helper.isNotEmpty)
+            Text(j.helper, style: Typo.instrument.copyWith(color: p.inkFaint)),
+          Heading(heading),
+          if (j.kind == 'draft')
+            Frost(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  if (j.to != null)
+                    Text(
+                      'To ${j.to}',
+                      style: Typo.sub.copyWith(color: p.inkSoft),
+                    ),
+                  if (j.subject != null && j.channel == 'email') ...<Widget>[
+                    const SizedBox(height: 4),
+                    Text(
+                      j.subject!,
+                      style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Text(
+                    j.body ?? '',
+                    style: Typo.body.copyWith(color: p.ink, height: 1.5),
+                  ),
+                ],
+              ),
+            )
+          else if (j.kind == 'event' && starts != null)
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: j.title ?? '',
+                  subtitle:
+                      '${capitalised(daySaid(starts, at))} · '
+                      '${j.minutes ?? 60} min',
+                ),
+              ],
+            ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            // Sized to their words, side by side until the type is large.
+            children: <Widget>[
+              for (final Widget hand in _hands(context, j))
+                IntrinsicWidth(child: hand),
+            ],
+          ),
+          if (j.steps.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 16),
+            Text(
+              'What Saekhi did',
+              style: Typo.section.copyWith(color: p.inkSoft),
+            ),
+            const SizedBox(height: 6),
+            for (final String step in j.steps)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Glyph(
+                        Glyphs.ticked,
+                        size: 14 * drawScale(context),
+                        color: p.inkFaint,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        step,
+                        style: Typo.sub.copyWith(
+                          color: p.inkSoft,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// The buttons that hand the job on: to the email app, the share sheet,
+  /// the calendar, or back to Today. Each one's failure is said, never
+  /// swallowed.
+  List<Widget> _hands(BuildContext context, Job j) {
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    void said(bool ok, String failed) {
+      if (!ok) shell?.say?.call(failed);
+    }
+
+    switch (j.kind) {
+      case 'draft':
+        final String words = j.body ?? '';
+        return <Widget>[
+          if (j.channel == 'email')
+            Act(
+              label: 'Open in email',
+              main: true,
+              onTap: () async => said(
+                await openDraft(j.subject ?? '', words),
+                'No email app took it.',
+              ),
+            )
+          else
+            Act(
+              label: 'Send',
+              main: true,
+              onTap: () async =>
+                  said(await shareText(words), 'Nothing took it.'),
+            ),
+          Act(
+            label: 'Copy',
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: words));
+              Feel.done();
+              shell?.say?.call('Copied.');
+            },
+          ),
+        ];
+      case 'event':
+        final DateTime? starts = j.starts;
+        if (starts == null || !canAddToCalendar) return const <Widget>[];
+        return <Widget>[
+          Act(
+            label: 'Add to calendar',
+            main: true,
+            onTap: () async => said(
+              await addEvent(j.title ?? '', starts, j.minutes ?? 60),
+              'No calendar app took it.',
+            ),
+          ),
+        ];
+      default:
+        return <Widget>[
+          Act(label: 'See Today', main: true, onTap: () => shell?.dismissTop()),
+        ];
+    }
+  }
+}
+
+/// `today at 4 pm` as the first words of a line.
+String capitalised(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 class _AddButton extends StatelessWidget {
   const _AddButton({required this.onTap});

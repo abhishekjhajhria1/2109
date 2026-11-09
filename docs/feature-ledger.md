@@ -264,6 +264,18 @@ same list as the first eight groups, in a reader's words.
   schedule learned from the phone; quiet hours from your own bedtime; the
   bar is Today, Grow, You with the Ask box on Today; any place found by
   typing it in Ask; paper and ink, glass only on the bar
+- **Ready for your go-ahead** (9 Nov 2026, ADR-0157, not yet on a device):
+  one list on Today of everything prepared and waiting on a tap - a line
+  in a written or recorded note that says you mean to do something, a
+  class to mark, a task in the way, a skill behind its week, the hours your
+  nights suggest - each signed by the Planner, Keeper, Coach or Writer,
+  with *Not now* that never asks again; every block of the day says where
+  it came from; **jobs** typed in Ask (*email my professor...*, *schedule
+  coffee with Max at 4*, *plan my week*) come back as a draft, an event or
+  a plan with what Saekhi did, handed to your own mail, share sheet or
+  calendar; **replies** and a line for the list for a message shared in;
+  **stop the scroll**, a word once a stretch in apps you name, never in
+  quiet hours
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this
@@ -309,6 +321,9 @@ number says where it sits in the plan.
 10. A PDF link downloaded on a tap (the rest of M23)
 11. Speech to text that hears Hindi and Hinglish; call recording - parked
     by the owner on 5 Nov 2026 (`dec-speech-later`)
+11a. Jobs done inside Gmail, Slack or Drive rather than handed to the
+    reader's apps (ADR-0157 §7) - waits on the Gmail decision and a model;
+    building small apps on the phone - left out by the owner
 
 **Doing your best and improving**
 12. Goals: pick one, get a plan the right size, a weekly check-in (M37)

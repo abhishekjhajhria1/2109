@@ -437,6 +437,13 @@
             android:name=".NudgeReceiver"
             android:exported="false"/>
 
+        <!-- Stop the scroll (ADR-0157): the quarter-hour check, set only
+             while the reader's ScrollWatchSet says on. Not exported: only
+             this app's own alarm reaches it. -->
+        <receiver
+            android:name=".ScrollCheck"
+            android:exported="false"/>
+
         <!-- Done and Later on a reminder (ADR-0124): the tap is written to
              the app's inbox for the core to record on the next open. -->
         <receiver

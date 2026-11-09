@@ -369,6 +369,14 @@ pub const STEPS: &[Step] = &[
                  quiet hours worked out from the nights when it is not fixed \
                  (ADR-0156)",
     },
+    Step {
+        from: 27,
+        to: 28,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "OfferDeclined and ScrollWatchSet: a go-ahead declined, and \
+                 the nudge after a stretch in one app (ADR-0157)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

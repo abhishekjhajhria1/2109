@@ -187,6 +187,17 @@ void main() {
       library: LibraryView.parse('{}'),
       examNames: _examNames,
       examGroups: _examGroups,
+      // **Ready for your go-ahead** (ADR-0157): a class to mark and a note's
+      // line, in the shape `brain_ready_with` answers - the two answers and
+      // *Not now* are what grow tallest at 200%.
+      ready: Offer.parseAll(
+        '[{"key":"class:phy:20396","helper":"Planner","title":"Physics",'
+        '"said":"Ended at 10 am. Did you make it?","go":"I was there",'
+        '"other":"Missed it","kind":"class","task":null,"course":"phy"},'
+        '{"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",'
+        '"said":"From your note Lab partners","go":"Add to my list",'
+        '"other":null,"kind":"note","task":null,"course":null}]',
+      ),
       // The shipped content, so the hero draws the reader's whole path as it
       // does on a phone (ADR-0058) rather than only the three stars touched.
       territory: _shippedWorld(),

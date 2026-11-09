@@ -518,6 +518,21 @@ pub fn life_op(
             }
             OpKind::SleepSet { fixed: flag(&fields, "fixed"), bed, wake }
         }
+        "offer_declined" => {
+            let offer = text(&fields, "offer")?;
+            if offer.trim().is_empty() {
+                return Err("an offer needs its key".to_owned());
+            }
+            OpKind::OfferDeclined { offer }
+        }
+        "scroll_watch" => OpKind::ScrollWatchSet {
+            minutes: small(&fields, "minutes")?,
+            apps: fields
+                .get("apps")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+                .unwrap_or_default(),
+        },
         other => return Err(format!("unknown life op {other:?}")),
     };
     encode_op(op_id, at_ms, op)

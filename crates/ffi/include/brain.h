@@ -1021,6 +1021,36 @@ char *brain_life_op(BrainHandle *handle, const char *op_id, double at_ms, const 
 char *brain_calendar_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                           const char *phone_json);
 
+/* Ready for your go-ahead (ADR-0157): [{key, helper: Planner|Keeper|Coach,
+   title, said, go, other, kind: note|class|way|practise|sleep, task}].
+   brain_ready_op returns the op the go-ahead writes (other != 0 for an
+   offer's second answer), to append; "Not now" is the life op
+   "offer_declined". */
+char *brain_ready_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json);
+char *brain_ready_op(BrainHandle *handle, const char *op_id, double now_ms,
+                     int16_t utc_offset_minutes, const char *phone_json, const char *key,
+                     int32_t other);
+
+/* A job read from typed words, or null (ADR-0157): {kind: draft|event|plan,
+   steps, channel: email|message, to, subject, body, title, starts_ms,
+   minutes}. Writes nothing. */
+char *brain_job_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *phone_json, const char *text);
+
+/* Replies that fit a shared message, or null (ADR-0157): {kind:
+   meeting|request|question|thanks|note, choices, when, to_do}. Keeps
+   nothing. */
+char *brain_replies(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                    const char *text);
+
+/* The scroll watch (ADR-0157): {on, minutes, apps, quiet_from, quiet_to},
+   the quiet hours in local minutes from the sleep said or the nights in
+   phone_json. Set with the life op "scroll_watch" {minutes, apps}; minutes
+   0 is off. now_ms is not read. */
+char *brain_scroll_watch(BrainHandle *handle, double now_ms,
+                         int16_t utc_offset_minutes, const char *phone_json);
+
 /* Day one, answered (ADR-0156): {started, exams, courses, skills, topics,
    gym, sleep: "fixed"|"not_fixed"|null, bed, wake, hours_from: "said"|
    "nights"|"usual"}. bed and wake are local minutes; bed may pass 1440.

@@ -501,6 +501,43 @@ midnight is kept past 1440. Nights stay an argument, never an op.
 The second destination: what the reader is working towards - roadmaps, the
 route through them, skills, and the door to the Atlas. Path, renamed.
 
+**Offer** / **go-ahead** *(ADR-0157)*
+Something Saekhi prepared and is waiting on one tap for, in *Ready for your
+go-ahead* on Today: a note's line, a class to mark, a task in the way, a
+skill behind its week, the hours the nights suggest. Worked out again from
+the log on every reread - an offer is a reading, never state. *Go ahead*
+writes the one op it stands for; *Not now* writes `OfferDeclined` with its
+stable **key**, and it never comes back. Not a **nudge** (which rings) and
+not a **re-plan** (which moves the day).
+
+**Helper** *(ADR-0157)*
+The role that signs an offer or a job: the **Planner** (the day), the
+**Keeper** (what was written and recorded), the **Coach** (habits and
+hours), the **Writer** (a job's draft). A role, never a name - the
+assistant is Saekhi or the reader's own name for it.
+
+**Job** *(ADR-0157)*
+What the reader asks Saekhi to get done, typed in Ask: a **draft** (an
+email or a message), an **event**, or a **plan**, with the **steps** it
+took listed after the fact. Done as far as the phone can and handed to the
+reader's own apps; a job writes no op. Not an **intention** (a line for the
+list).
+
+**Replies** *(ADR-0157)*
+Two or three answers the core offers for a message shared into Saekhi,
+copied and handed to the share sheet on a tap; a request also offers its
+line for the list, a meeting at a time the calendar. Never for what was
+copied.
+
+**Block source** *(ADR-0157)*
+Where a block of the day came from, in the core's words: *Your timetable*,
+*Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
+
+**Scroll watch** / **stop the scroll** *(ADR-0157)*
+A word once a stretch when the reader has been in an app they named for
+longer than they chose. The choice is the consent, `ScrollWatchSet
+{ minutes, apps }`; 0 minutes is off. Never in the **sleeping hours**.
+
 ## The party
 
 **Box** *(the party)*

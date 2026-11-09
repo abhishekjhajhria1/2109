@@ -531,6 +531,8 @@ class NudgesAfterBoot : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         Nudges(context).restore()
+        // And the scroll watch's quarter-hour check, if it was on (ADR-0157).
+        ScrollWatch.restore(context)
     }
 }
 
