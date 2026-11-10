@@ -16,7 +16,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+
+/// The shade's copy of the running clock (ADR-0159, `PracticeTimer.kt`).
+const MethodChannel _shade = MethodChannel('constellation/practice');
 
 /// A session under way: which skill, and since when.
 @immutable
@@ -81,6 +85,7 @@ class PracticeClock {
       if (held != null &&
           DateTime.now().difference(held.since) < const Duration(hours: 16)) {
         running.value ??= held;
+        unawaited(_tellShade());
       }
     } on Object {
       // A clock that cannot be read is a clock that is not running.
@@ -96,6 +101,7 @@ class PracticeClock {
       since: at ?? DateTime.now(),
     );
     unawaited(_save());
+    unawaited(_tellShade());
     return true;
   }
 
@@ -104,7 +110,28 @@ class PracticeClock {
     final Running? was = running.value;
     running.value = null;
     unawaited(_save());
+    unawaited(_tellShade());
     return was;
+  }
+
+  /// Draws the running clock in the notification shade, or takes it away
+  /// (ADR-0159): the phone's own chronometer counts, so practice is timed
+  /// with the app closed. Silent where there is no shade - a test, iOS.
+  static Future<void> _tellShade() async {
+    if (!keep) return;
+    final Running? now = running.value;
+    try {
+      if (now == null) {
+        await _shade.invokeMethod<void>('hide');
+      } else {
+        await _shade.invokeMethod<void>('show', <String, Object?>{
+          'name': now.name,
+          'since_ms': now.since.millisecondsSinceEpoch,
+        });
+      }
+    } on Object {
+      // No shade here; the clock still runs in the app.
+    }
   }
 
   static Future<void> _save() async {

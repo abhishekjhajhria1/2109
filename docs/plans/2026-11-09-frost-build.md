@@ -68,7 +68,7 @@ same commit that does the work. ADR-0159 records the decisions.
 - [x] **Attendance said as a number to act on**: "go to the next 3 to be
       safe" from the core (check M51's answer first; add what is missing).
       (Already in the core: `safe_misses` and `to_recover` per course.)
-- [ ] **The running clock in a notification** (Goated): while a session
+- [x] **The running clock in a notification** (Goated): while a session
       runs, an ongoing notification shows the time and Stop, so practice is
       timed with the app closed.
 - [x] **Each session's words as the skill's journal** (Goated): what was

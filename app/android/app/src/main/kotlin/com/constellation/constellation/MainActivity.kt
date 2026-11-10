@@ -930,6 +930,15 @@ class MainActivity : FlutterActivity() {
         nudges.ask = { askToNotify(this) }
         nudging.setMethodCallHandler(guarded("nudges") { call, result -> nudges.handle(call, result) })
 
+        // The running practice clock in the shade (ADR-0159): drawn while a
+        // session runs, gone when it is stopped.
+        val practising = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/practice",
+        )
+        val timer = PracticeTimer(this)
+        practising.setMethodCallHandler(guarded("practice") { call, result -> timer.handle(call, result) })
+
         // Stop the scroll (ADR-0157): the core's answer, handed over on every
         // reread, sets or clears the quarter-hour check.
         val scrolling = MethodChannel(
