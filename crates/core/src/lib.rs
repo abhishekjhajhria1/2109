@@ -112,6 +112,7 @@ pub mod lexicon;
 pub mod life;
 pub mod log;
 pub mod markdown;
+pub mod memo;
 pub mod migrate;
 pub mod op;
 pub mod page;

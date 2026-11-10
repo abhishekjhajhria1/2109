@@ -211,6 +211,18 @@ pub fn find(page: &Page, utc_offset_minutes: i16) -> Vec<FoundDate> {
     find_lines(&lines_of(page), page.title.as_deref(), utc_offset_minutes)
 }
 
+/// Every date said in a note, read once and remembered until the note's
+/// words change (ADR-0160). The same answer as [`find`], which it calls.
+///
+/// A refresh asks what is coming up half a dozen times, and tokenising every
+/// line of every note each time was most of what a refresh cost on a year of
+/// notes. Nearly every note is unchanged from one refresh to the next.
+pub fn found_in(notes: &Notes, page: &Page, utc_offset_minutes: i16) -> Vec<FoundDate> {
+    notes.dates_memo().get((page.note.clone(), utc_offset_minutes), page.fingerprint(), || {
+        find(page, utc_offset_minutes)
+    })
+}
+
 /// Every date said in plain lines, each written at its own instant - a chat
 /// exported from WhatsApp, where *tomorrow* means the day after the message
 /// (ADR-0146). The lines are read exactly as a note's are, and each is named
@@ -340,7 +352,9 @@ pub fn coming<'a>(
     let mut out: Vec<(&Page, FoundDate)> = pages
         .into_iter()
         .flat_map(|page| {
-            find(page, utc_offset_minutes).into_iter().map(move |found| (page, found))
+            found_in(notes, page, utc_offset_minutes)
+                .into_iter()
+                .map(move |found| (page, found))
         })
         .filter(|(page, found)| {
             found.ahead(now) && !notes.is_hidden(&page.note, &found.block, &found.said)

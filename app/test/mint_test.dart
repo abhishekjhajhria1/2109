@@ -22,7 +22,9 @@ void main() {
     }
     expect(ids.toSet().length, ids.length);
     expect(
-      ids.every((String id) => RegExp(r'^[0-9A-HJKMNP-TV-Z]{26}$').hasMatch(id)),
+      ids.every(
+        (String id) => RegExp(r'^[0-9A-HJKMNP-TV-Z]{26}$').hasMatch(id),
+      ),
       isTrue,
     );
     expect(mint.next(at + 1).compareTo(ids.last), greaterThan(0));

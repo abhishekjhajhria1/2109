@@ -38,9 +38,7 @@ class PairedBrowser {
   factory PairedBrowser.from(Map<String, dynamic> row) => PairedBrowser(
     public: (row['public'] as String?) ?? '',
     name: (row['name'] as String?) ?? 'A browser',
-    at: DateTime.fromMillisecondsSinceEpoch(
-      (row['at'] as num?)?.toInt() ?? 0,
-    ),
+    at: DateTime.fromMillisecondsSinceEpoch((row['at'] as num?)?.toInt() ?? 0),
   );
 
   /// Its public key, which is its identity. Not a secret.
@@ -90,7 +88,8 @@ class LinkKeeper {
             jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
         _secret = (held['secret'] as String?) ?? '';
         _paired = <PairedBrowser>[
-          for (final Object? row in (held['paired'] as List?) ?? const <Object?>[])
+          for (final Object? row
+              in (held['paired'] as List?) ?? const <Object?>[])
             if (row is Map<String, dynamic>) PairedBrowser.from(row),
         ];
       }
@@ -145,7 +144,9 @@ class LinkKeeper {
       file.writeAsStringSync(
         jsonEncode(<String, Object?>{
           'secret': _secret,
-          'paired': <Object?>[for (final PairedBrowser b in _paired) b.toJson()],
+          'paired': <Object?>[
+            for (final PairedBrowser b in _paired) b.toJson(),
+          ],
         }),
         flush: true,
       );
@@ -164,7 +165,9 @@ class LinkKeeper {
 bool isPrivateV4(String address) {
   final List<String> parts = address.split('.');
   if (parts.length != 4) return false;
-  final List<int?> octets = <int?>[for (final String p in parts) int.tryParse(p)];
+  final List<int?> octets = <int?>[
+    for (final String p in parts) int.tryParse(p),
+  ];
   if (octets.any((int? o) => o == null || o < 0 || o > 255)) return false;
   final int a = octets[0] ?? 0;
   final int b = octets[1] ?? 0;
@@ -263,12 +266,14 @@ class LinkListener {
   LinkState get state {
     if (_server == null || _host == null) {
       return const LinkState(
-        fault: 'This phone is not on a local network, so there is nothing for a '
+        fault:
+            'This phone is not on a local network, so there is nothing for a '
             'browser to reach. Join the Wi-Fi the computer is on.',
       );
     }
     final String code =
-        (jsonDecode(brain.linkWhere(_host ?? '', _slot)) as Map<String, dynamic>)['code']
+        (jsonDecode(brain.linkWhere(_host ?? '', _slot))
+                as Map<String, dynamic>)['code']
             as String;
     return LinkState(
       code: code,
@@ -397,7 +402,11 @@ class LinkListener {
     );
     // Committed before the browser has revealed anything, which is what makes
     // the digits worth comparing.
-    final String committed = brain.linkCommit(keeper.secret, public, asking.nonce);
+    final String committed = brain.linkCommit(
+      keeper.secret,
+      public,
+      asking.nonce,
+    );
     _pending = asking;
     _digits = null;
     onChanged?.call();
@@ -416,19 +425,23 @@ class LinkListener {
   Future<void> _reveal(HttpRequest request, String body) async {
     final _Pending? asking = _pending;
     final Map<String, dynamic> said = jsonDecode(body) as Map<String, dynamic>;
-    if (!pairing || asking == null || asking.public != (said['public'] as String?)) {
+    if (!pairing ||
+        asking == null ||
+        asking.public != (said['public'] as String?)) {
       return _say(request, HttpStatus.forbidden, 'say hello first');
     }
 
     asking.theirNonce = (said['nonce'] as String?) ?? '';
-    final Map<String, dynamic> shown = jsonDecode(
-      brain.linkDigits(
-        asking.public,
-        jsonDecode(brain.linkPublic(keeper.secret))['public'] as String,
-        asking.theirNonce ?? '',
-        asking.nonce,
-      ),
-    ) as Map<String, dynamic>;
+    final Map<String, dynamic> shown =
+        jsonDecode(
+              brain.linkDigits(
+                asking.public,
+                jsonDecode(brain.linkPublic(keeper.secret))['public'] as String,
+                asking.theirNonce ?? '',
+                asking.nonce,
+              ),
+            )
+            as Map<String, dynamic>;
     _digits = shown['digits'] as String?;
     onChanged?.call();
 
@@ -449,9 +462,17 @@ class LinkListener {
     // Merged, written through and answered by the core. A call that does not
     // open — a changed byte, another browser's key — throws here and is refused
     // whole, which is the only safe answer to an op log.
-    final Map<String, dynamic> answered = jsonDecode(
-      brain.linkAnswer(keeper.secret, from, keeper.fresh(24), body, linkPage),
-    ) as Map<String, dynamic>;
+    final Map<String, dynamic> answered =
+        jsonDecode(
+              brain.linkAnswer(
+                keeper.secret,
+                from,
+                keeper.fresh(24),
+                body,
+                linkPage,
+              ),
+            )
+            as Map<String, dynamic>;
 
     if (((answered['merged'] as num?)?.toInt() ?? 0) > 0) onChanged?.call();
     return _say(request, HttpStatus.ok, (answered['body'] as String?) ?? '');

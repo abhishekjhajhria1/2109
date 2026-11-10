@@ -213,7 +213,8 @@ class _QuarterlySheetState extends State<QuarterlySheet> {
               s,
         ];
         brain.lifeOp('course', <String, Object?>{
-          'course': same?.id ?? 'c${now.microsecondsSinceEpoch.toRadixString(36)}$i',
+          'course':
+              same?.id ?? 'c${now.microsecondsSinceEpoch.toRadixString(36)}$i',
           'name': same?.name ?? found.name,
           'credits': isClass ? (same?.credits ?? 3) : 0,
           'min_attendance': isClass ? (same?.minAttendance ?? 75) : 0,
@@ -295,7 +296,8 @@ class _QuarterlySheetState extends State<QuarterlySheet> {
               Writing(
                 controller: _text,
                 rows: 4,
-                hint: 'One thing a line:\nMon 9:00-10:00 Physics\nTue Thu 7-8 am Football practice',
+                hint:
+                    'One thing a line:\nMon 9:00-10:00 Physics\nTue Thu 7-8 am Football practice',
                 action: TextInputAction.newline,
                 capitalization: TextCapitalization.none,
               ),
@@ -316,7 +318,8 @@ class _QuarterlySheetState extends State<QuarterlySheet> {
               const SizedBox(height: 8),
               Writing(
                 controller: _link,
-                hint: 'The calendar link from Google, Outlook, Moodle or Canvas',
+                hint:
+                    'The calendar link from Google, Outlook, Moodle or Canvas',
                 capitalization: TextCapitalization.none,
               ),
               const SizedBox(height: 8),
@@ -348,14 +351,19 @@ class _QuarterlySheetState extends State<QuarterlySheet> {
   List<Widget> _review(BuildContext context, QuarterDraft draft) {
     final Palette p = Skin.of(context);
     return <Widget>[
-      Text(draft.said, style: Typo.body.copyWith(color: p.inkSoft, height: 1.45)),
+      Text(
+        draft.said,
+        style: Typo.body.copyWith(color: p.inkSoft, height: 1.45),
+      ),
       if (draft.weekly.isNotEmpty) ...<Widget>[
         const SizedBox(height: 18),
         const SectionLabel('Every week'),
         for (int i = 0; i < draft.weekly.length; i++)
           _Row(
             title: draft.weekly[i].name,
-            detail: draft.weekly[i].slots.map((ClassSlot s) => s.said).join('\n'),
+            detail: draft.weekly[i].slots
+                .map((ClassSlot s) => s.said)
+                .join('\n'),
             kept: _weekly.contains(i),
             onTap: () => setState(
               () => _weekly.contains(i) ? _weekly.remove(i) : _weekly.add(i),
@@ -381,8 +389,7 @@ class _QuarterlySheetState extends State<QuarterlySheet> {
           ),
       ],
       const SizedBox(height: 18),
-      if (!draft.isEmpty)
-        Act(label: 'Keep', main: true, onTap: _keep),
+      if (!draft.isEmpty) Act(label: 'Keep', main: true, onTap: _keep),
       const SizedBox(height: 8),
       Act(
         label: draft.isEmpty ? 'Try another way' : 'Start again',
@@ -429,9 +436,10 @@ class _Row extends StatelessWidget {
               children: <Widget>[
                 Text(
                   title,
-                  style: weighted(Typo.row, 600).copyWith(
-                    color: kept ? p.ink : p.inkSoft,
-                  ),
+                  style: weighted(
+                    Typo.row,
+                    600,
+                  ).copyWith(color: kept ? p.ink : p.inkSoft),
                 ),
                 if (detail.isNotEmpty)
                   Text(

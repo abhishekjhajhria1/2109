@@ -3272,6 +3272,17 @@ class Brain {
       _handle != nullptr &&
       _lib.lookupFunction<_AskC, _AskD>('brain_poisoned')(_handle);
 
+  /// What every call on this handle has cost since it opened or was last
+  /// reset (ADR-0160): `[{call, calls, total_us, max_us}]`, costliest first.
+  /// `open` is the replay. Measured in the boundary, on this phone.
+  String costs() => _plain('brain_costs');
+
+  /// Forgets what the meter measured, so the next table is of what follows.
+  void resetCosts() {
+    if (_handle == nullptr) return;
+    _lib.lookupFunction<_FreeC, _FreeD>('brain_costs_reset')(_handle);
+  }
+
   void close() {
     if (_handle == nullptr) return;
     _lib.lookupFunction<_FreeC, _FreeD>('brain_free')(_handle);

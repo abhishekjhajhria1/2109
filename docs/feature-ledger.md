@@ -296,6 +296,10 @@ same list as the first eight groups, in a reader's words.
   fit at 7:30"), a kept lesson **counted as practice**, a **running clock**
   in the shade while a session is timed (no Stop button on it yet), and each
   session's words as the skill's **journal**
+- **Speed on this phone** (10 Nov 2026, ADR-0160): Settings shows what
+  Saekhi's own work costs on the phone in hand; the work itself is six times
+  lighter on a year of use (347 ms to 57 ms for a refresh, on a development
+  machine - not yet measured on a phone)
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this

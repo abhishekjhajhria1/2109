@@ -4851,3 +4851,48 @@ class JournalEntry {
   final String? lesson;
   final String? lessonTitle;
 }
+
+/// What one call into the core has cost on this phone (ADR-0160).
+class CoreCost {
+  const CoreCost({
+    required this.call,
+    required this.calls,
+    required this.totalUs,
+    required this.maxUs,
+  });
+
+  /// The call's name at the boundary: `day_with`, `append`, `open`.
+  final String call;
+
+  /// How many times it ran.
+  final int calls;
+
+  /// The time all of those runs took, in microseconds.
+  final int totalUs;
+
+  /// The slowest single run, in microseconds.
+  final int maxUs;
+
+  /// The table, costliest first; empty when it cannot be read.
+  static List<CoreCost> parseAll(String json) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return const <CoreCost>[];
+    }
+    if (decoded is! List) return const <CoreCost>[];
+    return <CoreCost>[
+      for (final Object? row in decoded)
+        if (row is Map)
+          CoreCost(
+            call: row['call'] is String ? row['call'] as String : '',
+            calls: row['calls'] is num ? (row['calls'] as num).toInt() : 0,
+            totalUs: row['total_us'] is num
+                ? (row['total_us'] as num).toInt()
+                : 0,
+            maxUs: row['max_us'] is num ? (row['max_us'] as num).toInt() : 0,
+          ),
+    ];
+  }
+}

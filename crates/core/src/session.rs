@@ -214,6 +214,13 @@ pub struct Session {
     curated_lexicon: Lexicon,
     prose: Prose,
     studying: Vec<ExamId>,
+    /// How many times [`Self::lexicon`] has been rebuilt. Part of the
+    /// fingerprint a note's named concepts are remembered under, so a new
+    /// lexicon reads every note again (ADR-0160).
+    lexicon_rev: u64,
+    /// The concepts each note names, kept until the note or the lexicon
+    /// changes (ADR-0160). See [`crate::memo`].
+    named: crate::memo::Memo<crate::ids::NoteId, Vec<ConceptId>>,
 }
 
 impl Default for Session {
@@ -242,6 +249,8 @@ impl Session {
             curated_lexicon: Lexicon::new(),
             prose: Prose::new(),
             studying: Vec::new(),
+            lexicon_rev: 0,
+            named: crate::memo::Memo::default(),
         }
     }
 
@@ -641,6 +650,9 @@ impl Session {
     /// rename leaves no trace of the old title and a content reload cannot
     /// drop what the reader added.
     fn merge_own(&mut self) {
+        // The one place the lexicon is replaced: whatever was read with the
+        // old one is read again.
+        self.lexicon_rev = self.lexicon_rev.wrapping_add(1);
         let yours = &self.projections.yours;
         if yours.is_empty() {
             // Nearly every reader, and every load before they name anything:
@@ -3290,14 +3302,24 @@ impl Session {
         self.notes().page(note).map(|page| self.names_in_note(page)).unwrap_or_default()
     }
 
+    /// Read once per note and remembered until the note's words or the
+    /// lexicon change (ADR-0160): scanning every note against every phrase
+    /// was a fifth of a refresh on a year of notes, and the map, the
+    /// go-ahead list and *back when it matters* all ask.
     fn names_in_note(&self, page: &Page) -> Vec<ConceptId> {
-        let mut text = page.title.clone().unwrap_or_default();
-        text.push('\n');
-        text.push_str(&page.plain());
-        let mut named = self.lexicon.concepts_in(&text);
-        named.sort();
-        named.dedup();
-        named
+        let fingerprint = crate::memo::print(&[
+            &page.fingerprint().to_le_bytes(),
+            &self.lexicon_rev.to_le_bytes(),
+        ]);
+        self.named.get(page.note.clone(), fingerprint, || {
+            let mut text = page.title.clone().unwrap_or_default();
+            text.push('\n');
+            text.push_str(&page.plain());
+            let mut named = self.lexicon.concepts_in(&text);
+            named.sort();
+            named.dedup();
+            named
+        })
     }
 
     /// The concepts this reader named for themselves, oldest first.

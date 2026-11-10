@@ -533,6 +533,19 @@ copied.
 Where a block of the day came from, in the core's words: *Your timetable*,
 *Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
 
+**Meter** *(ADR-0160)*
+The stopwatch in the FFI boundary that times every call into the core: how
+often, how long in all, the slowest run. Read with `brain_costs`; shown in
+Settings as **Speed on this phone**. Not in the core, never in the log.
+
+**Memo** *(ADR-0160)*
+What a query read out of a text - a note's dates, the concepts it names, a
+kept page's dates - kept until that text changes, by a fingerprint of the
+text. Never written, never authoritative; answers are the same without it.
+
+**Refresh** *(ADR-0160)*
+The app re-reading every answer after a write. What a tap waits for.
+
 **Moving light** *(ADR-0159)*
 The app's ground: soft orbs of colour drifting slowly behind one painted
 frost, with every screen on panes above it. It stops when a room or sheet

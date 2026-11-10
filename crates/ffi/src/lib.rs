@@ -80,6 +80,8 @@
     )
 )]
 
+pub mod meter;
+
 use brain_core::session::Session;
 use brain_store::FileLog;
 use std::ffi::{c_char, CStr, CString};
@@ -104,6 +106,8 @@ pub struct Brain {
     /// new handle. There is deliberately no way to un-poison one - a handle
     /// that decided it was fine again would be guessing.
     poisoned: bool,
+    /// What each call has cost (ADR-0160). Beside the session, never in it.
+    meter: meter::Meter,
 }
 
 /// What every refused call says once a handle is poisoned.
@@ -167,7 +171,10 @@ unsafe fn answering(
     }
     brain.last_error = None;
 
-    match catch_unwind(AssertUnwindSafe(|| work(brain))) {
+    let started = meter::start();
+    let outcome = catch_unwind(AssertUnwindSafe(|| work(brain)));
+    brain.meter.note(what, &started);
+    match outcome {
         Ok(Ok(reply)) => hand_over(reply),
         Ok(Err(why)) => {
             brain.last_error = Some(why);
@@ -195,6 +202,7 @@ pub extern "C" fn brain_new() -> *mut Brain {
         last_error: None,
         store: None,
         poisoned: false,
+        meter: meter::Meter::default(),
     }) {
         Ok(brain) => Box::into_raw(Box::new(brain)),
         Err(_) => std::ptr::null_mut(),
@@ -231,6 +239,7 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
     let path = path.to_owned();
 
     let built = catch_unwind(move || -> Result<Brain, String> {
+        let started = meter::start();
         let store = FileLog::open(&path).map_err(|error| error.to_string())?;
 
         let mut session = Session::new();
@@ -239,7 +248,11 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
         // them again would double the cost of every launch.
         session.absorb(store.iter().cloned().collect()).map_err(|error| error.to_string())?;
 
-        Ok(Brain { session, last_error: None, store: Some(store), poisoned: false })
+        // The replay is the one cost paid before any screen can draw, so it
+        // is the first row of the meter.
+        let mut meter = meter::Meter::default();
+        meter.note("open", &started);
+        Ok(Brain { session, last_error: None, store: Some(store), poisoned: false, meter })
     });
 
     match built {
@@ -314,6 +327,33 @@ pub unsafe extern "C" fn brain_last_error(handle: *mut Brain) -> *mut c_char {
     match &brain.last_error {
         Some(why) => hand_over(why.clone()),
         None => std::ptr::null_mut(),
+    }
+}
+
+/// What every call on this handle has cost since it was opened or last reset
+/// (ADR-0160): `[{"call","calls","total_us","max_us"}]`, costliest first.
+///
+/// `open` is the replay. Reading the table costs nothing it then reports.
+///
+/// # Safety
+/// `handle` must be null or a live pointer. The returned string is owned by
+/// the caller and must be freed with [`brain_string_free`].
+#[no_mangle]
+pub unsafe extern "C" fn brain_costs(handle: *mut Brain) -> *mut c_char {
+    match handle.as_ref() {
+        Some(brain) => hand_over(brain.meter.json()),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Forgets what the meter measured, so the next table is of what follows.
+///
+/// # Safety
+/// `handle` must be null or a live pointer.
+#[no_mangle]
+pub unsafe extern "C" fn brain_costs_reset(handle: *mut Brain) {
+    if let Some(brain) = handle.as_mut() {
+        brain.meter.reset();
     }
 }
 

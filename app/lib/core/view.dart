@@ -1231,11 +1231,49 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// A poisoned handle (ADR-0084) is replaced rather than read: every answer it
   /// could give is suspect, so none of them reaches a screen.
   void _reread() {
+    final Stopwatch watch = Stopwatch()..start();
     try {
       _rereadFrom();
     } on BrainPoisoned {
       _reopen();
     }
+    // What a refresh cost end to end - the core's answers and reading them
+    // here - which is the pause a tap can feel (ADR-0160).
+    final int micros = watch.elapsedMicroseconds;
+    _refreshes += 1;
+    _lastRefreshUs = micros;
+    if (micros > _worstRefreshUs) _worstRefreshUs = micros;
+  }
+
+  int _refreshes = 0;
+  int _lastRefreshUs = 0;
+  int _worstRefreshUs = 0;
+
+  /// How many times every answer was re-read since launch.
+  int get refreshes => _refreshes;
+
+  /// What the last refresh cost, in microseconds, measured on this phone.
+  int get lastRefreshUs => _lastRefreshUs;
+
+  /// The slowest refresh since launch, in microseconds.
+  int get worstRefreshUs => _worstRefreshUs;
+
+  /// What each call into the core has cost since launch (ADR-0160).
+  List<CoreCost> costs() {
+    final Brain? brain = _brain;
+    if (brain == null) return const <CoreCost>[];
+    try {
+      return CoreCost.parseAll(brain.costs());
+    } on BrainError {
+      return const <CoreCost>[];
+    }
+  }
+
+  /// Starts the meter again, so the next table is of what follows.
+  void resetCosts() {
+    _brain?.resetCosts();
+    _worstRefreshUs = 0;
+    _refreshes = 0;
   }
 
   void _rereadFrom() {

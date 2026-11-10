@@ -279,11 +279,19 @@ pub fn in_notes<'a>(
     utc_offset_minutes: i16,
     only: Option<&NoteId>,
 ) -> Vec<(&'a Page, Found, Standing)> {
+    let since = now.instant().as_millis() - RECENT_DAYS * DAY_MS;
     let pages: Vec<&Page> = match only {
         Some(note) => notes.page(note).into_iter().collect(),
-        None => notes.pages().into_iter().filter(|page| !page.archived).collect(),
+        // Only lines written since `since` are offered, and no line of a
+        // note was written after the note was last edited - so a note not
+        // touched since then has nothing to offer and is not read at all
+        // (ADR-0160). On a year of notes that is nearly every one of them.
+        None => notes
+            .pages()
+            .into_iter()
+            .filter(|page| !page.archived && page.edited.as_millis() >= since)
+            .collect(),
     };
-    let since = now.instant().as_millis() - RECENT_DAYS * DAY_MS;
     let mut out: Vec<(&Page, Found, Standing)> = pages
         .into_iter()
         .flat_map(|page| {

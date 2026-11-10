@@ -93,7 +93,8 @@ void main() {
     expect(
       secrets.encrypted,
       isFalse,
-      reason: 'there is no keystore here, and it says so rather than implying one',
+      reason:
+          'there is no keystore here, and it says so rather than implying one',
     );
     expect(await secrets.get('provider-key'), isNull);
 
@@ -159,7 +160,9 @@ void main() {
 
     // Stand in for an answer already paid for, written the way `_remember`
     // writes one, so this test does not need a provider to have answered.
-    final File cache = File('${dir.path}${Platform.pathSeparator}ai-cache.json');
+    final File cache = File(
+      '${dir.path}${Platform.pathSeparator}ai-cache.json',
+    );
     cache.writeAsStringSync(
       jsonEncode(<String, String>{
         'summarise|cap-1|gemini-2.5-flash': 'An article about Bayes.',
@@ -167,7 +170,10 @@ void main() {
     );
 
     final Assistant reopened = await Assistant.open(dir);
-    expect(reopened.remembered('summarise', 'cap-1'), 'An article about Bayes.');
+    expect(
+      reopened.remembered('summarise', 'cap-1'),
+      'An article about Bayes.',
+    );
 
     await reopened.forget();
 

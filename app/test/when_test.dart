@@ -14,20 +14,23 @@ DateTime _pick(List<WhenChoice> choices, String label) =>
     choices.firstWhere((WhenChoice c) => c.label == label).when;
 
 void main() {
-  test('a Wednesday afternoon offers tonight, tomorrow morning and Saturday', () {
-    final DateTime now = _on(2026, 9, 16, 14);
-    final List<WhenChoice> choices = whenChoices(now);
+  test(
+    'a Wednesday afternoon offers tonight, tomorrow morning and Saturday',
+    () {
+      final DateTime now = _on(2026, 9, 16, 14);
+      final List<WhenChoice> choices = whenChoices(now);
 
-    expect(choices.map((WhenChoice c) => c.label), <String>[
-      'Tonight',
-      'Tomorrow',
-      'Weekend',
-    ]);
-    expect(_pick(choices, 'Tonight'), _on(2026, 9, 16, 20));
-    expect(_pick(choices, 'Tomorrow'), _on(2026, 9, 17, 9));
-    expect(_pick(choices, 'Weekend'), _on(2026, 9, 19, 10));
-    expect(choices.every((WhenChoice c) => c.when.isAfter(now)), isTrue);
-  });
+      expect(choices.map((WhenChoice c) => c.label), <String>[
+        'Tonight',
+        'Tomorrow',
+        'Weekend',
+      ]);
+      expect(_pick(choices, 'Tonight'), _on(2026, 9, 16, 20));
+      expect(_pick(choices, 'Tomorrow'), _on(2026, 9, 17, 9));
+      expect(_pick(choices, 'Weekend'), _on(2026, 9, 19, 10));
+      expect(choices.every((WhenChoice c) => c.when.isAfter(now)), isTrue);
+    },
+  );
 
   test('each choice says what it sets', () {
     final List<WhenChoice> choices = whenChoices(_on(2026, 9, 16, 14));
@@ -39,28 +42,49 @@ void main() {
   });
 
   test('at nine at night, tonight has gone and rolls to the next evening', () {
-    expect(_pick(whenChoices(_on(2026, 9, 16, 21)), 'Tonight'), _on(2026, 9, 17, 20));
+    expect(
+      _pick(whenChoices(_on(2026, 9, 16, 21)), 'Tonight'),
+      _on(2026, 9, 17, 20),
+    );
   });
 
   test('at exactly eight it rolls rather than firing on the spot', () {
-    expect(_pick(whenChoices(_on(2026, 9, 16, 20)), 'Tonight'), _on(2026, 9, 17, 20));
+    expect(
+      _pick(whenChoices(_on(2026, 9, 16, 20)), 'Tonight'),
+      _on(2026, 9, 17, 20),
+    );
   });
 
   test('on a Saturday morning the weekend is today at ten', () {
-    expect(_pick(whenChoices(_on(2026, 9, 19, 8)), 'Weekend'), _on(2026, 9, 19, 10));
+    expect(
+      _pick(whenChoices(_on(2026, 9, 19, 8)), 'Weekend'),
+      _on(2026, 9, 19, 10),
+    );
   });
 
   test('on a Saturday afternoon it is the next Saturday', () {
-    expect(_pick(whenChoices(_on(2026, 9, 19, 15)), 'Weekend'), _on(2026, 9, 26, 10));
+    expect(
+      _pick(whenChoices(_on(2026, 9, 19, 15)), 'Weekend'),
+      _on(2026, 9, 26, 10),
+    );
   });
 
   test('on a Sunday it is the Saturday ahead, not yesterday', () {
-    expect(_pick(whenChoices(_on(2026, 9, 20, 11)), 'Weekend'), _on(2026, 9, 26, 10));
+    expect(
+      _pick(whenChoices(_on(2026, 9, 20, 11)), 'Weekend'),
+      _on(2026, 9, 26, 10),
+    );
   });
 
   test('the last evening of a month and of a year roll over', () {
-    expect(_pick(whenChoices(_on(2026, 9, 30, 22)), 'Tonight'), _on(2026, 10, 1, 20));
-    expect(_pick(whenChoices(_on(2026, 12, 31, 22)), 'Tomorrow'), _on(2027, 1, 1, 9));
+    expect(
+      _pick(whenChoices(_on(2026, 9, 30, 22)), 'Tonight'),
+      _on(2026, 10, 1, 20),
+    );
+    expect(
+      _pick(whenChoices(_on(2026, 12, 31, 22)), 'Tomorrow'),
+      _on(2027, 1, 1, 9),
+    );
   });
 
   test('across every hour of a week, nothing offered is already past', () {

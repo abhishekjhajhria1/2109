@@ -63,21 +63,22 @@ void main() {
   }
 
   group('what the phone can do', () {
-    test('a host with no channel leaves everything off and does not throw', () async {
-      platform(<String, Object?>{
-        'able': PlatformException(code: 'no-host'),
-      });
-      final Catching c = Catching(channel: channel);
-      await c.look();
+    test(
+      'a host with no channel leaves everything off and does not throw',
+      () async {
+        platform(<String, Object?>{'able': PlatformException(code: 'no-host')});
+        final Catching c = Catching(channel: channel);
+        await c.look();
 
-      expect(c.can.screenshot, isFalse);
-      expect(c.can.clipboard, isFalse);
-      expect(
-        c.permitted[Catch.screenshot],
-        isFalse,
-        reason: 'a phone that cannot be asked has not granted anything',
-      );
-    });
+        expect(c.can.screenshot, isFalse);
+        expect(c.can.clipboard, isFalse);
+        expect(
+          c.permitted[Catch.screenshot],
+          isFalse,
+          reason: 'a phone that cannot be asked has not granted anything',
+        );
+      },
+    );
 
     test('iOS can read the clipboard and can never see a screenshot', () async {
       // Not a restriction and not a permission that could be granted: Apple
@@ -94,25 +95,28 @@ void main() {
       expect(c.can.clipboard, isTrue);
     });
 
-    test('a permission revoked in settings is reported, not remembered', () async {
-      platform(<String, Object?>{
-        'able': <String, Object?>{'screenshot': true, 'clipboard': true},
-        'permitted': false,
-      });
-      final Catching c = Catching(channel: channel);
-      await c.look();
+    test(
+      'a permission revoked in settings is reported, not remembered',
+      () async {
+        platform(<String, Object?>{
+          'able': <String, Object?>{'screenshot': true, 'clipboard': true},
+          'permitted': false,
+        });
+        final Catching c = Catching(channel: channel);
+        await c.look();
 
-      expect(
-        c.permitted[Catch.screenshot],
-        isFalse,
-        reason: 'the phone is asked every look, so a revoke shows up',
-      );
-      expect(
-        c.can.screenshot,
-        isTrue,
-        reason: 'capable and permitted are different questions',
-      );
-    });
+        expect(
+          c.permitted[Catch.screenshot],
+          isFalse,
+          reason: 'the phone is asked every look, so a revoke shows up',
+        );
+        expect(
+          c.can.screenshot,
+          isTrue,
+          reason: 'capable and permitted are different questions',
+        );
+      },
+    );
   });
 
   group('the clipboard', () {
@@ -197,28 +201,34 @@ void main() {
       expect(asked.single.method, 'watch');
     });
 
-    test('carries the source and the answer, so one grant cannot widen', () async {
-      final Catching c = android();
-      await c.look();
-      asked.clear();
+    test(
+      'carries the source and the answer, so one grant cannot widen',
+      () async {
+        final Catching c = android();
+        await c.look();
+        asked.clear();
 
-      await c.watch(Catch.screenshot, on: true);
-      expect(asked.single.arguments, <String, Object?>{
-        'source': 'screenshot',
-        'on': true,
-      });
-    });
+        await c.watch(Catch.screenshot, on: true);
+        expect(asked.single.arguments, <String, Object?>{
+          'source': 'screenshot',
+          'on': true,
+        });
+      },
+    );
   });
 
   group('asking the phone', () {
-    test('a refused dialog leaves the source unpermitted, not unasked', () async {
-      final Catching c = android();
-      await c.look();
-      answers['ask'] = false;
+    test(
+      'a refused dialog leaves the source unpermitted, not unasked',
+      () async {
+        final Catching c = android();
+        await c.look();
+        answers['ask'] = false;
 
-      expect(await c.ask(Catch.screenshot), isFalse);
-      expect(c.permitted[Catch.screenshot], isFalse);
-    });
+        expect(await c.ask(Catch.screenshot), isFalse);
+        expect(c.permitted[Catch.screenshot], isFalse);
+      },
+    );
 
     test('a source this phone cannot do is never asked about', () async {
       platform(<String, Object?>{

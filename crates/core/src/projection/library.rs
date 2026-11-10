@@ -10,7 +10,9 @@
 //! precisely when their true size is invisible, so time is the unit here and
 //! count is the afterthought. See ADR-0006.
 
+use crate::dates::FoundDate;
 use crate::ids::{CaptureId, ConceptId, HighlightId};
+use crate::memo::Memo;
 use crate::op::{
     CaptureKind, HighlightColour, Op, OpKind, TextAnchor, TouchSource, TriageState,
 };
@@ -145,6 +147,9 @@ pub struct Library {
     about: BTreeMap<ConceptId, BTreeSet<CaptureId>>,
     /// The same pairs, by capture.
     mentions: BTreeMap<CaptureId, BTreeSet<ConceptId>>,
+    /// The dates read out of each kept page, kept until its words change
+    /// (ADR-0160). Not part of what the library is: see [`crate::memo`].
+    dates: Memo<(CaptureId, i16), Vec<FoundDate>>,
 }
 
 impl Projection for Library {
@@ -291,6 +296,12 @@ impl Library {
             })
             .filter(|(_, n)| *n > 0)
             .collect()
+    }
+
+    /// What reading a kept page for its dates found, remembered until its
+    /// words change (ADR-0160). [`crate::things::dates_in`] is the way in.
+    pub(crate) fn dates_memo(&self) -> &Memo<(CaptureId, i16), Vec<FoundDate>> {
+        &self.dates
     }
 
     /// Every kept item, in id order: all three triage states, since an

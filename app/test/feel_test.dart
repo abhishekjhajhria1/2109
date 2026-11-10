@@ -52,13 +52,10 @@ void main() {
     WidgetTester tester,
   ) async {
     late BuildContext inner;
-    await _shell(
-      tester,
-      (BuildContext c) {
-        inner = c;
-        return const Center(child: Text('the page'));
-      },
-    );
+    await _shell(tester, (BuildContext c) {
+      inner = c;
+      return const Center(child: Text('the page'));
+    });
     expect(_pageScale(tester), 1);
 
     showSheet(inner, (BuildContext _) => const Text('in the sheet'));
@@ -91,11 +88,13 @@ void main() {
     WidgetTester tester,
   ) async {
     await _withSheet(tester);
-    await _stroke(tester, find.bySemanticsLabel('Close').first, <double>[
-      10,
-      10,
-      10,
-    ], gap: 8, hold: true);
+    await _stroke(
+      tester,
+      find.bySemanticsLabel('Close').first,
+      <double>[10, 10, 10],
+      gap: 8,
+      hold: true,
+    );
     await tester.pumpAndSettle();
     expect(find.text('in the sheet'), findsOneWidget, reason: 'not thrown');
   });
@@ -105,12 +104,13 @@ void main() {
   ) async {
     await _withSheet(tester);
     // Down most of the sheet, slowly, then a quick flick upward.
-    await _stroke(tester, find.bySemanticsLabel('Close').first, <double>[
-      for (int i = 0; i < 9; i++) 20,
-      -15,
-      -15,
-      -15,
-    ], gap: 8, slowFirst: 9);
+    await _stroke(
+      tester,
+      find.bySemanticsLabel('Close').first,
+      <double>[for (int i = 0; i < 9; i++) 20, -15, -15, -15],
+      gap: 8,
+      slowFirst: 9,
+    );
     await tester.pumpAndSettle();
     expect(find.text('in the sheet'), findsOneWidget, reason: 'went home');
   });
@@ -163,11 +163,9 @@ void main() {
       return const Center(child: Text('the page'));
     });
     int undone = 0;
-    ShellScope.of(inner).say?.call(
-      'Done',
-      action: 'Undo',
-      onAction: () => undone++,
-    );
+    ShellScope.of(
+      inner,
+    ).say?.call('Done', action: 'Undo', onAction: () => undone++);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Done'), findsOneWidget);
@@ -175,7 +173,11 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(undone, 1, reason: 'the way back was taken');
-    expect(find.text('Done'), findsNothing, reason: 'and the word goes with it');
+    expect(
+      find.text('Done'),
+      findsNothing,
+      reason: 'and the word goes with it',
+    );
 
     // Left alone, it holds and then leaves.
     ShellScope.of(inner).say?.call('Back today at 5:50 pm');
@@ -190,10 +192,12 @@ void main() {
 
 Color _fill(WidgetTester tester) {
   final AnimatedContainer box = tester.widget<AnimatedContainer>(
-    find.ancestor(
-      of: find.text('A row'),
-      matching: find.byType(AnimatedContainer),
-    ).first,
+    find
+        .ancestor(
+          of: find.text('A row'),
+          matching: find.byType(AnimatedContainer),
+        )
+        .first,
   );
   return (box.decoration as BoxDecoration?)?.color ?? const Color(0x00000000);
 }

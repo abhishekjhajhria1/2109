@@ -1350,6 +1350,8 @@ pub fn map_edges(session: &Session) -> Result<String, String> {
 /// surface could show a note. See ADR-0048.
 pub fn notes(session: &Session) -> Result<String, String> {
     let notes = session.notes();
+    // Who links to whom, worked out once for the whole shelf (ADR-0160).
+    let backlinks = notes.all_backlinks();
     let pages: Vec<NoteDto> = notes
         .pages()
         .into_iter()
@@ -1363,9 +1365,10 @@ pub fn notes(session: &Session) -> Result<String, String> {
             words: page.words(),
             blocks: page.len(),
             links: page.links(),
-            backlinks: notes
-                .backlinks(&page.note)
+            backlinks: backlinks
+                .get(&page.note)
                 .into_iter()
+                .flatten()
                 .map(|id| id.as_str().to_owned())
                 .collect(),
             pinned: page.pinned,

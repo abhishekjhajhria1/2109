@@ -235,6 +235,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
         'export save file restore import pocket raindrop instapaper bookmarks',
       ),
       ('Everything that has arrived', SettingsGroup.data, 'features ladder'),
+      (
+        'Speed on this phone',
+        SettingsGroup.data,
+        'fast slow lag performance milliseconds meter',
+      ),
     ];
 
 /// The rows a search for [query] finds, in index order. Every word typed must
@@ -540,6 +545,8 @@ class SettingsGroupBody extends StatelessWidget {
           _Backup(opCount: view.opCount),
           const SizedBox(height: 30),
           _Arrived(ladder: view.ladder),
+          const SizedBox(height: 30),
+          const _Speed(),
         ],
       },
     );
@@ -2349,6 +2356,87 @@ class _Signal extends StatelessWidget {
 
 /// The receipt: what has arrived, most recent first, each with the reason it
 /// did, and one row that turns on everything still waiting.
+/// **Speed on this phone** (ADR-0160): what Saekhi's own work costs here,
+/// read off the meter in the core's boundary.
+///
+/// Everything Saekhi works out, it works out on the phone - so whether that
+/// work is felt is a fact about *this* phone and *this* reader's year of
+/// things, and no test machine can answer it. This block does: how long the
+/// log took to open, what the screens cost to refresh after the last tap,
+/// and the three slowest answers. Nothing here is sent anywhere; a reader
+/// who wants to tell us shares a screenshot.
+class _Speed extends StatelessWidget {
+  const _Speed();
+
+  static String _ms(int micros) {
+    final double ms = micros / 1000;
+    return ms >= 10 ? '${ms.round()} ms' : '${ms.toStringAsFixed(1)} ms';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return const SizedBox.shrink();
+    final List<CoreCost> costs = host.costs();
+    if (costs.isEmpty) return const SizedBox.shrink();
+    CoreCost? open;
+    final List<CoreCost> answers = <CoreCost>[];
+    for (final CoreCost c in costs) {
+      if (c.call == 'open') {
+        open = c;
+      } else if (c.calls > 0) {
+        answers.add(c);
+      }
+    }
+    // Slowest by one run, which is what a tap waits for - the meter's own
+    // order is by total time, which favours whatever is asked most.
+    answers.sort((CoreCost a, CoreCost b) => b.maxUs.compareTo(a.maxUs));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Heading('Speed on this phone'),
+        Ledger(
+          children: <Widget>[
+            if (open != null)
+              AppRow(
+                flat: true,
+                title: 'Opening everything you have',
+                subtitle: _ms(open.totalUs),
+                chevron: false,
+              ),
+            if (host.refreshes > 0)
+              AppRow(
+                flat: true,
+                title: 'After your last tap',
+                subtitle:
+                    '${_ms(host.lastRefreshUs)} · '
+                    'slowest ${_ms(host.worstRefreshUs)}',
+                chevron: false,
+              ),
+            if (answers.isNotEmpty)
+              AppRow(
+                flat: true,
+                title: 'Slowest parts',
+                subtitle: <String>[
+                  for (final CoreCost c in answers.take(3))
+                    '${c.call} ${_ms(c.maxUs)}',
+                ].join(' · '),
+                subtitleLines: 2,
+                chevron: false,
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Measured on this phone since you opened Saekhi. Nothing here is '
+          'sent anywhere.',
+          style: Typo.caption.copyWith(color: Skin.of(context).inkSoft),
+        ),
+      ],
+    );
+  }
+}
+
 class _Arrived extends StatelessWidget {
   const _Arrived({required this.ladder});
 

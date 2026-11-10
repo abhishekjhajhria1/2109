@@ -82,6 +82,14 @@ void brain_free(BrainHandle *handle);
  * Caller frees. */
 char *brain_last_error(BrainHandle *handle);
 
+/* What every call on this handle has cost since it was opened or last reset
+ * (ADR-0160): [{"call","calls","total_us","max_us"}], costliest first. "open"
+ * is the replay. Caller frees. */
+char *brain_costs(BrainHandle *handle);
+
+/* Forgets what the meter measured. */
+void brain_costs_reset(BrainHandle *handle);
+
 /* Whether a caught panic has stopped this handle (ADR-0084). True means every
  * further call refuses and the caller must open a new handle, which replays the
  * log from disk. There is no way to un-poison a handle. */

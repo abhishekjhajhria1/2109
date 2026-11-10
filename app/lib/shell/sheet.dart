@@ -507,7 +507,9 @@ class _Paper extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: _top,
-        border: Border(top: BorderSide(color: p.rule, width: M.hair)),
+        border: Border(
+          top: BorderSide(color: p.rule, width: M.hair),
+        ),
         boxShadow: [
           BoxShadow(
             color: p.isDark ? const Color(0xB3000000) : const Color(0x24171A22),

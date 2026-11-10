@@ -10,7 +10,7 @@
 use crate::dates::FoundDate;
 use crate::ids::{CaptureId, NoteId};
 use crate::op::CaptureKind;
-use crate::projection::library::Library;
+use crate::projection::library::{Item, Library};
 use crate::projection::Notes;
 use crate::time::{Now, Timestamp};
 
@@ -93,6 +93,23 @@ fn a_kind(kind: CaptureKind) -> &'static str {
     }
 }
 
+/// The dates said in a kept page, read once and remembered until its words
+/// change (ADR-0160).
+///
+/// **Dated from the day the page was kept, not from today.** A fee notice
+/// kept in November that says *15 Nov* means that November. Read against
+/// today it would, a few months on, be taken for next November and offered
+/// as coming up - a year after it was due. A note's dates are anchored the
+/// same way, on the instant each line was written (ADR-0111).
+pub fn dates_in(library: &Library, item: &Item, utc_offset_minutes: i16) -> Vec<FoundDate> {
+    let Some(text) = item.page.as_deref() else { return Vec::new() };
+    let fingerprint =
+        crate::memo::print(&[text.as_bytes(), &item.saved_at.as_millis().to_le_bytes()]);
+    library.dates_memo().get((item.capture.clone(), utc_offset_minutes), fingerprint, || {
+        crate::facts::read(text, Now::at(item.saved_at), utc_offset_minutes).dates
+    })
+}
+
 /// Reads the reader's things.
 pub fn read(notes: &Notes, library: &Library, now: Now, utc_offset_minutes: i16) -> Things {
     let pages: Vec<_> = notes.pages().into_iter().filter(|p| !p.archived).collect();
@@ -115,10 +132,8 @@ pub fn read(notes: &Notes, library: &Library, now: Now, utc_offset_minutes: i16)
         });
     }
     for item in &items {
-        let Some(text) = item.page.as_deref() else { continue };
-        let facts = crate::facts::read(text, now, utc_offset_minutes);
-        let ahead: Vec<&FoundDate> =
-            facts.dates.iter().filter(|d| d.last_day >= today).collect();
+        let dates = dates_in(library, item, utc_offset_minutes);
+        let ahead: Vec<&FoundDate> = dates.iter().filter(|d| d.last_day >= today).collect();
         if let Some(date) = ahead.first() {
             found.push(Found {
                 title: date.title.clone(),
@@ -257,6 +272,48 @@ mod tests {
         let s = student();
         let things = s.things(Now::at(at(16, 620)), IST);
         assert!(things.found.is_empty(), "{:?}", things.found);
+    }
+
+    #[test]
+    fn a_notice_is_dated_from_the_day_it_was_kept() {
+        // Kept on 5 Nov 2026 saying "15 Nov". Four months on, read against
+        // today, that would be next November - offered a year after it was
+        // due. It is that November's, and it has passed.
+        let s = student();
+        let march = local_instant(civil_day(2027, 3, 1).expect("a day"), 620, IST);
+        let things = s.things(Now::at(march), IST);
+        assert!(things.found.is_empty(), "{:?}", things.found);
+    }
+
+    #[test]
+    fn a_warm_memo_answers_as_a_fresh_replay_does() {
+        // Asked twice, the second answer comes from the memo; a session that
+        // has never been asked reads everything afresh. All three agree.
+        let warm = student();
+        let now = Now::at(at(9, 620));
+        let first = warm.things(now, IST);
+        let second = warm.things(now, IST);
+        let fresh = student().things(now, IST);
+        assert_eq!(first, second);
+        assert_eq!(second, fresh);
+    }
+
+    #[test]
+    fn new_words_for_a_page_are_read_again() {
+        let mut s = student();
+        let now = Now::at(at(9, 620));
+        assert_eq!(s.things(now, IST).found[0].said, "15 Nov");
+        // The phone reads the PDF again and the date in it is different.
+        record(
+            &mut s,
+            9,
+            at(9, 610),
+            OpKind::CaptureRead {
+                capture: CaptureId::new("cap-1"),
+                text: "Hostel office\n\nHostel fee due 20 Nov".to_owned(),
+            },
+        );
+        assert_eq!(s.things(now, IST).found[0].said, "20 Nov");
     }
 
     #[test]

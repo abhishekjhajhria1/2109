@@ -633,6 +633,31 @@ void main() {
         );
       },
     );
+
+    // **You as the app draws it** (ADR-0159): inside the shell, on the light,
+    // with the bar. The frames above shoot You standing alone on flat ground,
+    // which is calmer than what a reader sees - and the owner judged the look
+    // from one of them. This frame is the honest one.
+    for (final bool dark in [false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'you-lit',
+        child: SettingsHost(
+          child: Shell(
+            destinations: barFor(chosen: true, arriving: false),
+            build: (BuildContext context, Dest dest) =>
+                dest == Dest.you ? You(view: view) : const SizedBox.shrink(),
+          ),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('You'));
+          await t.pump(const Duration(milliseconds: 400));
+        },
+      );
+    }
   });
 
   testWidgets('notes', (WidgetTester tester) async {

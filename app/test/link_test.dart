@@ -54,13 +54,21 @@ void main() {
     );
 
     final LinkKeeper again = LinkKeeper(file, random: Random(99))..load();
-    expect(again.secret, first.secret, reason: 'a new key would un-pair everything');
+    expect(
+      again.secret,
+      first.secret,
+      reason: 'a new key would un-pair everything',
+    );
     expect(again.knows('aa'), isTrue);
     expect(again.knows('bb'), isFalse);
 
     again.forget('aa');
     final LinkKeeper third = LinkKeeper(file)..load();
-    expect(third.knows('aa'), isFalse, reason: 'forgetting outlives the run too');
+    expect(
+      third.knows('aa'),
+      isFalse,
+      reason: 'forgetting outlives the run too',
+    );
     expect(third.secret, first.secret);
   });
 
@@ -79,19 +87,22 @@ void main() {
     expect(keeper.paired.first.name, 'Chrome again');
   });
 
-  test('a file that will not read starts a new key rather than refusing to open', () async {
-    final Directory dir = await Directory.systemTemp.createTemp('link');
-    addTearDown(() => dir.delete(recursive: true));
-    final File file = File('${dir.path}${Platform.pathSeparator}link.json');
-    file.writeAsStringSync('not json at all');
+  test(
+    'a file that will not read starts a new key rather than refusing to open',
+    () async {
+      final Directory dir = await Directory.systemTemp.createTemp('link');
+      addTearDown(() => dir.delete(recursive: true));
+      final File file = File('${dir.path}${Platform.pathSeparator}link.json');
+      file.writeAsStringSync('not json at all');
 
-    final LinkKeeper keeper = LinkKeeper(file)..load();
+      final LinkKeeper keeper = LinkKeeper(file)..load();
 
-    expect(keeper.secret.length, 64);
-    expect(keeper.paired, isEmpty);
-    // And it wrote the new key, so the next launch keeps this one.
-    final Map<String, dynamic> held =
-        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-    expect(held['secret'], keeper.secret);
-  });
+      expect(keeper.secret.length, 64);
+      expect(keeper.paired, isEmpty);
+      // And it wrote the new key, so the next launch keeps this one.
+      final Map<String, dynamic> held =
+          jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      expect(held['secret'], keeper.secret);
+    },
+  );
 }

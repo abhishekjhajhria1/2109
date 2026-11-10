@@ -67,16 +67,18 @@ class LifeView {
         m['courses'],
       ).map((Object? c) => CourseLine.parse(_map(c))).toList(growable: false),
       sgpa: _maybe(m['sgpa']),
-      cantMiss: _list(m['cant_miss'])
-          .map((Object? c) => CantMissLine.parse(_map(c)))
-          .toList(growable: false),
+      cantMiss: _list(
+        m['cant_miss'],
+      ).map((Object? c) => CantMissLine.parse(_map(c))).toList(growable: false),
       ask: _list(
         m['ask'],
       ).map((Object? a) => AskLine.parse(_map(a))).toList(growable: false),
       fixes: _list(
         m['fixes'],
       ).map((Object? f) => FixLine.parse(_map(f))).toList(growable: false),
-      crunch: _list(m['crunch']).map(_str).where((String s) => s.isNotEmpty).toList(growable: false),
+      crunch: _list(
+        m['crunch'],
+      ).map(_str).where((String s) => s.isNotEmpty).toList(growable: false),
       size: SizeLine.parse(_map(m['size'])),
       stop: _maybe(m['stop']),
       lightDay: _maybe(m['light_day']),
@@ -311,12 +313,12 @@ class QuarterDraft {
     }
     return QuarterDraft(
       source: _str(m['source']),
-      weekly: _list(m['weekly'])
-          .map((Object? c) => DraftWeekly.parse(_map(c)))
-          .toList(growable: false),
-      tasks: _list(m['tasks'])
-          .map((Object? t) => DraftTask.parse(_map(t)))
-          .toList(growable: false),
+      weekly: _list(
+        m['weekly'],
+      ).map((Object? c) => DraftWeekly.parse(_map(c))).toList(growable: false),
+      tasks: _list(
+        m['tasks'],
+      ).map((Object? t) => DraftTask.parse(_map(t))).toList(growable: false),
       said: _str(m['said']),
     );
   }
@@ -394,7 +396,11 @@ class CantMissLine {
 
 /// A task that keeps moving.
 class AskLine {
-  const AskLine({required this.task, required this.title, required this.laters});
+  const AskLine({
+    required this.task,
+    required this.title,
+    required this.laters,
+  });
 
   final String task;
   final String title;
