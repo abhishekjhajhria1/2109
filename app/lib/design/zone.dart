@@ -100,10 +100,7 @@ class Measured extends StatelessWidget {
     if (MediaQuery.sizeOf(context).width <= width) return child;
     return Align(
       alignment: Alignment.topCenter,
-      child: SizedBox(
-        width: measuredWidth(context, width: width),
-        child: child,
-      ),
+      child: SizedBox(width: measuredWidth(context, width: width), child: child),
     );
   }
 }

@@ -60,7 +60,9 @@ void main() {
       expect(verb, findsOneWidget, reason: 'no capsule at ${_pc(scale)}');
 
       final double word = tester.getSize(verb).width;
-      final double capsule = tester.getSize(find.byType(Capsule).first).width;
+      final double capsule = tester
+          .getSize(find.byType(Capsule).first)
+          .width;
       final double slack = (capsule - Capsule.pad * 2) - word;
 
       expect(

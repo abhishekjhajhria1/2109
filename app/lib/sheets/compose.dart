@@ -51,10 +51,7 @@ const Map<String, (String, String)> _said = <String, (String, String)>{
     'What is underneath',
     'The foundations under something you keep missing',
   ),
-  'fading': (
-    'What is fading',
-    'What you would lose first, with a date to lose it by',
-  ),
+  'fading': ('What is fading', 'What you would lose first, with a date to lose it by'),
   'day': ('Your day', 'The rest of today, planned around how you live it'),
   'asked': ('Asked for later', 'Things you said to bring back'),
   'waiting': ('Waiting to be read', 'What you saved and have not opened'),
@@ -134,7 +131,11 @@ class ComposeSheet extends StatelessWidget {
   /// returns to where the default put it rather than to the end, because the
   /// reader did not ask to reorder anything. `offerable` is always in the one
   /// fixed order, so filtering it is what does that.
-  void _toggle(BuildContext context, CompositionView composition, String band) {
+  void _toggle(
+    BuildContext context,
+    CompositionView composition,
+    String band,
+  ) {
     final Set<String> wanted = <String>{
       for (final BandChoice row in composition.offerable)
         if (row.wanted) row.band,
@@ -159,9 +160,8 @@ class ComposeSheet extends StatelessWidget {
   }
 
   /// Everything currently offerable, in the order the core lists it.
-  List<String> _defaultOrder(List<BandChoice> rows) => <String>[
-    for (final BandChoice row in rows) row.band,
-  ];
+  List<String> _defaultOrder(List<BandChoice> rows) =>
+      <String>[for (final BandChoice row in rows) row.band];
 
   void _write(BuildContext context, List<String> bands) {
     CoreHost.actOn(
@@ -188,9 +188,7 @@ class _Mark extends StatelessWidget {
       child: SizedBox(
         width: 22,
         height: 22,
-        child: CustomPaint(
-          painter: _MarkPainter(on: on, palette: p),
-        ),
+        child: CustomPaint(painter: _MarkPainter(on: on, palette: p)),
       ),
     );
   }

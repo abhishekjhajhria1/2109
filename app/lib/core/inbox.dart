@@ -116,11 +116,7 @@ int record(Brain brain, List<String> lines, List<TaskRow> open) {
           }, at: tap.at);
           continue;
         case 'exercise_skipped':
-          brain.lifeOp(
-            'exercise_skipped',
-            const <String, Object?>{},
-            at: tap.at,
-          );
+          brain.lifeOp('exercise_skipped', const <String, Object?>{}, at: tap.at);
           continue;
         case 'class_attended' || 'class_missed':
           final String? course = tap.course;

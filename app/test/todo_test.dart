@@ -66,36 +66,30 @@ void main() {
     expect(ToDoView.none.rows, isEmpty);
   });
 
-  test(
-    'a saved thing carries when it comes back, and nothing when it does not',
-    () {
-      final List<Item> items = Item.parseAll(<Object?>[
-        <String, Object?>{
-          'id': 'cap-1',
-          'title': 'One',
-          'url': 'https://example.test/1',
-          'kind': 'article',
-          'minutes': 3,
-          'highlights': 0,
-          'state': 'seen',
-          'remind_at': 1790000000000,
-        },
-        <String, Object?>{
-          'id': 'cap-2',
-          'title': 'Two',
-          'url': 'https://example.test/2',
-          'kind': 'video',
-          'minutes': 45,
-          'highlights': 0,
-          'state': 'seen',
-        },
-      ]);
+  test('a saved thing carries when it comes back, and nothing when it does not', () {
+    final List<Item> items = Item.parseAll(<Object?>[
+      <String, Object?>{
+        'id': 'cap-1',
+        'title': 'One',
+        'url': 'https://example.test/1',
+        'kind': 'article',
+        'minutes': 3,
+        'highlights': 0,
+        'state': 'seen',
+        'remind_at': 1790000000000,
+      },
+      <String, Object?>{
+        'id': 'cap-2',
+        'title': 'Two',
+        'url': 'https://example.test/2',
+        'kind': 'video',
+        'minutes': 45,
+        'highlights': 0,
+        'state': 'seen',
+      },
+    ]);
 
-      expect(
-        items[0].remindAt,
-        DateTime.fromMillisecondsSinceEpoch(1790000000000),
-      );
-      expect(items[1].remindAt, isNull);
-    },
-  );
+    expect(items[0].remindAt, DateTime.fromMillisecondsSinceEpoch(1790000000000));
+    expect(items[1].remindAt, isNull);
+  });
 }

@@ -144,7 +144,8 @@ class _AiSaidState extends State<AiSaid> {
   }
 
   /// Who answered: Saekhi Horizon, or the reader's own AI.
-  String get _who => CoreHost.maybeActOn(context)?.assistant?.onHorizon == true
+  String get _who =>
+      CoreHost.maybeActOn(context)?.assistant?.onHorizon == true
       ? 'Saekhi Horizon'
       : 'Your AI';
 
@@ -159,6 +160,7 @@ class _AiSaidState extends State<AiSaid> {
     if (assistant!.onHorizon) return 'One answer from Saekhi Horizon';
     return 'One call, on your own key';
   }
+
 
   Future<void> _ask() async {
     final CoreHostState? host = CoreHost.maybeActOn(context);

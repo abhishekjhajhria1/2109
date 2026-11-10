@@ -225,13 +225,7 @@ class _CardSheetState extends State<CardSheet> {
 
     void spent(String purpose, int tokensIn, int tokensOut) => host.act(
       (Brain b) => b.append(
-        b.aiCallMadeOp(
-          mintOpId(),
-          DateTime.now(),
-          purpose,
-          tokensIn,
-          tokensOut,
-        ),
+        b.aiCallMadeOp(mintOpId(), DateTime.now(), purpose, tokensIn, tokensOut),
       ),
     );
 
@@ -322,9 +316,7 @@ class _CardSheetState extends State<CardSheet> {
               AppRow(
                 flat: true,
                 chevron: false,
-                title: _drafting
-                    ? 'Asking your AI…'
-                    : 'Draft some with your AI',
+                title: _drafting ? 'Asking your AI…' : 'Draft some with your AI',
                 subtitle: _draftSubtitle(),
                 onTap: _drafting ? null : _draft,
               ),

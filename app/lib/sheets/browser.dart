@@ -119,7 +119,10 @@ class _BrowserSheetState extends State<BrowserSheet> {
       style: Typo.body.copyWith(color: p.ink),
     ),
     const SizedBox(height: 12),
-    Text(digits, style: Typo.readout.copyWith(color: p.ink, letterSpacing: 5)),
+    Text(
+      digits,
+      style: Typo.readout.copyWith(color: p.ink, letterSpacing: 5),
+    ),
     const SizedBox(height: 8),
     Text(
       'The browser is showing six digits too. They have to be these, character '

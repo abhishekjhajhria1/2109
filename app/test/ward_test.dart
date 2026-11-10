@@ -166,15 +166,14 @@ void main() {
     expect(find.textContaining(RegExp(r'\d')), findsNothing);
   });
 
-  testWidgets(
-    'the week is a switch in the butler settings, off until turned on',
-    (WidgetTester tester) async {
-      await _pump(tester, WardSettings(view: _view(_evening)));
-      expect(find.text('Your week'), findsOneWidget);
-      expect(find.text('On Sundays'), findsOneWidget);
-      expect(find.text('Off'), findsWidgets);
-    },
-  );
+  testWidgets('the week is a switch in the butler settings, off until turned on', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, WardSettings(view: _view(_evening)));
+    expect(find.text('Your week'), findsOneWidget);
+    expect(find.text('On Sundays'), findsOneWidget);
+    expect(find.text('Off'), findsWidgets);
+  });
 
   test('the brief never comes in quiet hours, and Off is a choice', () {
     expect(morningTimes.whereType<int>().every((int m) => m >= 7 * 60), isTrue);

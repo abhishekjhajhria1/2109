@@ -251,38 +251,37 @@ void main() {
     expect(find.text('03/$total'), findsOneWidget);
   });
 
-  testWidgets(
-    'a card made from a note says so on its answer side, and opens it',
-    (WidgetTester tester) async {
-      // ADR-0117 §6. Built from the literal shape `due_cards` sends.
-      final Map<String, dynamic> row = Map<String, dynamic>.of(
-        (weekIn['dueCards'] as List<dynamic>).first as Map<String, dynamic>,
-      )..['from_note'] = <String, dynamic>{'note': 'n-1', 'title': 'Ratios'};
-      final List<DueCard> mine = DueCard.parseAll(jsonEncode(<Object>[row]));
-      expect(mine.single.fromNote?.note, 'n-1');
+  testWidgets('a card made from a note says so on its answer side, and opens it', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0117 §6. Built from the literal shape `due_cards` sends.
+    final Map<String, dynamic> row = Map<String, dynamic>.of(
+      (weekIn['dueCards'] as List<dynamic>).first as Map<String, dynamic>,
+    )..['from_note'] = <String, dynamic>{'note': 'n-1', 'title': 'Ratios'};
+    final List<DueCard> mine = DueCard.parseAll(jsonEncode(<Object>[row]));
+    expect(mine.single.fromNote?.note, 'n-1');
 
-      final List<WidgetBuilder> pushed = <WidgetBuilder>[];
-      await _open(
-        tester,
-        scale: 1.0,
-        queue: mine,
-        titles: titles,
-        pushed: pushed,
-      );
-      // **Not before the reveal**: a note's title can be the answer.
-      expect(find.text('From your note Ratios'), findsNothing);
+    final List<WidgetBuilder> pushed = <WidgetBuilder>[];
+    await _open(
+      tester,
+      scale: 1.0,
+      queue: mine,
+      titles: titles,
+      pushed: pushed,
+    );
+    // **Not before the reveal**: a note's title can be the answer.
+    expect(find.text('From your note Ratios'), findsNothing);
 
-      await tester.tap(find.text('Show answer'));
-      await tester.pumpAndSettle();
-      expect(find.text('From your note Ratios'), findsOneWidget);
+    await tester.tap(find.text('Show answer'));
+    await tester.pumpAndSettle();
+    expect(find.text('From your note Ratios'), findsOneWidget);
 
-      await tester.tap(find.text('From your note Ratios'));
-      await tester.pump();
-      expect(pushed, hasLength(1), reason: 'the note, as a sheet over Review');
-      // Still the same card, still turned over.
-      expect(find.text('Show answer'), findsNothing);
-    },
-  );
+    await tester.tap(find.text('From your note Ratios'));
+    await tester.pump();
+    expect(pushed, hasLength(1), reason: 'the note, as a sheet over Review');
+    // Still the same card, still turned over.
+    expect(find.text('Show answer'), findsNothing);
+  });
 
   testWidgets('a card nobody made from a note says nothing about notes', (
     WidgetTester tester,

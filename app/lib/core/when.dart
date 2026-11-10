@@ -96,7 +96,11 @@ String clockSaid(DateTime at) => _clock(at);
 /// at 9 am`, or the weekday and the time.
 String daySaid(DateTime at, DateTime now) {
   final DateTime today = DateTime(now.year, now.month, now.day);
-  final int days = DateTime(at.year, at.month, at.day).difference(today).inDays;
+  final int days = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(today).inDays;
   if (days == 0) return 'today at ${_clock(at)}';
   if (days == 1) return 'tomorrow at ${_clock(at)}';
   if (days == -1) return 'yesterday at ${_clock(at)}';
@@ -108,7 +112,11 @@ String daySaid(DateTime at, DateTime now) {
 /// a time, whose last minute is not worth naming (ADR-0116).
 String dayNamed(DateTime at, DateTime now) {
   final DateTime today = DateTime(now.year, now.month, now.day);
-  final int days = DateTime(at.year, at.month, at.day).difference(today).inDays;
+  final int days = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(today).inDays;
   if (days == 0) return 'today';
   if (days == 1) return 'tomorrow';
   if (days > 1 && days < 7) return _days[at.weekday - 1];
@@ -131,7 +139,11 @@ List<WhenChoice> comeBackChoices(DateTime now) {
     inAnHour.minute + (past == 0 ? 0 : 5 - past),
   );
   return <WhenChoice>[
-    WhenChoice(label: 'In an hour', when: marked, says: daySaid(marked, now)),
+    WhenChoice(
+      label: 'In an hour',
+      when: marked,
+      says: daySaid(marked, now),
+    ),
     ...whenChoices(now),
   ];
 }

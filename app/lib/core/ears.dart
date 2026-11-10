@@ -108,8 +108,7 @@ class VoiceModel {
       sha256:
           '394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2',
       multilingual: true,
-      note:
-          'Every language, and the most accurate by a long way. '
+      note: 'Every language, and the most accurate by a long way. '
           'A big download, and it wants a recent phone.',
     ),
   ];
