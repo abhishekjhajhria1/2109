@@ -102,7 +102,7 @@ same commit that does the work. ADR-0159 records the decisions.
 - [x] Flutter: analyze, tests, the two real-core walks extended to the new
       tabs, the camera redrawn.
 - [x] ADR-0159, glossary, feature ledger, memory graph, this plan ticked.
-- [ ] Release APK for the owner.
+- [x] Release APK for the owner (rebuilt 10 Nov with ADR-0160 and ADR-0161).
 
 ## Coming after this build (decided, not in it)
 
