@@ -1053,6 +1053,13 @@ char *brain_ready_op(BrainHandle *handle, const char *op_id, double now_ms,
 char *brain_job_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                      const char *phone_json, const char *text);
 
+/* A question about the reader's own day, answered, or null (ADR-0163):
+   {topic: next|today|day|week|due|free|classes|attendance|list|practice|
+   review, said, lines, door: today|week|list|courses|practice|review}.
+   Writes nothing and asks no model. */
+char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json, const char *text);
+
 /* Replies that fit a shared message, or null (ADR-0157): {kind:
    meeting|request|question|thanks|note, choices, when, to_do}. Keeps
    nothing. */

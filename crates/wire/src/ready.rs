@@ -130,6 +130,37 @@ pub fn job_with(
     }))
 }
 
+/// A question about the reader's own day, answered (ADR-0163), or `null`
+/// when the words are not one: `{topic, said, lines, door}`. `topic` is
+/// `next`, `today`, `day`, `week`, `due`, `free`, `classes`, `attendance`,
+/// `list`, `practice` or `review`; `door` is where the whole of it can be
+/// seen (`today`, `week`, `list`, `courses`, `practice`, `review`). Writes
+/// nothing and asks no model.
+pub fn about_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    text: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let told = session.about(text, at(now_ms), utc_offset_minutes, &phone);
+    encode(&told.map(|t| ToldDto {
+        topic: t.topic.word(),
+        door: t.topic.door(),
+        said: t.said,
+        lines: t.lines,
+    }))
+}
+
+#[derive(Serialize)]
+struct ToldDto {
+    topic: &'static str,
+    said: String,
+    lines: Vec<String>,
+    door: &'static str,
+}
+
 #[derive(Serialize, Default)]
 struct JobDto {
     kind: &'static str,
@@ -305,5 +336,69 @@ mod tests {
         let stopped: Value =
             serde_json::from_str(&scroll_watch(&session, 330, "{}").unwrap()).unwrap();
         assert_eq!(stopped["on"], false);
+    }
+
+    #[test]
+    fn a_question_about_the_day_is_answered_from_the_log_and_others_are_not() {
+        let mut session = Session::new();
+        // Physics was this morning (Wednesday 9:00); Chemistry is tomorrow.
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":540,"minutes":60}]}"#,
+            NOW - 30.0 * 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "course",
+            r#"{"course":"chem","name":"Chemistry","credits":3,"min_attendance":75,"slots":[{"day":"thu","start":600,"minutes":60}]}"#,
+            NOW - 30.0 * 86_400_000.0,
+        );
+        for (n, attended) in [(2, true), (3, true), (4, true), (5, false)] {
+            record(
+                &mut session,
+                n,
+                "class_marked",
+                &format!(r#"{{"course":"phy","attended":{attended}}}"#),
+                NOW - (10.0 - n as f64) * 86_400_000.0,
+            );
+        }
+        let ask = |text: &str| -> Value {
+            serde_json::from_str(&about_with(&session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+
+        let next_class = ask("When is my next class?");
+        assert_eq!(next_class["topic"], "classes");
+        assert_eq!(next_class["said"], "Your next class is Chemistry at 10:00 am tomorrow.");
+        assert_eq!(next_class["door"], "courses");
+
+        assert_eq!(
+            ask("do I have class today")["said"],
+            "One class today: Physics at 9:00 am."
+        );
+
+        let physics = ask("how many classes can I miss in physics?");
+        assert_eq!(physics["topic"], "attendance");
+        assert_eq!(
+            physics["said"],
+            "Physics: 3 of 4 attended. Right on the line: don't miss the next one."
+        );
+
+        let all = ask("how is my attendance");
+        assert_eq!(all["lines"].as_array().map(Vec::len), Some(1), "only marked classes");
+
+        assert_eq!(ask("what's on my list?")["said"], "Your list is empty.");
+        assert_eq!(ask("any deadlines?")["said"], "Nothing is due in the next seven days.");
+        assert_eq!(ask("what's next?")["topic"], "next");
+        assert_eq!(ask("am I free at 9 pm")["topic"], "free");
+
+        // Not about the day: left for the list, the job and what was kept.
+        for other in
+            ["What did I keep about interviews?", "Remind me to call home at 7", "ratios"]
+        {
+            assert_eq!(about_with(&session, NOW, 330, "{}", other).unwrap(), "null", "{other}");
+        }
     }
 }

@@ -546,6 +546,13 @@ text. Never written, never authoritative; answers are the same without it.
 **Refresh** *(ADR-0160)*
 The app re-reading every answer after a write. What a tap waits for.
 
+**A question about the day** *(ADR-0163)*
+Words typed in Ask that ask about the reader's own day - what is next,
+whether a time is free, the next class, attendance, what is due - answered
+by the core in a sentence (`about.rs`, **Told**). Not a **question** in
+ADR-0129's sense, which is answered from what was *kept*; not a **job**,
+which asks for something to be done. No model answers it.
+
 **Read once** *(ADR-0162)*
 An answer whose words came back exactly as they were last time is not
 turned into objects again; the ones from last time are handed back

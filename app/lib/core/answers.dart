@@ -4464,6 +4464,50 @@ class Offer {
   final String? course;
 }
 
+/// A question about the reader's own day, answered by the core (ADR-0163):
+/// what is next, today, a day this week, what is due, free time, classes,
+/// attendance, the list, practice or review. Every word is the core's.
+class Told {
+  const Told({
+    required this.topic,
+    required this.said,
+    this.lines = const <String>[],
+    this.door = '',
+  });
+
+  /// `null` when the words were not a question about the day.
+  static Told? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final String said = _str(decoded, 'said');
+    if (said.isEmpty) return null;
+    return Told(
+      topic: _str(decoded, 'topic'),
+      said: said,
+      lines: <String>[
+        for (final Object? l
+            in (decoded['lines'] as List?) ?? const <Object?>[])
+          if (l is String) l,
+      ],
+      door: _str(decoded, 'door'),
+    );
+  }
+
+  /// `next`, `today`, `day`, `week`, `due`, `free`, `classes`,
+  /// `attendance`, `list`, `practice` or `review`.
+  final String topic;
+
+  /// The answer, in a sentence or two.
+  final String said;
+
+  /// A few lines under it.
+  final List<String> lines;
+
+  /// Where the whole of it is: `today`, `week`, `list`, `courses`,
+  /// `practice` or `review`.
+  final String door;
+}
+
 /// A job read from typed words (ADR-0157). From `brain_job_with`.
 class Job {
   const Job({

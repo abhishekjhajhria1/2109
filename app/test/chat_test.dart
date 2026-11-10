@@ -31,6 +31,13 @@ final Asked _kept = Asked.parse(
   '"passage":"Tell the story of the project first.","url":null}]}',
 );
 
+/// `brain_about_with` for "What's next?" (ADR-0163).
+final Told _next = Told.parse(
+  '{"topic":"next","said":"Physics until 11:00 am, then Review at 11:15 am.",'
+  '"lines":["11:15 am · Review · 5 min","2:00 pm · Chemistry · 1 h"],'
+  '"door":"today"}',
+)!;
+
 Exchange _answers(String said, DateTime at) => switch (said) {
   'Remind me to call Asha at 6 pm' => Exchange(
     said: said,
@@ -47,6 +54,7 @@ Exchange _answers(String said, DateTime at) => switch (said) {
     at: at,
     concepts: const <Touched>[Touched(concept: 'ratios', title: 'Ratios')],
   ),
+  "What's next?" => Exchange(said: said, at: at, told: _next),
   _ => Exchange(said: said, at: at),
 };
 
@@ -83,6 +91,37 @@ void main() {
     expect(find.text('From what you kept'), findsOneWidget);
     expect(find.text('Your note “Interview prep”'), findsOneWidget);
     expect(find.text('Try'), findsNothing);
+  });
+
+  testWidgets("a question about the day is answered in the core's sentence", (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester, AskScreen(view: _view(), answer: _answers));
+    // The day itself is the first thing offered to try (ADR-0163).
+    await tester.tap(find.text("What's next?"));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Physics until 11:00 am, then Review at 11:15 am.'),
+      findsOneWidget,
+    );
+    expect(find.text('11:15 am · Review · 5 min'), findsOneWidget);
+    expect(find.text('2:00 pm · Chemistry · 1 h'), findsOneWidget);
+    // It is an answer, not a search of what was kept, and not a blank.
+    expect(find.text('From what you kept'), findsNothing);
+    expect(find.textContaining('Nothing on this phone'), findsNothing);
+    // No doors were handed in here, so no link is drawn to nowhere.
+    expect(find.text('Open Today'), findsNothing);
+  });
+
+  test('words that are not about the day read as no answer about it', () {
+    expect(Told.parse('null'), isNull);
+    expect(Told.parse('{"topic":"next","said":"","lines":[]}'), isNull);
+    final Told told = Told.parse(
+      '{"topic":"free","said":"Yes, 4:00 pm is free.","lines":[],"door":"today"}',
+    )!;
+    expect(told.topic, 'free');
+    expect(told.lines, isEmpty);
+    expect(told.door, 'today');
   });
 
   testWidgets('something to do is offered, and is on the list only on Add', (

@@ -297,6 +297,11 @@ same list as the first eight groups, in a reader's words.
   in the shade while a session is timed, with a **Stop** button that keeps
   the time without opening the app (ADR-0162), and each
   session's words as the skill's **journal**
+- **Ask answers about your day** (10 Nov 2026, ADR-0163): "What's next?",
+  "Am I free at 5?", "When is my next class?", "Can I miss Physics?",
+  "What's due?" are answered in a sentence from the plan, the timetable and
+  the list - on the phone, with no AI model. English phrasings only; it
+  answers and does not yet act on what is said
 - **Speed on this phone** (10 Nov 2026, ADR-0160): Settings shows what
   Saekhi's own work costs on the phone in hand; the work itself is six times
   lighter on a year of use (347 ms to 57 ms for a refresh, on a development

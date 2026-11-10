@@ -1143,6 +1143,12 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     (Brain brain) => Job.parse(brain.jobWith(DateTime.now(), _phone, text)),
   );
 
+  /// A question about the reader's own day, answered by the core
+  /// (ADR-0163), or null when the words are not one. Writes nothing.
+  Told? about(String text) => query<Told?>(
+    (Brain brain) => Told.parse(brain.aboutWith(DateTime.now(), _phone, text)),
+  );
+
   /// Asks the core a question that writes nothing, and rereads nothing
   /// (ADR-0146: the draft of the next three months). Null when the core is not open.
   T? query<T>(T Function(Brain) read) {

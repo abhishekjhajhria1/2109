@@ -1913,6 +1913,113 @@ impl Session {
         crate::ahead::read(&plans, &due, today, utc_offset_minutes)
     }
 
+    /// A question about the reader's own day, answered in a sentence
+    /// (ADR-0163), or `None` when the words are not one - then they are a
+    /// job, a thing to do, or a question for what was kept, as before.
+    ///
+    /// Every fact is one the core already had: the day's plan, the week
+    /// ahead, the list, the timetable, the standings, the practice. Nothing
+    /// is written and no model is asked.
+    pub fn about(
+        &self,
+        question: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> Option<crate::about::Told> {
+        use crate::about::{self, Topic, Which};
+        use crate::butler::{local_day, weekday_name, weekday_of};
+        let asked = about::read(question)?;
+        let offset = utc_offset_minutes;
+        let today = local_day(now.instant(), offset);
+        let today_weekday = weekday_of(today);
+        // Days from today the question names: tomorrow, or the next such
+        // weekday (today's own name is today).
+        let in_days = |which: Which| match which {
+            Which::Today => 0,
+            Which::Tomorrow => 1,
+            Which::Weekday(day) => (day as i64 - today_weekday as i64).rem_euclid(7),
+        };
+        Some(match asked.topic {
+            Topic::Next => about::next(&self.planned_with(now, offset, phone), now, offset),
+            Topic::Today => {
+                let week = self.week_ahead(now, offset, phone);
+                about::today(
+                    &self.planned_with(now, offset, phone),
+                    week.days.first(),
+                    now,
+                    offset,
+                )
+            }
+            Topic::Day => {
+                let days = asked.which.map_or(1, in_days);
+                let week = self.week_ahead(now, offset, phone);
+                let name = match days {
+                    0 => "Today".to_owned(),
+                    1 => "Tomorrow".to_owned(),
+                    _ => weekday_name(weekday_of(today + days)).to_owned(),
+                };
+                let classes: Vec<(String, i64)> =
+                    crate::life::classes_on(self.life(), today + days)
+                        .into_iter()
+                        .map(|(course, slot)| (course.name.clone(), i64::from(slot.start)))
+                        .collect();
+                about::day(week.days.get(days as usize), &name, &classes)
+            }
+            Topic::Week => about::week(&self.week_ahead(now, offset, phone)),
+            Topic::Due => {
+                let overdue: Vec<String> = self
+                    .tasks()
+                    .open()
+                    .iter()
+                    .filter(|t| t.due.is_some_and(|due| local_day(due, offset) < today))
+                    .map(|t| t.title.clone())
+                    .collect();
+                about::due(&overdue, &self.week_ahead(now, offset, phone))
+            }
+            Topic::Free => {
+                about::free(&self.planned_with(now, offset, phone), now, offset, asked.time)
+            }
+            Topic::Classes => {
+                let life = self.life();
+                let classes: Vec<about::Class> = (0..7)
+                    .flat_map(|d| {
+                        crate::life::classes_on(life, today + d).into_iter().map(
+                            move |(course, slot)| about::Class {
+                                in_days: d,
+                                weekday: weekday_of(today + d),
+                                start: i64::from(slot.start),
+                                name: course.name.clone(),
+                            },
+                        )
+                    })
+                    .collect();
+                let any_set = life.courses().any(|course| !course.slots.is_empty());
+                about::classes(
+                    &classes,
+                    any_set,
+                    asked.which,
+                    today_weekday,
+                    crate::life::local_minute_of(now.instant(), offset),
+                )
+            }
+            Topic::Attendance => {
+                let standings: Vec<crate::life::Standing> =
+                    self.life().courses().map(crate::life::standing).collect();
+                about::attendance(&standings, &asked.words)
+            }
+            Topic::List => {
+                let open: Vec<String> =
+                    self.tasks().open().iter().map(|t| t.title.clone()).collect();
+                about::list(&open)
+            }
+            Topic::Practice => {
+                about::practice(&crate::practice::read(self.life(), now, offset), &asked.words)
+            }
+            Topic::Review => about::review(&self.planned_with(now, offset, phone)),
+        })
+    }
+
     /// The day as ADR-0103 plans it, before Ward adds what it says and the
     /// limit takes away what the reader stopped answering.
     fn planned(

@@ -2090,6 +2090,28 @@ class Brain {
     }
   }
 
+  /// A question about the reader's own day, answered in a sentence, or
+  /// `null` when the words are not one (ADR-0163). Writes nothing.
+  String aboutWith(DateTime now, String phoneJson, String text) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_about_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_about_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
   /// Replies that fit a shared message, or `null`. Keeps nothing.
   String replies(String text, DateTime now) {
     final Pointer<Utf8> words = text.toNativeUtf8();

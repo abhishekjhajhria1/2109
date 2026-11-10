@@ -60,6 +60,14 @@ void main() {
         find.text('Wrote the email. Nothing is sent until you tap Send.'),
         findsOneWidget,
       );
+      // **And answers about the day itself** (ADR-0163), from the core:
+      // courses were named on day one, but no timetable yet, and it says so
+      // rather than searching what was kept.
+      await walk.ask('when is my next class?');
+      expect(find.textContaining('No classes are set up yet.'), findsOneWidget);
+      expect(find.text('Open classes and attendance'), findsOneWidget);
+      expect(find.textContaining('Nothing on this phone'), findsNothing);
+
       await walk.tap('Today');
       // The Ask tab stays built behind Today, so what counts is what can
       // be touched: Today is in front again.

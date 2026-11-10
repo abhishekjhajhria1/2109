@@ -78,6 +78,7 @@ class Exchange {
     this.found = Found.none,
     this.concepts = const <Touched>[],
     this.job,
+    this.told,
   });
 
   /// What the reader typed.
@@ -101,9 +102,13 @@ class Exchange {
   /// A job the words gave, done as far as the phone can (ADR-0157), or null.
   final Job? job;
 
+  /// An answer about the reader's own day (ADR-0163), or null.
+  final Told? told;
+
   /// Whether the core had anything at all to say.
   bool get answered =>
       job != null ||
+      told != null ||
       intention != null ||
       asked.asking ||
       found.hits.isNotEmpty ||
@@ -166,6 +171,30 @@ class _AskScreenState extends State<AskScreen> {
     if (mounted) setState(() {});
   }
 
+  /// The place an answer about the day points at (ADR-0163), as a door Ask
+  /// already knows how to open, with the words for its link. Null where
+  /// there are no doors (a test) or the core named none.
+  (String, Door)? _placeOf(Told? told) {
+    final RootDoors? doors = widget.doors;
+    if (told == null || doors == null) return null;
+    final (String name, String label)? to = switch (told.door) {
+      'today' => ('Today', 'Open Today'),
+      'week' => ('Today', 'See it on Today'),
+      'list' => ('Your list', 'Open your list'),
+      'courses' => ('Classes and gym', 'Open classes and attendance'),
+      'practice' => ('Path', 'Open your skills on Path'),
+      'review' => ('Review', 'Begin review'),
+      _ => null,
+    };
+    if (to == null) return null;
+    for (final Folder f in allDoors(widget.view, doors)) {
+      for (final Door d in f.doors) {
+        if (d.name == to.$1) return (to.$2, d);
+      }
+    }
+    return null;
+  }
+
   /// Opens a place the words named, and leaves Ask ready for the next thing.
   void _go(Door door) {
     _words.clear();
@@ -190,6 +219,10 @@ class _AskScreenState extends State<AskScreen> {
     // written, scheduled, planned - are that, not a line for the list.
     final Job? job = host.job(said);
     if (job != null) return Exchange(said: said, at: at, job: job);
+    // **Then the day itself** (ADR-0163): "what's next?", "am I free at
+    // 5?" are answered from the plan, not looked for in what was kept.
+    final Told? told = host.about(said);
+    if (told != null) return Exchange(said: said, at: at, told: told);
     final Asked asked = Asked.parse(brain.ask(said, at));
     final IntentionRead? read = IntentionRead.parse(
       brain.intentionRead(said, now: at),
@@ -316,6 +349,7 @@ class _AskScreenState extends State<AskScreen> {
                             exchange: _thread[i],
                             added: _added.contains(i),
                             onAdd: () => _add(i),
+                            place: _placeOf(_thread[i].told),
                           ),
                       ],
                     ),
@@ -360,17 +394,18 @@ class _AskScreenState extends State<AskScreen> {
   }
 }
 
-/// Three things to try, on a first visit: one of each kind of answer.
+/// A few things to try, on a first visit: one of each kind of answer - the
+/// day itself first (ADR-0163).
 class _Tries extends StatelessWidget {
   const _Tries({required this.onTry});
 
   final ValueChanged<String> onTry;
 
   static const List<String> _tries = <String>[
+    "What's next?",
     'Remind me to revise for an hour at 7 pm',
     "Email my professor that I'll miss class tomorrow",
     'What did I keep about interviews?',
-    'Explain compound interest',
   ];
 
   @override
@@ -436,11 +471,16 @@ class _Said extends StatelessWidget {
     required this.exchange,
     required this.added,
     required this.onAdd,
+    this.place,
   });
 
   final Exchange exchange;
   final bool added;
   final VoidCallback onAdd;
+
+  /// Where an answer about the day can be seen whole: the link's words and
+  /// the door it opens.
+  final (String, Door)? place;
 
   @override
   Widget build(BuildContext context) {
@@ -468,6 +508,12 @@ class _Said extends StatelessWidget {
             ),
           ),
           if (e.job != null) JobCard(job: e.job!, at: e.at),
+          if (e.told != null)
+            ToldAnswer(
+              told: e.told!,
+              link: place?.$1,
+              onOpen: place == null ? null : () => place!.$2.open(context),
+            ),
           if (read != null) ...<Widget>[
             const SizedBox(height: 18),
             const Heading('For your list'),
@@ -508,11 +554,60 @@ class _Said extends StatelessWidget {
           if (!e.answered) ...<Widget>[
             const SizedBox(height: 14),
             Text(
-              'Nothing on this phone answers that yet. Ask about your list, '
-              'something you kept, or a topic in your roadmaps.',
+              'Nothing on this phone answers that yet. Ask about your day, '
+              'your list, something you kept, or a topic in your roadmaps.',
               style: Typo.body.copyWith(color: p.inkSoft),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// An answer about the reader's own day (ADR-0163): the core's sentence, a
+/// few lines under it, and a way to the place that shows the whole of it.
+/// Every word but the link's is the core's.
+class ToldAnswer extends StatelessWidget {
+  const ToldAnswer({super.key, required this.told, this.link, this.onOpen});
+
+  final Told told;
+
+  /// The link's words, with [onOpen], when there is a place to open.
+  final String? link;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final String? words = link;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              told.said,
+              style: Typo.title(context).copyWith(color: p.ink),
+            ),
+          ),
+          if (told.lines.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Ledger(
+              children: <Widget>[
+                for (final String line in told.lines)
+                  AppRow(flat: true, title: line),
+              ],
+            ),
+          ],
+          if (words != null && onOpen != null)
+            Ledger(
+              children: <Widget>[
+                AppRow(flat: true, title: words, onTap: onOpen),
+              ],
+            ),
         ],
       ),
     );

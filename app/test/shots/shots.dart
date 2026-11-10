@@ -1447,6 +1447,34 @@ void main() {
           }
         },
       );
+      // **About the day** (ADR-0163): three questions about the reader's
+      // own day, each answered in the core's sentence.
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat-day',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(view: base, answer: _chatAnswers)
+              : const SizedBox.shrink(),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+          for (final String said in <String>[
+            "What's next?",
+            'Am I free at 5?',
+            'Can I miss Physics?',
+          ]) {
+            await t.enterText(find.byType(EditableText), said);
+            await t.testTextInput.receiveAction(TextInputAction.send);
+            await t.pump(const Duration(milliseconds: 400));
+          }
+        },
+      );
       // **Go to** (ADR-0155): a place named in Ask, offered above the box.
       await _shoot(
         tester,
@@ -1983,6 +2011,32 @@ String _tasksJson() {
 /// Literal core answers for the Ask frames (ADR-0150), in the shapes
 /// `brain_intention_read`, `brain_ask` and `brain_heard` send.
 Exchange _chatAnswers(String said, DateTime at) => switch (said) {
+  // `brain_about_with`'s own shapes (ADR-0163).
+  "What's next?" => Exchange(
+    said: said,
+    at: at,
+    told: Told.parse(
+      '{"topic":"next","said":"Physics until 11:00 am, then Review at '
+      '11:15 am.","lines":["11:15 am · Review · 5 min",'
+      '"2:00 pm · Chemistry · 1 h","5:30 pm · Gym · 45 min"],"door":"today"}',
+    ),
+  ),
+  'Am I free at 5?' => Exchange(
+    said: said,
+    at: at,
+    told: Told.parse(
+      '{"topic":"free","said":"Yes, 5:00 pm is free. Gym starts at 5:30 pm.",'
+      '"lines":[],"door":"today"}',
+    ),
+  ),
+  'Can I miss Physics?' => Exchange(
+    said: said,
+    at: at,
+    told: Told.parse(
+      '{"topic":"attendance","said":"Physics: 9 of 11 attended. You can miss '
+      '1 more class.","lines":[],"door":"courses"}',
+    ),
+  ),
   'Remind me to call Asha at 6 pm' => Exchange(
     said: said,
     at: at,

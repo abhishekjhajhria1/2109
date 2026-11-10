@@ -1,0 +1,1081 @@
+//! Asked about your own day (ADR-0163): "what's next?", "am I free at 5?",
+//! "how many classes can I miss?" - answered in a sentence, from what the
+//! core already knows, with **no model and no network**.
+//!
+//! Ask could find a note and add a reminder, but a question about the day
+//! itself went to a search of what was kept and came back with nothing. An
+//! assistant that plans the day has to be able to say what is in it.
+//!
+//! Two halves, kept apart:
+//!
+//! - [`read`] decides whether the words are a question about the day, and
+//!   which one. It knows no facts. It is deliberately narrow: words about
+//!   what was *kept* ("what did I save about interviews today?") are left for
+//!   `ask.rs`, and words that ask for something to be done ("remind me...")
+//!   for `intentions.rs` and `jobs.rs`.
+//! - The sayers ([`next`], [`free`], [`attendance`] and the rest) each take
+//!   the facts they need - a plan, the week, the standings - and word the
+//!   answer. `Session::about` is the only place that gathers the facts.
+//!
+//! Every word here is the core's (I-9). Nothing is written, nothing is
+//! guessed: a question the facts cannot answer says so ("No classes are set
+//! up yet") and never fills the gap.
+
+use crate::ahead::{DayAhead, WeekAhead};
+use crate::butler::weekday_name;
+use crate::day::{Block, BlockKind, Plan};
+use crate::life::{clock, local_minute_of, Standing};
+use crate::practice::Practice;
+use crate::time::{Now, Timestamp};
+
+/// What a question about the day is asking for.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Topic {
+    /// What is happening now and what comes after it.
+    Next,
+    /// The whole of today.
+    Today,
+    /// One other day this week: tomorrow, or a weekday by name.
+    Day,
+    /// The seven days ahead.
+    Week,
+    /// What falls due.
+    Due,
+    /// When there is free time, or whether a time is free.
+    Free,
+    /// Classes: the next one, or a day's.
+    Classes,
+    /// Attendance, and how many classes can be missed.
+    Attendance,
+    /// The to-do list.
+    List,
+    /// Practice toward a skill.
+    Practice,
+    /// Cards to review.
+    Review,
+}
+
+impl Topic {
+    /// The topic as one lower-case word, for the wire.
+    pub fn word(self) -> &'static str {
+        match self {
+            Topic::Next => "next",
+            Topic::Today => "today",
+            Topic::Day => "day",
+            Topic::Week => "week",
+            Topic::Due => "due",
+            Topic::Free => "free",
+            Topic::Classes => "classes",
+            Topic::Attendance => "attendance",
+            Topic::List => "list",
+            Topic::Practice => "practice",
+            Topic::Review => "review",
+        }
+    }
+
+    /// Where the whole of it can be seen, as a place a surface knows how to
+    /// open: `today`, `week`, `list`, `courses`, `practice` or `review`.
+    pub fn door(self) -> &'static str {
+        match self {
+            Topic::Next | Topic::Today | Topic::Free => "today",
+            Topic::Day | Topic::Week => "week",
+            Topic::Due | Topic::List => "list",
+            Topic::Classes | Topic::Attendance => "courses",
+            Topic::Practice => "practice",
+            Topic::Review => "review",
+        }
+    }
+}
+
+/// Which day a question names.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Which {
+    /// Today.
+    Today,
+    /// Tomorrow.
+    Tomorrow,
+    /// The next such weekday, Monday as 0. Today's own name means today.
+    Weekday(usize),
+}
+
+/// A question about the day, read.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Asked {
+    /// What it asks for.
+    pub topic: Topic,
+    /// The day it names, when it names one.
+    pub which: Option<Which>,
+    /// The clock time it names, in local minutes past midnight, with whether
+    /// the words said morning or evening. "at 5" is `(300, false)`: the
+    /// answer decides which five o'clock is meant.
+    pub time: Option<(i64, bool)>,
+    /// Its words, lower-cased and stripped, for matching a course or a
+    /// skill by name.
+    pub words: Vec<String>,
+}
+
+/// An answer about the day.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Told {
+    /// What was asked.
+    pub topic: Topic,
+    /// The answer, in a sentence or two.
+    pub said: String,
+    /// A few lines under it, when there is more than a sentence holds.
+    pub lines: Vec<String>,
+}
+
+/// The most lines under an answer: enough to be useful, short enough to
+/// read at a glance or hear read aloud.
+pub const MOST_LINES: usize = 5;
+
+/// The most words a question about the day has. Anything longer is prose,
+/// and prose is searched, not guessed at.
+const MOST_WORDS: usize = 14;
+
+/// Words that mean the question is about what was kept, not about the day.
+const KEPT: &[&str] = &[
+    "keep",
+    "kept",
+    "save",
+    "saved",
+    "note",
+    "notes",
+    "wrote",
+    "written",
+    "screenshot",
+    "screenshots",
+    "pdf",
+    "pdfs",
+    "link",
+    "links",
+    "bookmark",
+    "bookmarks",
+];
+
+/// Words that open something to be done rather than asked.
+const DOING: &[&str] = &["remind", "remember", "add", "email", "message", "draft", "schedule"];
+
+const WEEKDAYS: &[(&str, usize)] = &[
+    ("monday", 0),
+    ("mon", 0),
+    ("tuesday", 1),
+    ("tue", 1),
+    ("tues", 1),
+    ("wednesday", 2),
+    ("wed", 2),
+    ("thursday", 3),
+    ("thu", 3),
+    ("thurs", 3),
+    ("friday", 4),
+    ("fri", 4),
+    ("saturday", 5),
+    ("sat", 5),
+    ("sunday", 6),
+    ("sun", 6),
+];
+
+/// Reads `question` as a question about the day, or `None` when it is not
+/// one.
+pub fn read(question: &str) -> Option<Asked> {
+    let words = words_of(question);
+    if words.is_empty() || words.len() > MOST_WORDS {
+        return None;
+    }
+    let has = |word: &str| words.iter().any(|w| w == word);
+    let any = |list: &[&str]| list.iter().any(|word| has(word));
+    if any(KEPT) || DOING.contains(&words[0].as_str()) {
+        return None;
+    }
+    let text = words.join(" ");
+    let says = |phrase: &str| contains_phrase(&text, phrase);
+
+    let which = if has("tomorrow") {
+        Some(Which::Tomorrow)
+    } else if has("today") || has("tonight") {
+        Some(Which::Today)
+    } else {
+        words.iter().find_map(|w| {
+            WEEKDAYS.iter().find(|(name, _)| name == w).map(|(_, day)| Which::Weekday(*day))
+        })
+    };
+    let time = time_in(&words);
+
+    let topic = if has("attendance") || has("bunk") || says("can i miss") || says("can i skip")
+    {
+        Topic::Attendance
+    } else if has("free") && (words.len() <= 2 || any(&["am", "when", "time", "is", "are"])) {
+        Topic::Free
+    } else if any(&["class", "classes", "lecture", "lectures"]) {
+        Topic::Classes
+    } else if any(&["due", "deadline", "deadlines"]) {
+        Topic::Due
+    } else if words.iter().any(|w| w.starts_with("practi")) {
+        Topic::Practice
+    } else if has("cards") || (has("review") && any(&["anything", "many", "what", "to"])) {
+        Topic::Review
+    } else if says("my list")
+        || says("to do list")
+        || says("todo")
+        || has("tasks")
+        || says("on my plate")
+        || says("left to do")
+    {
+        Topic::List
+    } else if says("this week") || says("my week") || says("week ahead") || says("the week") {
+        Topic::Week
+    } else if matches!(which, Some(Which::Tomorrow | Which::Weekday(_)))
+        && (words.len() <= 2
+            || any(&["what", "whats", "have", "plan", "schedule", "on", "look"]))
+    {
+        Topic::Day
+    } else if says("whats next")
+        || says("what next")
+        || says("what is next")
+        || says("what now")
+        || says("up next")
+        || says("what should i do")
+        || says("what do i do")
+        || says("what am i doing")
+        || text == "next"
+        || text == "now"
+    {
+        Topic::Next
+    } else if says("my day")
+        || text == "today"
+        || (has("today")
+            && any(&["what", "whats", "plan", "schedule", "have", "look", "hows", "how"]))
+    {
+        Topic::Today
+    } else {
+        return None;
+    };
+
+    Some(Asked { topic, which, time, words })
+}
+
+/// The words of a question, lower-cased, apostrophes dropped ("what's" is
+/// `whats`), everything else that is not a letter, a digit or a colon turned
+/// into a break.
+fn words_of(question: &str) -> Vec<String> {
+    let cleaned: String = question
+        .chars()
+        .filter(|c| !matches!(c, '\'' | '\u{2019}' | '\u{2018}'))
+        .map(|c| if c.is_alphanumeric() || c == ':' { c.to_ascii_lowercase() } else { ' ' })
+        .collect();
+    cleaned.split_whitespace().map(str::to_owned).collect()
+}
+
+/// Whether `phrase` is in `text` as whole words.
+fn contains_phrase(text: &str, phrase: &str) -> bool {
+    format!(" {text} ").contains(&format!(" {phrase} "))
+}
+
+/// A clock time after the word `at`, or with am/pm anywhere: `at 5`,
+/// `at 5:30 pm`, `5pm`, `17:30`. Local minutes past midnight, and whether the
+/// half of the day was said.
+fn time_in(words: &[String]) -> Option<(i64, bool)> {
+    for (i, word) in words.iter().enumerate() {
+        let after_at = i > 0 && words[i - 1] == "at";
+        let (digits, mut half) = match word.strip_suffix("am") {
+            Some(d) => (d, Some(false)),
+            None => match word.strip_suffix("pm") {
+                Some(d) => (d, Some(true)),
+                None => (word.as_str(), None),
+            },
+        };
+        if half.is_none() {
+            half = match words.get(i + 1).map(String::as_str) {
+                Some("am") => Some(false),
+                Some("pm") => Some(true),
+                _ => None,
+            };
+        }
+        let (hour, minute) = match digits.split_once(':') {
+            Some((h, m)) => (h.parse::<i64>().ok()?, m.parse::<i64>().ok()?),
+            None => match digits.parse::<i64>() {
+                Ok(h) => (h, 0),
+                Err(_) => continue,
+            },
+        };
+        let colon = digits.contains(':');
+        if !(after_at || half.is_some() || colon) || hour > 23 || minute > 59 {
+            continue;
+        }
+        return Some(match half {
+            Some(pm) => {
+                let hour = hour % 12 + if pm { 12 } else { 0 };
+                (hour * 60 + minute, true)
+            }
+            // 13 and up, or a time written with a colon past noon, is said.
+            None => (hour * 60 + minute, hour > 12),
+        });
+    }
+    None
+}
+
+// ---------------------------------------------------------------------------
+// The sayers
+
+/// A stretch of minutes as it is said: `45 min`, `1 h`, `1 h 30 min`.
+pub fn span(minutes: u64) -> String {
+    match (minutes / 60, minutes % 60) {
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m} min"),
+    }
+}
+
+/// A block's start and end, in local minutes past the midnight of the day
+/// it starts on.
+fn span_of(block: &Block, offset: i16) -> (i64, i64) {
+    let start = local_minute_of(block.starts, offset);
+    (start, start + i64::from(block.minutes))
+}
+
+/// Whether a block is something to do or be at, not a pause.
+fn counts(block: &Block) -> bool {
+    !matches!(block.kind, BlockKind::Rest | BlockKind::Break)
+}
+
+/// What a busy block is called in a sentence. A calendar's busy time has no
+/// title the core was told.
+fn called(block: &Block) -> String {
+    if block.kind == BlockKind::Busy || block.title.trim().is_empty() {
+        "Something in your calendar".to_owned()
+    } else {
+        block.title.clone()
+    }
+}
+
+fn line_of(block: &Block, offset: i16) -> String {
+    let (start, _) = span_of(block, offset);
+    format!("{} · {} · {}", clock(start), called(block), span(u64::from(block.minutes)))
+}
+
+/// What is happening now and what comes next.
+pub fn next(plan: &Plan, now: Now, offset: i16) -> Told {
+    let at = now.instant();
+    let ends = |b: &Block| {
+        Timestamp::from_millis(b.starts.as_millis() + i64::from(b.minutes) * 60_000)
+    };
+    let current = plan.blocks.iter().find(|b| counts(b) && b.starts <= at && at < ends(b));
+    let ahead: Vec<&Block> =
+        plan.blocks.iter().filter(|b| counts(b) && b.starts > at).collect();
+    let said = match (current, ahead.first()) {
+        (Some(now_block), Some(then)) => format!(
+            "{} until {}, then {} at {}.",
+            called(now_block),
+            clock(span_of(now_block, offset).1),
+            called(then),
+            clock(span_of(then, offset).0),
+        ),
+        (Some(now_block), None) => format!(
+            "{} until {}. Nothing after that today.",
+            called(now_block),
+            clock(span_of(now_block, offset).1),
+        ),
+        (None, Some(then)) => format!(
+            "Next is {} at {}, for {}.",
+            called(then),
+            clock(span_of(then, offset).0),
+            span(u64::from(then.minutes)),
+        ),
+        (None, None) if plan.quiet => "Nothing more today. Rest well.".to_owned(),
+        (None, None) => "Nothing is planned for the rest of today.".to_owned(),
+    };
+    let lines = ahead.iter().take(MOST_LINES).map(|b| line_of(b, offset)).collect();
+    Told { topic: Topic::Next, said, lines }
+}
+
+/// The whole of today: the day's line, and what is still ahead in it.
+pub fn today(plan: &Plan, day: Option<&DayAhead>, now: Now, offset: i16) -> Told {
+    let at = now.instant();
+    let left: Vec<&Block> = plan.blocks.iter().filter(|b| counts(b) && b.starts > at).collect();
+    let holds = day.map(|d| d.line.trim()).filter(|line| !line.is_empty());
+    let mut said = match (holds, plan.blocks.iter().any(counts)) {
+        (Some(line), _) => format!("Today: {line}."),
+        (None, true) => "Today has a few things in it.".to_owned(),
+        (None, false) => "Nothing is planned today.".to_owned(),
+    };
+    if let Some(due) = day.map(|d| d.due.as_slice()).filter(|due| !due.is_empty()) {
+        said.push_str(&format!(" Due today: {}.", listed(due)));
+    }
+    if left.is_empty() && plan.blocks.iter().any(counts) {
+        said.push_str(" The rest of it is clear.");
+    }
+    let lines = left.iter().take(MOST_LINES).map(|b| line_of(b, offset)).collect();
+    Told { topic: Topic::Today, said, lines }
+}
+
+/// One other day of the week ahead. `classes` is that day's classes, by
+/// name and local start minute.
+pub fn day(ahead: Option<&DayAhead>, name: &str, classes: &[(String, i64)]) -> Told {
+    let Some(ahead) = ahead else {
+        return Told {
+            topic: Topic::Day,
+            said: format!("{name} is further off than the week I plan ahead."),
+            lines: Vec::new(),
+        };
+    };
+    let mut said = if ahead.line.trim().is_empty() {
+        format!("{name} is clear so far.")
+    } else {
+        format!("{name}: {}.", ahead.line.trim())
+    };
+    if !ahead.due.is_empty() {
+        said.push_str(&format!(" Due: {}.", listed(&ahead.due)));
+    }
+    let lines = classes
+        .iter()
+        .take(MOST_LINES)
+        .map(|(class, start)| format!("{} · {class}", clock(*start)))
+        .collect();
+    Told { topic: Topic::Day, said, lines }
+}
+
+/// The seven days ahead: the week's sentence, and a line a day.
+pub fn week(week: &WeekAhead) -> Told {
+    let lines = week
+        .days
+        .iter()
+        .filter(|d| !d.line.trim().is_empty() || !d.due.is_empty())
+        .map(|d| {
+            let name = if d.today { "Today" } else { short_day(d.weekday) };
+            let mut line = format!("{name} · {}", d.line.trim());
+            if d.line.trim().is_empty() {
+                line = format!("{name} · due: {}", listed(&d.due));
+            } else if !d.due.is_empty() {
+                line.push_str(&format!(" · due: {}", listed(&d.due)));
+            }
+            line
+        })
+        .collect::<Vec<_>>();
+    let said = if lines.is_empty() {
+        "The week ahead is clear so far.".to_owned()
+    } else {
+        week.said.clone()
+    };
+    Told { topic: Topic::Week, said, lines }
+}
+
+/// What falls due: what is overdue, then the week ahead's dated things.
+pub fn due(overdue: &[String], week: &WeekAhead) -> Told {
+    let ahead: Vec<(&DayAhead, &String)> =
+        week.days.iter().flat_map(|d| d.due.iter().map(move |name| (d, name))).collect();
+    let when = |d: &DayAhead| {
+        if d.today {
+            "today".to_owned()
+        } else {
+            format!("on {}", weekday_name(d.weekday))
+        }
+    };
+    let said = match (overdue.len(), ahead.first()) {
+        (0, None) => "Nothing is due in the next seven days.".to_owned(),
+        (0, Some((d, name))) => {
+            let rest = ahead.len() - 1;
+            let more = match rest {
+                0 => String::new(),
+                1 => " One more this week.".to_owned(),
+                n => format!(" {n} more this week."),
+            };
+            format!("Next due: {name}, {}.{more}", when(d))
+        }
+        (n, first) => {
+            let late = if n == 1 {
+                format!("{} is overdue.", overdue[0])
+            } else {
+                format!("{n} things are overdue.")
+            };
+            match first {
+                Some((d, name)) => format!("{late} Next due: {name}, {}.", when(d)),
+                None => late,
+            }
+        }
+    };
+    let lines = overdue
+        .iter()
+        .map(|name| format!("Overdue · {name}"))
+        .chain(ahead.iter().map(|(d, name)| {
+            let day = if d.today { "Today" } else { short_day(d.weekday) };
+            format!("{day} · {name}")
+        }))
+        .take(MOST_LINES)
+        .collect();
+    Told { topic: Topic::Due, said, lines }
+}
+
+/// The shortest stretch worth calling free.
+const FREE_AT_LEAST: i64 = 30;
+
+/// When there is free time today, or whether the time asked about is free.
+pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> Told {
+    let now_minute = local_minute_of(now.instant(), offset);
+    let (wake, bed) = (plan.wake, plan.bed.max(plan.wake + 60));
+    let mut busy: Vec<(i64, i64, String)> = plan
+        .blocks
+        .iter()
+        .filter(|b| counts(b))
+        .map(|b| {
+            let (start, end) = span_of(b, offset);
+            (start, end, called(b))
+        })
+        .collect();
+    busy.sort_by_key(|b| b.0);
+
+    if let Some((minute, said_half)) = asked {
+        // "at 5" with no half said: the next five o'clock still ahead in
+        // the waking day, and the evening one if both have gone.
+        let minute = if said_half || minute >= 12 * 60 {
+            minute
+        } else {
+            let evening = minute + 12 * 60;
+            if minute >= now_minute && minute >= wake {
+                minute
+            } else {
+                evening
+            }
+        };
+        let said = match busy.iter().find(|(start, end, _)| *start <= minute && minute < *end) {
+            Some((_, end, title)) => {
+                format!("No. {title} runs until {}.", clock(*end))
+            }
+            None => match busy.iter().find(|(start, _, _)| *start > minute) {
+                Some((start, _, title)) => format!(
+                    "Yes, {} is free. {title} starts at {}.",
+                    clock(minute),
+                    clock(*start)
+                ),
+                None => {
+                    format!("Yes, {} is free, and so is the rest of the day.", clock(minute))
+                }
+            },
+        };
+        return Told { topic: Topic::Free, said, lines: Vec::new() };
+    }
+
+    // The gaps between now (or waking, before it) and bed.
+    let mut gaps: Vec<(i64, i64)> = Vec::new();
+    let mut from = now_minute.max(wake);
+    for (start, end, _) in &busy {
+        if *end <= from {
+            continue;
+        }
+        if *start - from >= FREE_AT_LEAST {
+            gaps.push((from, *start));
+        }
+        from = from.max(*end);
+    }
+    if bed - from >= FREE_AT_LEAST {
+        gaps.push((from, bed));
+    }
+    let said = match gaps.first() {
+        None => "No free half hour is left today.".to_owned(),
+        Some((start, end)) if *start <= now_minute => {
+            format!(
+                "You're free now until {}: {}.",
+                clock(*end),
+                span((end - start).unsigned_abs())
+            )
+        }
+        Some((start, end)) => format!(
+            "You're free from {} to {}: {}.",
+            clock(*start),
+            clock(*end),
+            span((end - start).unsigned_abs())
+        ),
+    };
+    let lines = gaps
+        .iter()
+        .skip(1)
+        .take(MOST_LINES)
+        .map(|(start, end)| {
+            format!(
+                "{} to {} · {}",
+                clock(*start),
+                clock(*end),
+                span((end - start).unsigned_abs())
+            )
+        })
+        .collect();
+    Told { topic: Topic::Free, said, lines }
+}
+
+/// One class in the days ahead.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Class {
+    /// Days from today: 0 is today.
+    pub in_days: i64,
+    /// Monday as 0.
+    pub weekday: usize,
+    /// Local minutes past midnight it starts.
+    pub start: i64,
+    /// What the course is called.
+    pub name: String,
+}
+
+/// The next class, or a named day's classes. `classes` is every class from
+/// today for a week, in time order; `any_set` is whether the reader has a
+/// timetable at all.
+pub fn classes(
+    classes: &[Class],
+    any_set: bool,
+    which: Option<Which>,
+    today_weekday: usize,
+    now_minute: i64,
+) -> Told {
+    if !any_set {
+        return Told {
+            topic: Topic::Classes,
+            said: "No classes are set up yet. Add your timetable and they go into your day."
+                .to_owned(),
+            lines: Vec::new(),
+        };
+    }
+    let in_days = which.map(|w| match w {
+        Which::Today => 0,
+        Which::Tomorrow => 1,
+        Which::Weekday(day) => (day as i64 - today_weekday as i64).rem_euclid(7),
+    });
+    if let Some(days) = in_days {
+        let on: Vec<&Class> = classes.iter().filter(|c| c.in_days == days).collect();
+        let name = match days {
+            0 => "today".to_owned(),
+            1 => "tomorrow".to_owned(),
+            _ => format!("on {}", weekday_name((today_weekday + days as usize) % 7)),
+        };
+        let said = match on.len() {
+            0 => format!("No classes {name}."),
+            1 => format!("One class {name}: {} at {}.", on[0].name, clock(on[0].start)),
+            n => format!(
+                "{n} classes {name}. The first is {} at {}.",
+                on[0].name,
+                clock(on[0].start)
+            ),
+        };
+        let lines = on
+            .iter()
+            .take(MOST_LINES)
+            .map(|c| format!("{} · {}", clock(c.start), c.name))
+            .collect();
+        return Told { topic: Topic::Classes, said, lines };
+    }
+    let upcoming: Vec<&Class> =
+        classes.iter().filter(|c| c.in_days > 0 || c.start > now_minute).collect();
+    let said = match upcoming.first() {
+        None => "No more classes in the next seven days.".to_owned(),
+        Some(c) => {
+            let when = match c.in_days {
+                0 => "today".to_owned(),
+                1 => "tomorrow".to_owned(),
+                _ => format!("on {}", weekday_name(c.weekday)),
+            };
+            format!("Your next class is {} at {} {when}.", c.name, clock(c.start))
+        }
+    };
+    let lines = upcoming
+        .iter()
+        .skip(1)
+        .take(MOST_LINES)
+        .map(|c| {
+            let day = if c.in_days == 0 { "Today" } else { short_day(c.weekday) };
+            format!("{day} {} · {}", clock(c.start), c.name)
+        })
+        .collect();
+    Told { topic: Topic::Classes, said, lines }
+}
+
+/// Attendance: one course when the words name it, or every class, the one
+/// nearest its line first.
+pub fn attendance(standings: &[Standing], words: &[String]) -> Told {
+    let classes: Vec<&Standing> = standings.iter().filter(|s| s.kind.is_class()).collect();
+    if classes.is_empty() {
+        return Told {
+            topic: Topic::Attendance,
+            said: "No classes are set up yet. Add your timetable and attendance is kept from \
+                   then on."
+                .to_owned(),
+            lines: Vec::new(),
+        };
+    }
+    if let Some(one) = classes.iter().find(|s| named(&s.name, words)) {
+        return Told {
+            topic: Topic::Attendance,
+            said: format!("{}: {}", one.name, one.attendance_said),
+            lines: Vec::new(),
+        };
+    }
+    let mut marked: Vec<&Standing> = classes.iter().copied().filter(|s| s.held > 0).collect();
+    if marked.is_empty() {
+        return Told {
+            topic: Topic::Attendance,
+            said: "No class has been marked yet. Mark one from its reminder and attendance is \
+                   kept from then on."
+                .to_owned(),
+            lines: Vec::new(),
+        };
+    }
+    // Under the line first, then by how few classes are left to miss.
+    marked.sort_by_key(|s| {
+        (s.to_recover.is_none(), s.safe_misses.unwrap_or(u32::MAX), s.name.clone())
+    });
+    let under: Vec<&&Standing> = marked.iter().filter(|s| s.to_recover.is_some()).collect();
+    let said = match (under.len(), marked.first()) {
+        (1, Some(s)) => format!("{} is under its line. {}", s.name, s.attendance_said),
+        (n, Some(_)) if n > 1 => {
+            format!("{n} courses are under their line. {} first.", under[0].name)
+        }
+        (_, Some(s)) => format!(
+            "Every class is over its line. {} is the closest: {}",
+            s.name, s.attendance_said
+        ),
+        (_, None) => String::new(),
+    };
+    let lines = marked
+        .iter()
+        .take(MOST_LINES)
+        .map(|s| match s.percent {
+            Some(percent) => format!("{} · {percent}% · {}", s.name, s.attendance_said),
+            None => format!("{} · {}", s.name, s.attendance_said),
+        })
+        .collect();
+    Told { topic: Topic::Attendance, said, lines }
+}
+
+/// The to-do list: how many things, and the first few. `open` is the open
+/// tasks' titles, soonest first.
+pub fn list(open: &[String]) -> Told {
+    let said = match open {
+        [] => "Your list is empty.".to_owned(),
+        [one] => format!("One thing on your list: {one}."),
+        [first, ..] => format!("{} things on your list. First: {first}.", open.len()),
+    };
+    let lines = if open.len() > 1 {
+        open.iter().take(MOST_LINES).cloned().collect()
+    } else {
+        Vec::new()
+    };
+    Told { topic: Topic::List, said, lines }
+}
+
+/// Practice this week: one skill when the words name it, or all of them.
+pub fn practice(practice: &Practice, words: &[String]) -> Told {
+    if practice.skills.is_empty() {
+        return Told {
+            topic: Topic::Practice,
+            said: "No skill is set up yet. Add one on Path and its hours are counted."
+                .to_owned(),
+            lines: Vec::new(),
+        };
+    }
+    if let Some(skill) = practice.skills.iter().find(|s| named(&s.name, words)) {
+        let said = if skill.week_minutes == 0 {
+            format!("No {} yet this week. {} in all.", skill.name, span(skill.minutes))
+        } else {
+            format!(
+                "{}: {} this week over {}, {} in all.",
+                skill.name,
+                span(skill.week_minutes),
+                days(skill.week_days),
+                span(skill.minutes),
+            )
+        };
+        return Told { topic: Topic::Practice, said, lines: Vec::new() };
+    }
+    let said = if practice.week_minutes == 0 {
+        "No practice yet this week.".to_owned()
+    } else {
+        format!("{} of practice this week.", span(practice.week_minutes))
+    };
+    let lines = practice
+        .skills
+        .iter()
+        .take(MOST_LINES)
+        .map(|s| format!("{} · {} this week", s.name, span(s.week_minutes)))
+        .collect();
+    Told { topic: Topic::Practice, said, lines }
+}
+
+/// Cards to review, from the plan's own review block.
+pub fn review(plan: &Plan) -> Told {
+    let said = match plan.blocks.iter().find(|b| b.kind == BlockKind::Review) {
+        Some(block) => {
+            let why = block.why.trim();
+            if why.is_empty() {
+                format!("There are cards to review: about {}.", span(u64::from(block.minutes)))
+            } else {
+                format!("{} About {}.", sentence(why), span(u64::from(block.minutes)))
+            }
+        }
+        None => "Nothing to review right now.".to_owned(),
+    };
+    Told { topic: Topic::Review, said, lines: Vec::new() }
+}
+
+/// Whether a question's words name `name`: any word of the name of three
+/// letters or more is among them.
+fn named(name: &str, words: &[String]) -> bool {
+    words_of(name).iter().any(|part| part.len() >= 3 && words.contains(part))
+}
+
+/// Names in a row, as they are said: `A`, `A and B`, `A, B and C`.
+fn listed(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [init @ .., last] => format!("{} and {last}", init.join(", ")),
+    }
+}
+
+fn days(count: u32) -> String {
+    if count == 1 {
+        "1 day".to_owned()
+    } else {
+        format!("{count} days")
+    }
+}
+
+/// A line with a capital at the front and a full stop at the end.
+fn sentence(line: &str) -> String {
+    let mut chars = line.chars();
+    let mut out: String = match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    };
+    if !out.ends_with(['.', '!', '?']) {
+        out.push('.');
+    }
+    out
+}
+
+fn short_day(weekday: usize) -> &'static str {
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][weekday % 7]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn topic(question: &str) -> Option<Topic> {
+        read(question).map(|asked| asked.topic)
+    }
+
+    #[test]
+    fn questions_about_the_day_are_told_apart() {
+        for (question, expected) in [
+            ("What's next?", Topic::Next),
+            ("what should I do now", Topic::Next),
+            ("next", Topic::Next),
+            ("What do I have today?", Topic::Today),
+            ("how's my day", Topic::Today),
+            ("What's on tomorrow?", Topic::Day),
+            ("friday", Topic::Day),
+            ("What does this week look like?", Topic::Week),
+            ("What is due today?", Topic::Due),
+            ("any deadlines?", Topic::Due),
+            ("Am I free at 5?", Topic::Free),
+            ("when am I free", Topic::Free),
+            ("When is my next class?", Topic::Classes),
+            ("do I have class tomorrow", Topic::Classes),
+            ("How is my attendance?", Topic::Attendance),
+            ("how many classes can I miss in physics", Topic::Attendance),
+            ("can I bunk chemistry", Topic::Attendance),
+            ("What's on my list?", Topic::List),
+            ("how much did I practise guitar", Topic::Practice),
+            ("anything to review?", Topic::Review),
+            ("how many cards", Topic::Review),
+        ] {
+            assert_eq!(topic(question), Some(expected), "{question}");
+        }
+    }
+
+    #[test]
+    fn what_was_kept_and_what_is_to_be_done_are_left_alone() {
+        for question in [
+            "What did I keep about interviews?",
+            "what did I save today",
+            "show my notes on ratios",
+            "Remind me to revise for an hour at 7 pm",
+            "Email my professor that I'll miss class tomorrow",
+            "add milk to my list",
+            "Explain compound interest",
+            "ratios",
+            "",
+            "what is the difference between a mean and a median and when should I use each of them in an exam",
+        ] {
+            assert_eq!(topic(question), None, "{question}");
+        }
+    }
+
+    #[test]
+    fn the_day_and_the_time_a_question_names_are_read() {
+        assert_eq!(read("do I have class tomorrow").unwrap().which, Some(Which::Tomorrow));
+        assert_eq!(read("what's on friday").unwrap().which, Some(Which::Weekday(4)));
+        assert_eq!(read("classes today?").unwrap().which, Some(Which::Today));
+        assert_eq!(read("am I free at 5").unwrap().time, Some((300, false)));
+        assert_eq!(read("am I free at 5:30 pm").unwrap().time, Some((17 * 60 + 30, true)));
+        assert_eq!(read("am I free at 7am").unwrap().time, Some((420, true)));
+        assert_eq!(read("is 17:15 free").unwrap().time, Some((17 * 60 + 15, true)));
+        assert_eq!(read("when am I free").unwrap().time, None);
+        // A number that is not a time is not one.
+        assert_eq!(read("how many classes can I miss in physics 2").unwrap().time, None);
+    }
+
+    const DAY: i64 = 20_000;
+
+    fn at(minute: i64) -> Timestamp {
+        Timestamp::from_millis(DAY * 86_400_000 + minute * 60_000)
+    }
+
+    fn block(kind: BlockKind, start: i64, minutes: u32, title: &str) -> Block {
+        Block {
+            kind,
+            starts: at(start),
+            minutes,
+            title: title.to_owned(),
+            why: String::new(),
+            task: None,
+            concept: None,
+            chosen: false,
+        }
+    }
+
+    fn plan(blocks: Vec<Block>) -> Plan {
+        Plan {
+            blocks,
+            said: None,
+            nudges: Vec::new(),
+            minutes: 0,
+            quiet: false,
+            focus: false,
+            quiet_from: None,
+            from_notes: Vec::new(),
+            wake: 7 * 60,
+            bed: 23 * 60,
+        }
+    }
+
+    fn a_day() -> Plan {
+        plan(vec![
+            block(BlockKind::Class, 10 * 60, 60, "Physics"),
+            block(BlockKind::Break, 11 * 60, 15, "Break"),
+            block(BlockKind::Review, 11 * 60 + 15, 5, "Review"),
+            block(BlockKind::Class, 14 * 60, 60, "Chemistry"),
+            block(BlockKind::Exercise, 17 * 60 + 30, 45, "Gym"),
+        ])
+    }
+
+    #[test]
+    fn next_says_what_is_on_now_and_what_follows() {
+        let told = next(&a_day(), Now::at(at(10 * 60 + 20)), 0);
+        assert_eq!(told.said, "Physics until 11:00 am, then Review at 11:15 am.");
+        assert_eq!(told.lines.len(), 3);
+        assert_eq!(told.lines[0], "11:15 am · Review · 5 min");
+
+        // Between things: only what is next. A break is not a thing.
+        let told = next(&a_day(), Now::at(at(11 * 60 + 5)), 0);
+        assert_eq!(told.said, "Next is Review at 11:15 am, for 5 min.");
+
+        let told = next(&a_day(), Now::at(at(17 * 60 + 40)), 0);
+        assert_eq!(told.said, "Gym until 6:15 pm. Nothing after that today.");
+
+        let told = next(&a_day(), Now::at(at(20 * 60)), 0);
+        assert_eq!(told.said, "Nothing is planned for the rest of today.");
+        assert!(told.lines.is_empty());
+    }
+
+    #[test]
+    fn a_calendars_busy_time_is_never_given_a_name() {
+        let day = plan(vec![block(BlockKind::Busy, 9 * 60, 60, "")]);
+        let told = next(&day, Now::at(at(8 * 60)), 0);
+        assert_eq!(told.said, "Next is Something in your calendar at 9:00 am, for 1 h.");
+    }
+
+    #[test]
+    fn free_time_is_the_gaps_between_what_is_planned() {
+        let told = free(&a_day(), Now::at(at(9 * 60)), 0, None);
+        assert_eq!(told.said, "You're free now until 10:00 am: 1 h.");
+        // 11:00-11:15 is under half an hour and is not offered.
+        assert_eq!(told.lines[0], "11:20 am to 2:00 pm · 2 h 40 min");
+        assert_eq!(told.lines[1], "3:00 pm to 5:30 pm · 2 h 30 min");
+        assert_eq!(told.lines[2], "6:15 pm to 11:00 pm · 4 h 45 min");
+
+        let told = free(&a_day(), Now::at(at(10 * 60 + 30)), 0, None);
+        assert_eq!(told.said, "You're free from 11:20 am to 2:00 pm: 2 h 40 min.");
+    }
+
+    #[test]
+    fn a_time_asked_about_is_free_or_names_what_is_in_it() {
+        let now = Now::at(at(9 * 60));
+        // "at 2": two in the morning has gone, so the afternoon is meant.
+        let told = free(&a_day(), now, 0, Some((2 * 60, false)));
+        assert_eq!(told.said, "No. Chemistry runs until 3:00 pm.");
+        // "at 10": ten this morning is still ahead.
+        let told = free(&a_day(), now, 0, Some((10 * 60, false)));
+        assert_eq!(told.said, "No. Physics runs until 11:00 am.");
+        let told = free(&a_day(), now, 0, Some((16 * 60, true)));
+        assert_eq!(told.said, "Yes, 4:00 pm is free. Gym starts at 5:30 pm.");
+        let told = free(&a_day(), now, 0, Some((21 * 60, true)));
+        assert_eq!(told.said, "Yes, 9:00 pm is free, and so is the rest of the day.");
+    }
+
+    fn class(in_days: i64, weekday: usize, start: i64, name: &str) -> Class {
+        Class { in_days, weekday, start, name: name.to_owned() }
+    }
+
+    #[test]
+    fn the_next_class_is_the_first_still_ahead() {
+        let week = vec![
+            class(0, 2, 10 * 60, "Physics"),
+            class(0, 2, 14 * 60, "Chemistry"),
+            class(2, 4, 9 * 60, "Maths"),
+        ];
+        let told = classes(&week, true, None, 2, 11 * 60);
+        assert_eq!(told.said, "Your next class is Chemistry at 2:00 pm today.");
+        assert_eq!(told.lines, vec!["Fri 9:00 am · Maths".to_owned()]);
+
+        let told = classes(&week, true, None, 2, 15 * 60);
+        assert_eq!(told.said, "Your next class is Maths at 9:00 am on Friday.");
+
+        let told = classes(&week, true, Some(Which::Today), 2, 15 * 60);
+        assert_eq!(told.said, "2 classes today. The first is Physics at 10:00 am.");
+        let told = classes(&week, true, Some(Which::Tomorrow), 2, 0);
+        assert_eq!(told.said, "No classes tomorrow.");
+        let told = classes(&week, true, Some(Which::Weekday(4)), 2, 0);
+        assert_eq!(told.said, "One class on Friday: Maths at 9:00 am.");
+
+        let told = classes(&[], false, None, 2, 0);
+        assert!(told.said.starts_with("No classes are set up yet."));
+    }
+
+    #[test]
+    fn the_list_is_counted_and_its_first_thing_named() {
+        assert_eq!(list(&[]).said, "Your list is empty.");
+        assert_eq!(
+            list(&["Pay the fee".to_owned()]).said,
+            "One thing on your list: Pay the fee."
+        );
+        let told = list(&["Pay the fee".to_owned(), "Lab report".to_owned()]);
+        assert_eq!(told.said, "2 things on your list. First: Pay the fee.");
+        assert_eq!(told.lines.len(), 2);
+    }
+
+    #[test]
+    fn spans_and_lists_read_as_they_are_said() {
+        assert_eq!(span(45), "45 min");
+        assert_eq!(span(60), "1 h");
+        assert_eq!(span(95), "1 h 35 min");
+        assert_eq!(listed(&["A".to_owned()]), "A");
+        assert_eq!(listed(&["A".to_owned(), "B".to_owned()]), "A and B");
+        assert_eq!(listed(&["A".to_owned(), "B".to_owned(), "C".to_owned()]), "A, B and C");
+        assert_eq!(sentence("10 cards due"), "10 cards due.");
+    }
+
+    #[test]
+    fn review_reads_the_plans_own_block() {
+        assert_eq!(review(&plan(Vec::new())).said, "Nothing to review right now.");
+        let mut with = a_day();
+        with.blocks[2].why = "10 cards due".to_owned();
+        assert_eq!(review(&with).said, "10 cards due. About 5 min.");
+    }
+}

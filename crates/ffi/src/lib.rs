@@ -3472,6 +3472,34 @@ pub unsafe extern "C" fn brain_job_with(
     })
 }
 
+/// A question about the reader's own day, answered in a sentence, or `null`
+/// (ADR-0163): what is next, today, a day this week, the week, what is due,
+/// free time, classes, attendance, the list, practice, review. Writes
+/// nothing. See `brain_wire::ready::about_with`.
+///
+/// # Safety
+/// `handle` must be live, and both strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_about_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "about_with", move |brain| {
+        brain_wire::ready::about_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// The replies that fit a shared message, or `null` (ADR-0157). Reads the
 /// message, keeps nothing. See `brain_wire::ready::replies_for`.
 ///
