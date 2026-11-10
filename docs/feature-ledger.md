@@ -284,6 +284,18 @@ same list as the first eight groups, in a reader's words.
   student with courses and no exam is told nothing that is not theirs, and
   sees their courses on Grow; the camera passes whole for the first time
   since early November
+- **Frost over moving light, four tabs** (10 Nov 2026, ADR-0159, walked
+  with the real core, not yet on a device): soft orbs of colour drifting
+  under one frost, every screen on panes above it, *Moving light* in
+  Settings; the bar is Ask, Today, Path, You; Today has a Day / Week switch,
+  the day's arc from waking to bed, the Now card and the day as a dotted
+  timeline; **the week ahead** in a sentence and seven strips; **Your
+  things** first on You, with the dates found in what was kept; Path as a
+  plain horizon, review, skills, courses, Goals marked Coming
+- **From Goated** (ADR-0159): practice **placed in the day** ("25 minutes
+  fit at 7:30"), a kept lesson **counted as practice**, a **running clock**
+  in the shade while a session is timed (no Stop button on it yet), and each
+  session's words as the skill's **journal**
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this

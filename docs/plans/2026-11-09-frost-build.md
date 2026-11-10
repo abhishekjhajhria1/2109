@@ -97,11 +97,11 @@ same commit that does the work. ADR-0159 records the decisions.
 
 ## Phase 4 - finished means checked
 
-- [ ] Rust: tests for every new answer; clippy, fmt; both `libbrain.so`
+- [x] Rust: tests for every new answer; clippy, fmt; both `libbrain.so`
       rebuilt and stamped.
-- [ ] Flutter: analyze, tests, the two real-core walks extended to the new
+- [x] Flutter: analyze, tests, the two real-core walks extended to the new
       tabs, the camera redrawn.
-- [ ] ADR-0159, glossary, feature ledger, memory graph, this plan ticked.
+- [x] ADR-0159, glossary, feature ledger, memory graph, this plan ticked.
 - [ ] Release APK for the owner.
 
 ## Coming after this build (decided, not in it)

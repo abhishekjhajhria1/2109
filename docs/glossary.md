@@ -533,21 +533,48 @@ copied.
 Where a block of the day came from, in the core's words: *Your timetable*,
 *Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
 
+**Moving light** *(ADR-0159)*
+The app's ground: soft orbs of colour drifting slowly behind one painted
+frost, with every screen on panes above it. It stops when a room or sheet
+covers it, with *Moving light* off in Settings, and under Reduce Motion.
+A look, so a pref and never an op.
+
+**Your things** *(ADR-0159)*
+The first section of You, and the core's answer behind it
+(`Session::things`): what was kept, counted by what a reader calls a thing
+(notes, screenshots, links and pages, PDFs), the **dates found** in it that
+are still ahead, and what came in most recently. Not a tab; the counts open
+the **Desk**.
+
+**The week ahead** *(ADR-0159)*
+Seven days planned by the same planner as Today (`Session::week_ahead`):
+each day's blocks as a strip, what is due, a line for the day and one
+sentence for the week. Drawn by Today's *Week* switch.
+
+**The day's arc** *(ADR-0159)*
+The line across the top of Today from the reader's own waking time to their
+bed time, with now on it and the day's blocks as points.
+
+**Journal** (of a skill) *(ADR-0159)*
+Each practice session's own words - what was worked on, what is next - and
+the lessons counted, newest first. Derived from `Practised` ops; nothing new
+is recorded for it.
+
 **Now card** *(ADR-0158)*
 The pane under Today's lead that answers *what should I do right now*: the
 block of the day that is on (*Now · until 11 am*, a hairline filling as it
 goes) or next (*Next · 2 pm · in 25 min*), with its one action. The day's
 other blocks follow as *Later today*.
 
-**The hour's light** *(ADR-0158)*
-The wash at the top of Today: the sky's colour at this hour on the reader's
-clock, from the landscape's table, let down into the ground. A fact about
-the hour, never about the reader.
+**The hour's light** *(ADR-0158; gone since ADR-0159)*
+The wash that was at the top of Today: the sky's colour at this hour on the
+reader's clock. Replaced by the **moving light**.
 
 **Path picture** *(ADR-0158)*
 The landscape - a mountain per path, a tree per concept at its temperature,
 the moon lit by recall - as Grow's framed, still picture, with the census
-under it. Today's opening until ADR-0158.
+under it. Today's opening until ADR-0158; **gone from the app since
+ADR-0159**, where Path opens on a plain horizon pane.
 
 **Scroll watch** / **stop the scroll** *(ADR-0157)*
 A word once a stretch when the reader has been in an app they named for
