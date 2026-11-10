@@ -13,6 +13,8 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import '../shell/prefs.dart';
+
 import 'metrics.dart';
 import 'skin.dart';
 import 'tokens.dart';
@@ -25,6 +27,12 @@ import 'tokens.dart';
 /// [strong] is the pane that leads a screen - the Now card - a step more
 /// opaque. **High contrast turns every pane solid**, with a rule round it:
 /// translucency is the first thing a reader who asked for contrast loses.
+/// Whether panes are drawn solid rather than as glass: under high contrast,
+/// and on Paper - the earlier look's cards (ADR-0161).
+bool solidPanes(BuildContext context) =>
+    MediaQuery.highContrastOf(context) ||
+    SettingsHost.maybeOf(context)?.backdrop == Backdrop.paper;
+
 class Frost extends StatelessWidget {
   const Frost({
     super.key,
@@ -44,7 +52,7 @@ class Frost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final bool solid = MediaQuery.highContrastOf(context);
+    final bool solid = solidPanes(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: solid

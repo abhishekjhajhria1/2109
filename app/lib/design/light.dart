@@ -34,6 +34,10 @@ import 'tokens.dart';
 /// rather than watched.
 const Duration lightTurn = Duration(seconds: 64);
 
+/// How much of each orb's colour is let through. Under half: enough to tint
+/// the page, never enough to read as shapes behind the text.
+const double lightStrength = 0.42;
+
 /// Whether any light may move at all. True in the app; the test harness sets
 /// it false (`test/flutter_test_config.dart`), because a drift that never
 /// ends never lets `pumpAndSettle` settle - and a photograph of a moving
@@ -84,7 +88,7 @@ class _MovingLightState extends State<MovingLight>
     final bool run =
         lightMayMove &&
         widget.moving &&
-        (SettingsHost.maybeOf(context)?.movingLight ?? true) &&
+        (SettingsHost.maybeOf(context)?.movingLight ?? false) &&
         !reduced(context);
     if (run && !_turn.isAnimating) {
       _turn.repeat();
@@ -102,12 +106,17 @@ class _MovingLightState extends State<MovingLight>
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final Widget light = RepaintBoundary(
-      child: CustomPaint(
-        painter: LightPainter(turn: _turn, palette: p, seed: widget.seed),
-        child: const SizedBox.expand(),
-      ),
-    );
+    // Calm and Paper have no light at all: one flat ground, nothing painted
+    // per frame, nothing to animate (ADR-0161). Calm is the default.
+    final bool lit = SettingsHost.maybeOf(context)?.backdrop.lit ?? false;
+    final Widget light = lit
+        ? RepaintBoundary(
+            child: CustomPaint(
+              painter: LightPainter(turn: _turn, palette: p, seed: widget.seed),
+              child: const SizedBox.expand(),
+            ),
+          )
+        : ColoredBox(color: p.ground, child: const SizedBox.expand());
     final Widget? child = widget.child;
     if (child == null) return light;
     return Stack(fit: StackFit.expand, children: <Widget>[light, child]);
@@ -142,7 +151,11 @@ class LightPainter extends CustomPainter {
       final double grow = 1 + 0.12 * math.sin(t * orb.fy + orb.phase * 2);
       final Offset centre = Offset(orb.x * w + dx, orb.y * size.height + dy);
       final double radius = w * orb.size * grow;
-      final Color c = orbs[i];
+      // Quiet on purpose (ADR-0161): the colour is a hint behind the page,
+      // not a picture. The owner asked for the light "more minimal and
+      // pleasing"; at full strength it competed with the words on it.
+      final Color full = orbs[i];
+      final Color c = full.withValues(alpha: full.a * lightStrength);
       canvas.drawCircle(
         centre,
         radius,

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import 'atmosphere.dart' show solidPanes;
 import 'glyph.dart';
 import 'metrics.dart';
 import 'motion.dart';
@@ -110,7 +111,7 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final bool solid = MediaQuery.highContrastOf(context);
+    final bool solid = solidPanes(context);
     return Squircle(
       radius: R.panel,
       child: DecoratedBox(

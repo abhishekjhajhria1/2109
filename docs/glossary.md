@@ -546,11 +546,16 @@ text. Never written, never authoritative; answers are the same without it.
 **Refresh** *(ADR-0160)*
 The app re-reading every answer after a write. What a tap waits for.
 
-**Moving light** *(ADR-0159)*
-The app's ground: soft orbs of colour drifting slowly behind one painted
-frost, with every screen on panes above it. It stops when a room or sheet
-covers it, with *Moving light* off in Settings, and under Reduce Motion.
-A look, so a pref and never an op.
+**Background** *(ADR-0161)*
+What stands behind the page, the reader's choice of four: **Calm** (the
+default - frost panes on a flat ground), **Soft light** (a faint still wash
+of colour), **Moving light** (the same, drifting) and **Paper** (the earlier
+look's solid cards). A look, so a pref and never an op.
+
+**Moving light** *(ADR-0159, a choice since ADR-0161)*
+Soft orbs of colour drifting slowly behind one painted frost. One of the
+four **backgrounds**, not the default. It stops when a room or sheet covers
+it and under Reduce Motion.
 
 **Your things** *(ADR-0159)*
 The first section of You, and the core's answer behind it

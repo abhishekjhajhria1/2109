@@ -431,12 +431,13 @@ class SettingsGroupBody extends StatelessWidget {
           const _Field(label: 'Theme', child: ThemePicker()),
           const SizedBox(height: 16),
           const _Field(
-            label: 'Moving light',
+            label: 'Background',
             note:
-                'The colours behind the frost drift slowly. Still saves a '
-                'little battery, and they hold still whenever your phone '
-                'asks for less motion.',
-            child: MovingLightPicker(),
+                'Calm is a quiet page. Soft light puts a faint colour '
+                'behind it, and Moving light lets that colour drift slowly '
+                '(it holds still when your phone asks for less motion). '
+                'Paper is the earlier look: solid cards, no glass.',
+            child: BackdropPicker(),
           ),
           const SizedBox(height: 16),
           const _Field(

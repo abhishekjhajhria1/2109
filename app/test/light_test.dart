@@ -10,6 +10,7 @@ library;
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/light.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/shell/prefs.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -17,6 +18,7 @@ Future<void> _pump(
   WidgetTester tester, {
   bool moving = true,
   bool reduce = false,
+  Backdrop backdrop = Backdrop.moving,
 }) async {
   await tester.pumpWidget(
     MediaQuery(
@@ -28,7 +30,11 @@ Future<void> _pump(
         textDirection: TextDirection.ltr,
         child: Chrome(
           palette: Palette.light,
-          child: MovingLight(moving: moving),
+          // Moving light is a choice now (ADR-0161); Calm is the default.
+          child: SettingsHost(
+            initial: Settings(backdrop: backdrop),
+            child: MovingLight(moving: moving),
+          ),
         ),
       ),
     ),
@@ -60,6 +66,39 @@ void main() {
   ) async {
     await _pump(tester, reduce: true);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('Calm, Soft light and Paper never ask for a frame', (
+    WidgetTester tester,
+  ) async {
+    for (final Backdrop still in <Backdrop>[
+      Backdrop.calm,
+      Backdrop.soft,
+      Backdrop.paper,
+    ]) {
+      await _pump(tester, backdrop: still);
+      expect(
+        tester.binding.hasScheduledFrame,
+        isFalse,
+        reason: '${still.label} holds still',
+      );
+      // Only a lit backdrop paints orbs; the others are one flat colour.
+      expect(
+        find.byType(CustomPaint).evaluate().isNotEmpty,
+        still.lit,
+        reason: '${still.label}: orbs painted only when lit',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  test('Calm is where everyone starts, and an old switch is not read', () {
+    expect(const Settings().backdrop, Backdrop.calm);
+    expect(Settings.fromJson('{"moving":true}').backdrop, Backdrop.calm);
+    for (final Backdrop b in Backdrop.values) {
+      final Settings kept = Settings.fromJson(Settings(backdrop: b).toJson());
+      expect(kept.backdrop, b, reason: '${b.label} survives a restart');
+    }
   });
 
   test('the light stands on an opaque base in every theme', () {

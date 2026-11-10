@@ -67,13 +67,51 @@ enum ThemeChoice {
   String get wire => name;
 }
 
+/// What stands behind the page, and what the panes are made of (ADR-0161).
+///
+/// The reader's choice, all four of them: the owner's words, 10 Nov 2026,
+/// *"Let user have all the choices about theme"*.
+enum Backdrop {
+  /// Frost panes on a quiet, flat ground. No light behind. The default: the
+  /// owner, of the frame shot this way, *"Loved this theme"*, and *"I like it
+  /// without moving lights behind"*.
+  calm('Calm'),
+
+  /// A faint wash of colour behind the frost, holding still.
+  soft('Soft light'),
+
+  /// The same wash, drifting slowly.
+  moving('Moving light'),
+
+  /// The earlier look's surfaces: solid paper panes with a hairline, no
+  /// glass and no light.
+  paper('Paper');
+
+  const Backdrop(this.label);
+
+  /// What the control calls it.
+  final String label;
+
+  static Backdrop parse(String? wire) => switch (wire) {
+    'soft' => Backdrop.soft,
+    'moving' => Backdrop.moving,
+    'paper' => Backdrop.paper,
+    _ => Backdrop.calm,
+  };
+
+  String get wire => name;
+
+  /// Whether colour stands behind the frost at all.
+  bool get lit => this == Backdrop.soft || this == Backdrop.moving;
+}
+
 /// Every surface preference, as one immutable value.
 @immutable
 class Settings {
   const Settings({
     this.theme = ThemeChoice.system,
     this.skyStyle = SkyStyle.constellation,
-    this.movingLight = true,
+    this.backdrop = Backdrop.calm,
   });
 
   factory Settings.fromJson(String json) {
@@ -84,32 +122,37 @@ class Settings {
       skyStyle: parsed['sky'] == 'stream'
           ? SkyStyle.stream
           : SkyStyle.constellation,
-      movingLight: parsed['moving'] != false,
+      // The old `moving` switch (ADR-0159) is not read: everyone starts on
+      // Calm, and whoever wants the light back chooses it.
+      backdrop: Backdrop.parse(parsed['look'] as String?),
     );
   }
 
   final ThemeChoice theme;
   final SkyStyle skyStyle;
 
-  /// Whether the orbs behind the frost drift (ADR-0159). A way of looking,
-  /// like the theme, so it lives here and not in the log. Off holds them
-  /// still; Reduce Motion holds them still whatever this says.
-  final bool movingLight;
+  /// What stands behind the page (ADR-0161). A way of looking, like the
+  /// theme, so it lives here and not in the log.
+  final Backdrop backdrop;
+
+  /// Whether the light behind the frost drifts. Reduce Motion holds it
+  /// still whatever this says.
+  bool get movingLight => backdrop == Backdrop.moving;
 
   Settings copyWith({
     ThemeChoice? theme,
     SkyStyle? skyStyle,
-    bool? movingLight,
+    Backdrop? backdrop,
   }) => Settings(
     theme: theme ?? this.theme,
     skyStyle: skyStyle ?? this.skyStyle,
-    movingLight: movingLight ?? this.movingLight,
+    backdrop: backdrop ?? this.backdrop,
   );
 
   String toJson() => jsonEncode(<String, Object>{
     'theme': theme.wire,
     'sky': skyStyle == SkyStyle.stream ? 'stream' : 'constellation',
-    'moving': movingLight,
+    'look': backdrop.wire,
   });
 
   /// The palette to draw, given what the phone says.
@@ -126,10 +169,10 @@ class Settings {
       other is Settings &&
       other.theme == theme &&
       other.skyStyle == skyStyle &&
-      other.movingLight == movingLight;
+      other.backdrop == backdrop;
 
   @override
-  int get hashCode => Object.hash(theme, skyStyle, movingLight);
+  int get hashCode => Object.hash(theme, skyStyle, backdrop);
 }
 
 /// Where settings are kept between launches.
@@ -180,9 +223,18 @@ class FileSettings implements SettingsStore {
 
 /// Holds the settings and hands them, plus a setter, down the tree.
 class SettingsHost extends StatefulWidget {
-  const SettingsHost({super.key, required this.child, this.store});
+  const SettingsHost({
+    super.key,
+    required this.child,
+    this.store,
+    this.initial = const Settings(),
+  });
 
   final Widget child;
+
+  /// What to start from before anything is read - the defaults in the app,
+  /// a chosen look in a test or a photograph.
+  final Settings initial;
 
   /// Where to persist. Null keeps everything in memory, which is what the
   /// camera and the tests want.
@@ -214,7 +266,7 @@ class SettingsHost extends StatefulWidget {
 }
 
 class _SettingsHostState extends State<SettingsHost> {
-  Settings _settings = const Settings();
+  late Settings _settings = widget.initial;
 
   @override
   void initState() {
@@ -356,19 +408,20 @@ class SkyStylePicker extends StatelessWidget {
   }
 }
 
-/// Whether the light behind the frost moves (ADR-0159).
-class MovingLightPicker extends StatelessWidget {
-  const MovingLightPicker({super.key});
+/// What stands behind the page: calm, a soft light, a moving light, or the
+/// earlier paper (ADR-0161).
+class BackdropPicker extends StatelessWidget {
+  const BackdropPicker({super.key});
 
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<bool>(
-      options: const <bool>[true, false],
-      selected: settings.movingLight,
-      label: (bool on) => on ? 'Moving' : 'Still',
-      onChanged: (bool on) =>
-          SettingsHost.set(context, settings.copyWith(movingLight: on)),
+    return Segmented<Backdrop>(
+      options: Backdrop.values,
+      selected: settings.backdrop,
+      label: (Backdrop b) => b.label,
+      onChanged: (Backdrop b) =>
+          SettingsHost.set(context, settings.copyWith(backdrop: b)),
     );
   }
 }
