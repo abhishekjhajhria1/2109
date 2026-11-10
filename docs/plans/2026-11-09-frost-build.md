@@ -40,7 +40,7 @@ same commit that does the work. ADR-0159 records the decisions.
 - [x] `Frost` panes and rows translucent over the light; sheets stay solid.
 - [x] The bar: Ask, Today, Path, You (`Dest.ask`, `Dest.path`); Ask is a tab
       (`AskScreen` as a destination); Grow is Path. The app opens on Today.
-- [ ] Today loses the Ask box (with the Today rewrite in phase 3).
+- [x] Today loses the Ask box (with the Today rewrite in phase 3).
 - [x] Settings › Look: Auto / Light / Night, and **Moving light** (a pref,
       like the theme - a look, not a fact about the reader, so not an op).
 
@@ -77,17 +77,19 @@ same commit that does the work. ADR-0159 records the decisions.
 
 ## Phase 3 - every screen as drawn
 
-- [ ] Today: date, Day/Week, the core's sentence, the arc, the Now card, the
+- [x] Today: date, Day/Week, the core's sentence, the arc, the Now card, the
       review row, Ready for your go-ahead, Later today as a dotted timeline.
-- [ ] The week (Today › Week).
+- [x] The week (Today › Week).
 - [ ] Ask as a tab: the last job, Try chips, the box above the bar.
-- [ ] Path: from where you are to where you're going, held / learning /
+- [x] Path: from where you are to where you're going, held / learning /
       ahead, review, slipping back, skills with heat squares, courses with
       attendance, the gym, Explore, Goals marked Coming.
-- [ ] You: Your things first (search, four counts), your week, studying with
-      you, widgets, voice, extension, backup, settings.
-- [ ] Your things: search, kinds, found facts, pinned, recent.
-- [ ] A skill: the clock, the next level and pace, 26 weeks of heat,
+- [x] You: Your things first (four counts that open the Desk, the dates
+      found), the Desk, your week, studying with you, voice, extension,
+      backup, settings.
+- [x] Your things: kept on You itself - the counts and found dates above
+      the Desk, whose search, notes and saved things were already there.
+- [x] A skill: the clock, the next level and pace, 26 weeks of heat,
       achievements, sessions, lessons counted.
 - [ ] Review, day one and settings in the look.
 

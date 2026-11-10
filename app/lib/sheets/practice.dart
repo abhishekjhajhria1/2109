@@ -26,12 +26,14 @@ import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
+import '../design/instrument.dart' show Ledger;
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
+import '../shell/prefs.dart' show Segmented;
 import '../shell/shell.dart';
 import 'life.dart' show Act, Choice;
 
@@ -385,6 +387,14 @@ class SkillSheet extends StatelessWidget {
           const SizedBox(height: 26),
           const Heading('Earned'),
           _Earned(achievements: s.achievements),
+        ],
+        // **The skill's journal** (ADR-0159, from Goated): each session's own
+        // words - what it worked on, what is next - and a saved lesson that
+        // was counted as the practice.
+        if (s.journal.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 26),
+          const Heading('Journal'),
+          _Journal(entries: s.journal),
         ],
         const SizedBox(height: 26),
         const Heading('Your plan'),
@@ -1154,6 +1164,178 @@ class _SkillFormState extends State<SkillForm> {
           const SizedBox(height: 8),
           Act(label: 'Stop tracking it', onTap: () => _save(drop: true)),
         ],
+      ],
+    );
+  }
+}
+
+/// A skill's journal (ADR-0159): the latest sessions, newest first, each
+/// with the reader's own words and the lesson it was spent on.
+class _Journal extends StatelessWidget {
+  const _Journal({required this.entries});
+
+  final List<JournalEntry> entries;
+
+  static const List<String> _days = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Frost(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          for (int i = 0; i < entries.length; i++) ...<Widget>[
+            if (i > 0) Container(height: M.hair * 2, color: p.rim),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          entries[i].focus ??
+                              entries[i].lessonTitle ??
+                              'A session',
+                          style: Typo.row.copyWith(color: p.ink),
+                        ),
+                      ),
+                      Text(
+                        '${_days[entries[i].at.weekday - 1]} · '
+                        '${spanOf(entries[i].minutes)}',
+                        style: Typo.sub.copyWith(color: p.inkSoft),
+                      ),
+                    ],
+                  ),
+                  if (entries[i].next case final String next)
+                    Text(
+                      'Next time: $next',
+                      style: Typo.sub.copyWith(color: p.inkFaint),
+                    ),
+                  if (entries[i].lessonTitle case final String lesson)
+                    if (entries[i].focus != null)
+                      Text(
+                        'Counted from a lesson: $lesson',
+                        style: Typo.sub.copyWith(color: p.inkFaint),
+                      ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Counts a saved lesson - a video, a Reel, a page - as practice towards a
+/// skill (ADR-0159, from Goated): the reader picks the skill and how long,
+/// and the session is written with the lesson beside it, so the skill's
+/// journal says what it was spent on.
+void showCountAsPractice(
+  BuildContext context, {
+  required String capture,
+  required String title,
+}) {
+  showSheet(
+    context,
+    (BuildContext _) => CountAsPractice(capture: capture, title: title),
+  );
+}
+
+/// The chooser behind [showCountAsPractice].
+class CountAsPractice extends StatefulWidget {
+  const CountAsPractice({
+    super.key,
+    required this.capture,
+    required this.title,
+    this.practice,
+    this.record,
+  });
+
+  final String capture;
+  final String title;
+
+  /// For a test with no core.
+  final PracticeView? practice;
+  final Record? record;
+
+  @override
+  State<CountAsPractice> createState() => _CountAsPracticeState();
+}
+
+class _CountAsPracticeState extends State<CountAsPractice> {
+  static const List<int> _lengths = <int>[10, 15, 30, 45];
+  int _minutes = 15;
+
+  void _count(SkillStanding s) {
+    final DateTime at = DateTime.now();
+    final Map<String, Object?> fields = <String, Object?>{
+      'skill': s.skill,
+      'minutes': _minutes,
+      'lesson': widget.capture,
+      if (widget.title.trim().isNotEmpty) 'focus': widget.title.trim(),
+    };
+    final Record? record = widget.record;
+    if (record != null) {
+      record('practised', fields, at);
+    } else {
+      CoreHost.actOn(
+        context,
+      ).act((Brain brain) => brain.lifeOp('practised', fields, at: at));
+    }
+    Feel.done();
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    shell?.dismissTop();
+    shell?.say?.call('Counted ${spanOf(_minutes)} of ${s.name}.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final PracticeView practice =
+        widget.practice ?? CoreHost.of(context).practice;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const Heading('Count as practice'),
+        Text(
+          widget.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: weighted(Typo.body, 600).copyWith(color: p.ink),
+        ),
+        const SizedBox(height: 14),
+        Segmented<int>(
+          options: _lengths,
+          selected: _minutes,
+          label: (int m) => '$m min',
+          onChanged: (int m) => setState(() => _minutes = m),
+        ),
+        const SizedBox(height: 14),
+        Ledger(
+          children: <Widget>[
+            for (final SkillStanding s in practice.skills)
+              AppRow(
+                flat: true,
+                title: s.name,
+                subtitle: '${s.level} · ${spanOf(s.minutes)} so far',
+                onTap: () => _count(s),
+              ),
+          ],
+        ),
       ],
     );
   }

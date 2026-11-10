@@ -95,6 +95,37 @@ Future<void> _pump(
 }
 
 void main() {
+  testWidgets(
+    'a saved lesson counts as practice, with the lesson kept beside it',
+    (WidgetTester tester) async {
+      final List<(String, Map<String, Object?>)> wrote =
+          <(String, Map<String, Object?>)>[];
+      final List<String> said = <String>[];
+      final PracticeView practice = PracticeView.parse(_answer);
+      await _pump(
+        tester,
+        CountAsPractice(
+          capture: 'cap-9',
+          title: 'F chord, slowly',
+          practice: practice,
+          record: (String kind, Map<String, Object?> fields, DateTime _) =>
+              wrote.add((kind, fields)),
+        ),
+        said: said,
+      );
+      await tester.tap(find.text('30 min'));
+      await tester.pump();
+      await tester.tap(find.text(practice.skills.first.name));
+      await tester.pump();
+      expect(wrote, hasLength(1));
+      expect(wrote.single.$1, 'practised');
+      expect(wrote.single.$2['lesson'], 'cap-9');
+      expect(wrote.single.$2['minutes'], 30);
+      expect(wrote.single.$2['skill'], practice.skills.first.skill);
+      expect(said.single, startsWith('Counted 30 min of'));
+    },
+  );
+
   setUp(() {
     PracticeClock.keep = false;
     PracticeClock.reset();

@@ -56,14 +56,21 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import '../sheets/life.dart' show showLife;
+import '../sheets/life.dart' show Act, showLife;
 import '../sheets/practice.dart';
 import '../sheets/roadmaps.dart' show showRoadmaps;
-import 'picture.dart';
 
 /// The second destination. Arrives once an exam is chosen.
 class PathScreen extends StatefulWidget {
-  const PathScreen({super.key, required this.view, this.onOpenAtlas});
+  const PathScreen({
+    super.key,
+    required this.view,
+    this.onOpenAtlas,
+    this.onReview,
+  });
+
+  /// Begins the review (ADR-0159): Path holds the row for what is due.
+  final VoidCallback? onReview;
 
   /// Everything the core currently says.
   final CoreView view;
@@ -136,7 +143,7 @@ class _PathScreenState extends State<PathScreen> {
                               runSpacing: 4,
                               children: [
                                 Text(
-                                  'Grow',
+                                  'Path',
                                   style: Typo.hero(
                                     context,
                                   ).copyWith(color: p.ink),
@@ -157,11 +164,22 @@ class _PathScreenState extends State<PathScreen> {
                             // **The picture of the path** (ADR-0158): the
                             // landscape, the moon and what it holds, moved
                             // here from Today. A tap opens the Atlas.
+                            // **From where you are to where you're going**
+                            // (ADR-0159): a line from what is held to the
+                            // whole path, what is held, ready and ahead,
+                            // and the next thing to learn.
                             if (roadmap.total > 0) ...<Widget>[
                               const SizedBox(height: 16),
-                              PathPicture(
-                                view: view,
-                                onOpen: widget.onOpenAtlas,
+                              _Horizon(view: view, onOpen: widget.onOpenAtlas),
+                            ],
+                            // **What is due, one tap from here** (ADR-0159).
+                            if (view.today.dueCards > 0 &&
+                                widget.onReview != null) ...<Widget>[
+                              const SizedBox(height: 10),
+                              _ReviewRow(
+                                cards: view.today.dueCards,
+                                minutes: view.today.dueMinutes,
+                                onBegin: widget.onReview!,
                               ),
                             ],
                             if (widget.onOpenAtlas != null)
@@ -174,6 +192,13 @@ class _PathScreenState extends State<PathScreen> {
                             // Practice towards a skill (ADR-0153): beside
                             // the syllabus, since the hours are a path too.
                             SkillsBlock(practice: view.practice),
+                            // **Goals, with a weekly check-in** (M37): decided
+                            // and not built, said so where it will live.
+                            const SizedBox(height: 18),
+                            const _Coming(
+                              title: 'Goals, with a weekly check-in',
+                              detail: 'Pick one, get a plan the right size',
+                            ),
                             if (several) ...[
                               const SizedBox(height: 18),
                               for (final PathStanding standing in paths)
@@ -1159,6 +1184,268 @@ class _AtlasDoor extends StatelessWidget {
                 ),
               ),
         ),
+      ),
+    );
+  }
+}
+
+/// From where you are to where you're going (ADR-0159): the line from what
+/// is held to the whole path, then held, ready and ahead in words, and the
+/// next concept to learn. Every number is the core's.
+class _Horizon extends StatelessWidget {
+  const _Horizon({required this.view, this.onOpen});
+
+  final CoreView view;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final RoadmapView roadmap = view.roadmap;
+    final int total = roadmap.total;
+    final int held = (roadmap.mastery * total).round().clamp(0, total);
+    final int ready = roadmap.ready.length;
+    final int ahead = math.max(0, total - held - ready);
+    final String? next = roadmap.ready.isEmpty
+        ? null
+        : view.nameOf(roadmap.ready.first.concept);
+    Widget figure(int n, String word, {bool lead = false}) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: lead ? p.accent.withValues(alpha: 0.10) : p.pane,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              '$n',
+              style: weighted(
+                Typo.row,
+                600,
+              ).copyWith(color: p.ink, fontSize: 20),
+            ),
+            Text(word, style: Typo.caption.copyWith(color: p.inkSoft)),
+          ],
+        ),
+      ),
+    );
+    return Frost(
+      strong: true,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            "From where you are to where you're going",
+            style: Typo.title(context).copyWith(color: p.ink),
+          ),
+          const SizedBox(height: 14),
+          Semantics(
+            label: '$held of $total held',
+            excludeSemantics: true,
+            child: SizedBox(
+              height: 28,
+              child: CustomPaint(
+                painter: _HorizonLine(
+                  held: total == 0 ? 0 : held / total,
+                  ready: total == 0 ? 0 : (held + ready) / total,
+                  accent: p.accent,
+                  track: p.inkFaint.withValues(alpha: 0.4),
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'You · $held held',
+                  style: Typo.caption.copyWith(color: p.inkFaint),
+                ),
+              ),
+              Text(
+                'The whole path · $total',
+                style: Typo.caption.copyWith(color: p.inkFaint),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: <Widget>[
+              figure(held, 'held', lead: true),
+              const SizedBox(width: 8),
+              figure(ready, 'ready to learn'),
+              const SizedBox(width: 8),
+              figure(ahead, 'ahead'),
+            ],
+          ),
+          if (next != null) ...<Widget>[
+            const SizedBox(height: 14),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        TextSpan(
+                          text: 'Next to learn: ',
+                          style: Typo.body.copyWith(color: p.inkSoft),
+                        ),
+                        TextSpan(
+                          text: next,
+                          style: weighted(
+                            Typo.body,
+                            550,
+                          ).copyWith(color: p.ink),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HorizonLine extends CustomPainter {
+  _HorizonLine({
+    required this.held,
+    required this.ready,
+    required this.accent,
+    required this.track,
+  });
+
+  final double held;
+  final double ready;
+  final Color accent;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double y = size.height / 2;
+    const double inset = 8;
+    final double w = size.width - inset * 2;
+    final Paint dots = Paint()..color = track;
+    for (double x = inset; x <= inset + w; x += 7) {
+      canvas.drawCircle(Offset(x, y), 1, dots);
+    }
+    final double h = inset + w * held;
+    final double r = inset + w * ready;
+    canvas.drawLine(
+      Offset(h, y),
+      Offset(r, y),
+      Paint()
+        ..color = accent.withValues(alpha: 0.35)
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      Offset(inset, y),
+      Offset(h, y),
+      Paint()
+        ..color = accent
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawCircle(
+      Offset(h, y),
+      13,
+      Paint()..color = accent.withValues(alpha: 0.16),
+    );
+    canvas.drawCircle(Offset(h, y), 6, Paint()..color = accent);
+    canvas.drawCircle(
+      Offset(inset + w, y),
+      5,
+      Paint()
+        ..color = track
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_HorizonLine old) =>
+      old.held != held || old.ready != ready || old.accent != accent;
+}
+
+/// What is due, with the one filled button on Path (ADR-0159).
+class _ReviewRow extends StatelessWidget {
+  const _ReviewRow({
+    required this.cards,
+    required this.minutes,
+    required this.onBegin,
+  });
+
+  final int cards;
+  final int minutes;
+  final VoidCallback onBegin;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Frost(
+      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '$cards ${cards == 1 ? 'card' : 'cards'} ready',
+                  style: Typo.row.copyWith(color: p.ink),
+                ),
+                Text(
+                  'About $minutes min',
+                  style: Typo.sub.copyWith(color: p.inkFaint),
+                ),
+              ],
+            ),
+          ),
+          Act(label: 'Begin review', onTap: onBegin, main: true),
+        ],
+      ),
+    );
+  }
+}
+
+/// Something decided and not built, said quietly where it will live.
+class _Coming extends StatelessWidget {
+  const _Coming({required this.title, required this.detail});
+
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(R.card),
+        border: Border.all(color: p.inkFaint.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(title, style: Typo.row.copyWith(color: p.inkSoft)),
+                Text(detail, style: Typo.sub.copyWith(color: p.inkFaint)),
+              ],
+            ),
+          ),
+          Text('Coming', style: Typo.label.copyWith(color: p.accent)),
+        ],
       ),
     );
   }

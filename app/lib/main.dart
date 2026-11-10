@@ -754,7 +754,13 @@ Widget _screen(
   // Ask, the assistant, as a peer (ADR-0159): the job done or the answer
   // given where you type, and any place in the app one word away.
   Dest.ask => AskScreen(view: view, doors: _doors),
-  Dest.path => PathScreen(view: view, onOpenAtlas: () => _openAtlas(context)),
+  Dest.path => PathScreen(
+    view: view,
+    onOpenAtlas: () => _openAtlas(context),
+    onReview: () => ShellScope.of(
+      context,
+    ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
+  ),
   Dest.you => You(
     view: view,
     // The portrait is the reader's own sky, and the place to explore it is one
