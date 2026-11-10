@@ -33,6 +33,8 @@ import 'link.dart';
 import 'inbox.dart';
 import 'nudges.dart';
 import 'party.dart';
+import 'practice_clock.dart';
+import 'read_once.dart';
 import 'rest.dart';
 import 'screen.dart';
 import 'scroll.dart';
@@ -1276,6 +1278,13 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _refreshes = 0;
   }
 
+  /// Each answer as it read last time, reused while the core's words for it
+  /// have not changed (ADR-0162).
+  final ReadOnce _read = ReadOnce();
+
+  T _keep<T>(String call, String json, T Function(String) parse) =>
+      _read.read(call, json, parse);
+
   void _rereadFrom() {
     final Brain? brain = _brain;
     if (brain == null) return;
@@ -1283,11 +1292,23 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // Read once and used twice: the snapshot carries it, and the check-in is
     // sized by it. Two calls would be two reads of the same log for the same
     // answer, and a snapshot whose two halves could disagree.
-    final RoutineView routine = RoutineView.parse(brain.routine());
-    final TodayView today = TodayView.parse(brain.today(now));
-    final List<ExamStanding> exams = ExamStanding.parseAll(brain.exams());
+    final RoutineView routine = _keep(
+      'routine',
+      brain.routine(),
+      RoutineView.parse,
+    );
+    final TodayView today = _keep('today', brain.today(now), TodayView.parse);
+    final List<ExamStanding> exams = _keep(
+      'exams',
+      brain.exams(),
+      ExamStanding.parseAll,
+    );
     bool held(String id) => exams.any((ExamStanding e) => e.id == id);
-    final List<OwnConcept> yours = OwnConcept.parseAll(brain.yours(now));
+    final List<OwnConcept> yours = _keep(
+      'yours',
+      brain.yours(now),
+      OwnConcept.parseAll,
+    );
     _placeOwn(yours);
     final CoreView next = CoreView(
       today: today,
@@ -1303,55 +1324,75 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         for (final String id in today.exams)
           if (!held(id)) id,
       },
-      nodes: MapNode.parseAll(brain.mapNodes(now)),
-      roadmap: RoadmapView.parse(brain.roadmap(now)),
-      ladder: LadderRung.parseAll(brain.ladder(now)),
-      titles: parseTitles(brain.titles()),
+      nodes: _keep('mapNodes', brain.mapNodes(now), MapNode.parseAll),
+      roadmap: _keep('roadmap', brain.roadmap(now), RoadmapView.parse),
+      ladder: _keep('ladder', brain.ladder(now), LadderRung.parseAll),
+      titles: _keep('titles', brain.titles(), parseTitles),
       routine: routine,
-      kept: KeptView.parse(brain.kept(now)),
+      kept: _keep('kept', brain.kept(now), KeptView.parse),
       // Sized to the routine, which is the reader's own answer to how long they
       // have. `routine()` always answers - the default when none is set - so
       // there is no branch here to forget.
-      checkIn: CheckIn.parse(brain.checkIn(now, routine.minutes)),
-      outlook: Outlook.parse(brain.outlook(now)),
+      checkIn: _keep(
+        'checkIn',
+        brain.checkIn(now, routine.minutes),
+        CheckIn.parse,
+      ),
+      outlook: _keep('outlook', brain.outlook(now), Outlook.parse),
       opCount: brain.opCount,
-      library: LibraryView.parse(brain.library()),
-      toDo: ToDoView.parse(brain.toDo(now)),
-      diagnoses: Diagnosis.parseAll(brain.diagnose(now)),
-      notes: NoteRow.parseAll(brain.notes()),
-      noteShelf: NoteShelf.parse(brain.noteShelf(limit: 4, lines: 3)),
-      wanted: parseWanted(brain.wantedNotes()),
-      usage: UsageView.parse(brain.usage()),
-      catching: CatchingView.parse(brain.catching()),
-      connectors: ConnectorsView.parse(brain.connectors()),
-      composition: CompositionView.parse(brain.composition()),
-      fit: FitView.parse(brain.fitProgress()),
-      weightFit: WeightFitView.parse(brain.weightFitProgress()),
-      sources: parseSourceCounts(brain.sourceCounts()),
+      library: _keep('library', brain.library(), LibraryView.parse),
+      toDo: _keep('toDo', brain.toDo(now), ToDoView.parse),
+      diagnoses: _keep('diagnose', brain.diagnose(now), Diagnosis.parseAll),
+      notes: _keep('notes', brain.notes(), NoteRow.parseAll),
+      noteShelf: _keep(
+        'noteShelf',
+        brain.noteShelf(limit: 4, lines: 3),
+        NoteShelf.parse,
+      ),
+      wanted: _keep('wantedNotes', brain.wantedNotes(), parseWanted),
+      usage: _keep('usage', brain.usage(), UsageView.parse),
+      catching: _keep('catching', brain.catching(), CatchingView.parse),
+      connectors: _keep('connectors', brain.connectors(), ConnectorsView.parse),
+      composition: _keep(
+        'composition',
+        brain.composition(),
+        CompositionView.parse,
+      ),
+      fit: _keep('fitProgress', brain.fitProgress(), FitView.parse),
+      weightFit: _keep(
+        'weightFitProgress',
+        brain.weightFitProgress(),
+        WeightFitView.parse,
+      ),
+      sources: _keep('sourceCounts', brain.sourceCounts(), parseSourceCounts),
       yours: yours,
-      scene: SceneView.parse(brain.scene(now)),
-      party: PartyView.parse(brain.party()),
-      day: DayView.parse(brain.dayWith(now, _phone)),
-      ward: WardView.parse(brain.wardWith(now, _phone)),
-      life: LifeView.parse(brain.lifeWith(now, _phone)),
+      scene: _keep('scene', brain.scene(now), SceneView.parse),
+      party: _keep('party', brain.party(), PartyView.parse),
+      day: _keep('dayWith', brain.dayWith(now, _phone), DayView.parse),
+      ward: _keep('wardWith', brain.wardWith(now, _phone), WardView.parse),
+      life: _keep('lifeWith', brain.lifeWith(now, _phone), LifeView.parse),
       moved: _moved(brain, now),
       calendar: brain.calendarWith(now, _phone),
-      resurfaced: Resurfaced.parse(brain.resurface(now)),
-      week: WeekView.parse(brain.week(now)),
-      ahead: WeekAhead.parse(brain.weekAhead(now, _phone)),
-      things: ThingsView.parse(brain.things(now)),
+      resurfaced: _keep('resurface', brain.resurface(now), Resurfaced.parse),
+      week: _keep('week', brain.week(now), WeekView.parse),
+      ahead: _keep('weekAhead', brain.weekAhead(now, _phone), WeekAhead.parse),
+      things: _keep('things', brain.things(now), ThingsView.parse),
       lendToAsk: Asked.parse(brain.ask('', now)).lend,
       signals: <String, bool>{
         for (final MapEntry<String, Object?> e
             in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)
           e.key: e.value == true,
       },
-      tasks: TasksView.parse(brain.tasks()),
-      practice: PracticeView.parse(brain.practice(now)),
-      start: StartView.parse(brain.startWith(now, _phone)),
-      ready: Offer.parseAll(brain.readyWith(now, _phone)),
-      scrollWatch: ScrollWatch.parse(brain.scrollWatch(now, _phone)),
-      keywords: parseKeywords(brain.keywords()),
+      tasks: _keep('tasks', brain.tasks(), TasksView.parse),
+      practice: _keep('practice', brain.practice(now), PracticeView.parse),
+      start: _keep('startWith', brain.startWith(now, _phone), StartView.parse),
+      ready: _keep('readyWith', brain.readyWith(now, _phone), Offer.parseAll),
+      scrollWatch: _keep(
+        'scrollWatch',
+        brain.scrollWatch(now, _phone),
+        ScrollWatch.parse,
+      ),
+      keywords: _keep('keywords', brain.keywords(), parseKeywords),
       watching: brain.mayWatch,
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
@@ -1447,6 +1488,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // Done and Later answered on a notification, first: the plan the nudges
     // are set from should already know (ADR-0123).
     final List<String> taps = await inbox.read();
+    // A *Stop* from the shade is matched against the running clock, which
+    // an earlier launch may have left in its file (ADR-0162).
+    if (taps.isNotEmpty) await PracticeClock.load();
     if (mounted && taps.isNotEmpty) {
       int read = 0;
       act((Brain brain) {

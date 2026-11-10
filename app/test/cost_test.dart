@@ -35,7 +35,8 @@ import 'walk.dart';
 const int refreshTargetMs = 20;
 
 /// What a refresh must not exceed on this host on the year's log. It was
-/// 347 ms before ADR-0160 and 57 ms after; this is the line that says the
+/// 347 ms before ADR-0160, 57 ms after it, and about 50 ms since ADR-0162
+/// stopped re-reading answers that had not changed; this is the line that says the
 /// work has not been undone, with room for a slower machine.
 const int refreshCeilingMs = 120;
 

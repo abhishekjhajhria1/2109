@@ -147,6 +147,32 @@ await check("the whole relay has a day's ceiling too", async () => {
   assert.equal(full.status, 529);
 });
 
+await check("a store that will not answer is said plainly, and nothing is asked of the model", async () => {
+  // Cloudflare's free plan: 1,000 KV writes a day, one a second to one key.
+  const full = store();
+  full.put = async () => {
+    throw new Error("KV PUT failed: 429 Too Many Requests");
+  };
+  const m = model(SAID);
+  const refused = await handle(call(ASKED), { model: m, store: full, env: {}, nowMs: NOW });
+  assert.equal(refused.status, 529);
+  const body = await refused.json();
+  assert.equal(body.error.type, "overloaded_error");
+  assert.match(body.error.message, /Try again/);
+  assert.equal(m.calls.length, 0, "an answer that cannot be counted is not given");
+
+  const blind = store();
+  blind.get = async () => {
+    throw new Error("KV GET failed: 500");
+  };
+  assert.equal((await handle(call(ASKED), { model: m, store: blind, env: {}, nowMs: NOW })).status, 529);
+
+  // A report that could not be kept is not called kept.
+  const report = { reason: "wrong", answer: "A ratio compares two amounts.", purpose: "explain_deeper" };
+  const lost = await handle(call(report, { path: "/v1/report" }), { store: full, env: {}, nowMs: NOW });
+  assert.equal(lost.status, 529);
+});
+
 await check("only a Saekhi install may ask, and only the shape the core builds", async () => {
   const world = () => ({ model: model(SAID), store: store(), env: {}, nowMs: NOW });
   assert.equal((await handle(call(ASKED, { install: "sk-ant-real-key" }), world())).status, 401);

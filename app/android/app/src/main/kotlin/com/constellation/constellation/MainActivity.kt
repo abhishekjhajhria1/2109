@@ -939,6 +939,18 @@ class MainActivity : FlutterActivity() {
         val timer = PracticeTimer(this)
         practising.setMethodCallHandler(guarded("practice") { call, result -> timer.handle(call, result) })
 
+        // Battery saver (ADR-0162): asked, never watched. The moving light
+        // holds still while it is on.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/power")
+            .setMethodCallHandler(guarded("power") { call, result ->
+                when (call.method) {
+                    "saving" -> result.success(
+                        getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true,
+                    )
+                    else -> result.notImplemented()
+                }
+            })
+
         // Stop the scroll (ADR-0157): the core's answer, handed over on every
         // reread, sets or clears the quarter-hour check.
         val scrolling = MethodChannel(

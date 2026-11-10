@@ -10,6 +10,7 @@ library;
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/light.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/shell/power.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,27 @@ void main() {
   ) async {
     await _pump(tester, reduce: true);
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('while the phone saves battery, it holds still', (
+    WidgetTester tester,
+  ) async {
+    Power.saving.value = true;
+    addTearDown(() => Power.saving.value = false);
+    await _pump(tester);
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'saving');
+
+    // Battery saver off again: the drift picks up without a rebuild.
+    Power.saving.value = false;
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.binding.hasScheduledFrame, isTrue, reason: 'drifting');
+
+    // And on again, mid-drift.
+    Power.saving.value = true;
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'held');
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('Calm, Soft light and Paper never ask for a frame', (

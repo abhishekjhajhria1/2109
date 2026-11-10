@@ -105,9 +105,19 @@ class PracticeClock {
     return true;
   }
 
+  /// When the session last ended here began: what tells a *Stop* tapped in
+  /// the shade that the app already ended that very session (ADR-0162).
+  static DateTime? _ended;
+
+  /// Whether the session that began at [since] was already ended in the app,
+  /// in this launch.
+  static bool endedHere(DateTime since) =>
+      _ended?.millisecondsSinceEpoch == since.millisecondsSinceEpoch;
+
   /// Ends the session without recording anything, and answers what it was.
   static Running? clear() {
     final Running? was = running.value;
+    if (was != null) _ended = was.since;
     running.value = null;
     unawaited(_save());
     unawaited(_tellShade());
@@ -125,6 +135,9 @@ class PracticeClock {
         await _shade.invokeMethod<void>('hide');
       } else {
         await _shade.invokeMethod<void>('show', <String, Object?>{
+          // Which skill, so *Stop* in the shade can say what was practised
+          // (ADR-0162).
+          'skill': now.skill,
           'name': now.name,
           'since_ms': now.since.millisecondsSinceEpoch,
         });
@@ -158,6 +171,7 @@ class PracticeClock {
   @visibleForTesting
   static void reset() {
     running.value = null;
+    _ended = null;
     _loaded = false;
   }
 }

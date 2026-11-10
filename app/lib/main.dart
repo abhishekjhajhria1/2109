@@ -62,6 +62,7 @@ import 'sheets/speak.dart';
 import 'sheets/week.dart';
 import 'screens/you.dart';
 import 'shell/navbar.dart';
+import 'shell/power.dart';
 import 'shell/prefs.dart';
 import 'shell/room.dart';
 import 'shell/shell.dart';
@@ -73,6 +74,8 @@ void main() {
   _lockOrientationForPhones();
   // A practice session left running by an earlier launch (ADR-0153).
   unawaited(PracticeClock.load());
+  // Battery saver holds the moving light still (ADR-0162).
+  Power.watch();
   runApp(const ConstellationApp());
 }
 

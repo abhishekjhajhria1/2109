@@ -546,6 +546,18 @@ text. Never written, never authoritative; answers are the same without it.
 **Refresh** *(ADR-0160)*
 The app re-reading every answer after a write. What a tap waits for.
 
+**Read once** *(ADR-0162)*
+An answer whose words came back exactly as they were last time is not
+turned into objects again; the ones from last time are handed back
+(`ReadOnce`). Keyed by the answer's whole text, so it cannot be stale. Not
+a **memo**: that is in the core and keeps what was read out of a note; this
+is in the app and keeps what an answer read as.
+
+**Battery saver** *(ADR-0162)*
+The phone's own power-saving switch, asked at launch and on return to the
+front, never watched. While it is on the **moving light** holds still.
+Nothing is recorded.
+
 **Background** *(ADR-0161)*
 What stands behind the page, the reader's choice of four: **Calm** (the
 default - frost panes on a flat ground), **Soft light** (a faint still wash

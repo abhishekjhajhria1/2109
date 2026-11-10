@@ -456,6 +456,13 @@
             android:name=".WeekAction"
             android:exported="false"/>
 
+        <!-- Stop on the running practice clock (ADR-0162): the same inbox,
+             the same rule. Not exported: only this app's own notification
+             reaches it. -->
+        <receiver
+            android:name=".PracticeStop"
+            android:exported="false"/>
+
         <!-- Study mode (ADR-0128): its end, from the alarm or from *End*, and
              its start from the study nudge's *Start Study mode*. -->
         <receiver

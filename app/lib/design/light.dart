@@ -25,6 +25,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../shell/power.dart';
 import '../shell/prefs.dart';
 import 'motion.dart';
 import 'skin.dart';
@@ -71,6 +72,12 @@ class _MovingLightState extends State<MovingLight>
   );
 
   @override
+  void initState() {
+    super.initState();
+    Power.saving.addListener(_settle);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _settle();
@@ -83,11 +90,14 @@ class _MovingLightState extends State<MovingLight>
   }
 
   /// Runs or holds the drift, from what may move: never under Reduce Motion,
-  /// never with the switch off, never while covered.
+  /// never with the switch off, never while covered, and never while the
+  /// phone is saving battery (ADR-0162).
   void _settle() {
+    if (!mounted) return;
     final bool run =
         lightMayMove &&
         widget.moving &&
+        !Power.saving.value &&
         (SettingsHost.maybeOf(context)?.movingLight ?? false) &&
         !reduced(context);
     if (run && !_turn.isAnimating) {
@@ -99,6 +109,7 @@ class _MovingLightState extends State<MovingLight>
 
   @override
   void dispose() {
+    Power.saving.removeListener(_settle);
     _turn.dispose();
     super.dispose();
   }
