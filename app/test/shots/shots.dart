@@ -1377,12 +1377,13 @@ void main() {
         name: 'chat',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.today
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
               ? AskScreen(view: base, answer: _chatAnswers)
               : const SizedBox.shrink(),
         ),
-        // Reached as a thumb reaches it: the bar's third tab.
+        // Reached as a thumb reaches it: the bar's first tab.
         drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
           await t.pump(const Duration(milliseconds: 400));
         },
       );
@@ -1394,11 +1395,12 @@ void main() {
         name: 'chat-asked',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.today
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
               ? AskScreen(view: base, answer: _chatAnswers)
               : const SizedBox.shrink(),
         ),
         drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
           await t.pump(const Duration(milliseconds: 400));
           for (final String said in <String>[
             'Remind me to call Asha at 6 pm',
@@ -1420,7 +1422,7 @@ void main() {
         name: 'chat-go-to',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.today
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
               ? AskScreen(
                   view: base,
                   answer: _chatAnswers,
@@ -1429,6 +1431,7 @@ void main() {
               : const SizedBox.shrink(),
         ),
         drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
           await t.pump(const Duration(milliseconds: 400));
           await t.enterText(find.byType(EditableText), 'week');
           await t.pump();

@@ -80,7 +80,8 @@ same commit that does the work. ADR-0159 records the decisions.
 - [x] Today: date, Day/Week, the core's sentence, the arc, the Now card, the
       review row, Ready for your go-ahead, Later today as a dotted timeline.
 - [x] The week (Today › Week).
-- [ ] Ask as a tab: the last job, Try chips, the box above the bar.
+- [x] Ask as a tab: the last job, Try chips, the box above the bar (a
+      pane of frost, so what scrolls behind it dims rather than stops).
 - [x] Path: from where you are to where you're going, held / learning /
       ahead, review, slipping back, skills with heat squares, courses with
       attendance, the gym, Explore, Goals marked Coming.
@@ -91,7 +92,8 @@ same commit that does the work. ADR-0159 records the decisions.
       the Desk, whose search, notes and saved things were already there.
 - [x] A skill: the clock, the next level and pace, 26 weeks of heat,
       achievements, sessions, lessons counted.
-- [ ] Review, day one and settings in the look.
+- [x] Review, day one and settings in the look (each a room on its own
+      still light; checked in the camera's frames).
 
 ## Phase 4 - finished means checked
 

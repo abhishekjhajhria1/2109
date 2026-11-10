@@ -791,8 +791,12 @@ class _Box extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
-    return ColoredBox(
-      color: p.ground,
+    // The box floats above the bar on the light, so it is a pane of frost
+    // (ADR-0159) - what scrolls behind it is dimmed, never cut off by a
+    // band of solid ground.
+    return Frost(
+      strong: true,
+      padding: const EdgeInsets.all(4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: <Widget>[
