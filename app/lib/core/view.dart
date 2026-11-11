@@ -261,6 +261,7 @@ class CoreView {
     this.lendToAsk = false,
     this.tasks = TasksView.none,
     this.practice = PracticeView.none,
+    this.goals = const <GoalRow>[],
     this.start = StartView.none,
     this.ready = const <Offer>[],
     this.scrollWatch = ScrollWatch.off,
@@ -313,6 +314,9 @@ class CoreView {
   /// Every skill the reader practises, with its hours, heat and level
   /// (ADR-0153).
   final PracticeView practice;
+
+  /// The reader's goals this week (ADR-0167).
+  final List<GoalRow> goals;
 
   /// Day one, answered (ADR-0156): whether the reader has said what they
   /// are working towards, and when they sleep.
@@ -1397,6 +1401,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       },
       tasks: _keep('tasks', brain.tasks(), TasksView.parse),
       practice: _keep('practice', brain.practice(now), PracticeView.parse),
+      goals: _keep('goals', brain.goals(now), GoalRow.parseAll),
       start: _keep('startWith', brain.startWith(now, _phone), StartView.parse),
       ready: _keep('readyWith', brain.readyWith(now, _phone), Offer.parseAll),
       scrollWatch: _keep(

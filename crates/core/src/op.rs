@@ -20,7 +20,7 @@
 
 use crate::fsrs::Grade;
 use crate::ids::{
-    BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, HighlightId, NoteId, OpId,
+    BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, GoalId, HighlightId, NoteId, OpId,
     PartnerId, Seq, SkillId, TaskId,
 };
 use crate::time::Timestamp;
@@ -961,6 +961,35 @@ pub enum OpKind {
         apps: Vec<String>,
     },
 
+    // ---- Goals (ADR-0167) ----
+    /// A goal the reader set: what it is, what it is measured by, how much a
+    /// week. Written whole each time, as a skill is; `dropped` takes it off.
+    /// Not [`OpKind::GoalSet`], which is an exam's date (ADR-0002).
+    WeeklyGoalSet {
+        /// Which goal.
+        goal: GoalId,
+        /// What it is, in the reader's words: *Guitar, 50 hours by March*.
+        title: String,
+        /// What it is measured by - a skill's practice, the exercise plan's
+        /// sessions, study days, or times the reader says they did it.
+        toward: GoalToward,
+        /// How much a week the reader means: minutes for a skill, sessions
+        /// for exercise, days for study, times for their own.
+        per_week: u16,
+        /// When it is for, if it has a date.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Timestamp>,
+        /// Whether it is off the list. What was done toward it stays.
+        dropped: bool,
+    },
+    /// The reader did their own goal once (ADR-0167), in their own tap. Only
+    /// for [`GoalToward::Own`]: the others are read from what the log
+    /// already holds.
+    WeeklyGoalLogged {
+        /// Which goal.
+        goal: GoalId,
+    },
+
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
     ///
@@ -1099,6 +1128,7 @@ impl OpKind {
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
+            | OpKind::WeeklyGoalSet { .. }
             | OpKind::OfferDeclined { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
@@ -1122,7 +1152,8 @@ impl OpKind {
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
-            | OpKind::Practised { .. } => Category::Activity,
+            | OpKind::Practised { .. }
+            | OpKind::WeeklyGoalLogged { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -1150,8 +1181,10 @@ impl OpKind {
             // Written in the same gesture as its first "done" when a reader
             // adds a thing they have already finished.
             | OpKind::TaskSet { .. }
-            // A course is set in the same gesture as its first class.
-            | OpKind::CourseSet { .. } => 0,
+            // A course is set in the same gesture as its first class, and a
+            // goal of the reader's own as the first time they did it.
+            | OpKind::CourseSet { .. }
+            | OpKind::WeeklyGoalSet { .. } => 0,
 
             // A highlight is created, but always inside a capture, so it ranks
             // with what acts on one. Adding and removing the same highlight in
@@ -1176,6 +1209,7 @@ impl OpKind {
             | OpKind::ExamChosen { .. }
             | OpKind::ExamDropped { .. }
             | OpKind::GoalSet { .. }
+            | OpKind::WeeklyGoalLogged { .. }
             | OpKind::RoutineSet { .. }
             | OpKind::ToneChosen { .. }
             | OpKind::WatchingAllowed { .. }
@@ -1563,6 +1597,23 @@ pub enum AnswerVia {
     Tap,
     /// Said aloud first, then graded.
     Voice,
+}
+
+/// What a goal is measured by (ADR-0167).
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum GoalToward {
+    /// Minutes of practice toward a skill the reader keeps.
+    Skill {
+        /// Which skill.
+        skill: SkillId,
+    },
+    /// Sessions of the exercise plan.
+    Exercise,
+    /// Days with any review or learning in them.
+    Study,
+    /// Times the reader says they did it ([`OpKind::WeeklyGoalLogged`]).
+    Own,
 }
 
 /// What a course on the reader's timetable is (ADR-0146).

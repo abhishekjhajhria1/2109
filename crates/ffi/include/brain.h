@@ -1100,6 +1100,12 @@ char *brain_moved_with(BrainHandle *handle, double now_ms, int16_t utc_offset_mi
 char *brain_practice(BrainHandle *handle, double now_ms,
                      int16_t utc_offset_minutes);
 
+/* The reader's goals this week (ADR-0167): [{goal, title, unit: minutes|
+   sessions|days|times, toward: skill|exercise|study|own, skill|null,
+   by_ms|null, own, per_week, done, weeks: [4 full weeks, oldest
+   first], suggested|null, said, check_in|null, weeks_left|null}]. Read-only. */
+char *brain_goals(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
 /* The facts in a page the reader hands over (ADR-0151): {title, dates:
    [found date, as brain_found_dates], facts: [{kind: link|phone|email|amount|
    reference|address, said, value, label, minor, currency}], withheld}.

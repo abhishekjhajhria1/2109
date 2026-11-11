@@ -53,6 +53,8 @@ pub enum Topic {
     Practice,
     /// Cards to review.
     Review,
+    /// The reader's goals, this week (ADR-0167).
+    Goals,
 }
 
 impl Topic {
@@ -70,6 +72,7 @@ impl Topic {
             Topic::List => "list",
             Topic::Practice => "practice",
             Topic::Review => "review",
+            Topic::Goals => "goals",
         }
     }
 
@@ -81,7 +84,7 @@ impl Topic {
             Topic::Day | Topic::Week => "week",
             Topic::Due | Topic::List => "list",
             Topic::Classes | Topic::Attendance => "courses",
-            Topic::Practice => "practice",
+            Topic::Practice | Topic::Goals => "practice",
             Topic::Review => "review",
         }
     }
@@ -210,6 +213,8 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Classes
     } else if any(&["due", "deadline", "deadlines"]) {
         Topic::Due
+    } else if any(&["goal", "goals", "target", "targets"]) {
+        Topic::Goals
     } else if words.iter().any(|w| w.starts_with("practi")) {
         Topic::Practice
     } else if has("cards") || (has("review") && any(&["anything", "many", "what", "to"])) {
@@ -796,6 +801,34 @@ pub fn practice(practice: &Practice, words: &[String]) -> Told {
     Told { topic: Topic::Practice, said, lines }
 }
 
+/// The reader's goals this week (ADR-0167): how many, and each in its own
+/// sentence, with the check-in when a different size fits.
+pub fn goals(goals: &[crate::goals::Standing]) -> Told {
+    let said = match goals {
+        [] => "No goals yet. Set one on Path and each week is counted for you.".to_owned(),
+        [one] => one.said.clone(),
+        many => {
+            let met = many.iter().filter(|g| g.done >= g.per_week).count();
+            match met {
+                0 => format!("{} goals this week. None met yet.", many.len()),
+                n if n == many.len() => format!("{} goals this week, all met.", many.len()),
+                n => format!("{} goals this week, {n} met.", many.len()),
+            }
+        }
+    };
+    let mut lines: Vec<String> = Vec::new();
+    for goal in goals {
+        if goals.len() > 1 {
+            lines.push(goal.said.clone());
+        }
+        if let Some(check) = &goal.check_in {
+            lines.push(check.clone());
+        }
+    }
+    lines.truncate(MOST_LINES);
+    Told { topic: Topic::Goals, said, lines }
+}
+
 /// Cards to review, from the plan's own review block.
 pub fn review(plan: &Plan) -> Told {
     let said = match plan.blocks.iter().find(|b| b.kind == BlockKind::Review) {
@@ -882,6 +915,8 @@ mod tests {
             ("can I bunk chemistry", Topic::Attendance),
             ("What's on my list?", Topic::List),
             ("how much did I practise guitar", Topic::Practice),
+            ("how are my goals going", Topic::Goals),
+            ("goals", Topic::Goals),
             ("anything to review?", Topic::Review),
             ("how many cards", Topic::Review),
         ] {

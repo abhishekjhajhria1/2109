@@ -8,8 +8,10 @@
 
 use std::collections::BTreeMap;
 
-use crate::ids::{CaptureId, CourseId, SkillId, TaskId};
-use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Op, OpKind, Weekday};
+use crate::ids::{CaptureId, CourseId, GoalId, SkillId, TaskId};
+use crate::op::{
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, Op, OpKind, Weekday,
+};
 use crate::projection::Projection;
 use crate::time::Timestamp;
 
@@ -21,6 +23,33 @@ const RECENT_SESSIONS: usize = 1_000;
 
 /// Classes a week one course may hold in its timetable (ADR-0146).
 pub const MOST_SLOTS: usize = 14;
+
+/// The longest goal title kept (ADR-0167).
+pub const LONGEST_GOAL: usize = 80;
+
+/// The most a goal may ask for in a week: sixteen hours of a skill, or a
+/// count nobody does more of in seven days.
+pub const MOST_PER_WEEK: u16 = 960;
+
+/// Review instants kept for study goals, newest last.
+const RECENT_REVIEWS: usize = 20_000;
+
+/// A goal on the list, as the last `WeeklyGoalSet` left it (ADR-0167).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WeeklyGoal {
+    /// Which goal.
+    pub goal: GoalId,
+    /// What it is, in the reader's words.
+    pub title: String,
+    /// What it is measured by.
+    pub toward: GoalToward,
+    /// How much a week the reader means, in the measure's own unit.
+    pub per_week: u16,
+    /// When it is for, if it has a date.
+    pub by: Option<Timestamp>,
+    /// When it was first set.
+    pub made: Timestamp,
+}
 
 /// The exercise plan, as the last `ExercisePlanSet` left it.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -169,6 +198,16 @@ pub struct Life {
     declined: std::collections::BTreeSet<String>,
     /// The scroll watch: minutes in one app, and which apps (ADR-0157).
     scroll: Option<(u16, Vec<String>)>,
+    /// Goals on the list (ADR-0167).
+    goals: BTreeMap<GoalId, WeeklyGoal>,
+    /// Goals taken off, kept so what was done toward them still counts if
+    /// they come back.
+    dropped_goals: BTreeMap<GoalId, WeeklyGoal>,
+    /// Each time the reader did a goal of their own, oldest first.
+    goal_logged: Vec<(GoalId, Timestamp)>,
+    /// When cards were reviewed, oldest first: what a study goal counts days
+    /// of. Only the instants: which card and how it went is the deck's.
+    reviews: Vec<Timestamp>,
 }
 
 impl Projection for Life {
@@ -275,6 +314,40 @@ impl Projection for Life {
                 let (bed, wake) = ((*bed).min(1439), (*wake).min(1439));
                 self.sleep = Some(SleepSaid { fixed: *fixed && bed != wake, bed, wake });
             }
+            OpKind::WeeklyGoalSet { goal, title, toward, per_week, by, dropped } => {
+                let title: String = title.trim().chars().take(LONGEST_GOAL).collect();
+                if title.is_empty() {
+                    return;
+                }
+                let made = self
+                    .goals
+                    .remove(goal)
+                    .or_else(|| self.dropped_goals.remove(goal))
+                    .map_or(op.at, |g| g.made);
+                let kept = WeeklyGoal {
+                    goal: goal.clone(),
+                    title,
+                    toward: toward.clone(),
+                    per_week: (*per_week).min(MOST_PER_WEEK),
+                    by: *by,
+                    made,
+                };
+                if *dropped {
+                    self.dropped_goals.insert(goal.clone(), kept);
+                } else {
+                    self.goals.insert(goal.clone(), kept);
+                }
+            }
+            OpKind::WeeklyGoalLogged { goal } => {
+                self.goal_logged.push((goal.clone(), op.at));
+            }
+            OpKind::CardReviewed { .. } => {
+                self.reviews.push(op.at);
+                if self.reviews.len() > RECENT_REVIEWS {
+                    let over = self.reviews.len() - RECENT_REVIEWS;
+                    self.reviews.drain(..over);
+                }
+            }
             OpKind::OfferDeclined { offer } => {
                 if !offer.is_empty() && offer.len() <= 300 {
                     self.declined.insert(offer.clone());
@@ -376,6 +449,26 @@ fn timetable(slots: &[ClassSlot]) -> Vec<ClassSlot> {
 }
 
 impl Life {
+    /// The goals on the list, by id (ADR-0167).
+    pub fn goals(&self) -> impl Iterator<Item = &WeeklyGoal> {
+        self.goals.values()
+    }
+
+    /// One goal on the list.
+    pub fn goal(&self, goal: &GoalId) -> Option<&WeeklyGoal> {
+        self.goals.get(goal)
+    }
+
+    /// Each time the reader did a goal of their own, oldest first.
+    pub fn goal_logged(&self) -> &[(GoalId, Timestamp)] {
+        &self.goal_logged
+    }
+
+    /// When cards were reviewed, oldest first (the newest twenty thousand).
+    pub fn reviews(&self) -> &[Timestamp] {
+        &self.reviews
+    }
+
     /// The skills on the list, by id (ADR-0153).
     pub fn skills(&self) -> impl Iterator<Item = &Skill> {
         self.skills.values()

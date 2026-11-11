@@ -123,6 +123,67 @@ struct AchievementDto {
     at_ms: i64,
 }
 
+/// The reader's goals this week (ADR-0167): `[{goal, title, unit (minutes |
+/// sessions | days | times), toward (skill | exercise | study | own), skill,
+/// by_ms, own, per_week, done, weeks: [four full weeks,
+/// oldest first], suggested, said, check_in, weeks_left}]`. Read-only.
+pub fn goals_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    encode(
+        &session
+            .goals(at(now_ms), utc_offset_minutes)
+            .into_iter()
+            .map(|g| GoalDto {
+                goal: g.goal.as_str().to_owned(),
+                title: g.title,
+                unit: g.unit.word(),
+                toward: match &g.toward {
+                    brain_core::op::GoalToward::Skill { .. } => "skill",
+                    brain_core::op::GoalToward::Exercise => "exercise",
+                    brain_core::op::GoalToward::Study => "study",
+                    brain_core::op::GoalToward::Own => "own",
+                },
+                skill: match &g.toward {
+                    brain_core::op::GoalToward::Skill { skill } => {
+                        Some(skill.as_str().to_owned())
+                    }
+                    _ => None,
+                },
+                by_ms: g.by.map(|t| t.as_millis()),
+                own: g.own,
+                per_week: g.per_week,
+                done: g.done,
+                weeks: g.weeks,
+                suggested: g.suggested,
+                said: g.said,
+                check_in: g.check_in,
+                weeks_left: g.weeks_left,
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+#[derive(Serialize)]
+struct GoalDto {
+    goal: String,
+    title: String,
+    unit: &'static str,
+    toward: &'static str,
+    skill: Option<String>,
+    by_ms: Option<i64>,
+    own: bool,
+    per_week: u32,
+    done: u32,
+    weeks: Vec<u32>,
+    suggested: Option<u32>,
+    said: String,
+    check_in: Option<String>,
+    weeks_left: Option<u32>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::life::life_op;
@@ -177,5 +238,41 @@ mod tests {
             r#"{"skill":"g","name":" ","per_week":1,"minutes":1}"#
         )
         .is_err());
+    }
+
+    #[test]
+    fn a_goal_is_set_counted_and_ticked_through_the_wire() {
+        let mut session = Session::new();
+        let mut write = |n: usize, kind: &str, fields: &str, at_ms: f64| {
+            let json =
+                super::super::life::life_op(&format!("op-g{n}"), at_ms, kind, fields).unwrap();
+            session
+                .record(serde_json::from_str::<brain_core::op::PendingOp>(&json).unwrap())
+                .unwrap();
+        };
+        let now = 1_793_775_600_000.0;
+        write(
+            0,
+            "weekly_goal",
+            r#"{"goal":"read","title":"Read 20 pages","toward":"own","per_week":4}"#,
+            now - 60_000.0,
+        );
+        write(1, "weekly_goal_logged", r#"{"goal":"read"}"#, now - 30_000.0);
+        let goals: serde_json::Value =
+            serde_json::from_str(&goals_with(&session, now, 330).unwrap()).unwrap();
+        assert_eq!(goals[0]["said"], "Read 20 pages: 1 of 4 times this week.");
+        assert_eq!(goals[0]["unit"], "times");
+        assert_eq!(goals[0]["own"], true);
+
+        for bad in [
+            r#"{"goal":"g","title":"","toward":"own","per_week":3}"#,
+            r#"{"goal":"g","title":"Run","toward":"flying","per_week":3}"#,
+            r#"{"goal":"g","title":"Run","toward":"own","per_week":0}"#,
+        ] {
+            assert!(
+                super::super::life::life_op("op-x", now, "weekly_goal", bad).is_err(),
+                "{bad}"
+            );
+        }
     }
 }

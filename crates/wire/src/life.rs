@@ -10,9 +10,11 @@
 //! fields, never the tagged op itself.
 
 use super::{at, encode, encode_op};
-use brain_core::ids::{CaptureId, CourseId, SkillId, TaskId};
+use brain_core::ids::{CaptureId, CourseId, GoalId, SkillId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
-use brain_core::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, OpKind, Weekday};
+use brain_core::op::{
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, OpKind, Weekday,
+};
 use brain_core::session::Session;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -396,6 +398,11 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 ///   `target_hours` (0 for ten thousand), `per_week`, `minutes`, `dropped`.
 /// - `practised`: `skill`, `minutes`, optional `focus`, `next` and `lesson`
 ///   (a saved capture's id).
+/// - `weekly_goal` (ADR-0167): `goal` (an id the surface minted), `title`,
+///   `toward` (`skill`, `exercise`, `study` or `own`), `skill` when toward a
+///   skill, `per_week` (minutes for a skill, else a count), optional `by_ms`,
+///   `dropped`.
+/// - `weekly_goal_logged`: `goal` - only for a goal toward `own`.
 pub fn life_op(
     op_id: &str,
     at_ms: f64,
@@ -509,6 +516,38 @@ pub fn life_op(
                 next: words("next"),
                 lesson: words("lesson").map(CaptureId::new),
             }
+        }
+        "weekly_goal" => {
+            let title = text(&fields, "title")?;
+            if title.trim().is_empty() {
+                return Err("a goal needs a title".to_owned());
+            }
+            let toward = match text(&fields, "toward")?.as_str() {
+                "skill" => GoalToward::Skill { skill: SkillId::new(text(&fields, "skill")?) },
+                "exercise" => GoalToward::Exercise,
+                "study" => GoalToward::Study,
+                "own" => GoalToward::Own,
+                other => return Err(format!("a goal cannot be toward {other:?}")),
+            };
+            let per_week: u16 = small(&fields, "per_week")?;
+            if per_week == 0 {
+                return Err("a goal needs something a week".to_owned());
+            }
+            OpKind::WeeklyGoalSet {
+                goal: GoalId::new(text(&fields, "goal")?),
+                title,
+                toward,
+                per_week,
+                by: fields
+                    .get("by_ms")
+                    .and_then(Value::as_f64)
+                    .filter(|ms| *ms > 0.0)
+                    .map(|ms| brain_core::time::Timestamp::from_millis(ms as i64)),
+                dropped: flag(&fields, "dropped"),
+            }
+        }
+        "weekly_goal_logged" => {
+            OpKind::WeeklyGoalLogged { goal: GoalId::new(text(&fields, "goal")?) }
         }
         "sleep" => {
             let bed: u16 = small(&fields, "bed")?;

@@ -1927,6 +1927,12 @@ impl Session {
         crate::ahead::read(&plans, &due, today, utc_offset_minutes)
     }
 
+    /// The reader's goals this week (ADR-0167), each measured from what the
+    /// log holds, with next week's size where the weeks behind it suggest one.
+    pub fn goals(&self, now: Now, utc_offset_minutes: i16) -> Vec<crate::goals::Standing> {
+        crate::goals::read(self.life(), now, utc_offset_minutes)
+    }
+
     /// A question about the reader's own day, answered in a sentence
     /// (ADR-0163), or `None` when the words are not one - then they are a
     /// job, a thing to do, or a question for what was kept, as before.
@@ -2031,6 +2037,7 @@ impl Session {
                 about::practice(&crate::practice::read(self.life(), now, offset), &asked.words)
             }
             Topic::Review => about::review(&self.planned_with(now, offset, phone)),
+            Topic::Goals => about::goals(&crate::goals::read(self.life(), now, offset)),
         })
     }
 
@@ -2049,7 +2056,27 @@ impl Session {
                 };
                 let open = self.tasks().open();
                 let titles: Vec<&str> = open.iter().map(|t| t.title.as_str()).collect();
-                let task = open[best_match(&words, &titles)?];
+                let Some(found) = best_match(&words, &titles) else {
+                    // Not a task: perhaps a goal of the reader's own
+                    // (ADR-0167) - "done with my reading" ticks it once.
+                    if dropping {
+                        return None;
+                    }
+                    let own: Vec<&crate::projection::life::WeeklyGoal> = self
+                        .life()
+                        .goals()
+                        .filter(|g| g.toward == crate::op::GoalToward::Own)
+                        .collect();
+                    let names: Vec<&str> = own.iter().map(|g| g.title.as_str()).collect();
+                    let goal = own[best_match(&words, &names)?];
+                    return Some(Proposed {
+                        said: format!("Count {} done once this week?", quoted(&goal.title)),
+                        go: "Count it",
+                        done: "Counted toward this week.",
+                        kind: OpKind::WeeklyGoalLogged { goal: goal.goal.clone() },
+                    });
+                };
+                let task = open[found];
                 Some(if dropping {
                     Proposed {
                         said: format!("Take {} off your list?", quoted(&task.title)),

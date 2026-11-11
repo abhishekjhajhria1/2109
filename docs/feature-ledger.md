@@ -302,6 +302,11 @@ same list as the first eight groups, in a reader's words.
   "What's due?" are answered in a sentence from the plan, the timetable and
   the list - on the phone, with no AI model. English phrasings only; it
   answers and does not yet act on what is said
+- **Goals with a weekly check-in** (11 Nov 2026, ADR-0167): on Path, a goal
+  counted by a skill's practice, the gym, study days or the reader's own
+  taps; this week in a sentence and a bar; next week's size suggested from
+  the last four real weeks, taken in one tap; changed or stopped from its
+  own sheet
 - **Ask acts on what you say** (11 Nov 2026, ADR-0165): "gym done", "I
   attended Physics", "bunked Chemistry", "done with the fee", "45min of
   guitar" are offered back as one question with one button; nothing is

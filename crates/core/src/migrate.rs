@@ -377,6 +377,14 @@ pub const STEPS: &[Step] = &[
         reason: "OfferDeclined and ScrollWatchSet: a go-ahead declined, and \
                  the nudge after a stretch in one app (ADR-0157)",
     },
+    Step {
+        from: 28,
+        to: 29,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "WeeklyGoalSet and WeeklyGoalLogged: goals with a weekly size and a \
+                 check-in, read from the log (ADR-0167)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

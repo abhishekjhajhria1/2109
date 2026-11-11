@@ -546,6 +546,12 @@ text. Never written, never authoritative; answers are the same without it.
 **Refresh** *(ADR-0160)*
 The app re-reading every answer after a write. What a tap waits for.
 
+**Weekly goal** *(ADR-0167)*
+How much a week the reader means - minutes of a skill, gym sessions, study
+days, or times of something of their own - counted from the log each
+Monday-to-Sunday week, with next week's size suggested from the last four.
+Not **GoalSet**, which is an exam's date. Never a streak.
+
 **A deed** *(ADR-0165)*
 Something said in Ask to be done to the day - a task done or dropped, a
 class attended or missed, the session done or skipped, a skill practised -

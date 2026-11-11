@@ -60,6 +60,11 @@ macro_rules! id_type {
 }
 
 id_type! {
+    /// Identifies a goal the reader set (ADR-0167).
+    GoalId
+}
+
+id_type! {
     /// Identifies one op. Client-generated, and the idempotency key for sync:
     /// the same `OpId` arriving twice is applied once.
     OpId

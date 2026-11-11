@@ -98,6 +98,23 @@ void main() {
       expect(find.text('Add an exam or a roadmap'), findsOneWidget);
       expect(find.textContaining('Toward'), findsNothing);
       expect(find.text('Guitar'), findsOneWidget);
+
+      // **A goal, set and counted** (ADR-0167): the Coming card is gone, a
+      // goal of their own is set from Path's sheet, counted once, and the
+      // core says the week in its own words.
+      expect(find.text('Coming'), findsNothing);
+      await walk.tap('+  Set a goal');
+      await walk.type('Read 20 pages');
+      await walk.tap('My own');
+      await walk.tap('3 times');
+      await walk.tap('Set the goal');
+      await walk.waitFor('Read 20 pages: nothing yet this week, of 3 times.');
+      await walk.tap('Done once');
+      await walk.waitFor('Read 20 pages: 1 of 3 times this week.');
+      expect(
+        find.text('Read 20 pages: 1 of 3 times this week.'),
+        findsOneWidget,
+      );
     },
     skip: !hostCore,
   );

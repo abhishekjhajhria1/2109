@@ -3643,6 +3643,23 @@ pub unsafe extern "C" fn brain_practice(
     })
 }
 
+/// The reader's goals this week, each measured from the log, with next
+/// week's size where the weeks behind it suggest one (ADR-0167). Read-only.
+/// See `brain_wire::practice::goals_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_goals(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "goals", move |brain| {
+        brain_wire::practice::goals_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// The facts in a page the reader hands over - dates, links, phone numbers,
 /// emails, amounts, reference numbers, addresses and a title - with one-time
 /// codes and card numbers left out (ADR-0151). Writes nothing. See

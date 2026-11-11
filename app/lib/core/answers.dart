@@ -4143,6 +4143,84 @@ class NoteIntentions {
 /// **No streak and nothing that breaks.** A skill's [SkillStanding.heat]
 /// cools a little each day it is not practised and warms with every session;
 /// its hours only ever add up.
+/// One goal this week (ADR-0167), as `brain_goals` answers it. Every
+/// number and sentence is the core's.
+class GoalRow {
+  const GoalRow({
+    required this.goal,
+    required this.title,
+    required this.unit,
+    required this.own,
+    required this.perWeek,
+    required this.done,
+    required this.said,
+    this.toward = 'own',
+    this.skill,
+    this.by,
+    this.weeks = const <int>[],
+    this.suggested,
+    this.checkIn,
+    this.weeksLeft,
+  });
+
+  static List<GoalRow> parseAll(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! List) return const <GoalRow>[];
+    return <GoalRow>[
+      for (final Object? row in decoded)
+        if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
+          GoalRow(
+            goal: _str(row, 'goal'),
+            title: _str(row, 'title'),
+            unit: _str(row, 'unit'),
+            toward: _maybe(row, 'toward') ?? 'own',
+            skill: _maybe(row, 'skill'),
+            by: _instant(row['by_ms']),
+            own: row['own'] == true,
+            perWeek: _int(row, 'per_week'),
+            done: _int(row, 'done'),
+            said: _str(row, 'said'),
+            weeks: <int>[
+              for (final Object? w
+                  in (row['weeks'] as List?) ?? const <Object?>[])
+                if (w is num) w.toInt(),
+            ],
+            suggested: (row['suggested'] as num?)?.toInt(),
+            checkIn: _maybe(row, 'check_in'),
+            weeksLeft: (row['weeks_left'] as num?)?.toInt(),
+          ),
+    ];
+  }
+
+  final String goal;
+  final String title;
+
+  /// `minutes`, `sessions`, `days` or `times`.
+  final String unit;
+
+  /// What it is measured by - `skill`, `exercise`, `study` or `own` - and
+  /// the skill and date, so changing it can write it back whole.
+  final String toward;
+  final String? skill;
+  final DateTime? by;
+
+  /// Whether the reader counts it themselves, with *Done once*.
+  final bool own;
+  final int perWeek;
+  final int done;
+  final String said;
+
+  /// The last four full weeks, oldest first.
+  final List<int> weeks;
+
+  /// Next week's size, when another fits better.
+  final int? suggested;
+
+  /// The check-in sentence, when there is one.
+  final String? checkIn;
+  final int? weeksLeft;
+}
+
 class PracticeView {
   const PracticeView({
     required this.skills,

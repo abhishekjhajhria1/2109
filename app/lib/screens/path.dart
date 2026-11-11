@@ -57,6 +57,7 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
 import '../sheets/life.dart' show Act, showLife;
+import '../sheets/goals.dart';
 import '../sheets/practice.dart';
 import '../sheets/roadmaps.dart' show showRoadmaps;
 
@@ -192,13 +193,10 @@ class _PathScreenState extends State<PathScreen> {
                             // Practice towards a skill (ADR-0153): beside
                             // the syllabus, since the hours are a path too.
                             SkillsBlock(practice: view.practice),
-                            // **Goals, with a weekly check-in** (M37): decided
-                            // and not built, said so where it will live.
-                            const SizedBox(height: 18),
-                            const _Coming(
-                              title: 'Goals, with a weekly check-in',
-                              detail: 'Pick one, get a plan the right size',
-                            ),
+                            // **Goals, with a weekly check-in** (ADR-0167),
+                            // where the Coming card stood until they were
+                            // built.
+                            GoalsBlock(goals: view.goals),
                             if (several) ...[
                               const SizedBox(height: 18),
                               for (final PathStanding standing in paths)
@@ -1424,35 +1422,3 @@ class _ReviewRow extends StatelessWidget {
 }
 
 /// Something decided and not built, said quietly where it will live.
-class _Coming extends StatelessWidget {
-  const _Coming({required this.title, required this.detail});
-
-  final String title;
-  final String detail;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(R.card),
-        border: Border.all(color: p.inkFaint.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(title, style: Typo.row.copyWith(color: p.inkSoft)),
-                Text(detail, style: Typo.sub.copyWith(color: p.inkFaint)),
-              ],
-            ),
-          ),
-          Text('Coming', style: Typo.label.copyWith(color: p.accent)),
-        ],
-      ),
-    );
-  }
-}
