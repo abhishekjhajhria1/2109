@@ -281,7 +281,7 @@ class _Counts extends StatelessWidget {
         Expanded(
           child: Semantics(
             button: true,
-            label: '$label, $count',
+            label: count == 0 ? '$label, none yet' : '$label, $count',
             excludeSemantics: true,
             child: Pressable(
               onTap: () => openDesk(context, part),
@@ -305,10 +305,14 @@ class _Counts extends StatelessWidget {
                               style: Typo.row.copyWith(color: p.ink),
                             ),
                           ),
-                          Text(
-                            '$count',
-                            style: Typo.sub.copyWith(color: p.inkFaint),
-                          ),
+                          // **Unknown is not zero, and absent beats empty**
+                          // (ADR-0164): four tiles each reading 0 said the
+                          // app was empty four times over.
+                          if (count > 0)
+                            Text(
+                              '$count',
+                              style: Typo.sub.copyWith(color: p.inkFaint),
+                            ),
                         ],
                       ),
                     ],

@@ -115,7 +115,10 @@ void main() {
   ) async {
     await _pump(tester, You(view: _view()));
     expect(find.text('A topic of your own'), findsOneWidget);
-    expect(find.text('For what no syllabus here holds'), findsOneWidget);
+    expect(
+      find.text('For anything your roadmaps do not cover'),
+      findsOneWidget,
+    );
 
     await _pump(tester, You(view: _view(yours: _yours)));
     expect(find.text('Your own topics'), findsOneWidget);

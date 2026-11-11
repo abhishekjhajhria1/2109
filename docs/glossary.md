@@ -546,6 +546,12 @@ text. Never written, never authoritative; answers are the same without it.
 **Refresh** *(ADR-0160)*
 The app re-reading every answer after a write. What a tap waits for.
 
+**Glass** *(ADR-0164)*
+A pane as it is painted since 11 Nov 2026: a graded fill, a rim lit along
+the top, and a shadow outside the pane only (`GlassPaint`). Not a blur:
+the only blur in the app is the bar's. Solid under high contrast and on
+**Paper**.
+
 **A question about the day** *(ADR-0163)*
 Words typed in Ask that ask about the reader's own day - what is next,
 whether a time is free, the next class, attendance, what is due - answered

@@ -640,18 +640,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                       gradient: LinearGradient(
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
-                                        stops: <double>[
-                                          0,
-                                          mq.padding.top /
-                                              (mq.padding.top + 20),
-                                          1,
-                                        ],
-                                        // A little of the light shows
-                                        // through (ADR-0159); the clock still
-                                        // stands on ground, not on a row.
+                                        // One smooth fall, no flat
+                                        // stretch (ADR-0164): a band of
+                                        // ground held at 90% drew as a hard
+                                        // stripe across the lit backgrounds.
+                                        // The clock still stands on ground
+                                        // where rows pass under it.
                                         colors: <Color>[
-                                          p.ground.withValues(alpha: 0.9),
-                                          p.ground.withValues(alpha: 0.9),
+                                          p.ground.withValues(alpha: 0.72),
                                           p.ground.withValues(alpha: 0),
                                         ],
                                       ),

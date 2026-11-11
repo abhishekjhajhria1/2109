@@ -358,9 +358,10 @@ Finder _statusGround() => find.byWidgetPredicate((Widget w) {
   final Decoration d = w.decoration;
   if (d is! BoxDecoration) return false;
   final Gradient? g = d.gradient;
+  // One smooth fall since ADR-0164: two stops, no flat stretch.
   return g is LinearGradient &&
-      g.colors.length == 3 &&
-      g.colors.first == Palette.light.ground.withValues(alpha: 0.9);
+      g.colors.length == 2 &&
+      g.colors.first == Palette.light.ground.withValues(alpha: 0.72);
 });
 
 /// Every label in the semantics tree, in the order a screen reader walks them.

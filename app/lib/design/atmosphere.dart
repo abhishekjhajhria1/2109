@@ -4,8 +4,9 @@
 /// ADR-0159 brought frost back over a moving light (`light.dart`), the look
 /// the owner chose on the design canvas. What is here:
 ///
-/// - [Frost]: a translucent pane with a rim - no blur of its own, because
-///   the light under it is already frosted.
+/// - [Frost]: a pane of glass, painted by [GlassPaint] with a graded fill, a
+///   lit rim and a shadow outside it (ADR-0164) - no blur of its own,
+///   because the light under it is already frosted.
 /// - [kindTint]: the colour of a kind of thing in the day - a class, study,
 ///   the gym, practice, the reader's own - always beside the word that says
 ///   it, never alone (I-35).
@@ -52,20 +53,117 @@ class Frost extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final bool solid = solidPanes(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: solid
-            ? p.surface
-            : strong
-            ? p.paneStrong
-            : p.pane,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: solid ? p.rule : p.rim, width: M.hair * 2),
-      ),
+    if (solidPanes(context)) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: p.rule, width: M.hair * 2),
+        ),
+        child: Padding(padding: padding, child: child),
+      );
+    }
+    return CustomPaint(
+      painter: GlassPaint(dark: p.isDark, radius: radius, strong: strong),
       child: Padding(padding: padding, child: child),
     );
   }
+}
+
+/// One pane of glass, painted (ADR-0164).
+///
+/// A flat translucent fill with a hairline reads as a grey box, not as
+/// glass. What makes a pane read as glass is depth, and depth is three
+/// things, all painted here and none of them a blur:
+///
+/// - **A graded fill**: brighter where the light falls on it (the top
+///   left), thinner toward the far corner.
+/// - **A lit rim**: bright along the top edge, fading down the sides, the
+///   way an edge of glass catches light.
+/// - **A soft shadow outside the pane only.** A `BoxShadow` under a
+///   translucent fill shows through it as a darker box (ADR-0152), so the
+///   shadow is drawn as rings *between* the pane's edge and a larger
+///   outline - never under the glass itself.
+///
+/// Cheap by construction: two gradients and five ring fills, no
+/// `BackdropFilter`, no `MaskFilter`, no layer.
+class GlassPaint extends CustomPainter {
+  const GlassPaint({
+    required this.dark,
+    required this.radius,
+    this.strong = false,
+    this.lift = true,
+  });
+
+  /// A dark theme (Dark or Dusk): the glass is a faint light on dark.
+  final bool dark;
+  final double radius;
+
+  /// The pane that leads a screen: a step more opaque.
+  final bool strong;
+
+  /// Whether to draw the shadow. False for glass inside glass (a tile on a
+  /// pane), which sits in the pane and casts nothing on the ground.
+  final bool lift;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect rect = Offset.zero & size;
+    final RRect pane = RRect.fromRectAndRadius(rect, Radius.circular(radius));
+
+    if (lift) {
+      // The shadow, outside the pane only: five rings, each a little wider
+      // and lower than the last, so the dark gathers at the pane's foot.
+      final Paint shade = Paint()
+        ..color = dark ? const Color(0x12000000) : const Color(0x071C2B5E);
+      for (int i = 1; i <= 5; i++) {
+        final RRect outer = RRect.fromRectAndRadius(
+          rect.inflate(i * 2.0).shift(Offset(0, i * 1.6)),
+          Radius.circular(radius + i * 2.0),
+        );
+        canvas.drawDRRect(outer, pane, shade);
+      }
+    }
+
+    final List<Color> fill = dark
+        ? (strong
+              ? const <Color>[Color(0x2EFFFFFF), Color(0x14FFFFFF)]
+              : const <Color>[Color(0x1FFFFFFF), Color(0x0AFFFFFF)])
+        : (strong
+              ? const <Color>[Color(0xEBFFFFFF), Color(0xBFFFFFFF)]
+              : const <Color>[Color(0xC2FFFFFF), Color(0x80FFFFFF)]);
+    canvas.drawRRect(
+      pane,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: fill,
+        ).createShader(rect),
+    );
+
+    // The rim: the light it catches along the top, fading down the sides.
+    canvas.drawRRect(
+      pane.deflate(0.5),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? const <Color>[Color(0x52FFFFFF), Color(0x14FFFFFF)]
+              : const <Color>[Color(0xFFFFFFFF), Color(0x73FFFFFF)],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(GlassPaint old) =>
+      old.dark != dark ||
+      old.radius != radius ||
+      old.strong != strong ||
+      old.lift != lift;
 }
 
 /// The colour of a kind of block in the day, or null for a kind with none

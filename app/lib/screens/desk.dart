@@ -463,9 +463,10 @@ class _DeskState extends State<Desk> {
                 AppRow(
                   flat: true,
                   title: 'Write a note',
-                  subtitle:
-                      'Put a name in [[double brackets]] to link it, '
-                      'and #tag it to give it a label',
+                  // Short enough to fit one line at every width (ADR-0164):
+                  // the longer hint about links and labels was cut off
+                  // mid-word here, and belongs in the editor.
+                  subtitle: 'Anything worth keeping, in your own words',
                   onTap: () => writeNote(context),
                 ),
               if (!_archived && shelf.archived > 0)
@@ -510,7 +511,9 @@ class _DeskState extends State<Desk> {
           ],
         ),
       ],
-      const SizedBox(height: 26),
+      // Close under the notes (ADR-0164): at 26 the two ledgers' rules
+      // stood apart like an empty row between them.
+      const SizedBox(height: 4),
       Ledger(
         children: <Widget>[
           // **What no syllabus here holds** (ADR-0090): the reader's own
@@ -521,7 +524,7 @@ class _DeskState extends State<Desk> {
                 ? 'A topic of your own'
                 : 'Your own topics',
             subtitle: view.yours.isEmpty
-                ? 'For what no syllabus here holds'
+                ? 'For anything your roadmaps do not cover'
                 : '${view.yours.length} '
                       '${view.yours.length == 1 ? "topic" : "topics"}',
             onTap: () => showYours(context),

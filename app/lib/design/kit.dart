@@ -13,7 +13,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
-import 'atmosphere.dart' show solidPanes;
+import 'atmosphere.dart' show GlassPaint, solidPanes;
 import 'glyph.dart';
 import 'metrics.dart';
 import 'motion.dart';
@@ -111,19 +111,29 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final bool solid = solidPanes(context);
-    return Squircle(
-      radius: R.panel,
-      child: DecoratedBox(
-        // A pane on the frost (ADR-0159), solid with a rule under High
-        // contrast.
-        decoration: BoxDecoration(
-          color: solid ? p.surface : p.pane,
-          border: Border.all(color: solid ? p.rule : p.rim, width: M.hair * 2),
-          borderRadius: BorderRadius.circular(R.panel),
+    final Widget rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    );
+    if (solidPanes(context)) {
+      // Solid with a rule under High contrast and on Paper.
+      return Squircle(
+        radius: R.panel,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: p.surface,
+            border: Border.all(color: p.rule, width: M.hair * 2),
+            borderRadius: BorderRadius.circular(R.panel),
+          ),
+          child: rows,
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
-      ),
+      );
+    }
+    // A pane of glass (ADR-0164). Painted outside the clip, so its shadow
+    // is not cut off with the rows.
+    return CustomPaint(
+      painter: GlassPaint(dark: p.isDark, radius: R.panel),
+      child: Squircle(radius: R.panel, child: rows),
     );
   }
 }
