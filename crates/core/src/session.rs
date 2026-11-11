@@ -151,6 +151,20 @@ pub struct Phone {
     pub busy: Vec<(Timestamp, Timestamp)>,
 }
 
+/// A change the reader said, offered for one tap (ADR-0165). Nothing in the
+/// log changes until the surface appends [`Proposed::kind`].
+#[derive(Clone, PartialEq, Debug)]
+pub struct Proposed {
+    /// What will happen, as a question: "Mark Physics as attended today?"
+    pub said: String,
+    /// The one button's words.
+    pub go: &'static str,
+    /// What to say once it is written.
+    pub done: &'static str,
+    /// The op the tap writes.
+    pub kind: OpKind,
+}
+
 /// How many of the concepts closest to gone are looked through for one of
 /// the reader's own things to bring back (ADR-0130).
 const RESURFACE_FADING: usize = 3;
@@ -2018,6 +2032,101 @@ impl Session {
             }
             Topic::Review => about::review(&self.planned_with(now, offset, phone)),
         })
+    }
+
+    /// Something said to be done to the day (ADR-0165), as the one change it
+    /// asks for and the words that offer it - or `None` when the words are
+    /// not that, or name nothing the log holds. **Nothing is written here**:
+    /// the surface shows the offer, and appends the op only on a tap.
+    pub fn deed(&self, text: &str) -> Option<Proposed> {
+        use crate::deed::{best_match, read, Heard};
+        let quoted = |title: &str| format!("\u{201c}{title}\u{201d}");
+        match read(text)? {
+            heard @ (Heard::Done(_) | Heard::Drop(_)) => {
+                let dropping = matches!(heard, Heard::Drop(_));
+                let (Heard::Done(words) | Heard::Drop(words)) = heard else {
+                    return None;
+                };
+                let open = self.tasks().open();
+                let titles: Vec<&str> = open.iter().map(|t| t.title.as_str()).collect();
+                let task = open[best_match(&words, &titles)?];
+                Some(if dropping {
+                    Proposed {
+                        said: format!("Take {} off your list?", quoted(&task.title)),
+                        go: "Take it off",
+                        done: "Taken off your list.",
+                        kind: OpKind::TaskDropped { task: task.task.clone() },
+                    }
+                } else {
+                    Proposed {
+                        said: format!("Mark {} as done?", quoted(&task.title)),
+                        go: "Mark done",
+                        done: "Done. It is off your list.",
+                        kind: OpKind::TaskDone { task: task.task.clone(), done: true },
+                    }
+                })
+            }
+            Heard::Class { attended, words } => {
+                let course = self
+                    .life()
+                    .courses()
+                    .filter(|c| c.kind.is_class())
+                    .find(|c| crate::about::named(&c.name, &words))?;
+                Some(Proposed {
+                    said: if attended {
+                        format!("Mark {} as attended today?", course.name)
+                    } else {
+                        format!("Mark {} as missed today?", course.name)
+                    },
+                    go: if attended { "I was there" } else { "Missed it" },
+                    done: if attended { "Marked as attended." } else { "Marked as missed." },
+                    kind: OpKind::ClassMarked { course: course.course.clone(), attended },
+                })
+            }
+            Heard::Exercised => {
+                let plan = self.life().exercise()?;
+                Some(Proposed {
+                    said: format!(
+                        "Log today's session, {}?",
+                        crate::about::span(u64::from(plan.minutes))
+                    ),
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::ExerciseLogged { minutes: plan.minutes },
+                })
+            }
+            Heard::SkipExercise => {
+                self.life().exercise()?;
+                Some(Proposed {
+                    said: "Skip today's session? It is placed again later in the week."
+                        .to_owned(),
+                    go: "Skip today",
+                    done: "Skipped. Nothing is owed.",
+                    kind: OpKind::ExerciseSkipped,
+                })
+            }
+            Heard::Practised { minutes, words } => {
+                let skill =
+                    self.life().skills().find(|s| crate::about::named(&s.name, &words))?;
+                let minutes = minutes.unwrap_or(skill.minutes).max(1);
+                Some(Proposed {
+                    said: format!(
+                        "Log {} of {}?",
+                        crate::about::span(u64::from(minutes)),
+                        skill.name
+                    ),
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::Practised {
+                        skill: skill.skill.clone(),
+                        minutes,
+                        focus: None,
+                        next: None,
+                        lesson: None,
+                    },
+                })
+            }
+        }
     }
 
     /// The day as ADR-0103 plans it, before Ward adds what it says and the

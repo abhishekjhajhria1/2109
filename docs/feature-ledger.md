@@ -302,6 +302,11 @@ same list as the first eight groups, in a reader's words.
   "What's due?" are answered in a sentence from the plan, the timetable and
   the list - on the phone, with no AI model. English phrasings only; it
   answers and does not yet act on what is said
+- **Ask acts on what you say** (11 Nov 2026, ADR-0165): "gym done", "I
+  attended Physics", "bunked Chemistry", "done with the fee", "45min of
+  guitar" are offered back as one question with one button; nothing is
+  written until the tap. Moving things in time ("move the gym to tomorrow")
+  is not built
 - **Speed on this phone** (10 Nov 2026, ADR-0160): Settings shows what
   Saekhi's own work costs on the phone in hand; the work itself is six times
   lighter on a year of use (347 ms to 57 ms for a refresh, on a development

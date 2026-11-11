@@ -79,6 +79,7 @@ class Exchange {
     this.concepts = const <Touched>[],
     this.job,
     this.told,
+    this.deed,
   });
 
   /// What the reader typed.
@@ -105,10 +106,14 @@ class Exchange {
   /// An answer about the reader's own day (ADR-0163), or null.
   final Told? told;
 
+  /// Something said to be done to the day, offered for a tap (ADR-0165).
+  final Deed? deed;
+
   /// Whether the core had anything at all to say.
   bool get answered =>
       job != null ||
       told != null ||
+      deed != null ||
       intention != null ||
       asked.asking ||
       found.hits.isNotEmpty ||
@@ -125,6 +130,7 @@ class AskScreen extends StatefulWidget {
     required this.view,
     this.answer,
     this.add,
+    this.doDeed,
     this.doors,
     this.autofocus = false,
   });
@@ -136,6 +142,10 @@ class AskScreen extends StatefulWidget {
 
   /// Puts a line on the list and answers the task's id; the core by default.
   final String? Function(String said, DateTime at)? add;
+
+  /// Makes an offered change (ADR-0165); the core by default, which appends
+  /// the offer's op. A test records the tap instead.
+  final void Function(Deed deed)? doDeed;
 
   /// The Atlas and Review, which only the app's root can open. With them,
   /// Ask offers the places in the app the words name (ADR-0155); without
@@ -159,6 +169,9 @@ class _AskScreenState extends State<AskScreen> {
 
   /// Which exchanges' lines are on the list now, by position in [_thread].
   final Set<int> _added = <int>{};
+
+  /// Which exchanges' offered changes were made (ADR-0165), by position.
+  final Set<int> _did = <int>{};
 
   @override
   void initState() {
@@ -219,6 +232,11 @@ class _AskScreenState extends State<AskScreen> {
     // written, scheduled, planned - are that, not a line for the list.
     final Job? job = host.job(said);
     if (job != null) return Exchange(said: said, at: at, job: job);
+    // **Then something said to be done** (ADR-0165): "gym done", "I
+    // attended Physics". Before the day's questions, because "I attended
+    // Physics class" names a class and asks nothing. Offered, not written.
+    final Deed? deed = host.deed(said);
+    if (deed != null) return Exchange(said: said, at: at, deed: deed);
     // **Then the day itself** (ADR-0163): "what's next?", "am I free at
     // 5?" are answered from the plan, not looked for in what was kept.
     final Told? told = host.about(said);
@@ -261,6 +279,27 @@ class _AskScreenState extends State<AskScreen> {
         _scroll.animateTo(end, duration: D.destination, curve: ease);
       }
     });
+  }
+
+  /// The tap on an offered change (ADR-0165): the op is written now, and
+  /// only now.
+  void _do(int index) {
+    final Deed? deed = _thread[index].deed;
+    if (deed == null || _did.contains(index)) return;
+    final void Function(Deed)? given = widget.doDeed;
+    if (given != null) {
+      given(deed);
+    } else {
+      final CoreHostState? host = CoreHost.maybeActOn(context);
+      if (host == null) return;
+      try {
+        host.act((Brain brain) => brain.append(deed.op));
+      } on BrainError {
+        return;
+      }
+    }
+    Feel.done();
+    setState(() => _did.add(index));
   }
 
   void _add(int index) {
@@ -350,6 +389,8 @@ class _AskScreenState extends State<AskScreen> {
                             added: _added.contains(i),
                             onAdd: () => _add(i),
                             place: _placeOf(_thread[i].told),
+                            did: _did.contains(i),
+                            onDo: () => _do(i),
                           ),
                       ],
                     ),
@@ -472,6 +513,8 @@ class _Said extends StatelessWidget {
     required this.added,
     required this.onAdd,
     this.place,
+    this.did = false,
+    this.onDo,
   });
 
   final Exchange exchange;
@@ -481,6 +524,10 @@ class _Said extends StatelessWidget {
   /// Where an answer about the day can be seen whole: the link's words and
   /// the door it opens.
   final (String, Door)? place;
+
+  /// Whether the offered change was made, and the tap that makes it.
+  final bool did;
+  final VoidCallback? onDo;
 
   @override
   Widget build(BuildContext context) {
@@ -508,6 +555,7 @@ class _Said extends StatelessWidget {
             ),
           ),
           if (e.job != null) JobCard(job: e.job!, at: e.at),
+          if (e.deed != null) DeedOffer(deed: e.deed!, did: did, onDo: onDo),
           if (e.told != null)
             ToldAnswer(
               told: e.told!,
@@ -557,6 +605,46 @@ class _Said extends StatelessWidget {
               'Nothing on this phone answers that yet. Ask about your day, '
               'your list, something you kept, or a topic in your roadmaps.',
               style: Typo.body.copyWith(color: p.inkSoft),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A change the reader said, offered for one tap (ADR-0165): the core's
+/// question, and one button that makes it so. Once made, the button is gone
+/// and the core's own words say it is done.
+class DeedOffer extends StatelessWidget {
+  const DeedOffer({super.key, required this.deed, this.did = false, this.onDo});
+
+  final Deed deed;
+  final bool did;
+  final VoidCallback? onDo;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              did ? deed.done : deed.said,
+              style: Typo.title(context).copyWith(color: p.ink),
+            ),
+          ),
+          if (!did) ...<Widget>[
+            const SizedBox(height: 12),
+            Act(label: deed.go, main: true, onTap: onDo ?? () {}),
+            const SizedBox(height: 6),
+            Text(
+              'Nothing changes until you tap.',
+              style: Typo.sub.copyWith(color: p.inkSoft),
             ),
           ],
         ],

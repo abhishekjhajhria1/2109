@@ -68,6 +68,19 @@ void main() {
       expect(find.text('Open classes and attendance'), findsOneWidget);
       expect(find.textContaining('Nothing on this phone'), findsNothing);
 
+      // **And acts on what is said** (ADR-0165): the skill named on day one
+      // is practised by saying so. Offered first; written on the tap; and
+      // the next question about it is answered from the log the tap wrote.
+      await walk.ask('45min of guitar');
+      expect(find.text('Log 45 min of Guitar?'), findsOneWidget);
+      await walk.tap('Log it');
+      expect(find.text('Logged.'), findsOneWidget);
+      await walk.ask('how much did I practise guitar');
+      expect(
+        find.text('Guitar: 45 min this week over 1 day, 45 min in all.'),
+        findsOneWidget,
+      );
+
       await walk.tap('Today');
       // The Ask tab stays built behind Today, so what counts is what can
       // be touched: Today is in front again.

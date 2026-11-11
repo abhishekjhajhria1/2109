@@ -4464,6 +4464,46 @@ class Offer {
   final String? course;
 }
 
+/// Something said to be done to the day, offered for one tap (ADR-0165):
+/// "gym done", "I attended Physics", "done with the fee". Every word is the
+/// core's, and nothing is written until [op] is appended.
+class Deed {
+  const Deed({
+    required this.said,
+    required this.go,
+    required this.done,
+    required this.op,
+  });
+
+  /// `null` when the words were not something to be done, or named nothing
+  /// the log holds.
+  static Deed? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final String said = _str(decoded, 'said');
+    final String op = _str(decoded, 'op');
+    if (said.isEmpty || op.isEmpty) return null;
+    return Deed(
+      said: said,
+      go: _str(decoded, 'go'),
+      done: _str(decoded, 'done'),
+      op: op,
+    );
+  }
+
+  /// What will happen, as a question: "Mark Physics as attended today?"
+  final String said;
+
+  /// The one button's words.
+  final String go;
+
+  /// What to say once it is written.
+  final String done;
+
+  /// The whole op, to append on the tap and never before.
+  final String op;
+}
+
 /// A question about the reader's own day, answered by the core (ADR-0163):
 /// what is next, today, a day this week, what is due, free time, classes,
 /// attendance, the list, practice or review. Every word is the core's.

@@ -31,6 +31,12 @@ final Asked _kept = Asked.parse(
   '"passage":"Tell the story of the project first.","url":null}]}',
 );
 
+/// `brain_deed_with` for "I attended Physics" (ADR-0165).
+final Deed _attended = Deed.parse(
+  '{"said":"Mark Physics as attended today?","go":"I was there",'
+  '"done":"Marked as attended.","op":"{\\"id\\":\\"op-d\\"}"}',
+)!;
+
 /// `brain_about_with` for "What's next?" (ADR-0163).
 final Told _next = Told.parse(
   '{"topic":"next","said":"Physics until 11:00 am, then Review at 11:15 am.",'
@@ -55,6 +61,7 @@ Exchange _answers(String said, DateTime at) => switch (said) {
     concepts: const <Touched>[Touched(concept: 'ratios', title: 'Ratios')],
   ),
   "What's next?" => Exchange(said: said, at: at, told: _next),
+  'I attended Physics' => Exchange(said: said, at: at, deed: _attended),
   _ => Exchange(said: said, at: at),
 };
 
@@ -111,6 +118,39 @@ void main() {
     expect(find.textContaining('Nothing on this phone'), findsNothing);
     // No doors were handed in here, so no link is drawn to nowhere.
     expect(find.text('Open Today'), findsNothing);
+  });
+
+  testWidgets('something said is offered, and is done only on the tap', (
+    WidgetTester tester,
+  ) async {
+    final List<String> written = <String>[];
+    await _pump(
+      tester,
+      AskScreen(
+        view: _view(),
+        answer: _answers,
+        doDeed: (Deed deed) => written.add(deed.op),
+      ),
+    );
+    await tester.enterText(find.byType(EditableText), 'I attended Physics');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(find.text('Mark Physics as attended today?'), findsOneWidget);
+    expect(find.text('Nothing changes until you tap.'), findsOneWidget);
+    expect(written, isEmpty, reason: 'offering writes nothing');
+
+    await tester.tap(find.text('I was there'));
+    await tester.pumpAndSettle();
+    expect(written, <String>['{"id":"op-d"}']);
+    // Said in the core's own words, and the button is gone: one tap, once.
+    expect(find.text('Marked as attended.'), findsOneWidget);
+    expect(find.text('I was there'), findsNothing);
+    expect(find.text('Mark Physics as attended today?'), findsNothing);
+  });
+
+  test('words that offer nothing read as no offer', () {
+    expect(Deed.parse('null'), isNull);
+    expect(Deed.parse('{"said":"Mark it?","go":"Go","done":"Done."}'), isNull);
   });
 
   test('words that are not about the day read as no answer about it', () {

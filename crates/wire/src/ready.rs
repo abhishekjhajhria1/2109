@@ -153,6 +153,36 @@ pub fn about_with(
     }))
 }
 
+/// Something said to be done to the day, as an offer (ADR-0165), or `null`:
+/// `{said, go, done, op}`. `said` asks ("Mark Physics as attended today?"),
+/// `go` is the one button's words, `done` what to say afterwards, and `op`
+/// the whole op as a string, **to append only when the reader taps `go`**.
+/// Nothing is written here.
+pub fn deed_with(
+    session: &Session,
+    op_id: &str,
+    now_ms: f64,
+    text: &str,
+) -> Result<String, String> {
+    let Some(offer) = session.deed(text) else {
+        return Ok("null".to_owned());
+    };
+    encode(&DeedDto {
+        said: offer.said,
+        go: offer.go,
+        done: offer.done,
+        op: encode_op(op_id, now_ms, offer.kind)?,
+    })
+}
+
+#[derive(Serialize)]
+struct DeedDto {
+    said: String,
+    go: &'static str,
+    done: &'static str,
+    op: String,
+}
+
 #[derive(Serialize)]
 struct ToldDto {
     topic: &'static str,
@@ -400,5 +430,58 @@ mod tests {
         {
             assert_eq!(about_with(&session, NOW, 330, "{}", other).unwrap(), "null", "{other}");
         }
+    }
+
+    #[test]
+    fn something_said_is_offered_and_changes_nothing_until_it_is_appended() {
+        let mut session = Session::new();
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":540,"minutes":60}]}"#,
+            NOW - 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "skill",
+            r#"{"skill":"gtr","name":"Guitar","target_hours":100,"per_week":3,"minutes":30,"dropped":false}"#,
+            NOW - 86_400_000.0,
+        );
+        let before = session.op_count();
+        let offer = |text: &str| -> Value {
+            serde_json::from_str(&deed_with(&session, "op-d", NOW, text).unwrap()).unwrap()
+        };
+
+        let there = offer("I attended Physics");
+        assert_eq!(there["said"], "Mark Physics as attended today?");
+        assert_eq!(there["go"], "I was there");
+        let op = there["op"].as_str().unwrap().to_owned();
+        assert!(op.contains("class_marked") && op.contains("\"attended\":true"), "{op}");
+
+        assert_eq!(offer("bunked physics")["said"], "Mark Physics as missed today?");
+        assert_eq!(offer("45min of guitar")["said"], "Log 45 min of Guitar?");
+        // No length said: the skill's own session.
+        assert_eq!(offer("practised guitar")["said"], "Log 30 min of Guitar?");
+
+        // Nothing the log holds by that name, a question, plain words.
+        for other in
+            ["I attended Biology", "gym done", "Can I miss Physics?", "done with it", "hello"]
+        {
+            assert_eq!(deed_with(&session, "op-d", NOW, other).unwrap(), "null", "{other}");
+        }
+        assert_eq!(session.op_count(), before, "offering writes nothing");
+
+        // The tap: the op is appended, and the standing moves.
+        session.record(serde_json::from_str::<PendingOp>(&op).unwrap()).unwrap();
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "how is my attendance in physics").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            told["said"],
+            "Physics: 1 of 1 attended. Right on the line: don't miss the next one."
+        );
     }
 }

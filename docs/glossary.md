@@ -546,6 +546,13 @@ text. Never written, never authoritative; answers are the same without it.
 **Refresh** *(ADR-0160)*
 The app re-reading every answer after a write. What a tap waits for.
 
+**A deed** *(ADR-0165)*
+Something said in Ask to be done to the day - a task done or dropped, a
+class attended or missed, the session done or skipped, a skill practised -
+read by the core (`deed.rs`) and **offered for one tap**. Nothing is
+written until the tap. Not a **job** (ADR-0157), which is handed to another
+app; not a **question about the day**, which is asked.
+
 **Glass** *(ADR-0164)*
 A pane as it is painted since 11 Nov 2026: a graded fill, a rim lit along
 the top, and a shadow outside the pane only (`GlassPaint`). Not a blur:

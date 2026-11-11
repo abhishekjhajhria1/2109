@@ -98,6 +98,7 @@ pub mod connect;
 pub mod dates;
 pub mod day;
 pub mod deck;
+pub mod deed;
 pub mod diagram;
 pub mod drift;
 pub mod facts;

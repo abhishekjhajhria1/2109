@@ -1466,8 +1466,8 @@ void main() {
           await t.pump(const Duration(milliseconds: 400));
           for (final String said in <String>[
             "What's next?",
-            'Am I free at 5?',
             'Can I miss Physics?',
+            'Gym done',
           ]) {
             await t.enterText(find.byType(EditableText), said);
             await t.testTextInput.receiveAction(TextInputAction.send);
@@ -2027,6 +2027,15 @@ Exchange _chatAnswers(String said, DateTime at) => switch (said) {
     told: Told.parse(
       '{"topic":"free","said":"Yes, 5:00 pm is free. Gym starts at 5:30 pm.",'
       '"lines":[],"door":"today"}',
+    ),
+  ),
+  // `brain_deed_with`'s own shape (ADR-0165): offered, not yet tapped.
+  'Gym done' => Exchange(
+    said: said,
+    at: at,
+    deed: Deed.parse(
+      '{"said":"Log today\'s session, 45 min?","go":"Log it",'
+      '"done":"Logged.","op":"{}"}',
     ),
   ),
   'Can I miss Physics?' => Exchange(

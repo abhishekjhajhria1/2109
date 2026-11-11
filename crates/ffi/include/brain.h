@@ -1060,6 +1060,12 @@ char *brain_job_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json, const char *text);
 
+/* Something said to be done to the day, as an offer, or null (ADR-0165):
+   {said, go, done, op}. `op` is the whole op as a string, to append only
+   when the reader taps `go`. Writes nothing. */
+char *brain_deed_with(BrainHandle *handle, const char *op_id, double now_ms,
+                      const char *text);
+
 /* Replies that fit a shared message, or null (ADR-0157): {kind:
    meeting|request|question|thanks|note, choices, when, to_do}. Keeps
    nothing. */

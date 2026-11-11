@@ -257,7 +257,7 @@ pub fn read(question: &str) -> Option<Asked> {
 /// The words of a question, lower-cased, apostrophes dropped ("what's" is
 /// `whats`), everything else that is not a letter, a digit or a colon turned
 /// into a break.
-fn words_of(question: &str) -> Vec<String> {
+pub(crate) fn words_of(question: &str) -> Vec<String> {
     let cleaned: String = question
         .chars()
         .filter(|c| !matches!(c, '\'' | '\u{2019}' | '\u{2018}'))
@@ -814,7 +814,7 @@ pub fn review(plan: &Plan) -> Told {
 
 /// Whether a question's words name `name`: any word of the name of three
 /// letters or more is among them.
-fn named(name: &str, words: &[String]) -> bool {
+pub(crate) fn named(name: &str, words: &[String]) -> bool {
     words_of(name).iter().any(|part| part.len() >= 3 && words.contains(part))
 }
 

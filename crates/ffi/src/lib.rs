@@ -3500,6 +3500,32 @@ pub unsafe extern "C" fn brain_about_with(
     })
 }
 
+/// Something said to be done to the day, as an offer, or `null` (ADR-0165):
+/// a task done or dropped, a class attended or missed, the session done or
+/// skipped, a skill practised. **Writes nothing**: the reply carries the op
+/// to append when the reader taps. See `brain_wire::ready::deed_with`.
+///
+/// # Safety
+/// `handle` must be live, and both strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_deed_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "deed_with", move |brain| {
+        brain_wire::ready::deed_with(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// The replies that fit a shared message, or `null` (ADR-0157). Reads the
 /// message, keeps nothing. See `brain_wire::ready::replies_for`.
 ///
