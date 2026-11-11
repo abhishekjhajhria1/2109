@@ -1274,14 +1274,20 @@ class _Horizon extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              figure(held, 'held', lead: true),
-              const SizedBox(width: 8),
-              figure(ready, 'ready to learn'),
-              const SizedBox(width: 8),
-              figure(ahead, 'ahead'),
-            ],
+          // One height for all three, the numbers on one line: "ready to
+          // learn" wraps, and three boxes of different heights read as a
+          // mistake.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                figure(held, 'held', lead: true),
+                const SizedBox(width: 8),
+                figure(ready, 'ready to learn'),
+                const SizedBox(width: 8),
+                figure(ahead, 'ahead'),
+              ],
+            ),
           ),
           if (next != null) ...<Widget>[
             const SizedBox(height: 14),

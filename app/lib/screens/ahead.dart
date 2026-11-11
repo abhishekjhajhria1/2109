@@ -77,7 +77,9 @@ class DayArc extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            // Clear of the dot's halo, which sits on the arc's foot at
+            // waking and drew over the "7" of the label at 6.
+            const SizedBox(height: 16),
             Row(
               children: <Widget>[
                 Text('${_clock(wake)} woke', style: small),

@@ -940,10 +940,15 @@ class _CaptureKeyState extends State<CaptureKey> {
 /// hairline, on the ground. A rule sits above the first row and below the last,
 /// so a ledger is a bounded thing without being a box.
 class Ledger extends StatelessWidget {
-  const Ledger({super.key, required this.children});
+  const Ledger({super.key, required this.children, this.top = true});
 
   /// The rows. Usually [AppRow]s with `flat: true`.
   final List<Widget> children;
+
+  /// Whether to draw the rule above the first row. False for a ledger that
+  /// follows straight on from another, whose bottom rule is already there:
+  /// two rules a few points apart read as a broken line.
+  final bool top;
 
   @override
   Widget build(BuildContext context) {
@@ -953,7 +958,7 @@ class Ledger extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        rule,
+        if (top) rule,
         for (int i = 0; i < children.length; i++) ...<Widget>[
           children[i],
           rule,

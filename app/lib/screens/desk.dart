@@ -511,10 +511,11 @@ class _DeskState extends State<Desk> {
           ],
         ),
       ],
-      // Close under the notes (ADR-0164): at 26 the two ledgers' rules
-      // stood apart like an empty row between them.
-      const SizedBox(height: 4),
+      // Straight on from the notes (ADR-0164): the ledger above has drawn
+      // the rule between them, so this one draws none of its own - two rules
+      // a few points apart read as a broken line.
       Ledger(
+        top: false,
         children: <Widget>[
           // **What no syllabus here holds** (ADR-0090): the reader's own
           // topics, each holding the cards they wrote about it.

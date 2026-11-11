@@ -112,14 +112,19 @@ class GlassPaint extends CustomPainter {
     final RRect pane = RRect.fromRectAndRadius(rect, Radius.circular(radius));
 
     if (lift) {
-      // The shadow, outside the pane only: five rings, each a little wider
-      // and lower than the last, so the dark gathers at the pane's foot.
+      // The shadow, outside the pane only: rings, each a little wider and
+      // lower than the last, so the dark gathers at the pane's foot. Tight
+      // and faint on a light ground, where five wide rings read as a grey
+      // smear under every card (ADR-0164, redrawn 11 Nov).
+      final int rings = dark ? 5 : 3;
+      final double step = dark ? 2.0 : 1.5;
+      final double drop = dark ? 1.6 : 1.0;
       final Paint shade = Paint()
-        ..color = dark ? const Color(0x12000000) : const Color(0x071C2B5E);
-      for (int i = 1; i <= 5; i++) {
+        ..color = dark ? const Color(0x12000000) : const Color(0x081C2B5E);
+      for (int i = 1; i <= rings; i++) {
         final RRect outer = RRect.fromRectAndRadius(
-          rect.inflate(i * 2.0).shift(Offset(0, i * 1.6)),
-          Radius.circular(radius + i * 2.0),
+          rect.inflate(i * step).shift(Offset(0, i * drop)),
+          Radius.circular(radius + i * step),
         );
         canvas.drawDRRect(outer, pane, shade);
       }
