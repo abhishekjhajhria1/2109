@@ -162,9 +162,10 @@ pub fn deed_with(
     session: &Session,
     op_id: &str,
     now_ms: f64,
+    utc_offset_minutes: i16,
     text: &str,
 ) -> Result<String, String> {
-    let Some(offer) = session.deed(text) else {
+    let Some(offer) = session.deed(text, at(now_ms), utc_offset_minutes) else {
         return Ok("null".to_owned());
     };
     encode(&DeedDto {
@@ -449,9 +450,24 @@ mod tests {
             r#"{"skill":"gtr","name":"Guitar","target_hours":100,"per_week":3,"minutes":30,"dropped":false}"#,
             NOW - 86_400_000.0,
         );
+        // Wednesday 12:30 IST, so "tomorrow at 6 pm" is Thursday evening.
+        let set = super::super::tasks::task_set_op(
+            "op-t",
+            NOW - 3_600_000.0,
+            "t-lab",
+            "Lab report",
+            -1.0,
+            -1.0,
+            0,
+            "",
+            "",
+            "",
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&set).unwrap()).unwrap();
         let before = session.op_count();
         let offer = |text: &str| -> Value {
-            serde_json::from_str(&deed_with(&session, "op-d", NOW, text).unwrap()).unwrap()
+            serde_json::from_str(&deed_with(&session, "op-d", NOW, 330, text).unwrap()).unwrap()
         };
 
         let there = offer("I attended Physics");
@@ -465,11 +481,23 @@ mod tests {
         // No length said: the skill's own session.
         assert_eq!(offer("practised guitar")["said"], "Log 30 min of Guitar?");
 
+        // A move: the task by its own title, and when, read from the words.
+        let moved = offer("move the lab report to tomorrow at 6 pm");
+        assert_eq!(moved["said"], "Move \u{201c}Lab report\u{201d} to tomorrow at 6:00 pm?");
+        assert_eq!(moved["go"], "Move it");
+        assert!(moved["op"].as_str().unwrap().contains("task_set"));
+        // No time said: nowhere to move it to, so no offer.
+        assert_eq!(deed_with(&session, "op-d", NOW, 330, "move lab report").unwrap(), "null");
+
         // Nothing the log holds by that name, a question, plain words.
         for other in
             ["I attended Biology", "gym done", "Can I miss Physics?", "done with it", "hello"]
         {
-            assert_eq!(deed_with(&session, "op-d", NOW, other).unwrap(), "null", "{other}");
+            assert_eq!(
+                deed_with(&session, "op-d", NOW, 330, other).unwrap(),
+                "null",
+                "{other}"
+            );
         }
         assert_eq!(session.op_count(), before, "offering writes nothing");
 

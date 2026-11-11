@@ -34,6 +34,9 @@ pub enum Heard {
     Done(Vec<String>),
     /// A task should come off the list.
     Drop(Vec<String>),
+    /// A task should move to another time: the words that name it. When it
+    /// moves to is read from the whole sentence by `intentions::read`.
+    Move(Vec<String>),
     /// A class was attended, or missed.
     Class {
         /// Whether they were there.
@@ -130,6 +133,26 @@ pub fn read(text: &str) -> Option<Heard> {
         ]);
         if !words.is_empty() {
             return Some(Heard::Class { attended, words });
+        }
+    }
+
+    // A task moved in time: "move the lab report to tomorrow", "push
+    // revision to 7 pm", "reschedule call home for Friday". The subject is
+    // what comes between the verb and the first word of the time.
+    const MOVING: &[&str] = &["move", "push", "shift", "reschedule", "postpone", "delay"];
+    if let Some(at) = words.iter().position(|w| MOVING.contains(&w.as_str())) {
+        const WHEN: &[&str] = &[
+            "to", "till", "until", "at", "on", "for", "tomorrow", "tonight", "next", "by",
+            "later", "after",
+        ];
+        let named: Vec<String> = words[at + 1..]
+            .iter()
+            .take_while(|w| !WHEN.contains(&w.as_str()))
+            .filter(|w| !FILLER.contains(&w.as_str()))
+            .cloned()
+            .collect();
+        if !named.is_empty() {
+            return Some(Heard::Move(named));
         }
     }
 
@@ -276,6 +299,16 @@ mod tests {
             Some(Heard::Drop(w(&["lab", "report"])))
         );
         assert_eq!(read("take milk off my list"), Some(Heard::Drop(w(&["milk"]))));
+        assert_eq!(
+            read("move the lab report to tomorrow"),
+            Some(Heard::Move(w(&["lab", "report"])))
+        );
+        assert_eq!(read("push revision to 7 pm"), Some(Heard::Move(w(&["revision"]))));
+        assert_eq!(
+            read("reschedule call home for Friday"),
+            Some(Heard::Move(w(&["call", "home"])))
+        );
+        assert_eq!(read("move it to tomorrow"), None, "nothing named");
 
         assert_eq!(
             read("I practised guitar for 30 minutes"),

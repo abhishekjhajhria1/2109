@@ -305,8 +305,8 @@ same list as the first eight groups, in a reader's words.
 - **Ask acts on what you say** (11 Nov 2026, ADR-0165): "gym done", "I
   attended Physics", "bunked Chemistry", "done with the fee", "45min of
   guitar" are offered back as one question with one button; nothing is
-  written until the tap. Moving things in time ("move the gym to tomorrow")
-  is not built
+  written until the tap. Since ADR-0166 a task moves too: "move the lab
+  report to tomorrow at 6 pm". A class or the gym cannot be moved by saying so
 - **Speed on this phone** (10 Nov 2026, ADR-0160): Settings shows what
   Saekhi's own work costs on the phone in hand; the work itself is six times
   lighter on a year of use (347 ms to 57 ms for a refresh, on a development

@@ -2038,7 +2038,7 @@ impl Session {
     /// asks for and the words that offer it - or `None` when the words are
     /// not that, or name nothing the log holds. **Nothing is written here**:
     /// the surface shows the offer, and appends the op only on a tap.
-    pub fn deed(&self, text: &str) -> Option<Proposed> {
+    pub fn deed(&self, text: &str, now: Now, utc_offset_minutes: i16) -> Option<Proposed> {
         use crate::deed::{best_match, read, Heard};
         let quoted = |title: &str| format!("\u{201c}{title}\u{201d}");
         match read(text)? {
@@ -2064,6 +2064,43 @@ impl Session {
                         done: "Done. It is off your list.",
                         kind: OpKind::TaskDone { task: task.task.clone(), done: true },
                     }
+                })
+            }
+            Heard::Move(words) => {
+                let open = self.tasks().open();
+                let titles: Vec<&str> = open.iter().map(|t| t.title.as_str()).collect();
+                let task = open[best_match(&words, &titles)?];
+                // When to: read from the whole sentence by the same reader
+                // that reads "remind me tomorrow at 6". No time said, or one
+                // already gone, is no offer: a move to nowhere is not one.
+                let when = crate::intentions::read(text, now.instant(), utc_offset_minutes)?;
+                let planned = when.planned(now)?;
+                let offset = utc_offset_minutes;
+                let today = crate::butler::local_day(now.instant(), offset);
+                let day = crate::butler::local_day(planned, offset);
+                let clock = crate::life::clock(crate::life::local_minute_of(planned, offset));
+                let on = match day - today {
+                    0 => format!("today at {clock}"),
+                    1 => format!("tomorrow at {clock}"),
+                    n if n < 7 => format!(
+                        "{} at {clock}",
+                        crate::butler::weekday_name(crate::butler::weekday_of(day))
+                    ),
+                    _ => return None,
+                };
+                Some(Proposed {
+                    said: format!("Move {} to {on}?", quoted(&task.title)),
+                    go: "Move it",
+                    done: "Moved. Your day is planned around it.",
+                    kind: OpKind::TaskSet {
+                        task: task.task.clone(),
+                        title: task.title.clone(),
+                        due: task.due,
+                        planned: Some(planned),
+                        minutes: task.minutes,
+                        concept: task.concept.clone(),
+                        source: task.source.clone(),
+                    },
                 })
             }
             Heard::Class { attended, words } => {

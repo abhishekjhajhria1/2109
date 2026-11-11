@@ -3501,8 +3501,8 @@ pub unsafe extern "C" fn brain_about_with(
 }
 
 /// Something said to be done to the day, as an offer, or `null` (ADR-0165):
-/// a task done or dropped, a class attended or missed, the session done or
-/// skipped, a skill practised. **Writes nothing**: the reply carries the op
+/// a task done, dropped or moved in time, a class attended or missed, the
+/// session done or skipped, a skill practised. **Writes nothing**: the reply carries the op
 /// to append when the reader taps. See `brain_wire::ready::deed_with`.
 ///
 /// # Safety
@@ -3512,6 +3512,7 @@ pub unsafe extern "C" fn brain_deed_with(
     handle: *mut Brain,
     op_id: *const c_char,
     now_ms: f64,
+    utc_offset_minutes: i16,
     text: *const c_char,
 ) -> *mut c_char {
     let op_id = borrow(op_id).map(str::to_owned);
@@ -3521,6 +3522,7 @@ pub unsafe extern "C" fn brain_deed_with(
             &brain.session,
             &op_id.ok_or("op_id was null or not valid UTF-8")?,
             now_ms,
+            utc_offset_minutes,
             &text.ok_or("text was null or not valid UTF-8")?,
         )
     })

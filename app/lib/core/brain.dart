@@ -631,9 +631,21 @@ typedef _WithD =
 /// `brain_moved_with`: handle, now, offset, the phone, what was kept.
 /// `brain_deed_with`: an op id, a moment and the words said.
 typedef _DeedC =
-    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Pointer<Utf8>);
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+    );
 typedef _DeedD =
-    Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, Pointer<Utf8>);
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+    );
 
 typedef _MovedC =
     Pointer<Utf8> Function(
@@ -2131,6 +2143,7 @@ class Brain {
           _handle,
           opId,
           now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
           words,
         ),
       );
