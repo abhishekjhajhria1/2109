@@ -28,15 +28,21 @@ void showWeek(BuildContext context) {
 }
 
 class WeekSheet extends StatelessWidget {
-  const WeekSheet({super.key, this.view});
+  const WeekSheet({super.key, this.view, this.goals});
 
   /// What to draw. Null in the app, which reads the core's current answer.
   final WeekView? view;
+
+  /// The reader's goals this week (ADR-0167). Null in the app, which reads
+  /// the core's current answer.
+  final List<GoalRow>? goals;
 
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final WeekView week = view ?? CoreHost.of(context).week;
+    final List<GoalRow> goals =
+        this.goals ?? CoreHost.maybeOf(context)?.goals ?? const <GoalRow>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -44,6 +50,24 @@ class WeekSheet extends StatelessWidget {
       children: <Widget>[
         const Heading('Your week'),
         Text(week.said, style: Typo.body.copyWith(color: p.ink, height: 1.5)),
+        // **The weekly check-in** (ADR-0167): each goal's week, and the size
+        // the weeks behind it suggest - the look back is where it is asked.
+        if (goals.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          const SectionLabel('Your goals'),
+          Ledger(
+            children: <Widget>[
+              for (final GoalRow g in goals)
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: g.said,
+                  subtitle: g.checkIn,
+                  subtitleLines: 3,
+                ),
+            ],
+          ),
+        ],
         ..._part('Kept', week.kept, more: week.keptMore),
         ..._part('Done', week.done, more: week.doneMore),
         if (week.open.isNotEmpty) ...<Widget>[

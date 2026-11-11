@@ -2536,11 +2536,41 @@ impl Session {
         phone: &Phone,
     ) -> crate::butler::Morning {
         let plan = self.planned_with(now, utc_offset_minutes, phone);
-        crate::butler::morning(
+        let brief = crate::butler::morning(
             &plan,
             self.soon(now, utc_offset_minutes).as_ref(),
             self.greeting(now, utc_offset_minutes),
-        )
+        );
+        self.with_goal(brief, now, utc_offset_minutes)
+    }
+
+    /// The brief, with the week's goal furthest behind tied to the day
+    /// (ADR-0167, plan step M37) when there is room for one more line. A
+    /// goal already met for the week, or none set, adds nothing.
+    fn with_goal(
+        &self,
+        mut brief: crate::butler::Morning,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> crate::butler::Morning {
+        if brief.lines.len() >= crate::butler::BRIEF_LINES {
+            return brief;
+        }
+        let behind = crate::goals::read(self.life(), now, utc_offset_minutes)
+            .into_iter()
+            .filter(|g| g.done < g.per_week)
+            .min_by(|a, b| {
+                let share =
+                    |g: &crate::goals::Standing| f64::from(g.done) / f64::from(g.per_week);
+                share(a).total_cmp(&share(b))
+            });
+        if let Some(goal) = behind {
+            brief.lines.push(crate::butler::Line {
+                said: goal.said.trim_end_matches('.').to_owned(),
+                why: "Your goal for the week".to_owned(),
+            });
+        }
+        brief
     }
 
     /// The morning brief for the day planned now.
@@ -2552,11 +2582,12 @@ impl Session {
         screen_minutes: Option<u32>,
     ) -> crate::butler::Morning {
         let plan = self.planned(now, utc_offset_minutes, nights, screen_minutes);
-        crate::butler::morning(
+        let brief = crate::butler::morning(
             &plan,
             self.soon(now, utc_offset_minutes).as_ref(),
             self.greeting(now, utc_offset_minutes),
-        )
+        );
+        self.with_goal(brief, now, utc_offset_minutes)
     }
 
     /// The evening look-back for today.

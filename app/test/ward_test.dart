@@ -166,14 +166,39 @@ void main() {
     expect(find.textContaining(RegExp(r'\d')), findsNothing);
   });
 
-  testWidgets('the week is a switch in the butler settings, off until turned on', (
+  testWidgets('the week shows each goal and its check-in (ADR-0167)', (
     WidgetTester tester,
   ) async {
-    await _pump(tester, WardSettings(view: _view(_evening)));
-    expect(find.text('Your week'), findsOneWidget);
-    expect(find.text('On Sundays'), findsOneWidget);
-    expect(find.text('Off'), findsWidgets);
+    await _pump(
+      tester,
+      WeekSheet(
+        view: WeekView.parse(_week),
+        goals: GoalRow.parseAll(
+          '[{"goal":"gym","title":"Gym","unit":"sessions","toward":"exercise",'
+          '"own":false,"per_week":3,"done":2,"weeks":[2,2,2,2],"suggested":null,'
+          '"said":"Gym: 2 of 3 sessions this week.","check_in":null},'
+          '{"goal":"g","title":"Guitar","unit":"minutes","toward":"skill",'
+          '"skill":"g","own":false,"per_week":300,"done":60,"weeks":[60,60,60,60],'
+          '"suggested":75,"said":"Guitar: 1 h of 5 h this week.",'
+          '"check_in":"Lately about 1 h a week. 1 h 15 min a week would fit '
+          'your weeks better than 5 h."}]',
+        ),
+      ),
+    );
+    expect(find.text('Your goals'), findsOneWidget);
+    expect(find.text('Gym: 2 of 3 sessions this week.'), findsOneWidget);
+    expect(find.textContaining('1 h 15 min a week would fit'), findsOneWidget);
   });
+
+  testWidgets(
+    'the week is a switch in the butler settings, off until turned on',
+    (WidgetTester tester) async {
+      await _pump(tester, WardSettings(view: _view(_evening)));
+      expect(find.text('Your week'), findsOneWidget);
+      expect(find.text('On Sundays'), findsOneWidget);
+      expect(find.text('Off'), findsWidgets);
+    },
+  );
 
   test('the brief never comes in quiet hours, and Off is a choice', () {
     expect(morningTimes.whereType<int>().every((int m) => m >= 7 * 60), isTrue);

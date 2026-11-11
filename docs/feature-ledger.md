@@ -306,7 +306,8 @@ same list as the first eight groups, in a reader's words.
   counted by a skill's practice, the gym, study days or the reader's own
   taps; this week in a sentence and a bar; next week's size suggested from
   the last four real weeks, taken in one tap; changed or stopped from its
-  own sheet
+  own sheet; the goal furthest behind in the morning brief, and every goal
+  with its check-in in the Sunday week
 - **Ask acts on what you say** (11 Nov 2026, ADR-0165): "gym done", "I
   attended Physics", "bunked Chemistry", "done with the fee", "45min of
   guitar" are offered back as one question with one button; nothing is

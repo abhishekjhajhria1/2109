@@ -466,6 +466,33 @@ mod tests {
     }
 
     #[test]
+    fn the_morning_brief_names_the_goal_furthest_behind() {
+        use crate::session::Session;
+        let mut session = Session::new();
+        let mut write = |n: u64, when: Timestamp, kind: OpKind| {
+            session.record(PendingOp::new(OpId::new(format!("op-{n}")), when, kind)).unwrap();
+        };
+        let set = |goal: &str, toward: GoalToward, per_week: u16| OpKind::WeeklyGoalSet {
+            goal: GoalId::new(goal),
+            title: goal.to_owned(),
+            toward,
+            per_week,
+            by: None,
+            dropped: false,
+        };
+        write(0, at(TODAY - 1, 8), set("Gym", GoalToward::Exercise, 3));
+        write(1, at(TODAY - 1, 8), set("Read", GoalToward::Own, 4));
+        write(2, at(TODAY - 1, 9), OpKind::ExerciseLogged { minutes: 40 });
+        let brief = session.morning(Now::at(at(TODAY, 8)), 0, &[], None);
+        let goal = brief.lines.iter().find(|l| l.why == "Your goal for the week");
+        // Read has none of four; the gym one of three: Read is further behind.
+        assert_eq!(
+            goal.map(|l| l.said.as_str()),
+            Some("Read: nothing yet this week, of 4 times")
+        );
+    }
+
+    #[test]
     fn a_new_goal_or_an_empty_past_suggests_nothing() {
         let mut life = Life::default();
         set(&mut life, 0, TODAY, "Gym", GoalToward::Exercise, 3);
