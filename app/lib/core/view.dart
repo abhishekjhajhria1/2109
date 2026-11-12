@@ -781,6 +781,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // written back so the limit can learn (ADR-0138).
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_heard());
 
+    // **Coming back is opening it** for the connectors too: *Your day*
+    // (ADR-0175) read in the evening should be the evening's plan. At most
+    // once an hour, and nothing for a reader with no connector.
+    if (state == AppLifecycleState.resumed && !_safe) unawaited(_lendAgain());
+
     final LinkListener? link = _link;
     if (link == null) return;
     if (state == AppLifecycleState.resumed) {
@@ -1595,6 +1600,19 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// This phone's connectors, or null before the keyring has been opened.
   Lender? get lender => _lender;
+
+  /// Publishes the connectors again after [sense], so the day lent is the
+  /// day Today shows (ADR-0175). See [Lender.publishIfStale].
+  Future<void> _lendAgain() async {
+    await sense();
+    final Brain? brain = _brain;
+    final Lender? lender = _lender;
+    if (!mounted || brain == null || lender == null) return;
+    await lender.publishIfStale(
+      BrainLending(brain, phone: _phone),
+      DateTime.now(),
+    );
+  }
 
   /// Turns a connector on, answering its address - or null when the host could
   /// not be reached, in which case nothing changed. ADR-0089.

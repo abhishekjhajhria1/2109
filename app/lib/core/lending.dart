@@ -217,6 +217,29 @@ class Lender {
     await publish(core, at, client: client);
   }
 
+  /// When this run last published, for [publishIfStale]. In memory only: a
+  /// fresh launch publishes anyway.
+  DateTime? _publishedAt;
+
+  /// The least time between two refreshes on coming back to the app. The
+  /// host's free store takes about a thousand writes a day for everybody
+  /// (ADR-0162), and a copy says how old it is, so once an hour is enough
+  /// for *Your day* (ADR-0175) to read today rather than this morning.
+  static const Duration refreshEvery = Duration(hours: 1);
+
+  /// [publish], unless this run published within [refreshEvery]. Called when
+  /// the reader comes back to the app; nothing at all for a reader who set
+  /// up no connector.
+  Future<int> publishIfStale(
+    LendingCore core,
+    DateTime now, {
+    HttpClient? client,
+  }) async {
+    final DateTime? last = _publishedAt;
+    if (last != null && now.difference(last) < refreshEvery) return 0;
+    return publish(core, now, client: client);
+  }
+
   /// Brings the host up to date with the log: a fresh copy for every open
   /// connector this phone holds secrets for, and a delete for every one that
   /// was closed. Answers how many requests the host accepted. Never throws.
@@ -226,6 +249,7 @@ class Lender {
     HttpClient? client,
   }) async {
     if (!configured || _held.isEmpty) return 0;
+    _publishedAt = now;
     try {
       final Map<String, dynamic> open = _decode(core.connectors());
       return await _using(client, (HttpClient http) async {
