@@ -116,6 +116,30 @@ void main() {
     expect(said.single, startsWith('Back today at '));
   });
 
+  test('a practice block carries its skill (ADR-0172)', () {
+    final DayView day = DayView.parse(
+      jsonEncode(<String, Object?>{
+        'said': null,
+        'blocks': <Object?>[
+          <String, Object?>{
+            'kind': 'practice',
+            'starts_ms': _back.millisecondsSinceEpoch,
+            'minutes': 30,
+            'title': 'Guitar',
+            'why': '2 of 3 this week, from your plan for it',
+            'chosen': false,
+            'skill': 'g',
+            'from': 'Your practice plan',
+          },
+        ],
+        'nudges': <Object?>[],
+      }),
+    );
+    expect(day.blocks.single.kind, 'practice');
+    expect(day.blocks.single.skill, 'g');
+    expect(day.blocks.single.from, 'Your practice plan');
+  });
+
   testWidgets('a day that fits draws nothing', (WidgetTester tester) async {
     await _pump(tester, const CanWait(day: DayView.none));
     expect(find.text('Bring back'), findsNothing);

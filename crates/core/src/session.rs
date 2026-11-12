@@ -2391,6 +2391,7 @@ impl Session {
                 utc_offset_minutes,
             ),
             sleep: self.sleep_hours(&phone.nights, utc_offset_minutes),
+            practice: crate::practice::due_today(self.life(), now, utc_offset_minutes),
         };
         let shape = self.shape();
         let watching = companion.may_watch();
@@ -2520,6 +2521,7 @@ impl Session {
                     BlockKind::Exercise => "the gym".to_owned(),
                     BlockKind::Learn | BlockKind::Review => "study".to_owned(),
                     BlockKind::Busy => "something in your calendar".to_owned(),
+                    BlockKind::Practice => format!("{} practice", b.title),
                     _ => b.title.clone(),
                 };
                 (start, start + i64::from(b.minutes), word)

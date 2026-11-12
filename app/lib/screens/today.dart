@@ -37,9 +37,11 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/practice_clock.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/atmosphere.dart';
+import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
 import '../design/instrument.dart';
@@ -63,6 +65,7 @@ import '../sheets/shelf_note.dart';
 import '../sheets/remind.dart';
 import '../sheets/tasks.dart';
 import '../shell/shell.dart';
+import '../sheets/practice.dart' show showSkill;
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
@@ -1264,6 +1267,19 @@ class _Now extends StatelessWidget {
         () => showConcept(context, concept),
       ),
       'task' when task != null => ('Open', () => showTask(context, task)),
+      // A practice the week needs today (ADR-0172): the skill's clock, the
+      // same one Path starts.
+      'practice' when block.skill != null => (
+        'Start',
+        () {
+          if (PracticeClock.start(block.skill!, block.title)) {
+            Feel.captured();
+            ShellScope.maybeOf(
+              context,
+            )?.say?.call('${block.title} started - Stop in the shade');
+          }
+        },
+      ),
       _ => null,
     };
   }
@@ -1363,6 +1379,10 @@ class _Day extends StatelessWidget {
       'learn' when concept != null => () => showConcept(context, concept),
       'review' => onReview,
       'class' || 'exercise' => () => showLife(context),
+      'practice' when block.skill != null => () => showSkill(
+        context,
+        block.skill!,
+      ),
       _ => null,
     };
   }

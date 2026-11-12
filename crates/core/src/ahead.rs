@@ -210,6 +210,7 @@ mod tests {
             task: None,
             concept: None,
             chosen: false,
+            skill: None,
         }
     }
 

@@ -351,8 +351,14 @@ pub fn offers(inputs: &Inputs<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Off
     for (skill, name, per_week, done, minutes, last) in &inputs.skills {
         let behind = u32::from(*per_week).saturating_sub(*done);
         let today_done = last.is_some_and(|at| local_day(at, utc_offset_minutes) == today);
-        // Only when the week can no longer be caught without today.
-        if behind == 0 || today_done || behind < days_left {
+        // Only when the week can no longer be caught without today - and
+        // not when the plan already placed today's session (ADR-0172).
+        let placed = format!("{name} practice");
+        if behind == 0
+            || today_done
+            || behind < days_left
+            || inputs.day.iter().any(|(_, _, word)| *word == placed)
+        {
             continue;
         }
         let now_minute =

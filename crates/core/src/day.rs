@@ -109,6 +109,10 @@ pub enum BlockKind {
     /// be read (ADR-0146). Fixed, and never titled: the core is told only
     /// that the time is taken.
     Busy,
+    /// A session of a skill the reader practises, placed on a day its week
+    /// needs one (ADR-0172). It flows like study, at the time they usually
+    /// practise when the record shows one.
+    Practice,
 }
 
 /// One block of the day.
@@ -131,6 +135,9 @@ pub struct Block {
     /// Whether the reader chose this time. A planned task is placed where
     /// they put it; everything else flows around it.
     pub chosen: bool,
+    /// The skill, for [`BlockKind::Practice`] (ADR-0172): what its *Start*
+    /// starts.
+    pub skill: Option<crate::ids::SkillId>,
 }
 
 impl Block {
@@ -161,6 +168,7 @@ impl Block {
             BlockKind::Task if self.chosen => Some("At the time you set"),
             BlockKind::Task if from_note => Some("From a note"),
             BlockKind::Task => Some("Your list"),
+            BlockKind::Practice => Some("Your practice plan"),
             BlockKind::Rest | BlockKind::Break => None,
         }
     }
@@ -310,6 +318,9 @@ pub struct Known<'a> {
     /// When the reader sleeps (ADR-0156): what they said, or what their
     /// nights say, or 23:00 to 07:00. Quiet hours run from bed to waking.
     pub sleep: crate::rest::Hours,
+    /// Skills whose week needs a session today (ADR-0172), most behind
+    /// first.
+    pub practice: Vec<crate::practice::Due>,
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
@@ -466,6 +477,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             task: Some(task.task.clone()),
             concept: task.concept.clone(),
             chosen: true,
+            skill: None,
         });
     }
     // ---- what the reader's week puts in today: classes, the gym, busy ----
@@ -512,6 +524,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             task: None,
             concept: None,
             chosen: false,
+            skill: None,
         });
     }
     let fixed: Vec<(i64, i64)> = day.blocks.iter().map(span).collect();
@@ -643,6 +656,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                     task: None,
                     concept: None,
                     chosen: false,
+                    skill: None,
                 },
             );
         }
@@ -662,6 +676,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 task: Some(task.task.clone()),
                 concept: task.concept.clone(),
                 chosen: false,
+                skill: None,
             },
         );
     }
@@ -696,6 +711,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 task: None,
                 concept: None,
                 chosen: false,
+                skill: None,
             },
         );
         from = day.last_end.unwrap_or(from);
@@ -718,11 +734,13 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 task: None,
                 concept: Some(concept.clone()),
                 chosen: false,
+                skill: None,
             },
         );
         from = day.last_end.unwrap_or(from);
     }
-    for task in early {
+    let early_tasks = early;
+    for task in early_tasks {
         day.place(
             from,
             &fixed,
@@ -735,9 +753,35 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 task: Some(task.task.clone()),
                 concept: task.concept.clone(),
                 chosen: false,
+                skill: None,
             },
         );
         from = day.last_end.unwrap_or(from);
+    }
+
+    // ---- practice, on the days a skill's week needs it (ADR-0172) ----
+    //
+    // After study and the list, at the time the reader usually practises
+    // when that is still ahead; never past bed (`place` cuts at quiet
+    // hours), and not counted against the study the day was sized for.
+    for due in &known.practice {
+        let after = day.last_end.unwrap_or(starts).max(starts);
+        let at = due.usual.map(local).filter(|at| *at > after).unwrap_or(after);
+        day.place(
+            at,
+            &fixed,
+            Block {
+                kind: BlockKind::Practice,
+                starts: Timestamp::EPOCH,
+                minutes: u32::from(due.minutes),
+                title: due.name.clone(),
+                why: due.why.clone(),
+                task: None,
+                concept: None,
+                chosen: false,
+                skill: Some(due.skill.clone()),
+            },
+        );
     }
 
     // Where a waiting task would go if brought back: the first clear time
@@ -1002,6 +1046,7 @@ impl Day {
                 task: None,
                 concept: None,
                 chosen: false,
+                skill: None,
             });
             self.worked = 0;
         }
@@ -1307,6 +1352,7 @@ mod tests {
             sizing: crate::life::Sizing::default(),
             fixed: Vec::new(),
             sleep: crate::rest::Hours::USUAL,
+            practice: Vec::new(),
         }
     }
 
@@ -1400,6 +1446,33 @@ mod tests {
         let roomy = plan(&known(None, &tasks), Signals::default(), now(WEDNESDAY, 10, 0), IST);
         assert!(roomy.can_wait.is_empty());
         assert_eq!(roomy.can_wait_said(), None);
+    }
+
+    #[test]
+    fn a_skill_due_today_is_placed_at_its_usual_time_with_its_skill() {
+        let mut k = known(None, &[]);
+        k.practice = vec![crate::practice::Due {
+            skill: crate::ids::SkillId::new("g"),
+            name: "Guitar".to_owned(),
+            minutes: 30,
+            why: "2 of 3 this week, from your plan for it".to_owned(),
+            usual: Some(18 * 60),
+        }];
+        let day = plan(&k, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let block =
+            day.blocks.iter().find(|b| b.kind == BlockKind::Practice).expect("practice placed");
+        assert_eq!(at(block), local(WEDNESDAY, 18, 0), "at the usual time, still ahead");
+        assert_eq!(block.minutes, 30);
+        assert_eq!(block.skill.as_ref().map(crate::ids::SkillId::as_str), Some("g"));
+        assert_eq!(block.source(false), Some("Your practice plan"));
+
+        // In the evening, past the usual time: straight after what is there.
+        let late = plan(&k, Signals::default(), now(WEDNESDAY, 21, 0), IST);
+        let block = late.blocks.iter().find(|b| b.kind == BlockKind::Practice).expect("placed");
+        assert!(at(block) >= local(WEDNESDAY, 21, 0));
+        // At 22:50, half an hour does not fit before bed: nothing is placed.
+        let bed = plan(&k, Signals::default(), now(WEDNESDAY, 22, 50), IST);
+        assert!(bed.blocks.iter().all(|b| b.kind != BlockKind::Practice));
     }
 
     #[test]

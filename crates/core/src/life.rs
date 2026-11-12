@@ -646,6 +646,7 @@ pub fn fixed_today(
             task: None,
             concept: None,
             chosen: false,
+            skill: None,
         });
     }
     if let Some((week, session)) =
@@ -676,6 +677,7 @@ pub fn fixed_today(
             task: None,
             concept: None,
             chosen: false,
+            skill: None,
         });
     }
     out

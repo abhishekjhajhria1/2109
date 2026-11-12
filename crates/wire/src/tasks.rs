@@ -275,6 +275,7 @@ pub(crate) fn kind_word(kind: BlockKind) -> &'static str {
         BlockKind::Class => "class",
         BlockKind::Exercise => "exercise",
         BlockKind::Busy => "busy",
+        BlockKind::Practice => "practice",
     }
 }
 
@@ -307,6 +308,7 @@ fn day_dto(plan: &Plan) -> DayDto {
                 title: block.title.clone(),
                 why: block.why.clone(),
                 task: block.task.as_ref().map(|task| task.as_str().to_owned()),
+                skill: block.skill.as_ref().map(|s| s.as_str().to_owned()),
                 concept: block.concept.as_ref().map(id_of),
                 chosen: block.chosen,
                 focus: plan.focus && block.studies(),
@@ -411,14 +413,17 @@ struct WaitingDto {
 /// One block of it.
 #[derive(Serialize)]
 struct BlockDto {
-    /// One of `rest`, `task`, `review`, `learn`, `break`, or - placed from
-    /// the reader's own week (ADR-0146) - `class`, `exercise`, `busy`.
+    /// One of `rest`, `task`, `review`, `learn`, `break`, `practice`
+    /// (ADR-0172), or - placed from the reader's own week (ADR-0146) -
+    /// `class`, `exercise`, `busy`.
     kind: &'static str,
     starts_ms: i64,
     minutes: u32,
     title: String,
     why: String,
     task: Option<String>,
+    /// The skill, for a `practice` block: what its Start starts.
+    skill: Option<String>,
     concept: Option<String>,
     /// The reader chose this time.
     chosen: bool,
@@ -630,5 +635,32 @@ mod tests {
                 .any(|b| b["task"] == "late" && b["chosen"] == true),
             "placed at the time it was brought back to"
         );
+    }
+
+    #[test]
+    fn a_skill_due_today_comes_in_the_day_with_its_skill() {
+        let mut session = Session::new();
+        let op = super::super::life::life_op(
+            "op-s",
+            1_000.0,
+            "skill",
+            r#"{"skill":"g","name":"Guitar","target_hours":0,"per_week":2,"minutes":30}"#,
+        )
+        .expect("built");
+        session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        // Day 20, 10:00 UTC: never practised, so due today.
+        let now = 20.0 * 86_400_000.0 + 10.0 * 3_600_000.0;
+        let plan: Value =
+            serde_json::from_str(&day(&session, now, 0, "[]", -1).expect("day")).expect("json");
+        let block = plan["blocks"]
+            .as_array()
+            .expect("blocks")
+            .iter()
+            .find(|b| b["kind"] == "practice")
+            .expect("practice placed");
+        assert_eq!(block["skill"], "g");
+        assert_eq!(block["title"], "Guitar");
+        assert_eq!(block["from"], "Your practice plan");
+        assert_eq!(block["minutes"], 30);
     }
 }

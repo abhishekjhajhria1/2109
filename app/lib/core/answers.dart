@@ -3403,6 +3403,7 @@ class DayBlock {
     required this.why,
     required this.chosen,
     this.task,
+    this.skill,
     this.concept,
     this.focus = false,
     this.ends,
@@ -3417,11 +3418,15 @@ class DayBlock {
     why: _str(m, 'why'),
     chosen: m['chosen'] == true,
     task: m['task'] as String?,
+    skill: m['skill'] as String?,
     concept: m['concept'] as String?,
     focus: m['focus'] == true,
     ends: _instant(m['ends_ms']),
     from: m['from'] as String?,
   );
+
+  /// The skill, for a `practice` block (ADR-0172): what its Start starts.
+  final String? skill;
 
   /// Where it came from, in a few words (ADR-0157): `Your timetable`,
   /// `Your gym plan`, `From a note`. The core's words.

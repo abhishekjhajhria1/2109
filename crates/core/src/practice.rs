@@ -224,6 +224,94 @@ pub struct Entry {
     pub lesson: Option<crate::ids::CaptureId>,
 }
 
+/// A practice session the day should hold (ADR-0172).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Due {
+    /// Which skill.
+    pub skill: SkillId,
+    /// Its name, the block's title.
+    pub name: String,
+    /// How long a session is, from the skill's own plan.
+    pub minutes: u16,
+    /// Why today, in a sentence the log proves.
+    pub why: String,
+    /// When the reader usually begins practising it, in local minutes,
+    /// once there are enough sessions to say.
+    pub usual: Option<i64>,
+}
+
+/// Sessions of a skill before its usual time is read from them.
+const SESSIONS_FOR_USUAL: usize = 3;
+
+/// Practice sessions on one day, at most: two skills is a full evening.
+const MOST_PRACTICE_A_DAY: usize = 2;
+
+/// The skills whose week needs a session today (ADR-0172), most behind
+/// first.
+///
+/// A skill with sessions a week planned is due today when it was not
+/// practised today, its week still wants sessions, and either the days left
+/// are only just enough for them, or as many days have passed since the
+/// last session as the week spreads them (seven days over the sessions).
+/// Never more than two a day; never a make-up pile. A skill with no
+/// sessions planned is never placed: its practice is the reader's to start.
+pub fn due_today(life: &Life, now: Now, utc_offset_minutes: i16) -> Vec<Due> {
+    let offset = utc_offset_minutes;
+    let today = local_day(now.instant(), offset);
+    let monday = today - weekday_of(today) as i64;
+    let days_left = 7 - weekday_of(today) as i64;
+    let mut due: Vec<(f64, Due)> = Vec::new();
+    for skill in life.skills().filter(|s| s.per_week > 0) {
+        let sessions: Vec<&Session> =
+            life.practice().iter().filter(|s| s.skill == skill.skill).collect();
+        let mut days: Vec<i64> = sessions.iter().map(|s| local_day(s.at, offset)).collect();
+        days.sort_unstable();
+        days.dedup();
+        if days.contains(&today) {
+            continue;
+        }
+        let done = days.iter().filter(|d| (monday..today).contains(d)).count() as i64;
+        let left = i64::from(skill.per_week) - done;
+        if left <= 0 {
+            continue;
+        }
+        let gap = (7 / i64::from(skill.per_week)).max(1);
+        let last = days.iter().rev().find(|d| **d < today).copied();
+        let tight = left >= days_left;
+        if !tight && last.is_some_and(|d| today - d < gap) {
+            continue;
+        }
+        let mut starts: Vec<i64> = sessions
+            .iter()
+            .map(|s| crate::life::local_minute_of(s.at, offset) - i64::from(s.minutes))
+            .filter(|m| *m >= 0)
+            .collect();
+        starts.sort_unstable();
+        let usual = (starts.len() >= SESSIONS_FOR_USUAL).then(|| starts[starts.len() / 2]);
+        let why = if tight && left > 1 {
+            format!(
+                "{} of {} this week, and the week has just enough days left",
+                done + 1,
+                skill.per_week
+            )
+        } else {
+            format!("{} of {} this week, from your plan for it", done + 1, skill.per_week)
+        };
+        due.push((
+            left as f64 / days_left as f64,
+            Due {
+                skill: skill.skill.clone(),
+                name: skill.name.clone(),
+                minutes: skill.minutes.max(10),
+                why,
+                usual,
+            },
+        ));
+    }
+    due.sort_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.name.cmp(&b.1.name)));
+    due.into_iter().take(MOST_PRACTICE_A_DAY).map(|(_, d)| d).collect()
+}
+
 /// Every practice, across all skills.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Practice {
@@ -697,5 +785,71 @@ mod tests {
         assert_eq!(year_month(20_397), (2025, 11));
         assert_eq!(thousands(10_000), "10,000");
         assert_eq!(thousands(500), "500");
+    }
+
+    #[test]
+    fn practice_is_due_on_the_days_its_week_spreads_it_and_never_twice() {
+        use crate::ids::{OpId, Seq};
+        use crate::op::{Op, OpKind, PendingOp};
+        use crate::projection::Projection;
+        const DAY: i64 = 86_400_000;
+        // A Wednesday (day 20404 since 1970).
+        let today = 20_404_i64;
+        let monday = today - 2;
+        let op = |n: usize, at: i64, kind: OpKind| -> Op {
+            PendingOp::new(OpId::new(format!("op-{n}")), Timestamp::from_millis(at), kind)
+                .commit(Seq::new(n as u64 + 1))
+        };
+        let set = |n: usize, id: &str, name: &str, per_week: u8| {
+            op(
+                n,
+                (monday - 20) * DAY,
+                OpKind::SkillSet {
+                    skill: SkillId::new(id),
+                    name: name.to_owned(),
+                    target_hours: 0,
+                    per_week,
+                    minutes: 30,
+                    dropped: false,
+                },
+            )
+        };
+        let practised = |n: usize, id: &str, day: i64, hour: i64| {
+            op(
+                n,
+                day * DAY + hour * 3_600_000,
+                OpKind::Practised {
+                    skill: SkillId::new(id),
+                    minutes: 30,
+                    focus: None,
+                    next: None,
+                    lesson: None,
+                },
+            )
+        };
+        let mut life = Life::default();
+        life.apply(&set(0, "g", "Guitar", 3));
+        life.apply(&set(1, "s", "Sketching", 1));
+        life.apply(&set(2, "c", "Chess", 0));
+        // Guitar yesterday: with three a week the gap is two days, so not
+        // today. Sketching never: due. Chess has no sessions planned.
+        life.apply(&practised(3, "g", today - 1, 19));
+        let noon = Now::at(Timestamp::from_millis(today * DAY + 12 * 3_600_000));
+        let due = due_today(&life, noon, 0);
+        let names: Vec<&str> = due.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, vec!["Sketching"]);
+        assert_eq!(due[0].why, "1 of 1 this week, from your plan for it");
+
+        // Practised today already: not again.
+        life.apply(&practised(4, "s", today, 9));
+        assert!(due_today(&life, noon, 0).is_empty());
+
+        // On Saturday with two Guitar sessions still owed, the week is tight.
+        let saturday = Now::at(Timestamp::from_millis((monday + 5) * DAY + 12 * 3_600_000));
+        let due = due_today(&life, saturday, 0);
+        assert_eq!(due[0].name, "Guitar");
+        assert_eq!(due[0].why, "2 of 3 this week, and the week has just enough days left");
+        // Its usual time needs three sessions to read.
+        assert_eq!(due[0].usual, None);
     }
 }

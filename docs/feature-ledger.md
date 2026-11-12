@@ -308,6 +308,9 @@ same list as the first eight groups, in a reader's words.
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **Practice placed in the day** (12 Nov 2026, ADR-0172): a skill with
+  sessions a week gets a block on the days its week needs one, at the time
+  the reader usually practises; Start on Today starts its clock
 - **Food and water** (12 Nov 2026, ADR-0171): glasses of water and each
   meal eaten or skipped, by one tap on You or said in Ask ("had 2 glasses
   of water"); today and the week in plain facts; an optional goal the
@@ -403,8 +406,8 @@ number says where it sits in the plan.
 17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;
     MBBS para-clinical and clinical
 18. Our own AI model; a hosted AI tier the reader can choose
-19. Practice, phase 2 (ADR-0153): sessions placed in the day like exercise,
-    a reminder and a live notification for the running clock, a journal
+19. Practice, phase 2 (ADR-0153): ~~sessions placed in the day like
+    exercise~~ (built 12 Nov 2026, ADR-0172), a reminder and a live notification for the running clock, a journal
     with photos and videos, a Reel or video shared into a skill, screen time
     beside practice, a saved learning video counted as practice, skills on
     the Atlas

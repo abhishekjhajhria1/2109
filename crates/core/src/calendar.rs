@@ -92,6 +92,7 @@ pub fn calendar(
                 BlockKind::Task => "task",
                 BlockKind::Review => "review",
                 BlockKind::Learn => "learn",
+                BlockKind::Practice => "practice",
                 BlockKind::Rest | BlockKind::Break => "rest",
             },
             starts: block.starts,
