@@ -62,8 +62,13 @@ class MainActivity : FlutterActivity() {
         /** The most of a shared file read as text (ADR-0146): 3 MB. */
         private const val MOST_TEXT = 3 * 1024 * 1024
 
-        /** The steps permission's answer (ADR-0141). */
-        private const val STEPS_PERMISSION = 4812
+        /**
+         * The steps permission's answer (ADR-0141). It was 4812 until 12 Nov
+         * 2026, the same as [PICK_PHOTOS]: both answers came back to
+         * `onActivityResult` under one code, so picking photos also reported
+         * a steps answer and the other way round.
+         */
+        private const val STEPS_PERMISSION = 4818
 
         /** The workouts permission's answer (ADR-0174). */
         private const val WORKOUTS_PERMISSION = 4817
