@@ -385,6 +385,14 @@ pub const STEPS: &[Step] = &[
         reason: "WeeklyGoalSet and WeeklyGoalLogged: goals with a weekly size and a \
                  check-in, read from the log (ADR-0167)",
     },
+    Step {
+        from: 29,
+        to: 30,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Spent, SpendDropped and SpendBudgetSet: a spending log by tap or by \
+                 saying it, and a weekly budget (ADR-0168)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

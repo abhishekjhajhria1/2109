@@ -480,6 +480,13 @@ mod tests {
         assert_eq!(offer("45min of guitar")["said"], "Log 45 min of Guitar?");
         // No length said: the skill's own session.
         assert_eq!(offer("practised guitar")["said"], "Log 30 min of Guitar?");
+        // Time is practice; money is a spend (ADR-0168).
+        assert_eq!(offer("spent 45 min on guitar")["said"], "Log 45 min of Guitar?");
+        let spend = offer("spent 120 on lunch");
+        assert_eq!(spend["said"], "Log ₹120 on lunch?");
+        assert_eq!(spend["go"], "Log it");
+        let spend_op = spend["op"].as_str().unwrap();
+        assert!(spend_op.contains("\"spent\"") && spend_op.contains("\"food\""), "{spend_op}");
 
         // A move: the task by its own title, and when, read from the words.
         let moved = offer("move the lab report to tomorrow at 6 pm");

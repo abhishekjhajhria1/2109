@@ -28,6 +28,7 @@ import 'assistant.dart';
 import 'browser.dart';
 import 'capture.dart';
 import 'card.dart';
+import 'money.dart';
 import 'focus.dart';
 import 'life.dart';
 import 'listen.dart';
@@ -125,6 +126,13 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         hue: Hue.coral,
         also: 'tasks to do todo reminders',
         open: showTasks,
+      ),
+      Door(
+        name: 'Money',
+        glyph: Glyphs.tag,
+        hue: Hue.green,
+        also: 'spending spent budget expenses rupees',
+        open: showMoney,
       ),
       Door(
         name: 'Classes and gym',

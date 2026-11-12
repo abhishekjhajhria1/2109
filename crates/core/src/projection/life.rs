@@ -8,9 +8,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::ids::{CaptureId, CourseId, GoalId, SkillId, TaskId};
+use crate::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use crate::op::{
-    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, Op, OpKind, Weekday,
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, Op, OpKind, SpendKind, Weekday,
 };
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -33,6 +33,32 @@ pub const MOST_PER_WEEK: u16 = 960;
 
 /// Review instants kept for study goals, newest last.
 const RECENT_REVIEWS: usize = 20_000;
+
+/// The longest description of a spend kept (ADR-0168).
+pub const LONGEST_SPEND: usize = 60;
+
+/// A spend the reader logged and has not taken back (ADR-0168).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Spend {
+    /// The `Spent` op's own id, which names it.
+    pub id: OpId,
+    /// When it was logged.
+    pub at: Timestamp,
+    /// How much, in the currency's smallest unit.
+    pub minor: u32,
+    /// The currency's three-letter code.
+    pub currency: String,
+    /// What it was on, in the reader's words.
+    pub on: String,
+    /// What kind of spending.
+    pub kind: SpendKind,
+}
+
+/// A three-letter currency code, upper case, or nothing for anything else.
+fn currency_code(raw: &str) -> Option<String> {
+    let code = raw.trim().to_ascii_uppercase();
+    (code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase())).then_some(code)
+}
 
 /// A goal on the list, as the last `WeeklyGoalSet` left it (ADR-0167).
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -208,6 +234,13 @@ pub struct Life {
     /// When cards were reviewed, oldest first: what a study goal counts days
     /// of. Only the instants: which card and how it went is the deck's.
     reviews: Vec<Timestamp>,
+    /// Spends logged and not taken back, by the `Spent` op's id (ADR-0168).
+    spends: BTreeMap<OpId, Spend>,
+    /// Spends taken back, so a `Spent` that arrives after its drop (from
+    /// another device) stays taken back.
+    dropped_spends: std::collections::BTreeSet<OpId>,
+    /// The weekly budget and its currency, if the reader set one.
+    budget: Option<(u32, String)>,
 }
 
 impl Projection for Life {
@@ -341,6 +374,36 @@ impl Projection for Life {
             OpKind::WeeklyGoalLogged { goal } => {
                 self.goal_logged.push((goal.clone(), op.at));
             }
+            OpKind::Spent { minor, currency, on, kind } => {
+                let Some(currency) = currency_code(currency) else {
+                    return;
+                };
+                if *minor == 0 || self.dropped_spends.contains(&op.id) {
+                    return;
+                }
+                let on: String = on.trim().chars().take(LONGEST_SPEND).collect();
+                self.spends.insert(
+                    op.id.clone(),
+                    Spend {
+                        id: op.id.clone(),
+                        at: op.at,
+                        minor: *minor,
+                        currency,
+                        on,
+                        kind: *kind,
+                    },
+                );
+            }
+            OpKind::SpendDropped { spent } => {
+                self.spends.remove(spent);
+                self.dropped_spends.insert(spent.clone());
+            }
+            OpKind::SpendBudgetSet { minor, currency } => {
+                self.budget = match currency_code(currency) {
+                    Some(code) if *minor > 0 => Some((*minor, code)),
+                    _ => None,
+                };
+            }
             OpKind::CardReviewed { .. } => {
                 self.reviews.push(op.at);
                 if self.reviews.len() > RECENT_REVIEWS {
@@ -449,6 +512,17 @@ fn timetable(slots: &[ClassSlot]) -> Vec<ClassSlot> {
 }
 
 impl Life {
+    /// The spends logged and not taken back, in no promised order
+    /// (ADR-0168).
+    pub fn spends(&self) -> impl Iterator<Item = &Spend> {
+        self.spends.values()
+    }
+
+    /// The weekly budget and its currency, if the reader set one.
+    pub fn budget(&self) -> Option<(u32, &str)> {
+        self.budget.as_ref().map(|(m, c)| (*m, c.as_str()))
+    }
+
     /// The goals on the list, by id (ADR-0167).
     pub fn goals(&self) -> impl Iterator<Item = &WeeklyGoal> {
         self.goals.values()

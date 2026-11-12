@@ -10,10 +10,10 @@
 //! fields, never the tagged op itself.
 
 use super::{at, encode, encode_op};
-use brain_core::ids::{CaptureId, CourseId, GoalId, SkillId, TaskId};
+use brain_core::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
 use brain_core::op::{
-    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, OpKind, Weekday,
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, OpKind, SpendKind, Weekday,
 };
 use brain_core::session::Session;
 use serde::Serialize;
@@ -374,6 +374,16 @@ fn maybe_small<T: TryFrom<u64>>(
     }
 }
 
+/// A three-letter currency code, `INR` when left out.
+fn currency(fields: &Map<String, Value>) -> Result<String, String> {
+    let code = fields.get("currency").and_then(Value::as_str).unwrap_or("INR").trim();
+    if code.len() == 3 && code.bytes().all(|b| b.is_ascii_alphabetic()) {
+        Ok(code.to_ascii_uppercase())
+    } else {
+        Err(format!("{code:?} is not a currency code"))
+    }
+}
+
 fn flag(fields: &Map<String, Value>, key: &str) -> bool {
     fields.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
@@ -403,6 +413,12 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 ///   skill, `per_week` (minutes for a skill, else a count), optional `by_ms`,
 ///   `dropped`.
 /// - `weekly_goal_logged`: `goal` - only for a goal toward `own`.
+/// - `spent` (ADR-0168): `minor` (paise, cents), `currency` (three letters;
+///   left out, the reader's own), `on`, optional `kind` (food, travel,
+///   study, fun, shopping, bills, health, other) - left out, the core reads
+///   it from `on`.
+/// - `spend_dropped`: `spent`, the id of the `Spent` op taken back.
+/// - `spend_budget`: `minor` a week (0 for none), `currency`.
 pub fn life_op(
     op_id: &str,
     at_ms: f64,
@@ -549,6 +565,31 @@ pub fn life_op(
         "weekly_goal_logged" => {
             OpKind::WeeklyGoalLogged { goal: GoalId::new(text(&fields, "goal")?) }
         }
+        "spent" => {
+            let minor: u32 = small(&fields, "minor")?;
+            if minor == 0 {
+                return Err("a spend needs an amount".to_owned());
+            }
+            let on = fields.get("on").and_then(Value::as_str).unwrap_or("").trim().to_owned();
+            let kind = match fields.get("kind").and_then(Value::as_str) {
+                None | Some("") => {
+                    let words: Vec<String> =
+                        on.to_lowercase().split_whitespace().map(str::to_owned).collect();
+                    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+                    brain_core::money::kind_of(&words)
+                }
+                Some(word) => SpendKind::ALL
+                    .into_iter()
+                    .find(|k| k.word() == word)
+                    .ok_or_else(|| format!("{word:?} is not a kind of spending"))?,
+            };
+            OpKind::Spent { minor, currency: currency(&fields)?, on, kind }
+        }
+        "spend_dropped" => OpKind::SpendDropped { spent: OpId::new(text(&fields, "spent")?) },
+        "spend_budget" => OpKind::SpendBudgetSet {
+            minor: small(&fields, "minor")?,
+            currency: currency(&fields)?,
+        },
         "sleep" => {
             let bed: u16 = small(&fields, "bed")?;
             let wake: u16 = small(&fields, "wake")?;

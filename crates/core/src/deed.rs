@@ -109,14 +109,16 @@ pub fn read(text: &str) -> Option<Heard> {
         return Some(Heard::Exercised);
     }
 
-    // Practice: "I practised guitar for 30 minutes", "30 minutes of guitar".
+    // Practice: "I practised guitar for 30 minutes", "30 minutes of guitar",
+    // "spent 45 min on guitar" (money spent is ADR-0168's, read before this).
     let practising = words.iter().any(|w| w.starts_with("practi"));
     let minutes = minutes_in(&words);
-    if practising || (minutes.is_some() && has("of")) {
-        let words: Vec<String> = subject(&["log", "logged", "did", "done", "half", "hour"])
-            .into_iter()
-            .filter(|w| !w.starts_with("practi") && !is_duration_word(w))
-            .collect();
+    if practising || (minutes.is_some() && (has("of") || has("spent"))) {
+        let words: Vec<String> =
+            subject(&["log", "logged", "did", "done", "half", "hour", "spent"])
+                .into_iter()
+                .filter(|w| !w.starts_with("practi") && !is_duration_word(w))
+                .collect();
         if !words.is_empty() {
             return Some(Heard::Practised { minutes, words });
         }

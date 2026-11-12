@@ -1927,6 +1927,23 @@ impl Session {
         crate::ahead::read(&plans, &due, today, utc_offset_minutes)
     }
 
+    /// This week's spending (ADR-0168).
+    pub fn spending(&self, now: Now, utc_offset_minutes: i16) -> crate::money::Week {
+        crate::money::read(self.life(), now, utc_offset_minutes)
+    }
+
+    /// The currency the reader keeps their spending in: the budget's, else
+    /// the last one they logged in, else rupees.
+    pub fn currency(&self) -> String {
+        if let Some((_, code)) = self.life().budget() {
+            return code.to_owned();
+        }
+        self.life()
+            .spends()
+            .max_by(|a, b| (a.at, &a.id).cmp(&(b.at, &b.id)))
+            .map_or_else(|| "INR".to_owned(), |s| s.currency.clone())
+    }
+
     /// The reader's goals this week (ADR-0167), each measured from what the
     /// log holds, with next week's size where the weeks behind it suggest one.
     pub fn goals(&self, now: Now, utc_offset_minutes: i16) -> Vec<crate::goals::Standing> {
@@ -2038,6 +2055,7 @@ impl Session {
             }
             Topic::Review => about::review(&self.planned_with(now, offset, phone)),
             Topic::Goals => about::goals(&crate::goals::read(self.life(), now, offset)),
+            Topic::Money => about::money(&crate::money::read(self.life(), now, offset)),
         })
     }
 
@@ -2048,6 +2066,28 @@ impl Session {
     pub fn deed(&self, text: &str, now: Now, utc_offset_minutes: i16) -> Option<Proposed> {
         use crate::deed::{best_match, read, Heard};
         let quoted = |title: &str| format!("\u{201c}{title}\u{201d}");
+        // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
+        // says a number and a thing, as practice does; the money reader
+        // refuses a number followed by a length of time.
+        if let Some(spend) = crate::money::heard(text) {
+            let currency = spend.currency.map_or_else(|| self.currency(), str::to_owned);
+            let amount = crate::money::money(u64::from(spend.minor), &currency);
+            return Some(Proposed {
+                said: if spend.on.is_empty() {
+                    format!("Log {amount} spent?")
+                } else {
+                    format!("Log {amount} on {}?", spend.on)
+                },
+                go: "Log it",
+                done: "Logged in this week's spending.",
+                kind: OpKind::Spent {
+                    minor: spend.minor,
+                    currency,
+                    on: spend.on,
+                    kind: spend.kind,
+                },
+            });
+        }
         match read(text)? {
             heard @ (Heard::Done(_) | Heard::Drop(_)) => {
                 let dropping = matches!(heard, Heard::Drop(_));

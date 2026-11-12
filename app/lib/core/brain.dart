@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 29;
+const int expectedSchema = 30;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -2218,6 +2218,9 @@ class Brain {
   /// The reader's goals this week, each measured from the log, with next
   /// week's size where the weeks behind it suggest one (ADR-0167).
   String goals(DateTime now) => _atLocal('brain_goals', now);
+
+  /// This week's spending (ADR-0168).
+  String spending(DateTime now) => _atLocal('brain_spending', now);
 
   /// The facts in a page the reader handed over - dates, links, phone
   /// numbers, emails, amounts, reference numbers, addresses - with one-time

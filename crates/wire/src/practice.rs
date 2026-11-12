@@ -166,6 +166,84 @@ pub fn goals_with(
     )
 }
 
+/// This week's spending (ADR-0168): `{currency, total, total_said,
+/// last_week, by_kind: [{kind, minor, said}], days: [seven, Monday first],
+/// budget, budget_said, left, said, lines, recent: [{id, at_ms, minor,
+/// currency, amount, on, kind}]}`. Every amount comes written as well as
+/// counted, so a surface never formats money itself (I-9). Read-only.
+pub fn spending_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let week = session.spending(at(now_ms), utc_offset_minutes);
+    let say = |m: u64| brain_core::money::money(m, &week.currency);
+    encode(&SpendingDto {
+        total_said: say(week.total),
+        budget_said: week.budget.map(say),
+        by_kind: week
+            .by_kind
+            .iter()
+            .map(|(k, m)| KindDto { kind: k.word(), minor: *m, said: say(*m) })
+            .collect(),
+        recent: week
+            .recent
+            .iter()
+            .map(|s| SpendDto {
+                id: s.id.as_str().to_owned(),
+                at_ms: s.at.as_millis(),
+                minor: s.minor,
+                currency: s.currency.clone(),
+                amount: brain_core::money::money(u64::from(s.minor), &s.currency),
+                on: s.on.clone(),
+                kind: s.kind.word(),
+            })
+            .collect(),
+        total: week.total,
+        last_week: week.last_week,
+        days: week.days,
+        budget: week.budget,
+        left: week.left,
+        said: week.said.clone(),
+        lines: week.lines.clone(),
+        currency: week.currency.clone(),
+    })
+}
+
+#[derive(Serialize)]
+struct SpendingDto {
+    currency: String,
+    total: u64,
+    total_said: String,
+    last_week: u64,
+    by_kind: Vec<KindDto>,
+    days: [u64; 7],
+    budget: Option<u64>,
+    budget_said: Option<String>,
+    left: Option<i64>,
+    said: String,
+    lines: Vec<String>,
+    recent: Vec<SpendDto>,
+}
+
+#[derive(Serialize)]
+struct KindDto {
+    kind: &'static str,
+    minor: u64,
+    said: String,
+}
+
+#[derive(Serialize)]
+struct SpendDto {
+    id: String,
+    at_ms: i64,
+    minor: u32,
+    currency: String,
+    amount: String,
+    on: String,
+    kind: &'static str,
+}
+
 #[derive(Serialize)]
 struct GoalDto {
     goal: String,
@@ -273,6 +351,49 @@ mod tests {
                 super::super::life::life_op("op-x", now, "weekly_goal", bad).is_err(),
                 "{bad}"
             );
+        }
+    }
+
+    #[test]
+    fn spending_is_logged_taken_back_and_added_up_through_the_wire() {
+        let mut session = Session::new();
+        let mut write = |id: &str, kind: &str, fields: &str, at_ms: f64| {
+            let json = super::super::life::life_op(id, at_ms, kind, fields).unwrap();
+            session
+                .record(serde_json::from_str::<brain_core::op::PendingOp>(&json).unwrap())
+                .unwrap();
+        };
+        let now = 1_793_775_600_000.0;
+        write("op-b", "spend_budget", r#"{"minor":150000,"currency":"inr"}"#, now - 90_000.0);
+        write(
+            "op-s1",
+            "spent",
+            r#"{"minor":12000,"on":"Lunch at the canteen"}"#,
+            now - 60_000.0,
+        );
+        write("op-s2", "spent", r#"{"minor":99900,"on":"typo"}"#, now - 50_000.0);
+        write("op-d", "spend_dropped", r#"{"spent":"op-s2"}"#, now - 40_000.0);
+        write(
+            "op-s3",
+            "spent",
+            r#"{"minor":4000,"on":"auto","kind":"travel"}"#,
+            now - 30_000.0,
+        );
+        let week: serde_json::Value =
+            serde_json::from_str(&spending_with(&session, now, 330).unwrap()).unwrap();
+        assert_eq!(week["said"], "₹160 of ₹1,500 this week. ₹1,340 left.");
+        assert_eq!(week["total_said"], "₹160");
+        assert_eq!(week["by_kind"][0]["kind"], "food", "read from the words");
+        assert_eq!(week["recent"].as_array().unwrap().len(), 2);
+        assert_eq!(week["recent"][0]["amount"], "₹40");
+
+        for (kind, bad) in [
+            ("spent", r#"{"minor":0,"on":"tea"}"#),
+            ("spent", r#"{"minor":100,"on":"tea","kind":"rockets"}"#),
+            ("spent", r#"{"minor":100,"on":"tea","currency":"rupees"}"#),
+            ("spend_dropped", r#"{}"#),
+        ] {
+            assert!(super::super::life::life_op("op-x", now, kind, bad).is_err(), "{bad}");
         }
     }
 }

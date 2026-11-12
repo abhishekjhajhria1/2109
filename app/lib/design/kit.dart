@@ -634,11 +634,15 @@ class Writing extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.lead,
+    this.keyboard,
   });
 
   /// A mark inside the well before the words - a search's lens. One-line
   /// fields only.
   final GlyphSpec? lead;
+
+  /// The keyboard to raise, when not words - an amount's number pad.
+  final TextInputType? keyboard;
 
   /// Owned by the caller, so what was typed outlives a rebuild.
   final TextEditingController controller;
@@ -792,9 +796,11 @@ class _WritingState extends State<Writing> {
                       onChanged: widget.onChanged,
                       onSubmitted: widget.onSubmitted,
                       textInputAction: multi ? null : widget.action,
-                      keyboardType: multi
-                          ? TextInputType.multiline
-                          : TextInputType.text,
+                      keyboardType:
+                          widget.keyboard ??
+                          (multi
+                              ? TextInputType.multiline
+                              : TextInputType.text),
                       maxLines: multi ? null : 1,
                       textCapitalization: widget.capitalization,
                       autofocus: widget.autofocus,

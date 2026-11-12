@@ -55,6 +55,8 @@ pub enum Topic {
     Review,
     /// The reader's goals, this week (ADR-0167).
     Goals,
+    /// What the reader spent this week (ADR-0168).
+    Money,
 }
 
 impl Topic {
@@ -73,11 +75,13 @@ impl Topic {
             Topic::Practice => "practice",
             Topic::Review => "review",
             Topic::Goals => "goals",
+            Topic::Money => "money",
         }
     }
 
     /// Where the whole of it can be seen, as a place a surface knows how to
-    /// open: `today`, `week`, `list`, `courses`, `practice` or `review`.
+    /// open: `today`, `week`, `list`, `courses`, `practice`, `review` or
+    /// `money`.
     pub fn door(self) -> &'static str {
         match self {
             Topic::Next | Topic::Today | Topic::Free => "today",
@@ -86,6 +90,7 @@ impl Topic {
             Topic::Classes | Topic::Attendance => "courses",
             Topic::Practice | Topic::Goals => "practice",
             Topic::Review => "review",
+            Topic::Money => "money",
         }
     }
 }
@@ -215,6 +220,10 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Due
     } else if any(&["goal", "goals", "target", "targets"]) {
         Topic::Goals
+    } else if any(&[
+        "spend", "spent", "spending", "money", "budget", "expense", "expenses", "spends",
+    ]) {
+        Topic::Money
     } else if words.iter().any(|w| w.starts_with("practi")) {
         Topic::Practice
     } else if has("cards") || (has("review") && any(&["anything", "many", "what", "to"])) {
@@ -829,6 +838,13 @@ pub fn goals(goals: &[crate::goals::Standing]) -> Told {
     Told { topic: Topic::Goals, said, lines }
 }
 
+/// What the reader spent this week (ADR-0168).
+pub fn money(week: &crate::money::Week) -> Told {
+    let mut lines = week.lines.clone();
+    lines.truncate(MOST_LINES);
+    Told { topic: Topic::Money, said: week.said.clone(), lines }
+}
+
 /// Cards to review, from the plan's own review block.
 pub fn review(plan: &Plan) -> Told {
     let said = match plan.blocks.iter().find(|b| b.kind == BlockKind::Review) {
@@ -917,6 +933,9 @@ mod tests {
             ("how much did I practise guitar", Topic::Practice),
             ("how are my goals going", Topic::Goals),
             ("goals", Topic::Goals),
+            ("how much did i spend this week", Topic::Money),
+            ("whats my budget", Topic::Money),
+            ("spending", Topic::Money),
             ("anything to review?", Topic::Review),
             ("how many cards", Topic::Review),
         ] {

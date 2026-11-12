@@ -552,6 +552,13 @@ days, or times of something of their own - counted from the log each
 Monday-to-Sunday week, with next week's size suggested from the last four.
 Not **GoalSet**, which is an exam's date. Never a streak.
 
+**Spend** *(ADR-0168)*
+An amount the reader logged as spent - typed in the money sheet or said in
+Ask (*"spent 120 on lunch"*) - kept in the currency's smallest unit with
+what it was on and a kind the core reads from the words. Named by its
+`Spent` op's own id, which *Take back* (`SpendDropped`) uses. Never read
+from a message, a notification or a statement.
+
 **A deed** *(ADR-0165)*
 Something said in Ask to be done to the day - a task done or dropped, a
 class attended or missed, the session done or skipped, a skill practised -

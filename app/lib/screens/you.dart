@@ -46,6 +46,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../sheets/money.dart';
 import '../sheets/browser.dart';
 import '../sheets/note.dart' show showNote;
 import '../sheets/page.dart' show showKeptPage;
@@ -150,6 +151,10 @@ class You extends StatelessWidget {
                       // **Your week** (ADR-0145): exercise, classes and marks,
                       // one tap from You as well as from Today.
                       WeekRow(started: view.life.started),
+                      const SizedBox(height: 10),
+                      // **Money** (ADR-0168): the week's spending, logged by
+                      // tap or by saying it.
+                      MoneyRow(spending: view.spending),
                       const SizedBox(height: 10),
                       // **Studying with you** (ADR-0096): a friend, a guardian
                       // or a group, by the reader's choice and on their terms.

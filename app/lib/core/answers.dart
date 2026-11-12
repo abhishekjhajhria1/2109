@@ -4221,6 +4221,133 @@ class GoalRow {
   final int? weeksLeft;
 }
 
+/// This week's spending (ADR-0168), as `brain_spending` answers it. Every
+/// amount arrives written by the core, so nothing here formats money.
+class Spending {
+  const Spending({
+    required this.currency,
+    required this.total,
+    required this.totalSaid,
+    required this.said,
+    this.lastWeek = 0,
+    this.byKind = const <SpendKindRow>[],
+    this.days = const <int>[],
+    this.budget,
+    this.budgetSaid,
+    this.left,
+    this.lines = const <String>[],
+    this.recent = const <SpendRow>[],
+  });
+
+  static const Spending none = Spending(
+    currency: 'INR',
+    total: 0,
+    totalSaid: '',
+    said: '',
+  );
+
+  static Spending parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final Map<String, dynamic> m = decoded;
+    List<Object?> list(String key) => (m[key] as List?) ?? const <Object?>[];
+    return Spending(
+      currency: _maybe(m, 'currency') ?? 'INR',
+      total: _int(m, 'total'),
+      totalSaid: _str(m, 'total_said'),
+      said: _str(m, 'said'),
+      lastWeek: _int(m, 'last_week'),
+      byKind: <SpendKindRow>[
+        for (final Object? k in list('by_kind'))
+          if (k is Map<String, dynamic>)
+            SpendKindRow(
+              kind: _str(k, 'kind'),
+              minor: _int(k, 'minor'),
+              said: _str(k, 'said'),
+            ),
+      ],
+      days: <int>[
+        for (final Object? d in list('days'))
+          if (d is num) d.toInt(),
+      ],
+      budget: (m['budget'] as num?)?.toInt(),
+      budgetSaid: _maybe(m, 'budget_said'),
+      left: (m['left'] as num?)?.toInt(),
+      lines: <String>[
+        for (final Object? l in list('lines'))
+          if (l is String) l,
+      ],
+      recent: <SpendRow>[
+        for (final Object? r in list('recent'))
+          if (r is Map<String, dynamic> && _str(r, 'id').isNotEmpty)
+            SpendRow(
+              id: _str(r, 'id'),
+              at: _instant(r['at_ms']),
+              amount: _str(r, 'amount'),
+              on: _str(r, 'on'),
+              kind: _str(r, 'kind'),
+            ),
+      ],
+    );
+  }
+
+  /// The three-letter code the week is counted in.
+  final String currency;
+
+  /// This week, in the smallest unit, and written.
+  final int total;
+  final String totalSaid;
+
+  /// The week in a sentence, and a few lines under it.
+  final String said;
+  final List<String> lines;
+  final int lastWeek;
+
+  /// This week by kind, most first.
+  final List<SpendKindRow> byKind;
+
+  /// Each day of this week, Monday first, in the smallest unit.
+  final List<int> days;
+
+  /// The weekly budget and what is left of it, when one is set.
+  final int? budget;
+  final String? budgetSaid;
+  final int? left;
+
+  /// This week's spends, newest first.
+  final List<SpendRow> recent;
+}
+
+/// One kind's share of the week.
+class SpendKindRow {
+  const SpendKindRow({
+    required this.kind,
+    required this.minor,
+    required this.said,
+  });
+
+  final String kind;
+  final int minor;
+  final String said;
+}
+
+/// One spend this week. [id] is the `Spent` op's own id, which takes it back.
+class SpendRow {
+  const SpendRow({
+    required this.id,
+    required this.at,
+    required this.amount,
+    required this.on,
+    required this.kind,
+  });
+
+  final String id;
+  final DateTime? at;
+  final String amount;
+  final String on;
+  final String kind;
+}
+
 class PracticeView {
   const PracticeView({
     required this.skills,

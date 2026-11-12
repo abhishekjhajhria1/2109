@@ -81,6 +81,16 @@ void main() {
         findsOneWidget,
       );
 
+      // **Money, said** (ADR-0168): a spend offered from the words, written
+      // on the tap, and the week answered from what the tap wrote.
+      await walk.ask('spent 120 on lunch');
+      expect(find.text('Log ₹120 on lunch?'), findsOneWidget);
+      await walk.tap('Log it');
+      expect(find.text("Logged in this week's spending."), findsOneWidget);
+      await walk.ask('how much did I spend this week');
+      expect(find.text('₹120 spent this week.'), findsOneWidget);
+      expect(find.text('Most on food: ₹120.'), findsOneWidget);
+
       await walk.tap('Today');
       // The Ask tab stays built behind Today, so what counts is what can
       // be touched: Today is in front again.

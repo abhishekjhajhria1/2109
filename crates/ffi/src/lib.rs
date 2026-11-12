@@ -3660,6 +3660,23 @@ pub unsafe extern "C" fn brain_goals(
     })
 }
 
+/// This week's spending: the total, by kind, the budget and what is left,
+/// and the week's spends, every amount written by the core (ADR-0168).
+/// Read-only. See `brain_wire::practice::spending_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_spending(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "spending", move |brain| {
+        brain_wire::practice::spending_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// The facts in a page the reader hands over - dates, links, phone numbers,
 /// emails, amounts, reference numbers, addresses and a title - with one-time
 /// codes and card numbers left out (ADR-0151). Writes nothing. See

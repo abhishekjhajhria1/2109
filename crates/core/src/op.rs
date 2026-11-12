@@ -990,6 +990,36 @@ pub enum OpKind {
         goal: GoalId,
     },
 
+    // ---- Spending (ADR-0168) ----
+    /// The reader spent money, in their own words or taps: *spent 120 on
+    /// lunch*. Never read from a notification or a statement
+    /// (`dec-spending-log`). The op's own id names the spend, for
+    /// [`OpKind::SpendDropped`].
+    Spent {
+        /// How much, in the currency's smallest unit: paise for rupees.
+        minor: u32,
+        /// The currency, as its three-letter code: `INR`.
+        currency: String,
+        /// What it was on, in the reader's words: *lunch*.
+        on: String,
+        /// What kind of spending it is.
+        kind: SpendKind,
+    },
+    /// A spend taken back - logged by mistake, or twice. What it names is
+    /// the [`OpKind::Spent`] op's own id.
+    SpendDropped {
+        /// The id of the `Spent` op.
+        spent: OpId,
+    },
+    /// How much the reader means to spend in a week, if they say (ADR-0168).
+    /// `minor` of 0 is no budget.
+    SpendBudgetSet {
+        /// How much a week, in the currency's smallest unit.
+        minor: u32,
+        /// The currency, as its three-letter code.
+        currency: String,
+    },
+
     // ---- Metering ----
     /// An AI call was made on this user's behalf.
     ///
@@ -1129,6 +1159,7 @@ impl OpKind {
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
             | OpKind::WeeklyGoalSet { .. }
+            | OpKind::SpendBudgetSet { .. }
             | OpKind::OfferDeclined { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
@@ -1153,7 +1184,9 @@ impl OpKind {
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
             | OpKind::Practised { .. }
-            | OpKind::WeeklyGoalLogged { .. } => Category::Activity,
+            | OpKind::WeeklyGoalLogged { .. }
+            | OpKind::Spent { .. }
+            | OpKind::SpendDropped { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -1184,7 +1217,9 @@ impl OpKind {
             // A course is set in the same gesture as its first class, and a
             // goal of the reader's own as the first time they did it.
             | OpKind::CourseSet { .. }
-            | OpKind::WeeklyGoalSet { .. } => 0,
+            | OpKind::WeeklyGoalSet { .. }
+            // A spend is taken back by naming it, so it comes first.
+            | OpKind::Spent { .. } => 0,
 
             // A highlight is created, but always inside a capture, so it ranks
             // with what acts on one. Adding and removing the same highlight in
@@ -1210,6 +1245,8 @@ impl OpKind {
             | OpKind::ExamDropped { .. }
             | OpKind::GoalSet { .. }
             | OpKind::WeeklyGoalLogged { .. }
+            | OpKind::SpendDropped { .. }
+            | OpKind::SpendBudgetSet { .. }
             | OpKind::RoutineSet { .. }
             | OpKind::ToneChosen { .. }
             | OpKind::WatchingAllowed { .. }
@@ -1614,6 +1651,59 @@ pub enum GoalToward {
     Study,
     /// Times the reader says they did it ([`OpKind::WeeklyGoalLogged`]).
     Own,
+}
+
+/// What kind of spending a spend is (ADR-0168), read from its words.
+#[derive(
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum SpendKind {
+    /// Meals, snacks, chai, the canteen, a delivery.
+    Food,
+    /// Autos, cabs, buses, the metro, fuel.
+    Travel,
+    /// Books, prints, stationery, courses, fees.
+    Study,
+    /// Films, games, outings, subscriptions for fun.
+    Fun,
+    /// Clothes, shoes, things bought online.
+    Shopping,
+    /// Recharges, rent, Wi-Fi, electricity.
+    Bills,
+    /// Medicine, a doctor, the gym.
+    Health,
+    /// Anything else.
+    #[default]
+    Other,
+}
+
+impl SpendKind {
+    /// Every kind, in the order they are shown.
+    pub const ALL: [SpendKind; 8] = [
+        SpendKind::Food,
+        SpendKind::Travel,
+        SpendKind::Study,
+        SpendKind::Fun,
+        SpendKind::Shopping,
+        SpendKind::Bills,
+        SpendKind::Health,
+        SpendKind::Other,
+    ];
+
+    /// The kind's word, as a reader sees it and as the wire spells it.
+    pub fn word(self) -> &'static str {
+        match self {
+            SpendKind::Food => "food",
+            SpendKind::Travel => "travel",
+            SpendKind::Study => "study",
+            SpendKind::Fun => "fun",
+            SpendKind::Shopping => "shopping",
+            SpendKind::Bills => "bills",
+            SpendKind::Health => "health",
+            SpendKind::Other => "other",
+        }
+    }
 }
 
 /// What a course on the reader's timetable is (ADR-0146).

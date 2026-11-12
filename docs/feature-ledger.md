@@ -308,6 +308,11 @@ same list as the first eight groups, in a reader's words.
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **A spending log** (12 Nov 2026, ADR-0168): "spent 120 on lunch" in Ask
+  is offered for one tap; Money on You logs a spend, takes one back, sets
+  an optional weekly budget, and says the week, where it went and what a
+  day can hold; the Sunday week says what was spent. Nothing read from
+  messages or statements
 - **Ask acts on what you say** (11 Nov 2026, ADR-0165): "gym done", "I
   attended Physics", "bunked Chemistry", "done with the fee", "45min of
   guitar" are offered back as one question with one button; nothing is
@@ -361,7 +366,8 @@ number says where it sits in the plan.
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
    answers (M34); downloading a model of our own is being researched
 8. The opt-in notification catch (M30)
-9. A spending log by voice or tap (M42)
+9. ~~A spending log by voice or tap (M42)~~ - built 12 Nov 2026
+   (ADR-0168) by tap and typed in Ask; spoken waits for speech to text
 10. A PDF link downloaded on a tap (the rest of M23)
 11. Speech to text that hears Hindi and Hinglish; call recording - parked
     by the owner on 5 Nov 2026 (`dec-speech-later`)

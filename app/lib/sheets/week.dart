@@ -28,7 +28,7 @@ void showWeek(BuildContext context) {
 }
 
 class WeekSheet extends StatelessWidget {
-  const WeekSheet({super.key, this.view, this.goals});
+  const WeekSheet({super.key, this.view, this.goals, this.spending});
 
   /// What to draw. Null in the app, which reads the core's current answer.
   final WeekView? view;
@@ -37,12 +37,18 @@ class WeekSheet extends StatelessWidget {
   /// the core's current answer.
   final List<GoalRow>? goals;
 
+  /// The week's spending (ADR-0168). Null in the app, which reads the
+  /// core's current answer.
+  final Spending? spending;
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     final WeekView week = view ?? CoreHost.of(context).week;
     final List<GoalRow> goals =
         this.goals ?? CoreHost.maybeOf(context)?.goals ?? const <GoalRow>[];
+    final Spending money =
+        spending ?? CoreHost.maybeOf(context)?.spending ?? Spending.none;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,6 +73,15 @@ class WeekSheet extends StatelessWidget {
                 ),
             ],
           ),
+        ],
+        // **Spent** (ADR-0168): the week's money in the core's sentence,
+        // only when something was logged.
+        if (money.total > 0) ...<Widget>[
+          const SizedBox(height: 20),
+          const SectionLabel('Spent'),
+          Text(money.said, style: Typo.body.copyWith(color: p.ink)),
+          for (final String line in money.lines)
+            Text(line, style: Typo.sub.copyWith(color: p.inkSoft)),
         ],
         ..._part('Kept', week.kept, more: week.keptMore),
         ..._part('Done', week.done, more: week.doneMore),
