@@ -60,6 +60,10 @@ const args = [
   "--release",
   "--target-platform",
   emulator ? "android-x64" : "android-arm64",
+  // **One ABI per APK.** `--target-platform` filters only Flutter's own
+  // libraries; the core and ML Kit's text reader carried their x86_64 copies
+  // into the phone's APK - about 16 MB a phone never runs (12 Nov 2026).
+  "--split-per-abi",
   ...Object.entries(defines)
     .filter(([, value]) => value.length > 0)
     .map(([name, value]) => `--dart-define=${name}=${value}`),
@@ -68,4 +72,5 @@ const args = [
 console.log(`flutter ${args.join(" ")}`);
 const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit" });
 if (built.status !== 0) process.exit(built.status ?? 1);
-console.log(`\nAPK: ${path.join(app, "build/app/outputs/flutter-apk/app-release.apk")}`);
+const abi = emulator ? "x86_64" : "arm64-v8a";
+console.log(`\nAPK: ${path.join(app, `build/app/outputs/flutter-apk/app-${abi}-release.apk`)}`);
