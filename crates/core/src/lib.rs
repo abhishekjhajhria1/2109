@@ -111,6 +111,7 @@ pub mod ingest;
 pub mod intentions;
 pub mod jobs;
 pub mod keywords;
+pub mod letter;
 pub mod lexicon;
 pub mod life;
 pub mod log;

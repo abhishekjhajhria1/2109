@@ -4261,6 +4261,61 @@ class GoalRow {
   final int? weeksLeft;
 }
 
+/// A letter from Saekhi about a month (ADR-0170), as `brain_letter`
+/// answers it. Every sentence is the core's.
+class Letter {
+  const Letter({
+    required this.month,
+    required this.opening,
+    required this.lines,
+    required this.closing,
+    required this.signed,
+    this.soFar = false,
+    this.empty = true,
+  });
+
+  static const Letter none = Letter(
+    month: '',
+    opening: '',
+    lines: <String>[],
+    closing: '',
+    signed: '',
+  );
+
+  static Letter parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    return Letter(
+      month: _str(decoded, 'month'),
+      opening: _str(decoded, 'opening'),
+      lines: <String>[
+        for (final Object? l
+            in (decoded['lines'] as List?) ?? const <Object?>[])
+          if (l is String) l,
+      ],
+      closing: _str(decoded, 'closing'),
+      signed: _str(decoded, 'signed'),
+      soFar: decoded['so_far'] == true,
+      empty: decoded['empty'] != false,
+    );
+  }
+
+  /// The month it is about: `October`.
+  final String month;
+  final bool soFar;
+  final String opening;
+
+  /// One sentence per part of the record with something in it.
+  final List<String> lines;
+  final String closing;
+
+  /// The name the reader gave Saekhi.
+  final String signed;
+
+  /// Whether the month had nothing in it.
+  final bool empty;
+}
+
 /// This week's spending (ADR-0168), as `brain_spending` answers it. Every
 /// amount arrives written by the core, so nothing here formats money.
 class Spending {

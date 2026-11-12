@@ -59,6 +59,9 @@ pub enum Topic {
     Money,
     /// What can wait today, when the day is full (ADR-0169).
     Wait,
+    /// How a month went: the letter's facts (ADR-0170). Last month unless
+    /// the words say this one.
+    Month,
 }
 
 impl Topic {
@@ -79,12 +82,13 @@ impl Topic {
             Topic::Goals => "goals",
             Topic::Money => "money",
             Topic::Wait => "wait",
+            Topic::Month => "month",
         }
     }
 
     /// Where the whole of it can be seen, as a place a surface knows how to
-    /// open: `today`, `week`, `list`, `courses`, `practice`, `review` or
-    /// `money`.
+    /// open: `today`, `week`, `list`, `courses`, `practice`, `review`,
+    /// `money` or `letter`.
     pub fn door(self) -> &'static str {
         match self {
             Topic::Next | Topic::Today | Topic::Free | Topic::Wait => "today",
@@ -94,6 +98,7 @@ impl Topic {
             Topic::Practice | Topic::Goals => "practice",
             Topic::Review => "review",
             Topic::Money => "money",
+            Topic::Month => "letter",
         }
     }
 }
@@ -165,6 +170,21 @@ const KEPT: &[&str] = &[
 ];
 
 /// Words that open something to be done rather than asked.
+const MONTH_NAMES: &[&str] = &[
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+];
+
 const DOING: &[&str] = &["remind", "remember", "add", "email", "message", "draft", "schedule"];
 
 const WEEKDAYS: &[(&str, usize)] = &[
@@ -231,6 +251,14 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Practice
     } else if has("cards") || (has("review") && any(&["anything", "many", "what", "to"])) {
         Topic::Review
+    } else if says("last month")
+        || says("this month")
+        || says("my month")
+        || says("my letter")
+        || says("monthly letter")
+        || MONTH_NAMES.iter().any(|m| says(&format!("how was {m}")))
+    {
+        Topic::Month
     } else if says("can wait") || says("what can i skip") || says("too much") {
         Topic::Wait
     } else if says("my list")
@@ -843,6 +871,13 @@ pub fn goals(goals: &[crate::goals::Standing]) -> Told {
     Told { topic: Topic::Goals, said, lines }
 }
 
+/// How a month went (ADR-0170): the letter's opening and its facts.
+pub fn month(letter: &crate::letter::Letter) -> Told {
+    let mut lines = letter.lines.clone();
+    lines.truncate(MOST_LINES);
+    Told { topic: Topic::Month, said: letter.opening.clone(), lines }
+}
+
 /// What can wait today (ADR-0169), from the plan's own list.
 pub fn wait(plan: &Plan) -> Told {
     let said =
@@ -952,6 +987,9 @@ mod tests {
             ("whats my budget", Topic::Money),
             ("spending", Topic::Money),
             ("what can wait", Topic::Wait),
+            ("how was last month", Topic::Month),
+            ("how is this month going", Topic::Month),
+            ("my letter", Topic::Month),
             ("i have too much to do today", Topic::Wait),
             ("anything to review?", Topic::Review),
             ("how many cards", Topic::Review),
@@ -970,6 +1008,7 @@ mod tests {
             "Email my professor that I'll miss class tomorrow",
             "add milk to my list",
             "Explain compound interest",
+            "help me write a cover letter",
             "ratios",
             "",
             "what is the difference between a mean and a median and when should I use each of them in an exam",

@@ -3687,6 +3687,29 @@ pub unsafe extern "C" fn brain_goals(
     })
 }
 
+/// A letter from Saekhi about a month of the reader's own record
+/// (ADR-0170): the last whole month, or with `this_month` the month so far.
+/// Read-only. See `brain_wire::practice::letter_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_letter(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    this_month: bool,
+) -> *mut c_char {
+    answering(handle, "letter", move |brain| {
+        brain_wire::practice::letter_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            this_month,
+        )
+    })
+}
+
 /// This week's spending: the total, by kind, the budget and what is left,
 /// and the week's spends, every amount written by the core (ADR-0168).
 /// Read-only. See `brain_wire::practice::spending_with`.

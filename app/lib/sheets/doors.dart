@@ -28,6 +28,7 @@ import 'assistant.dart';
 import 'browser.dart';
 import 'capture.dart';
 import 'card.dart';
+import 'letter.dart';
 import 'money.dart';
 import 'focus.dart';
 import 'life.dart';
@@ -126,6 +127,13 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         hue: Hue.coral,
         also: 'tasks to do todo reminders',
         open: showTasks,
+      ),
+      Door(
+        name: 'Your letter',
+        glyph: Glyphs.page,
+        hue: Hue.violet,
+        also: 'month monthly letter october november look back',
+        open: showLetter,
       ),
       Door(
         name: 'Money',

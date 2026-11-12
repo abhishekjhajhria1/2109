@@ -1113,6 +1113,12 @@ char *brain_practice(BrainHandle *handle, double now_ms,
    first], suggested|null, said, check_in|null, weeks_left|null}]. Read-only. */
 char *brain_goals(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
 
+/* A letter from Saekhi about a month (ADR-0170): {month, so_far, opening,
+   lines, closing, signed, empty}. this_month: the month so far; otherwise
+   the last whole month. Read-only. */
+char *brain_letter(BrainHandle *handle, double now_ms,
+                   int16_t utc_offset_minutes, bool this_month);
+
 /* This week's spending (ADR-0168): {currency, total, total_said, last_week,
    by_kind: [{kind, minor, said}], days: [7, Monday first], budget|null,
    budget_said|null, left|null, said, lines, recent: [{id, at_ms, minor,

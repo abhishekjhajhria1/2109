@@ -552,6 +552,12 @@ days, or times of something of their own - counted from the log each
 Monday-to-Sunday week, with next week's size suggested from the last four.
 Not **GoalSet**, which is an exam's date. Never a streak.
 
+**Letter** *(ADR-0170)*
+A month of the reader's own record written to them by Saekhi, in their
+tone: what they practised, exercised, studied, finished and spent. Read
+from the log, never stored. Compared only with their own month before,
+and only when it grew; never a rank, badge or streak.
+
 **Can wait** *(ADR-0169)*
 A task the day has no room for today, moved out of the plan so the rest
 fits, with why (*"Due Friday, and today is full"*). Only tasks owed because

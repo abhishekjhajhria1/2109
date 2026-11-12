@@ -198,6 +198,7 @@ class _AskScreenState extends State<AskScreen> {
       'practice' => ('Path', 'Open your skills on Path'),
       'review' => ('Review', 'Begin review'),
       'money' => ('Money', 'Open your money'),
+      'letter' => ('Your letter', 'Read the whole letter'),
       _ => null,
     };
     if (to == null) return null;

@@ -85,6 +85,10 @@ typedef _WithTextD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 typedef _AtLocalC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16);
 typedef _AtLocalD = Pointer<Utf8> Function(Pointer<Void>, double, int);
 
+// The reader's clock and one yes or no: a month's letter (ADR-0170).
+typedef _LetterC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Bool);
+typedef _LetterD = Pointer<Utf8> Function(Pointer<Void>, double, int, bool);
+
 // A string and the reader's own offset from UTC: the nights behind the reviews
 // (ADR-0073). Read and never written, here or in the core.
 typedef _TextLocalC =
@@ -2257,6 +2261,18 @@ class Brain {
   /// The reader's goals this week, each measured from the log, with next
   /// week's size where the weeks behind it suggest one (ADR-0167).
   String goals(DateTime now) => _atLocal('brain_goals', now);
+
+  /// A letter from Saekhi about a month (ADR-0170): the last whole month,
+  /// or with [thisMonth] the month so far.
+  String letter(DateTime now, {bool thisMonth = false}) => _take(
+    'brain_letter',
+    _lib.lookupFunction<_LetterC, _LetterD>('brain_letter')(
+      _handle,
+      now.millisecondsSinceEpoch.toDouble(),
+      now.timeZoneOffset.inMinutes,
+      thisMonth,
+    ),
+  );
 
   /// This week's spending (ADR-0168).
   String spending(DateTime now) => _atLocal('brain_spending', now);

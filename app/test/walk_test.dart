@@ -91,6 +91,19 @@ void main() {
       expect(find.text('₹120 spent this week.'), findsOneWidget);
       expect(find.text('Most on food: ₹120.'), findsOneWidget);
 
+      // **This month, in a letter** (ADR-0170): what was just practised and
+      // spent, in the core's sentences, from the same log.
+      await walk.ask('how is this month going');
+      expect(
+        find.textContaining('so far, from your own record.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('You practised Guitar for 45 min.'),
+        findsOneWidget,
+      );
+      expect(find.text('Read the whole letter'), findsOneWidget);
+
       await walk.tap('Today');
       // The Ask tab stays built behind Today, so what counts is what can
       // be touched: Today is in front again.

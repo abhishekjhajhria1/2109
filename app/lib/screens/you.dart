@@ -46,6 +46,7 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
+import '../sheets/letter.dart';
 import '../sheets/money.dart';
 import '../sheets/browser.dart';
 import '../sheets/note.dart' show showNote;
@@ -155,6 +156,10 @@ class You extends StatelessWidget {
                       // **Money** (ADR-0168): the week's spending, logged by
                       // tap or by saying it.
                       MoneyRow(spending: view.spending),
+                      const SizedBox(height: 10),
+                      // **A letter from Saekhi** (ADR-0170): the last month,
+                      // from the reader's own record, in their tone.
+                      LetterRow(letter: view.letter),
                       const SizedBox(height: 10),
                       // **Studying with you** (ADR-0096): a friend, a guardian
                       // or a group, by the reader's choice and on their terms.

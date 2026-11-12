@@ -308,6 +308,10 @@ same list as the first eight groups, in a reader's words.
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **A letter from Saekhi** (12 Nov 2026, ADR-0170): last month, or this
+  month so far, written from the record in the reader's tone - practice,
+  exercise, study days, tasks finished, spending, classes; on You and in
+  Ask ("how was last month")
 - **What can wait** (12 Nov 2026, ADR-0169): when the day's tasks will
   not fit the free time before bed, Today says what can wait and why -
   never anything due today - with Bring back to a free time; Ask answers
@@ -386,8 +390,9 @@ number says where it sits in the plan.
     and a daily idea to learn (M41)
 14. Sending the reader to the right app to learn each thing, at the right
     time, and adding to what they did there (M40); a mock-interview tutor
-15. A letter from Saekhi, monthly or yearly, and the personality choice -
-    formal, warm or firm (M44)
+15. ~~A letter from Saekhi, monthly~~ - built 12 Nov 2026 (ADR-0170) in the
+    reader's existing tone; not yet: a yearly letter, a notification on the
+    first of the month (M44)
 16. Habits and health in a hostel: food and water, movement, mood beyond
     the one tap (M45)
 17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;

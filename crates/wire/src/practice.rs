@@ -210,6 +210,44 @@ pub fn spending_with(
     })
 }
 
+/// A letter from Saekhi about a month (ADR-0170): `{month, so_far,
+/// opening, lines, closing, signed, empty}`. `this_month` asks for the month
+/// so far; otherwise the last whole month. Every sentence is the core's.
+/// Read-only.
+pub fn letter_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    this_month: bool,
+) -> Result<String, String> {
+    let which = if this_month {
+        brain_core::letter::Month::This
+    } else {
+        brain_core::letter::Month::Last
+    };
+    let letter = session.letter(at(now_ms), utc_offset_minutes, which);
+    encode(&LetterDto {
+        month: letter.month,
+        so_far: letter.so_far,
+        opening: letter.opening,
+        lines: letter.lines,
+        closing: letter.closing,
+        signed: letter.signed,
+        empty: letter.empty,
+    })
+}
+
+#[derive(Serialize)]
+struct LetterDto {
+    month: String,
+    so_far: bool,
+    opening: String,
+    lines: Vec<String>,
+    closing: String,
+    signed: String,
+    empty: bool,
+}
+
 #[derive(Serialize)]
 struct SpendingDto {
     currency: String,
@@ -395,5 +433,32 @@ mod tests {
         ] {
             assert!(super::super::life::life_op("op-x", now, kind, bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_letter_comes_through_the_wire() {
+        let mut session = Session::new();
+        let json = super::super::life::life_op(
+            "op-s",
+            1_700_000_000_000.0,
+            "spent",
+            r#"{"minor":25000,"on":"books"}"#,
+        )
+        .unwrap();
+        session
+            .record(serde_json::from_str::<brain_core::op::PendingOp>(&json).unwrap())
+            .unwrap();
+        // 1_700_000_000_000 is 14 Nov 2023; a fortnight later is still November.
+        let now = 1_700_000_000_000.0 + 14.0 * 86_400_000.0;
+        let letter: serde_json::Value =
+            serde_json::from_str(&letter_with(&session, now, 330, true).unwrap()).unwrap();
+        assert_eq!(letter["month"], "November");
+        assert_eq!(letter["so_far"], true);
+        assert_eq!(letter["lines"][0], "You logged ₹250 of spending, most of it on study.");
+        assert_eq!(letter["signed"], "Saekhi");
+        let last: serde_json::Value =
+            serde_json::from_str(&letter_with(&session, now, 330, false).unwrap()).unwrap();
+        assert_eq!(last["month"], "October");
+        assert_eq!(last["empty"], true);
     }
 }

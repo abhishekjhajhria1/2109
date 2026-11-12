@@ -1952,6 +1952,24 @@ impl Session {
         crate::ahead::read(&plans, &due, today, utc_offset_minutes)
     }
 
+    /// A letter from Saekhi about a month of the reader's own record
+    /// (ADR-0170): the last whole month, or this one so far.
+    pub fn letter(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        which: crate::letter::Month,
+    ) -> crate::letter::Letter {
+        let record = crate::letter::Record {
+            life: self.life(),
+            done: self.tasks().done().iter().filter_map(|t| t.done_at).collect(),
+            tone: self.companion().tone(),
+            name: self.butler().name(),
+            currency: self.currency(),
+        };
+        crate::letter::write(&record, now, utc_offset_minutes, which)
+    }
+
     /// This week's spending (ADR-0168).
     pub fn spending(&self, now: Now, utc_offset_minutes: i16) -> crate::money::Week {
         crate::money::read(self.life(), now, utc_offset_minutes)
@@ -2005,6 +2023,15 @@ impl Session {
         Some(match asked.topic {
             Topic::Next => about::next(&self.planned_with(now, offset, phone), now, offset),
             Topic::Wait => about::wait(&self.planned_with(now, offset, phone)),
+            Topic::Month => about::month(&self.letter(
+                now,
+                offset,
+                if asked.words.iter().any(|w| w == "this") {
+                    crate::letter::Month::This
+                } else {
+                    crate::letter::Month::Last
+                },
+            )),
             Topic::Today => {
                 let week = self.week_ahead(now, offset, phone);
                 about::today(
