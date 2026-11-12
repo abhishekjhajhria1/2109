@@ -552,6 +552,12 @@ days, or times of something of their own - counted from the log each
 Monday-to-Sunday week, with next week's size suggested from the last four.
 Not **GoalSet**, which is an exam's date. Never a streak.
 
+**Can wait** *(ADR-0169)*
+A task the day has no room for today, moved out of the plan so the rest
+fits, with why (*"Due Friday, and today is full"*). Only tasks owed because
+their planned time passed; nothing due today or overdue is ever one.
+*Bring back* puts it at a free time today.
+
 **Spend** *(ADR-0168)*
 An amount the reader logged as spent - typed in the money sheet or said in
 Ask (*"spent 120 on lunch"*) - kept in the currency's smallest unit with

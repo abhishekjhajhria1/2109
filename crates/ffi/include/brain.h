@@ -1066,6 +1066,13 @@ char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_mi
 char *brain_deed_with(BrainHandle *handle, const char *op_id, double now_ms,
                       int16_t utc_offset_minutes, const char *text);
 
+/* A task that could wait, brought back into today (ADR-0169): the task's
+   own task_set op with `planned` at back_ms - the back_ms a day's can_wait
+   gave - to append on the tap, or null. Writes nothing. A day's answer
+   carries can_wait: [{task, title, why, back_ms|null}] and can_wait_said. */
+char *brain_bring_back(BrainHandle *handle, const char *op_id, double now_ms,
+                       const char *task, double back_ms);
+
 /* Replies that fit a shared message, or null (ADR-0157): {kind:
    meeting|request|question|thanks|note, choices, when, to_do}. Keeps
    nothing. */

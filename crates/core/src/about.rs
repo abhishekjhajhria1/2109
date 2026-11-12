@@ -57,6 +57,8 @@ pub enum Topic {
     Goals,
     /// What the reader spent this week (ADR-0168).
     Money,
+    /// What can wait today, when the day is full (ADR-0169).
+    Wait,
 }
 
 impl Topic {
@@ -76,6 +78,7 @@ impl Topic {
             Topic::Review => "review",
             Topic::Goals => "goals",
             Topic::Money => "money",
+            Topic::Wait => "wait",
         }
     }
 
@@ -84,7 +87,7 @@ impl Topic {
     /// `money`.
     pub fn door(self) -> &'static str {
         match self {
-            Topic::Next | Topic::Today | Topic::Free => "today",
+            Topic::Next | Topic::Today | Topic::Free | Topic::Wait => "today",
             Topic::Day | Topic::Week => "week",
             Topic::Due | Topic::List => "list",
             Topic::Classes | Topic::Attendance => "courses",
@@ -228,6 +231,8 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Practice
     } else if has("cards") || (has("review") && any(&["anything", "many", "what", "to"])) {
         Topic::Review
+    } else if says("can wait") || says("what can i skip") || says("too much") {
+        Topic::Wait
     } else if says("my list")
         || says("to do list")
         || says("todo")
@@ -838,6 +843,16 @@ pub fn goals(goals: &[crate::goals::Standing]) -> Told {
     Told { topic: Topic::Goals, said, lines }
 }
 
+/// What can wait today (ADR-0169), from the plan's own list.
+pub fn wait(plan: &Plan) -> Told {
+    let said =
+        plan.can_wait_said().unwrap_or_else(|| "Nothing needs to wait. Today fits.".to_owned());
+    let mut lines: Vec<String> =
+        plan.can_wait.iter().map(|w| format!("{}: {}.", w.title, w.why)).collect();
+    lines.truncate(MOST_LINES);
+    Told { topic: Topic::Wait, said, lines }
+}
+
 /// What the reader spent this week (ADR-0168).
 pub fn money(week: &crate::money::Week) -> Told {
     let mut lines = week.lines.clone();
@@ -936,6 +951,8 @@ mod tests {
             ("how much did i spend this week", Topic::Money),
             ("whats my budget", Topic::Money),
             ("spending", Topic::Money),
+            ("what can wait", Topic::Wait),
+            ("i have too much to do today", Topic::Wait),
             ("anything to review?", Topic::Review),
             ("how many cards", Topic::Review),
         ] {
@@ -1006,6 +1023,7 @@ mod tests {
             from_notes: Vec::new(),
             wake: 7 * 60,
             bed: 23 * 60,
+            can_wait: Vec::new(),
         }
     }
 

@@ -630,6 +630,23 @@ typedef _WithD =
 
 /// `brain_moved_with`: handle, now, offset, the phone, what was kept.
 /// `brain_deed_with`: an op id, a moment and the words said.
+typedef _BringBackC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _BringBackD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      double,
+    );
+
 typedef _DeedC =
     Pointer<Utf8> Function(
       Pointer<Void>,
@@ -2150,6 +2167,28 @@ class Brain {
     } finally {
       calloc.free(opId);
       calloc.free(words);
+    }
+  }
+
+  /// A task that could wait, brought back to [back] (ADR-0169): the op to
+  /// append on the tap, or `null`. Writes nothing.
+  String bringBack(String task, DateTime back, DateTime now) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> id = task.toNativeUtf8();
+    try {
+      return _take(
+        'brain_bring_back',
+        _lib.lookupFunction<_BringBackC, _BringBackD>('brain_bring_back')(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          id,
+          back.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(id);
     }
   }
 

@@ -308,6 +308,10 @@ same list as the first eight groups, in a reader's words.
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **What can wait** (12 Nov 2026, ADR-0169): when the day's tasks will
+  not fit the free time before bed, Today says what can wait and why -
+  never anything due today - with Bring back to a free time; Ask answers
+  "what can wait?"
 - **A spending log** (12 Nov 2026, ADR-0168): "spent 120 on lunch" in Ask
   is offered for one tap; Money on You logs a spend, takes one back, sets
   an optional weekly budget, and says the week, where it went and what a
@@ -352,7 +356,8 @@ number says where it sits in the plan.
 1. Re-planning the day when one thing moves (M35) - *what moved* is said
    on Today (iteration 2); not yet: a notification, and holding suggestions
    still between parts of the day
-2. Saying what can wait when there is too much (M36)
+2. ~~Saying what can wait when there is too much (M36)~~ - built 12 Nov
+   2026 (ADR-0169); not yet: a must-do mark of the reader's own
 3. The timetable and dates from Google Classroom (M38; needs sign-in, M43) -
    a photo, typed text, a calendar file or link and a WhatsApp export are
    built (iteration 2)

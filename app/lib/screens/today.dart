@@ -68,6 +68,7 @@ import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
 import 'ahead.dart';
+import 'can_wait.dart';
 import 'ready.dart';
 import 'today_life.dart';
 
@@ -230,6 +231,10 @@ class Today extends StatelessWidget {
                                     ?(o.task ?? o.course),
                                 },
                               ),
+                              // **What can wait** (ADR-0169): under what
+                              // cannot be missed, when the day holds more
+                              // than it has room for. Absent most days.
+                              CanWait(day: view.day),
 
                               // ---- the bands, in the reader's own order ----
                               //

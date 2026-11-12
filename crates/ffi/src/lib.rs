@@ -3528,6 +3528,33 @@ pub unsafe extern "C" fn brain_deed_with(
     })
 }
 
+/// A task that could wait, brought back into today at the free time the
+/// day's `can_wait` named, as an op to append on the tap, or `null`
+/// (ADR-0169). **Writes nothing.** See `brain_wire::tasks::bring_back`.
+///
+/// # Safety
+/// `handle` must be live, and both strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_bring_back(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    task: *const c_char,
+    back_ms: f64,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task = borrow(task).map(str::to_owned);
+    answering(handle, "bring_back", move |brain| {
+        brain_wire::tasks::bring_back(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            &task.ok_or("task was null or not valid UTF-8")?,
+            back_ms,
+        )
+    })
+}
+
 /// The replies that fit a shared message, or `null` (ADR-0157). Reads the
 /// message, keeps nothing. See `brain_wire::ready::replies_for`.
 ///

@@ -3290,6 +3290,8 @@ class DayView {
     this.focus = false,
     this.wake = 7 * 60,
     this.bed = 23 * 60,
+    this.canWait = const <Waiting>[],
+    this.canWaitSaid,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3319,8 +3321,26 @@ class DayView {
         for (final Object? row in (m['nudges'] as List?) ?? const <Object?>[])
           if (row is Map<String, dynamic>) Nudge.from(row),
       ],
+      canWait: <Waiting>[
+        for (final Object? row in (m['can_wait'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'task').isNotEmpty)
+            Waiting(
+              task: _str(row, 'task'),
+              title: _str(row, 'title'),
+              why: _str(row, 'why'),
+              back: _instant(row['back_ms']),
+            ),
+      ],
+      canWaitSaid: _maybe(m, 'can_wait_said'),
     );
   }
+
+  /// What can wait (ADR-0169): tasks a full day has no room for, each with
+  /// why, most waitable first. Never anything due today.
+  final List<Waiting> canWait;
+
+  /// What can wait, in a sentence, or null.
+  final String? canWaitSaid;
 
   /// One sentence for the day, or null.
   final String? said;
@@ -3351,6 +3371,26 @@ class DayView {
 
   /// Whether there is anything for a band to draw.
   bool get isEmpty => blocks.isEmpty && said == null;
+}
+
+/// A task a full day has no room for (ADR-0169).
+class Waiting {
+  const Waiting({
+    required this.task,
+    required this.title,
+    required this.why,
+    this.back,
+  });
+
+  final String task;
+  final String title;
+
+  /// Why it can wait, in the core's sentence.
+  final String why;
+
+  /// The free time today it would go to if brought back; null when today
+  /// has no room left.
+  final DateTime? back;
 }
 
 /// One block of the day.

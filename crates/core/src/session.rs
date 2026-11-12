@@ -1831,6 +1831,31 @@ impl Session {
         &self.projections.tasks
     }
 
+    /// Brings a task that could wait back into today (ADR-0169): the task
+    /// written again whole with `planned` at `at`, the free time the plan's
+    /// [`crate::day::Waiting::back`] named. `None` when the task is not open
+    /// or the time has passed. Nothing is written here.
+    pub fn bring_back(
+        &self,
+        task: &crate::ids::TaskId,
+        at: Timestamp,
+        now: Now,
+    ) -> Option<OpKind> {
+        let task = self.tasks().get(task).filter(|t| !t.done)?;
+        if at <= now.instant() {
+            return None;
+        }
+        Some(OpKind::TaskSet {
+            task: task.task.clone(),
+            title: task.title.clone(),
+            due: task.due,
+            planned: Some(at),
+            minutes: task.minutes,
+            concept: task.concept.clone(),
+            source: task.source.clone(),
+        })
+    }
+
     /// The rest of today, planned by the core (ADR-0103).
     ///
     /// Composed here because only here can the routine, the tasks, the queue,
@@ -1979,6 +2004,7 @@ impl Session {
         };
         Some(match asked.topic {
             Topic::Next => about::next(&self.planned_with(now, offset, phone), now, offset),
+            Topic::Wait => about::wait(&self.planned_with(now, offset, phone)),
             Topic::Today => {
                 let week = self.week_ahead(now, offset, phone);
                 about::today(

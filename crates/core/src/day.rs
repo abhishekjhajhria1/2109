@@ -248,6 +248,35 @@ pub struct Plan {
     /// Their bed, local minutes after the midnight before the day it ends:
     /// past 1440 when it falls after midnight.
     pub bed: i64,
+    /// What can wait (ADR-0169, plan step M36): tasks left out of a day
+    /// that is fuller than it holds, each with why, most waitable first.
+    /// Nothing due today or overdue is ever here.
+    pub can_wait: Vec<Waiting>,
+}
+
+/// A task the day has no room for today, and why (ADR-0169).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Waiting {
+    /// Which task.
+    pub task: TaskId,
+    /// Its title.
+    pub title: String,
+    /// Why it can wait, in a sentence the log proves.
+    pub why: String,
+    /// The free time today it would go to if brought back, when there is
+    /// one before bed; `None` when today has no room left at all.
+    pub back: Option<Timestamp>,
+}
+
+impl Plan {
+    /// What can wait, in one sentence, or `None` when nothing does.
+    pub fn can_wait_said(&self) -> Option<String> {
+        match self.can_wait.len() {
+            0 => None,
+            1 => Some("One thing can wait, so today fits.".to_owned()),
+            n => Some(format!("{n} things can wait, so today fits.")),
+        }
+    }
 }
 
 /// Everything the plan is built from that the log knows.
@@ -514,9 +543,51 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         })
         .collect();
 
+    // ---- what can wait (ADR-0169) ----
+    //
+    // When what is owed is more than the free time left before bed - after
+    // classes, the gym and busy times, with a break each fifty minutes -
+    // a task that is only
+    // owed because its planned time passed - not due today, not overdue -
+    // waits: no date first, then the latest date, then the biggest. A task
+    // due today or overdue never waits, however full the day is: that is
+    // the can't-miss list's (ADR-0145), and saying it can wait would be a
+    // lie.
+    let mut owed = owed;
+    let mut waits: Vec<(&Task, String)> = Vec::new();
+    let mut owed_minutes: u32 = owed.iter().map(|task| task_minutes(task)).sum();
+    let taken: i64 = fixed
+        .iter()
+        .map(|(from, to)| ((*to).min(quiet_from) - (*from).max(starts)).max(0))
+        .sum();
+    let free = u32::try_from(((quiet_from - starts - taken) / MINUTE).max(0)).unwrap_or(0);
+    // The breaks the day will need between its blocks of work.
+    let holds = |minutes: u32| minutes + minutes / WORK_BEFORE_BREAK * BREAK_MINUTES;
+    if holds(owed_minutes) > free {
+        let mut could: Vec<&Task> = owed
+            .iter()
+            .copied()
+            .filter(|task| task.due.map_or(true, |due| due.as_millis() >= tomorrow_starts))
+            .collect();
+        could.sort_by(|a, b| {
+            let late = |t: &Task| t.due.map_or(i64::MAX, |d| d.as_millis());
+            late(b)
+                .cmp(&late(a))
+                .then(task_minutes(b).cmp(&task_minutes(a)))
+                .then(a.task.cmp(&b.task))
+        });
+        for task in could {
+            if holds(owed_minutes) <= free {
+                break;
+            }
+            owed_minutes -= task_minutes(task);
+            owed.retain(|o| o.task != task.task);
+            waits.push((task, wait_why(task, today, offset)));
+        }
+    }
+
     // What study there is to place, sized to the day.
     let mut room = capacity;
-    let owed_minutes: u32 = owed.iter().map(|task| task_minutes(task)).sum();
     room = room.saturating_sub(owed_minutes);
     let review = known.review_minutes.min(MOST_REVIEW_MINUTES).min(room);
     let review = if known.due_cards > 0 { review } else { 0 };
@@ -595,6 +666,22 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         );
     }
 
+    // An owed task quiet hours left no room for waits too, and says so.
+    for task in &owed {
+        if !day.blocks.iter().any(|b| b.task.as_ref() == Some(&task.task)) {
+            let due_today = task.due.is_some_and(|due| due.as_millis() < tomorrow_starts);
+            waits.push((
+                task,
+                if due_today {
+                    "Due today, and there is no room before bed - do the part that matters"
+                        .to_owned()
+                } else {
+                    "No room before bed tonight".to_owned()
+                },
+            ));
+        }
+    }
+
     let mut from = day.last_end.unwrap_or(study_from).max(study_from);
     if review > 0 {
         day.place(
@@ -652,6 +739,24 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         );
         from = day.last_end.unwrap_or(from);
     }
+
+    // Where a waiting task would go if brought back: the first clear time
+    // after the day's last block that ends before bed.
+    let after = day.last_end.unwrap_or(starts).max(starts);
+    let can_wait: Vec<Waiting> = waits
+        .into_iter()
+        .map(|(task, why)| {
+            let minutes = task_minutes(task);
+            let at = clear(after, minutes, &fixed);
+            let fits = at + i64::from(minutes) * MINUTE <= quiet_from;
+            Waiting {
+                task: task.task.clone(),
+                title: task.title.clone(),
+                why,
+                back: fits.then(|| Timestamp::from_millis(at)),
+            }
+        })
+        .collect();
 
     let mut blocks = day.blocks;
     blocks.sort_by_key(|block| block.starts);
@@ -711,6 +816,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         from_notes: Vec::new(),
         wake: known.sleep.wake,
         bed: known.sleep.bed,
+        can_wait,
     }
 }
 
@@ -940,6 +1046,24 @@ fn minutes_between(from: i64, to: i64) -> u32 {
 
 fn task_minutes(task: &Task) -> u32 {
     task.minutes.map_or(TASK_MINUTES, u32::from)
+}
+
+/// Why a task can wait (ADR-0169): when it is due, and that today is full.
+fn wait_why(task: &Task, today: i64, offset: i64) -> String {
+    match task.due {
+        None => "No date on it, and today is full".to_owned(),
+        Some(due) => {
+            let day = (due.as_millis() + offset).div_euclid(DAY_MS);
+            match day - today {
+                1 => "Due tomorrow, and today is full".to_owned(),
+                n if n < 7 => format!(
+                    "Due {}, and today is full",
+                    crate::butler::weekday_name(crate::butler::weekday_of(day))
+                ),
+                _ => format!("Due {}, and today is full", crate::butler::date_words(day)),
+            }
+        }
+    }
 }
 
 /// Why an owed task is first: how late it is, in the list's own words.
@@ -1214,6 +1338,68 @@ mod tests {
         assert_eq!(plan.nudges.len(), 1);
         assert_eq!(plan.nudges[0].at.as_millis(), local(WEDNESDAY, 19, 0));
         assert_eq!(plan.said.as_deref(), Some("2 things planned, about 25 minutes."));
+    }
+
+    #[test]
+    fn a_full_evening_says_what_can_wait_and_never_what_is_due_today() {
+        // 20:00 with bed at 23:00: three free hours. Owed: a task due today
+        // (90 min), and three meant for yesterday - no date, due Friday,
+        // due tomorrow. With breaks, four hours of work will not fit.
+        let today = local(WEDNESDAY, 21, 0);
+        let yesterday = local(WEDNESDAY - 1, 18, 0);
+        let a = task("a", Some(today), None, Some(90));
+        let b = task("b", None, Some(yesterday), Some(60));
+        let c = task("c", Some(local(WEDNESDAY + 2, 17, 0)), Some(yesterday), Some(60));
+        let d = task("d", Some(local(WEDNESDAY + 1, 17, 0)), Some(yesterday), Some(30));
+        let tasks = [&a, &b, &c, &d];
+        let plan = plan(&known(None, &tasks), Signals::default(), now(WEDNESDAY, 20, 0), IST);
+
+        let waiting: Vec<(&str, &str)> =
+            plan.can_wait.iter().map(|w| (w.task.as_str(), w.why.as_str())).collect();
+        assert_eq!(
+            waiting,
+            vec![
+                ("b", "No date on it, and today is full"),
+                ("c", "Due Friday, and today is full"),
+            ],
+            "no date first, then the latest date - until the rest fits"
+        );
+        let placed: Vec<&str> =
+            plan.blocks.iter().filter_map(|b| b.task.as_ref()).map(TaskId::as_str).collect();
+        assert_eq!(placed, vec!["a", "d"], "due today and due tomorrow stay");
+        assert!(
+            plan.can_wait.iter().all(|w| w.back.is_none()),
+            "and nothing more fits before bed, so nothing offers to come back"
+        );
+        assert_eq!(plan.can_wait_said().as_deref(), Some("2 things can wait, so today fits."));
+    }
+
+    #[test]
+    fn a_waiting_task_has_a_time_to_come_back_to_and_due_today_never_waits() {
+        // Ten hours due today and an hour meant for yesterday, from 10:00
+        // with thirteen hours before bed: the hour waits, and could come back
+        // at 20:00, after the day's work.
+        let big = task("big", Some(local(WEDNESDAY, 22, 0)), None, Some(600));
+        let late = task("late", None, Some(local(WEDNESDAY - 1, 9, 0)), Some(60));
+        let tasks = [&big, &late];
+        let full = plan(&known(None, &tasks), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(full.can_wait.len(), 1);
+        assert_eq!(full.can_wait[0].task.as_str(), "late");
+        assert_eq!(
+            full.can_wait[0].back.map(Timestamp::as_millis),
+            Some(local(WEDNESDAY, 20, 0))
+        );
+        assert!(full
+            .blocks
+            .iter()
+            .any(|b| b.task.as_ref().is_some_and(|t| t.as_str() == "big")));
+
+        // A day with room: nothing waits.
+        let small = task("small", None, Some(local(WEDNESDAY - 1, 9, 0)), Some(30));
+        let tasks = [&small];
+        let roomy = plan(&known(None, &tasks), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert!(roomy.can_wait.is_empty());
+        assert_eq!(roomy.can_wait_said(), None);
     }
 
     #[test]
