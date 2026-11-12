@@ -317,7 +317,8 @@ same list as the first eight groups, in a reader's words.
   reader sets; in the Sunday week and the monthly letter
 - **A letter from Saekhi** (12 Nov 2026, ADR-0170): last month, or this
   month so far, written from the record in the reader's tone - practice,
-  exercise, study days, tasks finished, spending, classes; on You and in
+  exercise, study days, water, what was kept, tasks finished, spending,
+  classes; on You and in
   Ask ("how was last month")
 - **What can wait** (12 Nov 2026, ADR-0169): when the day's tasks will
   not fit the free time before bed, Today says what can wait and why -

@@ -59,6 +59,9 @@ pub struct Record<'a> {
     pub name: &'a str,
     /// The currency their spending is kept in.
     pub currency: String,
+    /// When each thing they kept - a note, a page, a screenshot, a PDF -
+    /// was saved.
+    pub kept: Vec<Timestamp>,
 }
 
 /// The local days `[from, until)` a month covers, and its name.
@@ -176,6 +179,13 @@ pub fn write(record: &Record<'_>, now: Now, offset: i16, which: Month) -> Letter
             if days.len() == 1 { "day" } else { "days" },
             if per_day == 1 { "glass" } else { "glasses" },
         ));
+    }
+
+    // ---- what was kept ----
+    match record.kept.iter().filter(|at| within(**at)).count() {
+        0 => {}
+        1 => lines.push("You kept 1 thing worth coming back to.".to_owned()),
+        n => lines.push(format!("You kept {n} things worth coming back to.")),
     }
 
     // ---- the list ----
@@ -310,6 +320,7 @@ mod tests {
             tone,
             name: "Saekhi",
             currency: "INR".to_owned(),
+            kept: vec![at(day(2026, 10, 12), 20), at(day(2026, 10, 30), 20)],
         }
     }
 
@@ -370,6 +381,7 @@ mod tests {
                     .to_owned(),
                 "You worked out 2 times, 1 h 45 min in all.".to_owned(),
                 "You logged water on 2 days, about 7 glasses a day.".to_owned(),
+                "You kept 2 things worth coming back to.".to_owned(),
                 "You finished 2 things on your list.".to_owned(),
                 "You logged ₹120 of spending, most of it on food.".to_owned(),
                 "Across your classes, 1 of 1 attended so far.".to_owned(),
@@ -399,6 +411,7 @@ mod tests {
         let empty = Life::default();
         let mut quiet = record(&empty, Tone::Warm);
         quiet.done.clear();
+        quiet.kept.clear();
         let letter = write(&quiet, now, 0, Month::Last);
         assert!(letter.empty);
         assert_eq!(
@@ -414,6 +427,7 @@ mod tests {
         let life = Life::default();
         let mut r = record(&life, Tone::Roast);
         r.done = vec![at(day(2025, 12, 20), 9)];
+        r.kept.clear();
         let letter = write(&r, Now::at(at(day(2026, 1, 3), 12)), 0, Month::Last);
         assert_eq!(letter.month, "December");
         assert_eq!(letter.lines, vec!["You finished 1 thing on your list.".to_owned()]);

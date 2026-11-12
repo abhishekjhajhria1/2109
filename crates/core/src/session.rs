@@ -1966,6 +1966,7 @@ impl Session {
             tone: self.companion().tone(),
             name: self.butler().name(),
             currency: self.currency(),
+            kept: self.library().items().iter().map(|item| item.saved_at).collect(),
         };
         crate::letter::write(&record, now, utc_offset_minutes, which)
     }
