@@ -909,7 +909,7 @@ impl Session {
                 return Headline {
                     kind: HeadlineKind::Next,
                     said: format!(
-                        "{} next: {opens} concepts stand on it.",
+                        "{} next: {opens} other topics build on it.",
                         self.lexicon.title(next)
                     ),
                     about: Some(next.clone()),
@@ -2715,6 +2715,27 @@ impl Session {
                 (start, start + i64::from(b.minutes), word)
             })
             .collect()
+    }
+
+    /// A new reader's three first steps on Today (ADR-0176): add a
+    /// timetable, keep one thing, learn a first topic. Empty once all three
+    /// are done.
+    pub fn first_steps(&self, now: Now) -> Vec<crate::start::Step> {
+        let next = self.agenda(now).next_to_learn.first().map(|next| {
+            let opens = self
+                .roadmap(now)
+                .next(usize::MAX)
+                .into_iter()
+                .find(|step| &step.concept == next)
+                .map_or(0, |step| step.unlocks);
+            (next.clone(), self.lexicon.title(next), opens)
+        });
+        crate::start::first_steps(&crate::start::Firsts {
+            timetable: self.life().courses().any(|course| !course.slots.is_empty()),
+            kept: !self.notes().pages().is_empty() || !self.library().items().is_empty(),
+            met: self.progress(now).touched,
+            next,
+        })
     }
 
     /// Day one, answered (ADR-0156): whether the reader has said what they
@@ -4740,7 +4761,8 @@ pub struct Headline {
     /// **So a surface can avoid saying it twice without reading the words.**
     /// Today draws the headline and a list of what to learn next, and on a
     /// reader's first morning both led with the same concept: the gateway
-    /// sentence said *"Integers next: 38 concepts stand on it"* and the first
+    /// sentence said *"Integers next: 38 concepts stand on it"* (now "other
+    /// topics build on it", ADR-0176) and the first
     /// row under it said *"Integers - opens 38"*. Which concept a sentence is
     /// about is the core's to say, for the same reason [`HeadlineKind`] is: the
     /// alternative is a screen parsing prose it did not write.
@@ -5288,7 +5310,7 @@ mod tests {
         assert!(!session.agenda(now(0)).due.is_empty(), "a first question is due");
         let lead = session.lead(now(0));
         assert_eq!(lead.kind, HeadlineKind::Next, "{}", lead.said);
-        assert!(lead.said.ends_with(" next: 5 concepts stand on it."), "{}", lead.said);
+        assert!(lead.said.ends_with(" next: 5 other topics build on it."), "{}", lead.said);
     }
 
     #[test]

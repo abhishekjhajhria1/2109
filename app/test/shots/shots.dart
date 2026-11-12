@@ -214,7 +214,7 @@ void main() {
             ends: DateTime(2026, 9, 2, 12, 15),
             minutes: 45,
             title: 'Integers',
-            why: '38 concepts stand on it',
+            why: '38 other topics build on it',
             chosen: false,
             concept: 'quant/arithmetic/integers',
             from: 'Your path',
@@ -429,7 +429,7 @@ void main() {
     //
     // ADR-0058 built the gateway headline for exactly this morning and the
     // camera could not see it. The core's own answer here is *"Integers next:
-    // 38 concepts stand on it."*
+    // 38 other topics build on it."*
     final Territory world = _shippedWorld();
     final CoreView view = CoreView(
       today: TodayView.parse(jsonEncode(dayOne['today'])),

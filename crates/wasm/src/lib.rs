@@ -153,6 +153,13 @@ impl Brain {
         brain_wire::studied(&self.session, now_ms)
     }
 
+    /// A new reader's first steps on Today. See `brain_wire::first_steps`.
+    /// ADR-0176.
+    #[wasm_bindgen(js_name = firstSteps)]
+    pub fn first_steps(&self, now_ms: f64) -> Result<String, String> {
+        brain_wire::first_steps(&self.session, now_ms)
+    }
+
     /// What a connected AI app may read about the reader's day, or `null`.
     /// See `brain_wire::day_copy`. ADR-0175.
     #[wasm_bindgen(js_name = dayCopy)]

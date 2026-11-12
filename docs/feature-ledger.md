@@ -452,3 +452,7 @@ number says where it sits in the plan.
     come: the bar shrinking on scroll, pure black, Dusk retinted, Today on
     Now and Next
 30. The truth pass's last pieces (M01)
+31. Plain words and the first day (`q-plain-words`): ~~three first steps on
+    Today, "learned" for "held", "other topics build on it"~~ - built 12 Nov
+    2026 (ADR-0176); not yet: the rest of the drawn screens, and Atlas,
+    go-ahead and the season label, which wait on the owner

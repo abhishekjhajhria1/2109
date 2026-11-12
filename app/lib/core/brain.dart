@@ -1713,6 +1713,10 @@ class Brain {
   /// Which connectors are open (ADR-0089), as JSON: `{studied, notes}`.
   String connectors() => _plain('brain_connectors');
 
+  /// A new reader's first steps on Today (ADR-0176): `[{key, title, said,
+  /// done, concept}]`, empty once all three are done.
+  String firstSteps(DateTime now) => _at('brain_first_steps', now);
+
   /// Opens, or closes, one connector: `studied` or `notes`.
   ///
   /// **Per connector, and never both at once.** What somebody studied and what

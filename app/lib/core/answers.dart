@@ -438,6 +438,50 @@ class CatchingView {
 
 /// Which connectors an AI app the reader connected may read (ADR-0089), as
 /// `brain_connectors` answers it.
+/// One of a new reader's first steps on Today (ADR-0176). Every word is the
+/// core's.
+class FirstStep {
+  const FirstStep({
+    required this.key,
+    required this.title,
+    required this.said,
+    required this.done,
+    this.concept,
+  });
+
+  /// `timetable`, `keep` or `learn`: what a tap opens.
+  final String key;
+
+  /// What to do, as a button says it.
+  final String title;
+
+  /// Why, in a line.
+  final String said;
+
+  /// Whether the log already holds it.
+  final bool done;
+
+  /// For `learn`: the topic it starts, when there is one.
+  final String? concept;
+
+  /// The steps, or none - once all three are done, or from an older core.
+  static List<FirstStep> parseAll(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! List) return const <FirstStep>[];
+    return <FirstStep>[
+      for (final Object? row in decoded)
+        if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
+          FirstStep(
+            key: _str(row, 'key'),
+            title: _str(row, 'title'),
+            said: _str(row, 'said'),
+            done: row['done'] == true,
+            concept: row['concept'] as String?,
+          ),
+    ];
+  }
+}
+
 class ConnectorsView {
   const ConnectorsView({
     required this.studied,

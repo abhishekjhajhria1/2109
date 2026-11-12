@@ -72,6 +72,7 @@ import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
 import 'ahead.dart';
 import 'can_wait.dart';
+import 'first_steps.dart';
 import 'ready.dart';
 import 'today_life.dart';
 
@@ -162,6 +163,10 @@ class Today extends StatelessWidget {
                             ]
                           : [
                               const _Safe(),
+                              // **Start here** (ADR-0176): a new reader's
+                              // three first steps, each done by what the log
+                              // holds, all gone once every one is.
+                              FirstSteps(steps: view.firstSteps),
                               // **What to do right now** (ADR-0158): the block of the
                               // day that is on, or next, with its one action. The
                               // review rides inside it as a quiet row when something

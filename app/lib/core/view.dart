@@ -268,6 +268,7 @@ class CoreView {
     this.letterSoFar = Letter.none,
     this.start = StartView.none,
     this.ready = const <Offer>[],
+    this.firstSteps = const <FirstStep>[],
     this.scrollWatch = ScrollWatch.off,
     this.keywords = const <String>[],
     this.watching = false,
@@ -339,6 +340,9 @@ class CoreView {
 
   /// Everything ready for the reader's go-ahead (ADR-0157).
   final List<Offer> ready;
+
+  /// A new reader's three first steps (ADR-0176); none once all are done.
+  final List<FirstStep> firstSteps;
 
   /// The nudge after a stretch in one app, when it is on (ADR-0157).
   final ScrollWatch scrollWatch;
@@ -1435,6 +1439,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       ),
       start: _keep('startWith', brain.startWith(now, _phone), StartView.parse),
       ready: _keep('readyWith', brain.readyWith(now, _phone), Offer.parseAll),
+      firstSteps: _keep(
+        'firstSteps',
+        brain.firstSteps(now),
+        FirstStep.parseAll,
+      ),
       scrollWatch: _keep(
         'scrollWatch',
         brain.scrollWatch(now, _phone),

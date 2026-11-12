@@ -370,7 +370,8 @@ class _Track extends StatelessWidget {
             ],
             total: standing.total,
             height: 10,
-            label: '$name: $held of ${standing.total} held, $touched touched',
+            label:
+                '$name: $held of ${standing.total} learned, $touched started',
           ),
         ],
       ),
@@ -478,7 +479,7 @@ class _Held extends StatelessWidget {
     // held", the count in the readout's face and the rest in sentence case,
     // where it was "01 / 41 HELD".
     return Semantics(
-      label: '$held of $total held',
+      label: '$held of $total learned',
       excludeSemantics: true,
       child: Text.rich(
         TextSpan(
@@ -488,7 +489,7 @@ class _Held extends StatelessWidget {
               style: Typo.readout.copyWith(color: p.ink),
             ),
             TextSpan(
-              text: ' of $total held',
+              text: ' of $total learned',
               style: Typo.sub.copyWith(color: p.inkSoft),
             ),
           ],
@@ -1241,7 +1242,7 @@ class _Horizon extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Semantics(
-            label: '$held of $total held',
+            label: '$held of $total learned',
             excludeSemantics: true,
             child: SizedBox(
               height: 28,
@@ -1257,13 +1258,18 @@ class _Horizon extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Row(
+          // **A wrap, not a row** (ADR-0176): at 200% on a small phone the
+          // two did not fit side by side, and the first was squeezed until it
+          // broke mid-word ("1 hel / d"). Each keeps its words; the second
+          // moves under the first when it must.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 12,
+            runSpacing: 2,
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  'You · $held held',
-                  style: Typo.caption.copyWith(color: p.inkFaint),
-                ),
+              Text(
+                'You · $held learned',
+                style: Typo.caption.copyWith(color: p.inkFaint),
               ),
               Text(
                 'The whole path · $total',
@@ -1274,18 +1280,76 @@ class _Horizon extends StatelessWidget {
           const SizedBox(height: 14),
           // One height for all three, the numbers on one line: "ready to
           // learn" wraps, and three boxes of different heights read as a
-          // mistake.
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                figure(held, 'held', lead: true),
-                const SizedBox(width: 8),
-                figure(ready, 'ready to learn'),
-                const SizedBox(width: 8),
-                figure(ahead, 'ahead'),
-              ],
-            ),
+          // mistake. **Stacked when a word would not fit whole** (ADR-0176):
+          // at 200% on a small phone a third of the card is narrower than
+          // "learned", and the boxes broke words in half ("ahea / d").
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints c) {
+              final double box = (c.maxWidth - 16) / 3;
+              final TextStyle style = Typo.caption.copyWith(color: p.inkSoft);
+              final TextScaler scaler = MediaQuery.textScalerOf(context);
+              double widest = 0;
+              for (final String w in <String>[
+                'learned',
+                'ready',
+                'learn',
+                'ahead',
+              ]) {
+                final TextPainter tp = TextPainter(
+                  text: TextSpan(text: w, style: style),
+                  textDirection: TextDirection.ltr,
+                  textScaler: scaler,
+                )..layout();
+                widest = math.max(widest, tp.width);
+                tp.dispose();
+              }
+              if (widest + 24 <= box) {
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      figure(held, 'learned', lead: true),
+                      const SizedBox(width: 8),
+                      figure(ready, 'ready to learn'),
+                      const SizedBox(width: 8),
+                      figure(ahead, 'ahead'),
+                    ],
+                  ),
+                );
+              }
+              Widget line(int n, String word, {bool lead = false}) => Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                decoration: BoxDecoration(
+                  color: lead ? p.accent.withValues(alpha: 0.10) : p.pane,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: <Widget>[
+                    Text(
+                      '$n',
+                      style: weighted(
+                        Typo.row,
+                        600,
+                      ).copyWith(color: p.ink, fontSize: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(word, style: style)),
+                  ],
+                ),
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  line(held, 'learned', lead: true),
+                  const SizedBox(height: 8),
+                  line(ready, 'ready to learn'),
+                  const SizedBox(height: 8),
+                  line(ahead, 'ahead'),
+                ],
+              );
+            },
           ),
           if (next != null) ...<Widget>[
             const SizedBox(height: 14),

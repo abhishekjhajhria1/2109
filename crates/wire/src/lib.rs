@@ -3689,6 +3689,35 @@ struct ConnectorsDto {
     day: bool,
 }
 
+/// A new reader's first steps on Today (ADR-0176): `[{key, title, said,
+/// done, concept}]`, `key` one of `timetable`, `keep`, `learn` - what a tap
+/// opens - and `concept` the topic `learn` starts. An empty list once all
+/// three are done, and the card is gone.
+pub fn first_steps(session: &Session, now_ms: f64) -> Result<String, String> {
+    encode(
+        &session
+            .first_steps(at(now_ms))
+            .into_iter()
+            .map(|s| FirstStepDto {
+                key: s.key,
+                title: s.title,
+                said: s.said,
+                done: s.done,
+                concept: s.concept.as_ref().map(id_of),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+#[derive(Serialize)]
+struct FirstStepDto {
+    key: &'static str,
+    title: String,
+    said: String,
+    done: bool,
+    concept: Option<String>,
+}
+
 /// What an AI app the reader connected may read about their day, or `null`
 /// while that connector is closed (ADR-0175): `{as_of_ms, today, said,
 /// blocks: [{start, minutes, kind, title}], week_said, week: [{day, line,

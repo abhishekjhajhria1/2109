@@ -535,6 +535,10 @@ char *brain_connector_allowed_op(BrainHandle *handle, const char *op_id, double 
  * never an explanation, a card or any other syllabus prose. */
 char *brain_studied(BrainHandle *handle, double now_ms);
 
+/* A new reader's first steps on Today (ADR-0176), as JSON: [{key, title, said,
+ * done, concept}], empty once all three are done. */
+char *brain_first_steps(BrainHandle *handle, double now_ms);
+
 /* What an AI app the reader connected may read about their day (ADR-0175), as
  * JSON, or "null" while that connector is closed: today's blocks, the week
  * ahead a line a day, what falls due. Never a calendar event's name, never the

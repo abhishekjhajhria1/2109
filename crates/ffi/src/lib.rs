@@ -2752,6 +2752,18 @@ pub unsafe extern "C" fn brain_studied(handle: *mut Brain, now_ms: f64) -> *mut 
     answering(handle, "studied", move |brain| brain_wire::studied(&brain.session, now_ms))
 }
 
+/// A new reader's first steps on Today (ADR-0176). See
+/// `brain_wire::first_steps`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_first_steps(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "first_steps", move |brain| {
+        brain_wire::first_steps(&brain.session, now_ms)
+    })
+}
+
 /// What a connected AI app may read about the reader's day, or `null`
 /// (ADR-0175). See `brain_wire::day_copy`.
 ///
@@ -5244,6 +5256,12 @@ mod tests {
                 take(brain_studied(ffi, now)),
             );
             same("what was written", written, take(brain_written(ffi, now)));
+            // ADR-0176: a new reader's first steps.
+            same(
+                "the first steps",
+                wasm.first_steps(now).expect("f"),
+                take(brain_first_steps(ffi, now)),
+            );
             // ADR-0175: the day lent to the reader's own AI app.
             let day = wasm.day_copy(now, 330, "{}").expect("d");
             assert_ne!(day, "null", "the grant must have opened it");
