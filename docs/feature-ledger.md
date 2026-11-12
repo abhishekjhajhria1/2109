@@ -308,6 +308,11 @@ same list as the first eight groups, in a reader's words.
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **What if** (12 Nov 2026, ADR-0173): "what if I take the internship,
+  weekdays 10 to 6, from 1 Dec?" in Ask - the week planned twice, and what
+  changes said plainly: the study a week, the free time left (tight under
+  an hour), the gym, the classes it clashes with against what attendance
+  can absorb, and the study left before the exam. Nothing is written
 - **Practice placed in the day** (12 Nov 2026, ADR-0172): a skill with
   sessions a week gets a block on the days its week needs one, at the time
   the reader usually practises; Start on Today starts its clock

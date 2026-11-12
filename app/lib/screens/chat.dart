@@ -439,7 +439,7 @@ class _AskScreenState extends State<AskScreen> {
 }
 
 /// A few things to try, on a first visit: one of each kind of answer - the
-/// day itself first (ADR-0163).
+/// day itself first (ADR-0163), a commitment weighed last (ADR-0173).
 class _Tries extends StatelessWidget {
   const _Tries({required this.onTry});
 
@@ -450,6 +450,7 @@ class _Tries extends StatelessWidget {
     'Remind me to revise for an hour at 7 pm',
     "Email my professor that I'll miss class tomorrow",
     'What did I keep about interviews?',
+    'What if I take an internship, weekdays 10 to 6?',
   ];
 
   @override

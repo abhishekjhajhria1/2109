@@ -142,6 +142,7 @@ pub mod things;
 pub mod time;
 pub mod todo;
 pub mod voice;
+pub mod whatif;
 
 pub use archive::{ArchiveError, Manifest};
 pub use ids::{

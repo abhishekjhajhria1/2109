@@ -67,6 +67,8 @@ pub fn phone_from(json: &str) -> Result<Phone, String> {
             .take(MOST_BUSY)
             .map(|b| (Timestamp::from_millis(b.from_ms), Timestamp::from_millis(b.to_ms)))
             .collect(),
+        // Never from a phone (ADR-0173): only `Session::what_if` weighs.
+        weighing: Vec::new(),
     })
 }
 

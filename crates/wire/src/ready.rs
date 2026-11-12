@@ -133,8 +133,10 @@ pub fn job_with(
 /// A question about the reader's own day, answered (ADR-0163), or `null`
 /// when the words are not one: `{topic, said, lines, door}`. `topic` is
 /// `next`, `today`, `day`, `week`, `due`, `free`, `classes`, `attendance`,
-/// `list`, `practice` or `review`; `door` is where the whole of it can be
-/// seen (`today`, `week`, `list`, `courses`, `practice`, `review`). Writes
+/// `list`, `practice`, `review`, `goals`, `money`, `wait`, `health`,
+/// `month` or `what_if` (ADR-0173: a commitment weighed against the week);
+/// `door` is where the whole of it can be seen (`today`, `week`, `list`,
+/// `courses`, `practice`, `review`, `money`, `letter`, `health`). Writes
 /// nothing and asks no model.
 pub fn about_with(
     session: &Session,
@@ -431,6 +433,90 @@ mod tests {
         {
             assert_eq!(about_with(&session, NOW, 330, "{}", other).unwrap(), "null", "{other}");
         }
+    }
+
+    #[test]
+    fn a_commitment_being_weighed_is_answered_from_the_week_planned_twice() {
+        let mut session = Session::new();
+        // Wednesday 4 Nov 2026, 12:30 in India. Physics is on Tuesdays at
+        // 10, with all four classes so far attended; the gym three times a
+        // week in the evening.
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"tue","start":600,"minutes":60}]}"#,
+            NOW - 30.0 * 86_400_000.0,
+        );
+        for n in 1..=4 {
+            record(
+                &mut session,
+                n,
+                "class_marked",
+                r#"{"course":"phy","attended":true}"#,
+                NOW - (20.0 - n as f64) * 86_400_000.0,
+            );
+        }
+        record(
+            &mut session,
+            5,
+            "exercise_plan",
+            r#"{"kind":"gym","per_week":3,"minutes":60,"from":1020,"until":1260,"hard":false}"#,
+            NOW - 10.0 * 86_400_000.0,
+        );
+        let ask = |text: &str| -> Value {
+            serde_json::from_str(&about_with(&session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+
+        // Weekdays 9 to 5 for six weeks takes six Tuesdays of Physics, and
+        // four of four attended can lose only one.
+        let internship =
+            ask("What if I take the internship, Mon-Fri 9 to 5, from 9 Nov until 18 Dec?");
+        assert_eq!(internship["topic"], "what_if");
+        assert_eq!(internship["door"], "week");
+        assert_eq!(internship["said"], "Not as things are: Physics would fall under 75%.");
+        assert_eq!(
+            internship["lines"],
+            serde_json::json!([
+                "The internship: weekdays, 9:00 am to 5:00 pm, 9 Nov to 18 Dec.",
+                "It clashes with Physics on Tuesdays: 6 classes over its dates, and Physics can miss only 1 to stay at 75%.",
+                "Your study keeps its 3 h 30 min a week.",
+                "Weekdays would leave 6 h 30 min free after study, down from 14 h 30 min.",
+                "The gym keeps its 3 sessions."
+            ])
+        );
+
+        // Seven to ten on weekdays covers the gym's evening window: the
+        // week fits two sessions, at the weekend.
+        let job = ask("what if I do the job weekdays 7am to 10pm");
+        assert_eq!(job["said"], "Only for about 1 week: then Physics would fall under 75%.");
+        assert_eq!(job["lines"][3], "Weekdays would leave 30 min free after study, down from 14 h 30 min: tight, before travel.");
+        assert_eq!(job["lines"][4], "Only 2 of the gym's 3 sessions would fit that week.");
+
+        // Coaching from six leaves the gym its hour from five.
+        let coaching = ask("what if I join coaching mon wed fri 6 to 9");
+        assert_eq!(coaching["said"], "It fits around everything you have planned.");
+        assert_eq!(coaching["lines"][3], "The gym keeps its 3 sessions.");
+
+        assert_eq!(
+            ask("what if I take the internship")["said"],
+            "Say how long the internship takes and it can be weighed against your week."
+        );
+
+        // Weighing writes nothing, and no other reader takes these words
+        // first: not a job, not a deed.
+        let before = session.log().iter().count();
+        for text in [
+            "What if I take the internship, Mon-Fri 9 to 5, from 9 Nov until 18 Dec?",
+            "if I join coaching mon wed fri 6 to 9",
+        ] {
+            assert_eq!(deed_with(&session, "op-x", NOW, 330, text).unwrap(), "null", "{text}");
+            assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null", "{text}");
+        }
+        assert_eq!(session.log().iter().count(), before);
+        // Missing a class weighs no commitment.
+        assert_ne!(ask("what if I miss Physics?")["topic"], "what_if");
+        assert_eq!(ask("can I miss Physics?")["topic"], "attendance");
     }
 
     #[test]

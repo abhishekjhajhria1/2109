@@ -149,6 +149,11 @@ pub struct Phone {
     /// When the phone's calendar says the reader is busy, this week: start
     /// and end only (ADR-0146). Used only with `SignalAllowed { calendar }`.
     pub busy: Vec<(Timestamp, Timestamp)>,
+    /// Time a commitment the reader is weighing would take (ADR-0173):
+    /// planned around like a busy time, and never sent by a phone - only
+    /// [`Session::what_if`] fills it, from words the reader typed, so it
+    /// needs no grant. Never kept.
+    pub weighing: Vec<(Timestamp, Timestamp)>,
 }
 
 /// A change the reader said, offered for one tap (ADR-0165). Nothing in the
@@ -2126,7 +2131,172 @@ impl Session {
                 let (today, week) = self.health(now, offset);
                 about::health(&today, &week)
             }
+            Topic::WhatIf => {
+                let weighed = match crate::whatif::read(question, today) {
+                    Some(proposal) if proposal.minutes.is_some() => {
+                        self.what_if(&proposal, &asked.words, now, offset, phone)
+                    }
+                    Some(proposal) => crate::whatif::incomplete(&proposal),
+                    None => return None,
+                };
+                about::Told { topic: Topic::WhatIf, said: weighed.said, lines: weighed.lines }
+            }
         })
+    }
+
+    /// What a commitment the reader is weighing would change (ADR-0173,
+    /// plan step M52): the seven days from when it starts (from tomorrow at
+    /// the earliest) planned twice by the same planner as Today - as things
+    /// are, and with its time taken like a busy time - and read into the
+    /// study a week, the gym, practice, the classes it clashes with and what
+    /// attendance can absorb, and the study left before the exam. `words`
+    /// are the question's, for naming the exam it asks about. **Nothing is
+    /// written.**
+    pub fn what_if(
+        &self,
+        proposal: &crate::whatif::Proposal,
+        words: &[String],
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::whatif::Weighed {
+        use crate::butler::{local_day, local_instant, weekday_of};
+        use crate::whatif::{read_plan, Clash, Day, Facts};
+        let offset = utc_offset_minutes;
+        let today = local_day(now.instant(), offset);
+        let first = proposal.from.map_or(today + 1, |from| from.max(today + 1));
+        let as_is = Phone {
+            nights: phone.nights.clone(),
+            busy: phone.busy.clone(),
+            ..Phone::default()
+        };
+        let life = self.life();
+        // The gym's week, read once from the Monday it begins (the first on
+        // or after `first`), as things are and with the commitment's time
+        // taken on each of its days: a future day planned alone would
+        // believe nothing was done earlier in its week.
+        let monday = first + (7 - weekday_of(first) as i64) % 7;
+        let gym_week = |phone: &Phone| {
+            self.life_today(Now::at(local_instant(monday, 1, offset)), offset, phone).exercise
+        };
+        let gym_before = gym_week(&as_is);
+        let gym_after = gym_week(&Phone {
+            weighing: (monday..monday + 7).filter_map(|day| proposal.on(day, offset)).collect(),
+            ..as_is.clone()
+        });
+        let session_on = |week: &Option<crate::life::ExerciseWeek>, day: i64| {
+            let week = week.as_ref()?;
+            let planned = week.days.get(weekday_of(day))?;
+            (planned.state == crate::life::DayState::Planned)
+                .then_some(planned.start)
+                .flatten()
+                .map(|start| (i64::from(start), i64::from(start) + i64::from(week.minutes)))
+        };
+        // Per course, how many of its classes the commitment overlaps on each
+        // weekday - the same every week, so a week is enough to count.
+        let mut clashing: BTreeMap<crate::ids::CourseId, [u32; 7]> = BTreeMap::new();
+        let days: Vec<Day> = (0..7)
+            .map(|d| {
+                let day = first + d;
+                let morning = Now::at(local_instant(day, 1, offset));
+                let before = self.planned_with(morning, offset, &as_is);
+                let taken = proposal.on(day, offset);
+                let after = match taken {
+                    Some(span) => {
+                        let with = Phone { weighing: vec![span], ..as_is.clone() };
+                        read_plan(
+                            &self.planned_with(morning, offset, &with),
+                            offset,
+                            session_on(&gym_after, day),
+                        )
+                    }
+                    None => read_plan(&before, offset, session_on(&gym_before, day)),
+                };
+                if let Some((from, to)) = taken {
+                    for (course, slot) in crate::life::classes_on(life, day) {
+                        let (start, end) = crate::life::slot_span(day, slot, offset);
+                        if start < to && from < end {
+                            clashing.entry(course.course.clone()).or_default()
+                                [weekday_of(day)] += 1;
+                        }
+                    }
+                }
+                Day {
+                    day,
+                    before: read_plan(&before, offset, session_on(&gym_before, day)),
+                    after,
+                    runs: taken.is_some(),
+                }
+            })
+            .collect();
+        let clashes: Vec<Clash> = clashing
+            .iter()
+            .filter_map(|(id, per_day)| {
+                let course = life.courses().find(|c| &c.course == id)?;
+                let standing = crate::life::standing(course);
+                let week: u32 = per_day.iter().sum();
+                let lost = match proposal.until {
+                    Some(until) => (first..=until)
+                        .filter(|day| proposal.runs(*day))
+                        .map(|day| per_day[weekday_of(day)])
+                        .sum(),
+                    None => week,
+                };
+                Some(Clash {
+                    name: course.name.clone(),
+                    days: (0..7).filter(|d| per_day[*d] > 0).collect(),
+                    lost,
+                    whole: proposal.until.is_some(),
+                    safe: standing.safe_misses.filter(|_| course.kind.is_class()),
+                    line: course.min_attendance,
+                    class: course.kind.is_class(),
+                })
+            })
+            .collect();
+        let exam = self
+            .companion()
+            .exam_date()
+            .map(|at| local_day(at, offset))
+            .filter(|day| *day > today)
+            .map(|day| (self.exam_called(words), day));
+        let exam_minutes = exam.as_ref().map(|(_, exam_day)| {
+            let typical = |day: i64| &days[(day - first).rem_euclid(7) as usize];
+            (today + 1..*exam_day).fold((0, 0), |(before, after), day| {
+                let d = typical(day);
+                let with = if proposal.runs(day) { d.after.room } else { d.before.room };
+                (before + d.before.room, after + with)
+            })
+        });
+        crate::whatif::weigh(&Facts {
+            proposal: proposal.clone(),
+            days,
+            clashes,
+            exam,
+            exam_minutes,
+            gym: gym_before.as_ref().map(|week| {
+                let planned = |week: &Option<crate::life::ExerciseWeek>| {
+                    week.as_ref().map_or(0, |w| {
+                        w.days
+                            .iter()
+                            .filter(|d| d.state == crate::life::DayState::Planned)
+                            .count() as u32
+                    })
+                };
+                (u32::from(week.target), planned(&gym_before), planned(&gym_after))
+            }),
+        })
+    }
+
+    /// What the exam is called in a sentence: the one the words name, else
+    /// the only one chosen, else "your exam". Exam ids are short names
+    /// ("cat", "gmat"), said in capitals.
+    fn exam_called(&self, words: &[String]) -> String {
+        let exams = self.exams();
+        exams
+            .iter()
+            .find(|exam| words.iter().any(|w| w == &exam.as_str().to_lowercase()))
+            .or_else(|| (exams.len() == 1).then(|| &exams[0]))
+            .map_or_else(|| "your exam".to_owned(), |exam| exam.as_str().to_uppercase())
     }
 
     /// Something said to be done to the day (ADR-0165), as the one change it
@@ -2601,11 +2771,15 @@ impl Session {
     /// the calendar to be read (ADR-0146); nothing otherwise, whatever was
     /// sent (rule 4).
     pub fn busy(&self, phone: &Phone) -> Vec<(Timestamp, Timestamp)> {
-        if self.shape().may_read(crate::op::Signal::Calendar) {
+        let mut busy = if self.shape().may_read(crate::op::Signal::Calendar) {
             phone.busy.clone()
         } else {
             Vec::new()
-        }
+        };
+        // What the reader is weighing is their own words, not a signal read
+        // (ADR-0173): it takes no grant.
+        busy.extend(phone.weighing.iter().copied());
+        busy
     }
 
     /// Life around the studying, answered for this moment (ADR-0145).

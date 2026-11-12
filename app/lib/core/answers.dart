@@ -4904,7 +4904,8 @@ class Told {
   }
 
   /// `next`, `today`, `day`, `week`, `due`, `free`, `classes`,
-  /// `attendance`, `list`, `practice` or `review`.
+  /// `attendance`, `list`, `practice`, `review`, `goals`, `money`, `wait`,
+  /// `health`, `month` or `what_if` (ADR-0173).
   final String topic;
 
   /// The answer, in a sentence or two.

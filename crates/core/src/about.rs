@@ -64,6 +64,9 @@ pub enum Topic {
     /// How a month went: the letter's facts (ADR-0170). Last month unless
     /// the words say this one.
     Month,
+    /// What a commitment being weighed would change (ADR-0173): "what if I
+    /// take the internship, weekdays 10 to 6?"
+    WhatIf,
 }
 
 impl Topic {
@@ -86,6 +89,7 @@ impl Topic {
             Topic::Wait => "wait",
             Topic::Health => "health",
             Topic::Month => "month",
+            Topic::WhatIf => "what_if",
         }
     }
 
@@ -95,7 +99,7 @@ impl Topic {
     pub fn door(self) -> &'static str {
         match self {
             Topic::Next | Topic::Today | Topic::Free | Topic::Wait => "today",
-            Topic::Day | Topic::Week => "week",
+            Topic::Day | Topic::Week | Topic::WhatIf => "week",
             Topic::Due | Topic::List => "list",
             Topic::Classes | Topic::Attendance => "courses",
             Topic::Practice | Topic::Goals => "practice",
@@ -214,6 +218,12 @@ const WEEKDAYS: &[(&str, usize)] = &[
 /// one.
 pub fn read(question: &str) -> Option<Asked> {
     let words = words_of(question);
+    // A commitment being weighed, first (ADR-0173): it takes more words than
+    // a question about the day, and "what if I join a class..." names a
+    // class without asking about one.
+    if crate::whatif::asks(&words) {
+        return Some(Asked { topic: Topic::WhatIf, which: None, time: None, words });
+    }
     if words.is_empty() || words.len() > MOST_WORDS {
         return None;
     }
