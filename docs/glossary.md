@@ -552,6 +552,12 @@ days, or times of something of their own - counted from the log each
 Monday-to-Sunday week, with next week's size suggested from the last four.
 Not **GoalSet**, which is an exam's date. Never a streak.
 
+**Food and water** *(ADR-0171)*
+Glasses of water (about 250 ml each) and whether each meal - breakfast,
+lunch, dinner - was eaten or skipped, as the reader taps or says them. No
+number of glasses is right unless the reader sets one; nothing is said
+about a condition.
+
 **Letter** *(ADR-0170)*
 A month of the reader's own record written to them by Saekhi, in their
 tone: what they practised, exercised, studied, finished and spent. Read

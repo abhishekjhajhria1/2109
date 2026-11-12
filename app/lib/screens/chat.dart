@@ -199,6 +199,7 @@ class _AskScreenState extends State<AskScreen> {
       'review' => ('Review', 'Begin review'),
       'money' => ('Money', 'Open your money'),
       'letter' => ('Your letter', 'Read the whole letter'),
+      'health' => ('Food and water', 'Open food and water'),
       _ => null,
     };
     if (to == null) return null;

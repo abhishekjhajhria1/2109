@@ -1113,6 +1113,12 @@ char *brain_practice(BrainHandle *handle, double now_ms,
    first], suggested|null, said, check_in|null, weeks_left|null}]. Read-only. */
 char *brain_goals(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
 
+/* Food and water (ADR-0171): {today: {glasses, goal, meals: [{meal, ate:
+   true|false|null}], said}, week: {glasses: [7], water_days, per_day,
+   skipped: [3], eaten: [3], said, lines}}. Read-only. Logged with
+   brain_life_op kinds water, meal and water_goal. */
+char *brain_health(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
 /* A letter from Saekhi about a month (ADR-0170): {month, so_far, opening,
    lines, closing, signed, empty}. this_month: the month so far; otherwise
    the last whole month. Read-only. */

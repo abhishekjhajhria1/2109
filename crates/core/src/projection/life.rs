@@ -10,7 +10,8 @@ use std::collections::BTreeMap;
 
 use crate::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use crate::op::{
-    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, Op, OpKind, SpendKind, Weekday,
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, Op, OpKind, SpendKind,
+    Weekday,
 };
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -241,6 +242,13 @@ pub struct Life {
     dropped_spends: std::collections::BTreeSet<OpId>,
     /// The weekly budget and its currency, if the reader set one.
     budget: Option<(u32, String)>,
+    /// Water logged, oldest first: when, and glasses (negative takes back)
+    /// (ADR-0171).
+    water: Vec<(Timestamp, i8)>,
+    /// Meals logged, oldest first: when, which, and whether eaten.
+    meals: Vec<(Timestamp, Meal, bool)>,
+    /// Glasses a day the reader means to drink; 0 is none.
+    water_goal: u8,
 }
 
 impl Projection for Life {
@@ -398,6 +406,21 @@ impl Projection for Life {
                 self.spends.remove(spent);
                 self.dropped_spends.insert(spent.clone());
             }
+            OpKind::WaterLogged { glasses } => {
+                if *glasses != 0 {
+                    self.water.push((op.at, *glasses));
+                    if self.water.len() > RECENT_REVIEWS {
+                        self.water.remove(0);
+                    }
+                }
+            }
+            OpKind::MealLogged { meal, ate } => {
+                self.meals.push((op.at, *meal, *ate));
+                if self.meals.len() > RECENT_REVIEWS {
+                    self.meals.remove(0);
+                }
+            }
+            OpKind::WaterGoalSet { glasses } => self.water_goal = (*glasses).min(30),
             OpKind::SpendBudgetSet { minor, currency } => {
                 self.budget = match currency_code(currency) {
                     Some(code) if *minor > 0 => Some((*minor, code)),
@@ -516,6 +539,21 @@ impl Life {
     /// (ADR-0168).
     pub fn spends(&self) -> impl Iterator<Item = &Spend> {
         self.spends.values()
+    }
+
+    /// Water logged, oldest first: when, and glasses (ADR-0171).
+    pub fn water(&self) -> &[(Timestamp, i8)] {
+        &self.water
+    }
+
+    /// Meals logged, oldest first: when, which, and whether eaten.
+    pub fn meals(&self) -> &[(Timestamp, Meal, bool)] {
+        &self.meals
+    }
+
+    /// Glasses a day the reader means to drink; 0 is none.
+    pub fn water_goal(&self) -> u8 {
+        self.water_goal
     }
 
     /// The weekly budget and its currency, if the reader set one.

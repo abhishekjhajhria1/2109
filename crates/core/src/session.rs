@@ -1970,6 +1970,18 @@ impl Session {
         crate::letter::write(&record, now, utc_offset_minutes, which)
     }
 
+    /// Today's food and water, and the week's (ADR-0171).
+    pub fn health(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> (crate::health::Today, crate::health::Week) {
+        (
+            crate::health::today(self.life(), now, utc_offset_minutes),
+            crate::health::week(self.life(), now, utc_offset_minutes),
+        )
+    }
+
     /// This week's spending (ADR-0168).
     pub fn spending(&self, now: Now, utc_offset_minutes: i16) -> crate::money::Week {
         crate::money::read(self.life(), now, utc_offset_minutes)
@@ -2109,6 +2121,10 @@ impl Session {
             Topic::Review => about::review(&self.planned_with(now, offset, phone)),
             Topic::Goals => about::goals(&crate::goals::read(self.life(), now, offset)),
             Topic::Money => about::money(&crate::money::read(self.life(), now, offset)),
+            Topic::Health => {
+                let (today, week) = self.health(now, offset);
+                about::health(&today, &week)
+            }
         })
     }
 
@@ -2138,6 +2154,32 @@ impl Session {
                     currency,
                     on: spend.on,
                     kind: spend.kind,
+                },
+            });
+        }
+        // Food and water (ADR-0171): "had 2 glasses of water", "skipped
+        // breakfast". After money, so "spent 20 on water" stays a spend.
+        if let Some(said) = crate::health::heard(text) {
+            return Some(match said {
+                crate::health::Heard::Water(glasses) => Proposed {
+                    said: if glasses == 1 {
+                        "Log a glass of water?".to_owned()
+                    } else {
+                        format!("Log {glasses} glasses of water?")
+                    },
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::WaterLogged { glasses },
+                },
+                crate::health::Heard::Meal(meal, ate) => Proposed {
+                    said: format!(
+                        "Log {} as {} today?",
+                        meal.word(),
+                        if ate { "eaten" } else { "skipped" }
+                    ),
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::MealLogged { meal, ate },
                 },
             });
         }

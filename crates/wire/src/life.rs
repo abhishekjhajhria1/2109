@@ -13,7 +13,7 @@ use super::{at, encode, encode_op};
 use brain_core::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
 use brain_core::op::{
-    ClassSlot, CourseKind, ExerciseKind, GoalToward, Obstacle, OpKind, SpendKind, Weekday,
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, OpKind, SpendKind, Weekday,
 };
 use brain_core::session::Session;
 use serde::Serialize;
@@ -419,6 +419,9 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 ///   it from `on`.
 /// - `spend_dropped`: `spent`, the id of the `Spent` op taken back.
 /// - `spend_budget`: `minor` a week (0 for none), `currency`.
+/// - `water` (ADR-0171): `glasses`, negative to take back (-20..=20, not 0).
+/// - `meal`: `meal` (breakfast, lunch, dinner), `ate`.
+/// - `water_goal`: `glasses` a day, 0 for none.
 pub fn life_op(
     op_id: &str,
     at_ms: f64,
@@ -586,6 +589,32 @@ pub fn life_op(
             OpKind::Spent { minor, currency: currency(&fields)?, on, kind }
         }
         "spend_dropped" => OpKind::SpendDropped { spent: OpId::new(text(&fields, "spent")?) },
+        "water" => {
+            let glasses = fields
+                .get("glasses")
+                .and_then(Value::as_i64)
+                .ok_or("glasses is missing or not a whole number")?;
+            if glasses == 0 || !(-20..=20).contains(&glasses) {
+                return Err(format!("{glasses} glasses is not a log"));
+            }
+            OpKind::WaterLogged { glasses: glasses as i8 }
+        }
+        "meal" => {
+            let meal = match text(&fields, "meal")?.as_str() {
+                "breakfast" => Meal::Breakfast,
+                "lunch" => Meal::Lunch,
+                "dinner" => Meal::Dinner,
+                other => return Err(format!("{other:?} is not a meal")),
+            };
+            OpKind::MealLogged { meal, ate: flag(&fields, "ate") }
+        }
+        "water_goal" => {
+            let glasses: u8 = small(&fields, "glasses")?;
+            if glasses > 30 {
+                return Err(format!("{glasses} glasses a day is not a goal"));
+            }
+            OpKind::WaterGoalSet { glasses }
+        }
         "spend_budget" => OpKind::SpendBudgetSet {
             minor: small(&fields, "minor")?,
             currency: currency(&fields)?,

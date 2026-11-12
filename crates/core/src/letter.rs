@@ -161,6 +161,23 @@ pub fn write(record: &Record<'_>, now: Now, offset: i16, which: Month) -> Letter
         ));
     }
 
+    // ---- water (ADR-0171): days logged, and glasses a day on them ----
+    let mut water_days: std::collections::BTreeMap<i64, i32> =
+        std::collections::BTreeMap::new();
+    for (at, glasses) in life.water().iter().filter(|(at, _)| within(*at)) {
+        *water_days.entry(local_day(*at, offset)).or_default() += i32::from(*glasses);
+    }
+    let days: Vec<i32> = water_days.values().copied().filter(|g| *g > 0).collect();
+    if !days.is_empty() {
+        let per_day = (f64::from(days.iter().sum::<i32>()) / days.len() as f64).round() as i32;
+        lines.push(format!(
+            "You logged water on {} {}, about {per_day} {} a day.",
+            days.len(),
+            if days.len() == 1 { "day" } else { "days" },
+            if per_day == 1 { "glass" } else { "glasses" },
+        ));
+    }
+
     // ---- the list ----
     let done = record.done.iter().filter(|at| within(**at)).count();
     match done {
@@ -306,6 +323,8 @@ mod tests {
         practised(&mut life, 4, day(2026, 10, 9), "g", 90);
         practised(&mut life, 5, day(2026, 10, 15), "s", 45);
         practised(&mut life, 6, day(2026, 11, 3), "g", 30);
+        life.apply(&op(20, at(day(2026, 10, 4), 9), OpKind::WaterLogged { glasses: 5 }));
+        life.apply(&op(21, at(day(2026, 10, 6), 9), OpKind::WaterLogged { glasses: 8 }));
         life.apply(&op(7, at(day(2026, 10, 5), 7), OpKind::ExerciseLogged { minutes: 45 }));
         life.apply(&op(8, at(day(2026, 10, 7), 7), OpKind::ExerciseLogged { minutes: 60 }));
         life.apply(&op(
@@ -350,6 +369,7 @@ mod tests {
                  September's 1 h."
                     .to_owned(),
                 "You worked out 2 times, 1 h 45 min in all.".to_owned(),
+                "You logged water on 2 days, about 7 glasses a day.".to_owned(),
                 "You finished 2 things on your list.".to_owned(),
                 "You logged ₹120 of spending, most of it on food.".to_owned(),
                 "Across your classes, 1 of 1 attended so far.".to_owned(),

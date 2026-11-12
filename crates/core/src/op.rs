@@ -1011,6 +1011,30 @@ pub enum OpKind {
         /// The id of the `Spent` op.
         spent: OpId,
     },
+    // ---- Food and water (ADR-0171) ----
+    /// The reader drank water, in their own tap or words: glasses of about
+    /// 250 ml. A negative count takes glasses back - a tap too many - and a
+    /// day's count never falls below zero. Never read from a device.
+    WaterLogged {
+        /// Glasses added, or taken back when negative.
+        glasses: i8,
+    },
+    /// The reader ate a meal, or said they skipped it. The latest for that
+    /// meal on that day is the one that stands.
+    MealLogged {
+        /// Which meal.
+        meal: Meal,
+        /// Whether it was eaten; false is skipped.
+        ate: bool,
+    },
+    /// Glasses a day the reader means to drink, if they say; 0 is none.
+    /// Saekhi sets no number of its own: what is right is the reader's to
+    /// decide, not a rule the app imposes.
+    WaterGoalSet {
+        /// Glasses a day.
+        glasses: u8,
+    },
+
     /// How much the reader means to spend in a week, if they say (ADR-0168).
     /// `minor` of 0 is no budget.
     SpendBudgetSet {
@@ -1160,6 +1184,7 @@ impl OpKind {
             | OpKind::SleepSet { .. }
             | OpKind::WeeklyGoalSet { .. }
             | OpKind::SpendBudgetSet { .. }
+            | OpKind::WaterGoalSet { .. }
             | OpKind::OfferDeclined { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
@@ -1186,7 +1211,9 @@ impl OpKind {
             | OpKind::Practised { .. }
             | OpKind::WeeklyGoalLogged { .. }
             | OpKind::Spent { .. }
-            | OpKind::SpendDropped { .. } => Category::Activity,
+            | OpKind::SpendDropped { .. }
+            | OpKind::WaterLogged { .. }
+            | OpKind::MealLogged { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -1247,6 +1274,9 @@ impl OpKind {
             | OpKind::WeeklyGoalLogged { .. }
             | OpKind::SpendDropped { .. }
             | OpKind::SpendBudgetSet { .. }
+            | OpKind::WaterLogged { .. }
+            | OpKind::MealLogged { .. }
+            | OpKind::WaterGoalSet { .. }
             | OpKind::RoutineSet { .. }
             | OpKind::ToneChosen { .. }
             | OpKind::WatchingAllowed { .. }
@@ -1651,6 +1681,32 @@ pub enum GoalToward {
     Study,
     /// Times the reader says they did it ([`OpKind::WeeklyGoalLogged`]).
     Own,
+}
+
+/// A meal of the day (ADR-0171).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Meal {
+    /// The morning meal.
+    Breakfast,
+    /// The midday meal.
+    Lunch,
+    /// The evening meal.
+    Dinner,
+}
+
+impl Meal {
+    /// Every meal, in the order of a day.
+    pub const ALL: [Meal; 3] = [Meal::Breakfast, Meal::Lunch, Meal::Dinner];
+
+    /// The meal's word, as a reader sees it and as the wire spells it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Meal::Breakfast => "breakfast",
+            Meal::Lunch => "lunch",
+            Meal::Dinner => "dinner",
+        }
+    }
 }
 
 /// What kind of spending a spend is (ADR-0168), read from its words.

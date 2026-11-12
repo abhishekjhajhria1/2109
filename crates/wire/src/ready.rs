@@ -482,6 +482,8 @@ mod tests {
         assert_eq!(offer("practised guitar")["said"], "Log 30 min of Guitar?");
         // Time is practice; money is a spend (ADR-0168).
         assert_eq!(offer("spent 45 min on guitar")["said"], "Log 45 min of Guitar?");
+        assert_eq!(offer("had 2 glasses of water")["said"], "Log 2 glasses of water?");
+        assert_eq!(offer("skipped breakfast")["said"], "Log breakfast as skipped today?");
         let spend = offer("spent 120 on lunch");
         assert_eq!(spend["said"], "Log ₹120 on lunch?");
         assert_eq!(spend["go"], "Log it");

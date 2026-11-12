@@ -264,6 +264,7 @@ class CoreView {
     this.goals = const <GoalRow>[],
     this.spending = Spending.none,
     this.letter = Letter.none,
+    this.health = Health.none,
     this.letterSoFar = Letter.none,
     this.start = StartView.none,
     this.ready = const <Offer>[],
@@ -323,6 +324,9 @@ class CoreView {
 
   /// This week's spending (ADR-0168).
   final Spending spending;
+
+  /// Food and water, today and this week (ADR-0171).
+  final Health health;
 
   /// A letter about the last whole month, and one about this month so far
   /// (ADR-0170).
@@ -1415,6 +1419,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       goals: _keep('goals', brain.goals(now), GoalRow.parseAll),
       spending: _keep('spending', brain.spending(now), Spending.parse),
       letter: _keep('letter', brain.letter(now), Letter.parse),
+      health: _keep('health', brain.health(now), Health.parse),
       letterSoFar: _keep(
         'letterSoFar',
         brain.letter(now, thisMonth: true),

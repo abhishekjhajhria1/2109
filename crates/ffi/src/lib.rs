@@ -3687,6 +3687,22 @@ pub unsafe extern "C" fn brain_goals(
     })
 }
 
+/// Food and water, today and this week (ADR-0171). Read-only. See
+/// `brain_wire::practice::health_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_health(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "health", move |brain| {
+        brain_wire::practice::health_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
 /// A letter from Saekhi about a month of the reader's own record
 /// (ADR-0170): the last whole month, or with `this_month` the month so far.
 /// Read-only. See `brain_wire::practice::letter_with`.

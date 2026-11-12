@@ -28,6 +28,7 @@ import 'assistant.dart';
 import 'browser.dart';
 import 'capture.dart';
 import 'card.dart';
+import 'health.dart';
 import 'letter.dart';
 import 'money.dart';
 import 'focus.dart';
@@ -127,6 +128,13 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         hue: Hue.coral,
         also: 'tasks to do todo reminders',
         open: showTasks,
+      ),
+      Door(
+        name: 'Food and water',
+        glyph: Glyphs.drop,
+        hue: Hue.cyan,
+        also: 'water glasses meals breakfast lunch dinner health food',
+        open: showHealth,
       ),
       Door(
         name: 'Your letter',

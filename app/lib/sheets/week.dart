@@ -49,6 +49,7 @@ class WeekSheet extends StatelessWidget {
         this.goals ?? CoreHost.maybeOf(context)?.goals ?? const <GoalRow>[];
     final Spending money =
         spending ?? CoreHost.maybeOf(context)?.spending ?? Spending.none;
+    final Health health = CoreHost.maybeOf(context)?.health ?? Health.none;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,6 +82,13 @@ class WeekSheet extends StatelessWidget {
           const SectionLabel('Spent'),
           Text(money.said, style: Typo.body.copyWith(color: p.ink)),
           for (final String line in money.lines)
+            Text(line, style: Typo.sub.copyWith(color: p.inkSoft)),
+        ],
+        // **Food and water** (ADR-0171): plain facts, only when logged.
+        if (health.weekLines.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          const SectionLabel('Food and water'),
+          for (final String line in health.weekLines)
             Text(line, style: Typo.sub.copyWith(color: p.inkSoft)),
         ],
         ..._part('Kept', week.kept, more: week.keptMore),

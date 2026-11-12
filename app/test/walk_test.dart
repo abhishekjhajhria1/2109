@@ -91,6 +91,19 @@ void main() {
       expect(find.text('₹120 spent this week.'), findsOneWidget);
       expect(find.text('Most on food: ₹120.'), findsOneWidget);
 
+      // **Food and water, said** (ADR-0171): offered, logged on the tap,
+      // and answered from the log.
+      await walk.ask('had 2 glasses of water');
+      expect(find.text('Log 2 glasses of water?'), findsOneWidget);
+      await walk.tap('Log it');
+      await walk.ask('skipped breakfast');
+      await walk.tap('Log it');
+      await walk.ask('how much water did I drink today');
+      expect(
+        find.text('2 glasses of water today. Breakfast skipped.'),
+        findsOneWidget,
+      );
+
       // **This month, in a letter** (ADR-0170): what was just practised and
       // spent, in the core's sentences, from the same log.
       await walk.ask('how is this month going');

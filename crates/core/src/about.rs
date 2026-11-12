@@ -59,6 +59,8 @@ pub enum Topic {
     Money,
     /// What can wait today, when the day is full (ADR-0169).
     Wait,
+    /// Food and water, today and this week (ADR-0171).
+    Health,
     /// How a month went: the letter's facts (ADR-0170). Last month unless
     /// the words say this one.
     Month,
@@ -82,13 +84,14 @@ impl Topic {
             Topic::Goals => "goals",
             Topic::Money => "money",
             Topic::Wait => "wait",
+            Topic::Health => "health",
             Topic::Month => "month",
         }
     }
 
     /// Where the whole of it can be seen, as a place a surface knows how to
     /// open: `today`, `week`, `list`, `courses`, `practice`, `review`,
-    /// `money` or `letter`.
+    /// `money`, `letter` or `health`.
     pub fn door(self) -> &'static str {
         match self {
             Topic::Next | Topic::Today | Topic::Free | Topic::Wait => "today",
@@ -99,6 +102,7 @@ impl Topic {
             Topic::Review => "review",
             Topic::Money => "money",
             Topic::Month => "letter",
+            Topic::Health => "health",
         }
     }
 }
@@ -251,6 +255,21 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Practice
     } else if has("cards") || (has("review") && any(&["anything", "many", "what", "to"])) {
         Topic::Review
+    } else if any(&[
+        "water",
+        "drank",
+        "drink",
+        "hydrated",
+        "meal",
+        "meals",
+        "breakfast",
+        "lunch",
+        "dinner",
+        "ate",
+        "eaten",
+        "eat",
+    ]) {
+        Topic::Health
     } else if says("last month")
         || says("this month")
         || says("my month")
@@ -871,6 +890,13 @@ pub fn goals(goals: &[crate::goals::Standing]) -> Told {
     Told { topic: Topic::Goals, said, lines }
 }
 
+/// Food and water (ADR-0171): today in a sentence, the week under it.
+pub fn health(today: &crate::health::Today, week: &crate::health::Week) -> Told {
+    let mut lines = week.lines.clone();
+    lines.truncate(MOST_LINES);
+    Told { topic: Topic::Health, said: today.said.clone(), lines }
+}
+
 /// How a month went (ADR-0170): the letter's opening and its facts.
 pub fn month(letter: &crate::letter::Letter) -> Told {
     let mut lines = letter.lines.clone();
@@ -990,6 +1016,8 @@ mod tests {
             ("how was last month", Topic::Month),
             ("how is this month going", Topic::Month),
             ("my letter", Topic::Month),
+            ("how much water did i drink today", Topic::Health),
+            ("did i eat breakfast", Topic::Health),
             ("i have too much to do today", Topic::Wait),
             ("anything to review?", Topic::Review),
             ("how many cards", Topic::Review),

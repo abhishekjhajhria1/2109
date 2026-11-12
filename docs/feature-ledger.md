@@ -308,6 +308,10 @@ same list as the first eight groups, in a reader's words.
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **Food and water** (12 Nov 2026, ADR-0171): glasses of water and each
+  meal eaten or skipped, by one tap on You or said in Ask ("had 2 glasses
+  of water"); today and the week in plain facts; an optional goal the
+  reader sets; in the Sunday week and the monthly letter
 - **A letter from Saekhi** (12 Nov 2026, ADR-0170): last month, or this
   month so far, written from the record in the reader's tone - practice,
   exercise, study days, tasks finished, spending, classes; on You and in
@@ -393,8 +397,9 @@ number says where it sits in the plan.
 15. ~~A letter from Saekhi, monthly~~ - built 12 Nov 2026 (ADR-0170) in the
     reader's existing tone; not yet: a yearly letter, a notification on the
     first of the month (M44)
-16. Habits and health in a hostel: food and water, movement, mood beyond
-    the one tap (M45)
+16. ~~Habits and health in a hostel: food and water~~ - built 12 Nov 2026
+    (ADR-0171); a habit the reader picks is a goal of their own
+    (ADR-0167); not yet: stress beyond the mood tap, a water reminder (M45)
 17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;
     MBBS para-clinical and clinical
 18. Our own AI model; a hosted AI tier the reader can choose

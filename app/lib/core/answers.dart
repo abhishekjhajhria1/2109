@@ -4261,6 +4261,71 @@ class GoalRow {
   final int? weeksLeft;
 }
 
+/// Food and water, today and this week (ADR-0171), as `brain_health`
+/// answers it. Every sentence is the core's.
+class Health {
+  const Health({
+    required this.glasses,
+    required this.goal,
+    required this.meals,
+    required this.said,
+    required this.weekSaid,
+    this.weekLines = const <String>[],
+    this.week = const <int>[],
+  });
+
+  static const Health none = Health(
+    glasses: 0,
+    goal: 0,
+    meals: <String, bool?>{},
+    said: '',
+    weekSaid: '',
+  );
+
+  static Health parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final Object? t = decoded['today'];
+    final Object? w = decoded['week'];
+    if (t is! Map<String, dynamic> || w is! Map<String, dynamic>) return none;
+    return Health(
+      glasses: _int(t, 'glasses'),
+      goal: _int(t, 'goal'),
+      meals: <String, bool?>{
+        for (final Object? m in (t['meals'] as List?) ?? const <Object?>[])
+          if (m is Map<String, dynamic> && _str(m, 'meal').isNotEmpty)
+            _str(m, 'meal'): m['ate'] as bool?,
+      },
+      said: _str(t, 'said'),
+      weekSaid: _str(w, 'said'),
+      weekLines: <String>[
+        for (final Object? l in (w['lines'] as List?) ?? const <Object?>[])
+          if (l is String) l,
+      ],
+      week: <int>[
+        for (final Object? g in (w['glasses'] as List?) ?? const <Object?>[])
+          if (g is num) g.toInt(),
+      ],
+    );
+  }
+
+  /// Glasses today, and the reader's own goal (0 for none).
+  final int glasses;
+  final int goal;
+
+  /// Each meal - `breakfast`, `lunch`, `dinner` - eaten, skipped, or null
+  /// when not logged.
+  final Map<String, bool?> meals;
+
+  /// Today in a sentence.
+  final String said;
+
+  /// The week in a sentence, the lines under it, and glasses each day.
+  final String weekSaid;
+  final List<String> weekLines;
+  final List<int> week;
+}
+
 /// A letter from Saekhi about a month (ADR-0170), as `brain_letter`
 /// answers it. Every sentence is the core's.
 class Letter {

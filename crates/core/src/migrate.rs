@@ -393,6 +393,14 @@ pub const STEPS: &[Step] = &[
         reason: "Spent, SpendDropped and SpendBudgetSet: a spending log by tap or by \
                  saying it, and a weekly budget (ADR-0168)",
     },
+    Step {
+        from: 30,
+        to: 31,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "WaterLogged, MealLogged and WaterGoalSet: food and water, logged by \
+                 the reader's own tap or words (ADR-0171)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

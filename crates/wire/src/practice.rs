@@ -237,6 +237,37 @@ pub fn letter_with(
     })
 }
 
+/// Food and water (ADR-0171): `{today: {glasses, goal, meals: [{meal, ate:
+/// true|false|null}], said}, week: {glasses: [7, Monday first], water_days,
+/// per_day, skipped: [3], eaten: [3], said, lines}}`. Read-only.
+pub fn health_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> Result<String, String> {
+    let (today, week) = session.health(at(now_ms), utc_offset_minutes);
+    encode(&serde_json::json!({
+        "today": {
+            "glasses": today.glasses,
+            "goal": today.goal,
+            "meals": today.meals.iter().map(|(meal, ate)| serde_json::json!({
+                "meal": meal.word(),
+                "ate": ate,
+            })).collect::<Vec<_>>(),
+            "said": today.said,
+        },
+        "week": {
+            "glasses": week.glasses,
+            "water_days": week.water_days,
+            "per_day": week.per_day,
+            "skipped": week.skipped,
+            "eaten": week.eaten,
+            "said": week.said,
+            "lines": week.lines,
+        },
+    }))
+}
+
 #[derive(Serialize)]
 struct LetterDto {
     month: String,
@@ -460,5 +491,34 @@ mod tests {
             serde_json::from_str(&letter_with(&session, now, 330, false).unwrap()).unwrap();
         assert_eq!(last["month"], "October");
         assert_eq!(last["empty"], true);
+    }
+
+    #[test]
+    fn food_and_water_are_logged_and_told_through_the_wire() {
+        let mut session = Session::new();
+        let mut write = |id: &str, kind: &str, fields: &str, at_ms: f64| {
+            let json = super::super::life::life_op(id, at_ms, kind, fields).unwrap();
+            session
+                .record(serde_json::from_str::<brain_core::op::PendingOp>(&json).unwrap())
+                .unwrap();
+        };
+        let now = 1_793_775_600_000.0;
+        write("op-w1", "water", r#"{"glasses":3}"#, now - 60_000.0);
+        write("op-w2", "water", r#"{"glasses":-1}"#, now - 50_000.0);
+        write("op-m", "meal", r#"{"meal":"lunch","ate":true}"#, now - 40_000.0);
+        write("op-g", "water_goal", r#"{"glasses":8}"#, now - 30_000.0);
+        let told: serde_json::Value =
+            serde_json::from_str(&health_with(&session, now, 330).unwrap()).unwrap();
+        assert_eq!(told["today"]["said"], "2 of 8 glasses of water today. Lunch eaten.");
+        assert_eq!(told["today"]["meals"][1]["ate"], true);
+        assert_eq!(told["today"]["meals"][0]["ate"], serde_json::Value::Null);
+        for (kind, bad) in [
+            ("water", r#"{"glasses":0}"#),
+            ("water", r#"{"glasses":99}"#),
+            ("meal", r#"{"meal":"brunch","ate":true}"#),
+            ("water_goal", r#"{"glasses":200}"#),
+        ] {
+            assert!(super::super::life::life_op("op-x", now, kind, bad).is_err(), "{bad}");
+        }
     }
 }
