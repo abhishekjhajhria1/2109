@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 31;
+const int expectedSchema = 32;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -1746,6 +1746,12 @@ class Brain {
   /// literal `null` while that connector is closed. Built by the core and
   /// nowhere else (`connect.rs`): names and standings, never the syllabus.
   String studied(DateTime now) => _at('brain_studied', now);
+
+  /// What a connected AI app may read about the reader's day, or `null`
+  /// while that connector is closed (ADR-0175). [phoneJson] is what the
+  /// phone read today, so the copy is the day Today shows.
+  String dayCopy(DateTime now, String phoneJson) =>
+      _with('brain_day_copy', now, phoneJson);
 
   /// What a connected AI app may read of what was written and saved, as JSON,
   /// or `null` while that connector is closed.

@@ -68,6 +68,40 @@ pub const HARD_BEFORE_SLEEP: i64 = 60;
 /// The walk offered instead of a hard session after a short night.
 pub const WALK_MINUTES: u16 = 20;
 
+/// The least a workout from the watch lasts to count as a session, in
+/// minutes, however short the plan's sessions (ADR-0174).
+pub const WORKOUT_LEAST_MINUTES: u32 = 15;
+
+/// A workout the phone's health store recorded (ADR-0174): from a watch or a
+/// fitness app, read with the reader's `SignalAllowed { workouts }` and never
+/// kept - an argument, as the nights are (ADR-0073).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Workout {
+    /// When it ended.
+    pub ended: Timestamp,
+    /// How long it lasted.
+    pub minutes: u32,
+    /// What kind, in the plan's words, when Health Connect's kind maps to
+    /// one; `None` for anything else (a dance class, a climb).
+    pub kind: Option<ExerciseKind>,
+}
+
+/// Whether a workout of `kind` is a session of a plan of `plan` (ADR-0174).
+///
+/// Watches record walks on their own, so a walk to class must never tick a
+/// gym plan: the kinds have to match. A run is a walk and more; a home
+/// workout is whatever was done at home - strength, yoga, or a kind Health
+/// Connect has no word for.
+pub fn counts_for(plan: ExerciseKind, kind: Option<ExerciseKind>) -> bool {
+    use ExerciseKind as K;
+    match (plan, kind) {
+        (K::Walk, Some(K::Walk | K::Run)) => true,
+        (K::Home, Some(K::Gym | K::Yoga | K::Home) | None) => true,
+        (plan, Some(kind)) => plan == kind,
+        (_, None) => false,
+    }
+}
+
 /// Sessions done before the reader's own best time is used.
 pub const SESSIONS_FOR_BEST_TIME: usize = 3;
 
@@ -178,6 +212,9 @@ pub struct Inputs<'a> {
     /// When the phone's calendar says the reader is busy, when they allowed
     /// it to be read (ADR-0146). Never kept.
     pub busy: &'a [(Timestamp, Timestamp)],
+    /// The workouts the phone's health store recorded, when the reader
+    /// allowed them to be read (ADR-0174). Never kept.
+    pub workouts: &'a [Workout],
 }
 
 /// Everything, for this moment.
@@ -205,6 +242,7 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
                 plan,
                 life,
                 &busy,
+                inputs.workouts,
                 sizing.light_day,
                 short,
                 quiet,
@@ -342,6 +380,7 @@ pub fn exercise_week(
     plan: &ExercisePlan,
     life: &Life,
     busy: &[(Timestamp, Timestamp)],
+    workouts: &[Workout],
     light_day: bool,
     short: bool,
     quiet: i64,
@@ -356,13 +395,24 @@ pub fn exercise_week(
         let d = local_day(*at, offset);
         (monday..=sunday).contains(&d).then_some(d)
     };
-    let done_days: BTreeSet<i64> =
-        life.sessions().iter().filter_map(|(at, _)| in_week(at)).collect();
-    let skipped_days: BTreeSet<i64> = life.skipped().iter().filter_map(in_week).collect();
-
     let target = if exam_close { plan.per_week.min(EXAM_SESSIONS) } else { plan.per_week };
     let minutes =
         if exam_close { plan.minutes.min(EXAM_SESSION_MINUTES) } else { plan.minutes };
+    // A session the reader logged, or a workout the watch recorded that is
+    // this plan's kind and at least half a session long (ADR-0174).
+    let least = (u32::from(minutes) / 2).max(WORKOUT_LEAST_MINUTES);
+    let done_days: BTreeSet<i64> = life
+        .sessions()
+        .iter()
+        .filter_map(|(at, _)| in_week(at))
+        .chain(
+            workouts
+                .iter()
+                .filter(|w| w.minutes >= least && counts_for(plan.kind, w.kind))
+                .filter_map(|w| in_week(&w.ended)),
+        )
+        .collect();
+    let skipped_days: BTreeSet<i64> = life.skipped().iter().filter_map(in_week).collect();
     let latest_end =
         i64::from(plan.until).min(if plan.hard { quiet - HARD_BEFORE_SLEEP } else { quiet });
     let latest_start = latest_end - i64::from(minutes);
@@ -1027,4 +1077,23 @@ pub fn stop(
     let full_on_little_sleep = short && done_today >= size;
     (minute >= STOP_FROM && (overwork || full_on_little_sleep))
         .then(|| "That's a full day. Tomorrow's ready. Call it a night?".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ExerciseKind as K;
+
+    #[test]
+    fn a_watch_workout_counts_only_for_a_plan_of_its_kind() {
+        assert!(counts_for(K::Gym, Some(K::Gym)));
+        assert!(!counts_for(K::Gym, Some(K::Walk)), "a walk to class is not the gym");
+        assert!(!counts_for(K::Gym, None));
+        assert!(counts_for(K::Walk, Some(K::Run)), "a run is a walk and more");
+        assert!(!counts_for(K::Run, Some(K::Walk)));
+        assert!(counts_for(K::Home, Some(K::Yoga)));
+        assert!(counts_for(K::Home, None), "a home workout Health Connect has no word for");
+        assert!(!counts_for(K::Home, Some(K::Walk)));
+        assert!(counts_for(K::Sport, Some(K::Sport)));
+    }
 }

@@ -97,6 +97,11 @@
          total, read, handed to the core and dropped, never stored. -->
     <uses-permission android:name="android.permission.health.READ_STEPS"/>
 
+    <!-- Workouts, only once the reader turns *Workouts* on (ADR-0174): this
+         week's exercise sessions from a watch or a fitness app - end, length
+         and kind - read, handed to the core and dropped, never stored. -->
+    <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
+
     <!-- Today's screen time, as one total (ADR-0103 section 4). A special
          permission the reader grants in the system's own Usage access screen -
          no dialog can grant it - and read only when the log also holds

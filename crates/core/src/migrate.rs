@@ -401,6 +401,15 @@ pub const STEPS: &[Step] = &[
         reason: "WaterLogged, MealLogged and WaterGoalSet: food and water, logged by \
                  the reader's own tap or words (ADR-0171)",
     },
+    Step {
+        from: 31,
+        to: 32,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::Sleep and Signal::Workouts: the nights and the watch's \
+                 workouts from Health Connect, each behind its own grant (ADR-0174); \
+                 Connector::Day: the reader's day lent to their own AI app (ADR-0175)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

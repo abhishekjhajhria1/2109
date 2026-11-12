@@ -2752,6 +2752,29 @@ pub unsafe extern "C" fn brain_studied(handle: *mut Brain, now_ms: f64) -> *mut 
     answering(handle, "studied", move |brain| brain_wire::studied(&brain.session, now_ms))
 }
 
+/// What a connected AI app may read about the reader's day, or `null`
+/// (ADR-0175). See `brain_wire::day_copy`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_day_copy(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "day_copy", move |brain| {
+        brain_wire::day_copy(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// What a connected AI app may read of what was written and saved, or `null`.
 /// See `brain_wire::written`.
 ///
@@ -5208,7 +5231,7 @@ mod tests {
                     true,
                 )),
             );
-            for (id, which) in [("op-cs", "studied"), ("op-cn", "notes")] {
+            for (id, which) in [("op-cs", "studied"), ("op-cn", "notes"), ("op-cd", "day")] {
                 let op = brain_wasm::connector_allowed_op(id, now, which, true).expect("op");
                 wasm.append(&op).expect("appends");
                 take(brain_append(ffi, c(&op).as_ptr())).expect("appends");
@@ -5221,6 +5244,10 @@ mod tests {
                 take(brain_studied(ffi, now)),
             );
             same("what was written", written, take(brain_written(ffi, now)));
+            // ADR-0175: the day lent to the reader's own AI app.
+            let day = wasm.day_copy(now, 330, "{}").expect("d");
+            assert_ne!(day, "null", "the grant must have opened it");
+            same("the day lent", day, take(brain_day_copy(ffi, now, 330, c("{}").as_ptr())));
 
             // ADR-0090. A save filed against a concept on the phone and not in
             // the browser is a page that lights a star on one screen only, and

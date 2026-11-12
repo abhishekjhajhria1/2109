@@ -82,7 +82,7 @@ node extension/test/worker.cjs
 node extension/test/pairing.cjs           # a real Chrome and a real socket
 
 # The connector host (ADR-0089), end to end with the same nodejs core: the
-# phone's sealing, the host, and MCP as Claude sends it. 32 checks.
+# phone's sealing, the host, and MCP as Claude sends it. 40 checks.
 node connect/test/host.cjs
 
 # The party host (ADR-0096): five readers on five phones, the real core,

@@ -65,6 +65,9 @@ class MainActivity : FlutterActivity() {
         /** The steps permission's answer (ADR-0141). */
         private const val STEPS_PERMISSION = 4812
 
+        /** The workouts permission's answer (ADR-0174). */
+        private const val WORKOUTS_PERMISSION = 4817
+
         /**
          * The four ways something outside the app can ask it to capture
          * (ADR-0076) — three launcher shortcuts and the Quick Settings tile.
@@ -735,6 +738,12 @@ class MainActivity : FlutterActivity() {
                 STEPS_PERMISSION,
             )
         }
+        sleep.askWorkouts = {
+            startActivityForResult(
+                sleepContract.createIntent(this, setOf(Rest.READ_EXERCISE)),
+                WORKOUTS_PERMISSION,
+            )
+        }
         this.rest = sleep
         nights.setMethodCallHandler(guarded("rest") { call, result -> sleep.handle(call, result) })
 
@@ -994,6 +1003,9 @@ class MainActivity : FlutterActivity() {
         }
         if (requestCode == STEPS_PERMISSION) {
             rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == WORKOUTS_PERMISSION) {
+            rest?.onWorkoutsAnswer(sleepContract.parseResult(resultCode, data))
         }
         if (requestCode == SCAN_PAGES) {
             val answer = scanning ?: return

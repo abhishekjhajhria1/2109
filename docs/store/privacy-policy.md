@@ -58,12 +58,16 @@ each of them off, and delete what they sent.
   changed in that app.
 - **The clipboard.** Read only while Saekhi is open, only if you allowed it,
   and nothing is saved unless you tap *Keep*.
-- **Sleep** and **steps** from Health Connect, **today's screen time**, and
-  **which apps** it went to (the top few, by name and minutes), each only if
-  you turned it on. They are read on your phone to plan your day and are not
-  kept, sent or shared.
+- **Sleep**, **steps** and **workouts** (from a watch or a fitness app that
+  shares with Health Connect: when each ended, how long, and what kind),
+  **today's screen time**, and **which apps** it went to (the top few, by
+  name and minutes), each only if you turned it on. They are read on your
+  phone to plan your day and are not kept, sent or shared.
+- **Your calendar's busy times**, only if you turned on *Plan around your
+  calendar*: when each event starts and ends, never its name, place or who
+  is there. Read on your phone to plan around and not kept.
 - **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
-  calendar app; Saekhi does not read your calendar.
+  calendar app.
 
 ## What can leave your phone, and only if you turn it on
 

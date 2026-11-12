@@ -59,7 +59,12 @@ fn nothing_is_read_until_each_signal_is_allowed() {
     let none: Value =
         serde_json::from_str(&brain_wire::signals::signals(&session).expect("ok"))
             .expect("json");
-    assert_eq!(none, serde_json::json!({"apps": false, "steps": false, "calendar": false}));
+    assert_eq!(
+        none,
+        serde_json::json!({
+            "apps": false, "steps": false, "calendar": false, "sleep": false, "workouts": false
+        })
+    );
 
     record(
         &mut session,
@@ -88,6 +93,33 @@ fn nothing_is_read_until_each_signal_is_allowed() {
     assert!(
         brain_wire::signals::signal_allowed_op("op-x", MONDAY_4PM, "location", true).is_err()
     );
+}
+
+#[test]
+fn a_short_night_lightens_the_day_only_once_sleep_is_allowed() {
+    // ADR-0174: four hours, ending at 6:30 this morning.
+    let woke = MONDAY_4PM - (9.0 * 60.0 + 30.0) * 60_000.0;
+    let phone = format!(r#"{{"nights":[{{"woke_ms":{woke},"minutes":240}}]}}"#);
+    let said = |session: &Session| -> String {
+        let day: Value = serde_json::from_str(
+            &brain_wire::signals::day_with(session, MONDAY_4PM, IST, &phone).expect("answered"),
+        )
+        .expect("json");
+        day["said"].as_str().unwrap_or_default().to_owned()
+    };
+    let mut session = Session::new();
+    with_a_task(&mut session);
+    assert!(!said(&session).contains("short night"), "{}", said(&session));
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-sl", MONDAY_4PM, "sleep", true),
+    );
+    assert!(said(&session).contains("A short night"), "{}", said(&session));
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-sl2", MONDAY_4PM, "sleep", false),
+    );
+    assert!(!said(&session).contains("short night"), "taken back, it is not read again");
 }
 
 #[test]

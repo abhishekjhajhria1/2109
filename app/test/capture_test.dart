@@ -338,11 +338,23 @@ void main() {
     testWidgets('a log long enough to matter is looked at', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _Settings(view: _view(due: 0, ops: Rest.leastOps)));
+      await _pump(
+        tester,
+        _Settings(
+          view: _view(due: 0, ops: Rest.leastOps, signals: _sleepOn),
+        ),
+      );
 
       // Asked, and asked in order: what is there, then whether it will answer.
       expect(asked, contains('available'));
       expect(asked, contains('granted'));
+    });
+
+    testWidgets('without the reader\'s sleep switch, Health Connect is not '
+        'asked at all', (WidgetTester tester) async {
+      // ADR-0174: Android's permission is not the reader's yes.
+      await _pump(tester, _Settings(view: _view(due: 0, ops: Rest.leastOps)));
+      expect(asked, isEmpty);
     });
   });
 }
@@ -351,7 +363,13 @@ void main() {
 /// says nothing, so the label is the contract.
 final Finder _key = find.bySemanticsLabel('Capture something');
 
-CoreView _view({required int due, int ops = 0}) => CoreView(
+const Map<String, bool> _sleepOn = <String, bool>{'sleep': true};
+
+CoreView _view({
+  required int due,
+  int ops = 0,
+  Map<String, bool> signals = const <String, bool>{},
+}) => CoreView(
   today: TodayView.parse(
     '{"headline":"${due == 0 ? "Nothing due." : "$due cards due."}",'
     '"due_cards":$due,"due_minutes":${due * 2},'
@@ -375,6 +393,7 @@ CoreView _view({required int due, int ops = 0}) => CoreView(
   examBlurbs: const <String, String>{},
   notes: const <NoteRow>[],
   wanted: const <String>[],
+  signals: signals,
 );
 
 /// Today, with the map-target channel it expects above it.

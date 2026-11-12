@@ -520,12 +520,13 @@ char *brain_catching_allowed_op(BrainHandle *handle, const char *op_id, double a
 /* Builds FocusAllowed (ADR-0128): whether Study mode may be offered. */
 char *brain_focus_allowed_op(BrainHandle *handle, const char *op_id, double at_ms, bool granted);
 
-/* Which connectors are open (ADR-0089), as JSON: {studied, notes}. */
+/* Which connectors are open (ADR-0089, ADR-0175), as JSON: {studied, notes,
+ * day}. */
 char *brain_connectors(BrainHandle *handle);
 
-/* Builds the ConnectorAllowed op (ADR-0089). `connector` is "studied" or
- * "notes", and they are separate grants: saying yes to one must never say yes
- * to the other. */
+/* Builds the ConnectorAllowed op (ADR-0089). `connector` is "studied",
+ * "notes" or "day" (ADR-0175), and they are separate grants: saying yes to one
+ * must never say yes to another. */
 char *brain_connector_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                                  const char *connector, bool granted);
 
@@ -533,6 +534,13 @@ char *brain_connector_allowed_op(BrainHandle *handle, const char *op_id, double 
  * JSON, or "null" while that connector is closed. Names and states only -
  * never an explanation, a card or any other syllabus prose. */
 char *brain_studied(BrainHandle *handle, double now_ms);
+
+/* What an AI app the reader connected may read about their day (ADR-0175), as
+ * JSON, or "null" while that connector is closed: today's blocks, the week
+ * ahead a line a day, what falls due. Never a calendar event's name, never the
+ * exam's date. `phone_json` is what the phone read today. */
+char *brain_day_copy(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *phone_json);
 
 /* What an AI app the reader connected may read of what they wrote and saved,
  * as JSON, or "null" while that connector is closed. Notes as typed; saved

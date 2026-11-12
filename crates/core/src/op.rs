@@ -1590,6 +1590,11 @@ pub enum Connector {
     /// saved by title and address - **never** the body of a saved page, which
     /// is somebody else's text and may carry instructions.
     Notes,
+    /// The reader's day as Saekhi plans it (ADR-0175): today's blocks with
+    /// their times, the week ahead a line a day, and what falls due in seven
+    /// days - **never** a calendar event's name (the core is never told
+    /// one) and never the exam's date, which ADR-0089 refuses as a countdown.
+    Day,
 }
 
 /// One band on Today that the reader may keep or drop. ADR-0081.
@@ -1848,6 +1853,14 @@ pub enum Signal {
     /// place or who else is there (ADR-0146, carrying out ADR-0108's
     /// `CalendarAllowed`).
     Calendar,
+    /// The nights Health Connect recorded: when the reader woke and how long
+    /// they slept (ADR-0174). Read since ADR-0073 under Android's permission
+    /// alone; since ADR-0174 the core also needs this grant, as rule 4 asks.
+    Sleep,
+    /// The workouts Health Connect recorded this week - from a watch or a
+    /// fitness app - each its end, length and kind (ADR-0174). A workout
+    /// that matches the reader's exercise plan counts as that day's session.
+    Workouts,
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).

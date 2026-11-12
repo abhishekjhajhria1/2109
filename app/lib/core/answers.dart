@@ -439,9 +439,13 @@ class CatchingView {
 /// Which connectors an AI app the reader connected may read (ADR-0089), as
 /// `brain_connectors` answers it.
 class ConnectorsView {
-  const ConnectorsView({required this.studied, required this.notes});
+  const ConnectorsView({
+    required this.studied,
+    required this.notes,
+    this.day = false,
+  });
 
-  /// A reader who has opened neither, which is what a log with no
+  /// A reader who has opened none, which is what a log with no
   /// `ConnectorAllowed` op answers.
   static const ConnectorsView none = ConnectorsView(
     studied: false,
@@ -454,6 +458,7 @@ class ConnectorsView {
     return ConnectorsView(
       studied: m['studied'] == true,
       notes: m['notes'] == true,
+      day: m['day'] == true,
     );
   }
 
@@ -463,8 +468,16 @@ class ConnectorsView {
   /// Whether notes and saved pages may be read.
   final bool notes;
 
-  /// Whether this connector is open: `studied` or `notes`.
-  bool open(String connector) => connector == 'studied' ? studied : notes;
+  /// Whether the day may be read (ADR-0175).
+  final bool day;
+
+  /// Whether this connector is open: `studied`, `notes` or `day`.
+  bool open(String connector) => switch (connector) {
+    'studied' => studied,
+    'notes' => notes,
+    'day' => day,
+    _ => false,
+  };
 }
 
 /// One band the composer can offer.

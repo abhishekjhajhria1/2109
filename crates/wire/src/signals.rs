@@ -2,18 +2,19 @@
 //! are allowed, and the phone's answer about today handed in whole.
 //!
 //! Everything a phone reads arrives as one JSON object, `{nights, screen,
-//! apps, steps}`, and goes into a query as an argument. Nothing in it is ever
-//! written to the log.
+//! apps, steps, busy, workouts}`, and goes into a query as an argument.
+//! Nothing in it is ever written to the log.
 
 use super::{at, encode, encode_op, nights_from};
 use brain_core::day::AppUse;
-use brain_core::op::{OpKind, Signal};
+use brain_core::life::Workout;
+use brain_core::op::{ExerciseKind, OpKind, Signal};
 use brain_core::session::{Phone, Session};
 use brain_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-/// Builds `SignalAllowed` for `apps`, `steps` or `calendar`, refusing any
-/// other word.
+/// Builds `SignalAllowed` for `apps`, `steps`, `calendar`, `sleep` or
+/// `workouts` (ADR-0174), refusing any other word.
 pub fn signal_allowed_op(
     op_id: &str,
     at_ms: f64,
@@ -23,15 +24,17 @@ pub fn signal_allowed_op(
     encode_op(op_id, at_ms, OpKind::SignalAllowed { signal: signal_from(signal)?, allowed })
 }
 
-/// Which signals the reader allowed: `{apps, steps, calendar}`. `apps` is
-/// only true with the screen's total allowed too, because it is that total
-/// broken down.
+/// Which signals the reader allowed: `{apps, steps, calendar, sleep,
+/// workouts}`. `apps` is only true with the screen's total allowed too,
+/// because it is that total broken down.
 pub fn signals(session: &Session) -> Result<String, String> {
     let shape = session.shape();
     encode(&SignalsDto {
         apps: session.companion().may_watch() && shape.may_read(Signal::Apps),
         steps: shape.may_read(Signal::Steps),
         calendar: shape.may_read(Signal::Calendar),
+        sleep: shape.may_read(Signal::Sleep),
+        workouts: shape.may_read(Signal::Workouts),
     })
 }
 
@@ -67,9 +70,43 @@ pub fn phone_from(json: &str) -> Result<Phone, String> {
             .take(MOST_BUSY)
             .map(|b| (Timestamp::from_millis(b.from_ms), Timestamp::from_millis(b.to_ms)))
             .collect(),
+        workouts: raw
+            .workouts
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|w| w.minutes > 0 && w.minutes <= LONGEST_WORKOUT_MINUTES)
+            .take(MOST_WORKOUTS)
+            .map(|w| Workout {
+                ended: Timestamp::from_millis(w.ended_ms),
+                minutes: w.minutes,
+                kind: exercise_kind(&w.kind),
+            })
+            .collect(),
         // Never from a phone (ADR-0173): only `Session::what_if` weighs.
         weighing: Vec::new(),
     })
+}
+
+/// At most this many workouts are taken from a phone: two a day for a
+/// week, and more.
+const MOST_WORKOUTS: usize = 40;
+
+/// A workout longer than this is a watch left running: eight hours.
+const LONGEST_WORKOUT_MINUTES: u32 = 8 * 60;
+
+/// A workout's kind as the phone words it - `gym`, `run`, `sport`, `yoga`,
+/// `home`, `walk` - in the plan's words; anything else is no kind the plan
+/// knows (ADR-0174).
+fn exercise_kind(word: &str) -> Option<ExerciseKind> {
+    match word {
+        "gym" => Some(ExerciseKind::Gym),
+        "run" => Some(ExerciseKind::Run),
+        "sport" => Some(ExerciseKind::Sport),
+        "yoga" => Some(ExerciseKind::Yoga),
+        "home" => Some(ExerciseKind::Home),
+        "walk" => Some(ExerciseKind::Walk),
+        _ => None,
+    }
 }
 
 /// At most this many busy times are taken from a phone: a fortnight of a
@@ -162,7 +199,11 @@ fn signal_from(word: &str) -> Result<Signal, String> {
         "apps" => Ok(Signal::Apps),
         "steps" => Ok(Signal::Steps),
         "calendar" => Ok(Signal::Calendar),
-        other => Err(format!("not a signal: {other:?} (apps, steps or calendar)")),
+        "sleep" => Ok(Signal::Sleep),
+        "workouts" => Ok(Signal::Workouts),
+        other => {
+            Err(format!("not a signal: {other:?} (apps, steps, calendar, sleep or workouts)"))
+        }
     }
 }
 
@@ -179,6 +220,17 @@ struct PhoneIn {
     /// Busy times from the calendar: start and end, nothing else (ADR-0146).
     #[serde(default)]
     busy: Option<Vec<BusyIn>>,
+    /// Workouts from the health store: end, length, kind (ADR-0174).
+    #[serde(default)]
+    workouts: Option<Vec<WorkoutIn>>,
+}
+
+#[derive(Deserialize)]
+struct WorkoutIn {
+    ended_ms: i64,
+    minutes: u32,
+    #[serde(default)]
+    kind: String,
 }
 
 #[derive(Deserialize)]
@@ -198,4 +250,6 @@ struct SignalsDto {
     apps: bool,
     steps: bool,
     calendar: bool,
+    sleep: bool,
+    workouts: bool,
 }

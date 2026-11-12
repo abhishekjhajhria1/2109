@@ -190,7 +190,16 @@ same list as the first eight groups, in a reader's words.
 - A morning brief at the reader's time (ADR-0138)
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until
-  turned on (ADR-0073, 0103, 0141)
+  turned on (ADR-0073, 0103, 0141; sleep its own switch since ADR-0174)
+- **Workouts from your watch** (12 Nov 2026, ADR-0174): a workout any
+  watch or fitness app shares with Health Connect - Samsung, Garmin, Google
+  Health and others - counts as that day's gym-plan session when it is the
+  plan's kind and long enough; a walk to class never does. Its own switch,
+  read on the phone, never kept. Noise and boAt watches unconfirmed
+- **Your day in your own AI app** (12 Nov 2026, ADR-0175): a third
+  connector beside *What you studied* and *Your notes* - Claude, ChatGPT or
+  any MCP app can read what is left of today, the week and what is due,
+  never a calendar event's name or the exam's date. Built, not deployed
 - Study mode: a quiet phone for a block the reader planned (ADR-0128)
 
 **It speaks up** - a few notifications, each one useful
@@ -421,7 +430,9 @@ number says where it sits in the plan.
 **Accounts, connectors, devices**
 20. Sign in with Google (optional), sync, and the name from Google (M43)
 21. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
-    Notion, Todoist, Obsidian, Fitbit, Strava, Samsung (M43)
+    Notion, Todoist, Obsidian, Strava (M43). Fitbit, Samsung and Garmin
+    reach Saekhi through Health Connect: sleep, steps and workouts are built
+    (ADR-0174); heart rate is not read
 22. Deploying the hosts: the workflow is built (ADR-0148) and waits on the
     owner's Cloudflare token and Brevo; accounts and sync are not in it
 23. Files shared between your devices on one Wi-Fi, and photo backup

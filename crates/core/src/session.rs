@@ -149,6 +149,9 @@ pub struct Phone {
     /// When the phone's calendar says the reader is busy, this week: start
     /// and end only (ADR-0146). Used only with `SignalAllowed { calendar }`.
     pub busy: Vec<(Timestamp, Timestamp)>,
+    /// The workouts the health store recorded this week (ADR-0174). Used
+    /// only with `SignalAllowed { workouts }`.
+    pub workouts: Vec<crate::life::Workout>,
     /// Time a commitment the reader is weighing would take (ADR-0173):
     /// planned around like a busy time, and never sent by a phone - only
     /// [`Session::what_if`] fills it, from words the reader typed, so it
@@ -1918,11 +1921,24 @@ impl Session {
         utc_offset_minutes: i16,
         phone: &Phone,
     ) -> crate::ahead::WeekAhead {
+        self.week_ahead_with(now, utc_offset_minutes, phone, true)
+    }
+
+    /// The week ahead, with the exam among what falls due or not: the
+    /// connector lending the day leaves it out (ADR-0175, ADR-0089).
+    pub(crate) fn week_ahead_with(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+        with_exam: bool,
+    ) -> crate::ahead::WeekAhead {
         use crate::butler::{local_day, local_instant};
         let today = local_day(now.instant(), utc_offset_minutes);
         let later = Phone {
             nights: phone.nights.clone(),
             busy: phone.busy.clone(),
+            workouts: phone.workouts.clone(),
             ..Phone::default()
         };
         let plans: Vec<(i64, crate::day::Plan)> = (0..7)
@@ -1947,7 +1963,7 @@ impl Session {
             })
             .filter(|(day, _)| in_week(*day))
             .collect();
-        if let Some(exam) = self.companion().exam_date() {
+        if let Some(exam) = self.companion().exam_date().filter(|_| with_exam) {
             let day = local_day(exam, utc_offset_minutes);
             if in_week(day) {
                 due.push((day, "the exam".to_owned()));
@@ -2168,6 +2184,7 @@ impl Session {
         let as_is = Phone {
             nights: phone.nights.clone(),
             busy: phone.busy.clone(),
+            workouts: phone.workouts.clone(),
             ..Phone::default()
         };
         let life = self.life();
@@ -2513,7 +2530,7 @@ impl Session {
         self.planned_with(now, utc_offset_minutes, &phone)
     }
 
-    fn planned_with(
+    pub(crate) fn planned_with(
         &self,
         now: Now,
         utc_offset_minutes: i16,
@@ -2551,7 +2568,7 @@ impl Session {
             sizing: crate::life::sizing(
                 self.life(),
                 &self.tasks().done(),
-                &phone.nights,
+                self.slept(&phone.nights),
                 now,
                 utc_offset_minutes,
             ),
@@ -2567,7 +2584,7 @@ impl Session {
         let shape = self.shape();
         let watching = companion.may_watch();
         let signals = crate::day::Signals {
-            slept: crate::day::last_night(&phone.nights, now, utc_offset_minutes),
+            slept: crate::day::last_night(self.slept(&phone.nights), now, utc_offset_minutes),
             screen: phone.screen.filter(|_| watching),
             // Which apps is the total broken down: both grants, or nothing.
             apps: if watching && shape.may_read(crate::op::Signal::Apps) {
@@ -2726,7 +2743,7 @@ impl Session {
         nights: &[crate::rest::Night],
         utc_offset_minutes: i16,
     ) -> crate::rest::Hours {
-        crate::rest::hours(self.life().sleep(), nights, utc_offset_minutes)
+        crate::rest::hours(self.life().sleep(), self.slept(nights), utc_offset_minutes)
     }
 
     /// Life around the studying (ADR-0145): exercise, courses, what is in
@@ -2782,6 +2799,16 @@ impl Session {
         busy
     }
 
+    /// The nights the phone handed in, when the reader allowed sleep to be
+    /// read (ADR-0174); none otherwise, whatever was sent (rule 4).
+    pub fn slept<'a>(&self, nights: &'a [crate::rest::Night]) -> &'a [crate::rest::Night] {
+        if self.shape().may_read(crate::op::Signal::Sleep) {
+            nights
+        } else {
+            &[]
+        }
+    }
+
     /// Life around the studying, answered for this moment (ADR-0145).
     pub fn life_today(
         &self,
@@ -2793,6 +2820,12 @@ impl Session {
         let done = self.tasks().done();
         let companion = self.companion();
         let busy = self.busy(phone);
+        let workouts: &[crate::life::Workout] =
+            if self.shape().may_read(crate::op::Signal::Workouts) {
+                &phone.workouts
+            } else {
+                &[]
+            };
         let inputs = crate::life::Inputs {
             life: self.life(),
             open: &open,
@@ -2801,8 +2834,9 @@ impl Session {
             days_to_exam: companion
                 .exam_date()
                 .map(|target| now.instant().days_until(target).floor() as i64),
-            nights: &phone.nights,
+            nights: self.slept(&phone.nights),
             busy: &busy,
+            workouts,
         };
         crate::life::today(&inputs, now, utc_offset_minutes)
     }
@@ -3519,7 +3553,7 @@ impl Session {
             OpKind::CardReviewed { grade, .. } => Some((op.at, *grade)),
             _ => None,
         });
-        crate::rest::rested(reviews, nights, utc_offset_minutes)
+        crate::rest::rested(reviews, self.slept(nights), utc_offset_minutes)
     }
 
     /// Whether another call of this purpose is inside the account's allowance.

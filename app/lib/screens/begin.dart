@@ -274,6 +274,9 @@ class _BeginState extends State<Begin> {
       final CoreHostState? core = CoreHost.maybeActOn(context);
       core?.act((Brain brain) => brain.allowSignal('calendar', true));
       if (!await calendarReadable()) await askToReadCalendar();
+      // The nights, for the sleeping hours: the reader's yes first
+      // (ADR-0174), then Health Connect's prompt.
+      core?.act((Brain brain) => brain.allowSignal('sleep', true));
       final Rest rest = Rest();
       await rest.look();
       if (rest.store == HealthStore.available && !rest.allowed) {

@@ -153,6 +153,18 @@ impl Brain {
         brain_wire::studied(&self.session, now_ms)
     }
 
+    /// What a connected AI app may read about the reader's day, or `null`.
+    /// See `brain_wire::day_copy`. ADR-0175.
+    #[wasm_bindgen(js_name = dayCopy)]
+    pub fn day_copy(
+        &self,
+        now_ms: f64,
+        utc_offset_minutes: i16,
+        phone_json: &str,
+    ) -> Result<String, String> {
+        brain_wire::day_copy(&self.session, now_ms, utc_offset_minutes, phone_json)
+    }
+
     /// What a connected AI app may read of what was written and saved, or
     /// `null`. See `brain_wire::written`. ADR-0089.
     pub fn written(&self, now_ms: f64) -> Result<String, String> {

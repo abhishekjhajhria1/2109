@@ -380,7 +380,17 @@ class SettingsGroupBody extends StatelessWidget {
         // **Every signal the app may read, beside its switch** (rule 4): the
         // night, the screen, and what the reader copies.
         SettingsGroup.signals => <Widget>[
-          _Sleep(opCount: view.opCount),
+          _Signal(
+            signal: 'sleep',
+            label: 'Sleep',
+            on: view.signals['sleep'] ?? false,
+            note:
+                'After a short night the day is lighter and a hard gym '
+                'session becomes a walk. When you woke and how long you slept '
+                'are read from Health Connect - from a watch or the phone - '
+                'and never kept.',
+          ),
+          if (view.signals['sleep'] ?? false) _Sleep(opCount: view.opCount),
           _ScreenTime(watching: view.watching),
           if (view.watching)
             _Signal(
@@ -401,6 +411,17 @@ class SettingsGroupBody extends StatelessWidget {
                 'A quiet afternoon on your feet opens the plan with a short '
                 'walk. Only today’s total is read, from Health Connect, and '
                 'never kept.',
+          ),
+          _Signal(
+            signal: 'workouts',
+            label: 'Workouts from your watch',
+            on: view.signals['workouts'] ?? false,
+            note:
+                'A workout your watch or fitness app records - Samsung Health, '
+                'Garmin, Google Health and others that share with Health '
+                'Connect - counts as that day’s session when it matches your '
+                'plan: a gym session for the gym, never a walk to class. Read '
+                'from Health Connect and never kept.',
           ),
           _Signal(
             signal: 'calendar',
@@ -1738,17 +1759,22 @@ class _Connectors extends StatelessWidget {
                 title: connectorTitle(which),
                 subtitle: connectors.open(which)
                     ? 'On · an AI app you connected can read it'
-                    : which == 'studied'
-                    ? 'Paths and how you stand · never the course itself'
-                    : 'Your notes, and saved pages by title',
+                    : switch (which) {
+                        'studied' =>
+                          'Paths and how you stand · never the course itself',
+                        'day' =>
+                          'Today, the week and what is due · never event names',
+                        _ => 'Your notes, and saved pages by title',
+                      },
                 onTap: () => showConnector(context, which),
               ),
           ],
         ),
         const SizedBox(height: 10),
         Text(
-          'Ask Claude, ChatGPT or another AI app about your studying. Nothing '
-          'is shared until you turn one on, and each is its own switch.',
+          'Ask Claude, ChatGPT or another AI app about your day and your '
+          'studying. Nothing is shared until you turn one on, and each is its '
+          'own switch.',
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
       ],
@@ -2319,7 +2345,7 @@ class _Signal extends StatelessWidget {
     required this.note,
   });
 
-  /// The core's word: `apps`, `steps` or `calendar`.
+  /// The core's word: `apps`, `steps`, `calendar`, `sleep` or `workouts`.
   final String signal;
   final String label;
   final bool on;
@@ -2332,6 +2358,12 @@ class _Signal extends StatelessWidget {
     if (allowed && signal == 'apps') await core.screen.ask();
     if (allowed && signal == 'steps' && !await Rest.stepsGranted()) {
       await Rest.askForSteps();
+    }
+    if (allowed && signal == 'sleep' && !await Rest.sleepGranted()) {
+      await Rest.askForSleep();
+    }
+    if (allowed && signal == 'workouts' && !await Rest.workoutsGranted()) {
+      await Rest.askForWorkouts();
     }
     if (allowed && signal == 'calendar' && !await calendarReadable()) {
       await askToReadCalendar();

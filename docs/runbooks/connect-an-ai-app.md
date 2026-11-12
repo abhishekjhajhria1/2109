@@ -12,11 +12,13 @@ reader's own phone.
 **You need:** the Cloudflare account the content host is on (free is enough),
 Node 18+, and the repository.
 
-**What it is:** ADR-0089. A reader turns on *What you studied* or *Your notes*
-on You, copies the address the phone makes, and pastes it into Claude (or any
-app that takes an MCP connector). Their assistant can then read what that
-connector lends - by name and standing for studies, never the course text; by
-title and address for saved pages, never the pages.
+**What it is:** ADR-0089, and ADR-0175 for the day. A reader turns on *Your
+day*, *What you studied* or *Your notes* on You, copies the address the phone
+makes, and pastes it into Claude (or any app that takes an MCP connector).
+Their assistant can then read what that connector lends - today, the week and
+what is due for the day, never a calendar event's name or the exam's date; by
+name and standing for studies, never the course text; by title and address for
+saved pages, never the pages.
 
 ---
 
@@ -64,7 +66,9 @@ The same address works, unchanged, in:
 - **Grok, through xAI's API** - as a remote MCP tool;
 - anything else that takes an MCP address.
 
-*Your notes* is a second, separate address with its own switch.
+*Your notes* and *Your day* are separate addresses, each with its own switch.
+With *Your day* on, ask: *what's left today?* (`my_day`), *how does my week
+look?* (`my_week`), *what's due?* (`whats_due`).
 
 ## Checking it by hand
 
@@ -99,6 +103,6 @@ opened Saekhi - or says plainly that nothing is shared at that address.
 |---|---|
 | `crates/wire/tests/what_leaves_through_a_connector.rs` | Nothing opens without its own grant; no syllabus prose leaves, over every shipped bundle; a sealed copy shows the host nothing |
 | `crates/link/src/lend.rs` (tests) | Sealing: the right secret opens, any other refuses, a touched copy refuses, the slot and proof reveal nothing |
-| `connect/test/host.cjs` | The host, end to end with the real core: publishing, MCP as Claude sends it, both connectors, strangers, turning off. 32 checks |
+| `connect/test/host.cjs` | The host, end to end with the real core: publishing, MCP as Claude sends it, all three connectors, strangers, turning off. 40 checks |
 | `app/test/lending_test.dart` | The phone's half over real HTTP: what is sent, that the address never is, what is kept and forgotten |
 | `app/test/connect_test.dart` | The sheet: what it says before anything is on, a host that cannot be reached, copying the address |
