@@ -407,7 +407,8 @@ number says where it sits in the plan.
     building small apps on the phone - left out by the owner
 
 **Doing your best and improving**
-12. Goals: pick one, get a plan the right size, a weekly check-in (M37)
+12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -
+    built 11 Nov 2026 (ADR-0167); not yet: goals in the monthly letter
 13. The areas beyond exams and roles - knowledge, skills and languages -
     and a daily idea to learn (M41)
 14. Sending the reader to the right app to learn each thing, at the right
