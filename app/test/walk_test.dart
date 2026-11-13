@@ -51,6 +51,15 @@ void main() {
       expect(find.text('Your day is clear.'), findsOneWidget);
       expect(find.textContaining('cards due'), findsNothing);
 
+      // **And says where to start** (ADR-0176), from the real core: they
+      // named courses, so a timetable; nothing kept yet; and with a skill
+      // and no roadmap, the improving step is to practise it once.
+      expect(find.text('Start here'), findsOneWidget);
+      expect(find.text('0 of 3 done'), findsOneWidget);
+      expect(find.text('Add your timetable'), findsOneWidget);
+      expect(find.text('Keep one thing'), findsOneWidget);
+      expect(find.text('Practise Guitar once'), findsOneWidget);
+
       // Ask does a job. Ask is a tab since ADR-0159.
       await walk.tap('Ask');
       await walk.ask("email my professor that I'll miss class tomorrow");
@@ -78,6 +87,18 @@ void main() {
       await walk.ask('how much did I practise guitar');
       expect(
         find.text('Guitar: 45 min this week over 1 day, 45 min in all.'),
+        findsOneWidget,
+      );
+
+      // **A commitment weighed** (ADR-0173): the week planned twice by the
+      // real planner, said in the core's words, and nothing written.
+      await walk.ask('what if I take an internship, weekdays 10 to 6?');
+      expect(
+        find.text('The internship: weekdays, 10:00 am to 6:00 pm.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('It fits around everything you have planned.'),
         findsOneWidget,
       );
 
@@ -126,6 +147,15 @@ void main() {
         reason: 'back to Today',
       );
       expect(find.text('Your day is clear.').hitTestable(), findsOneWidget);
+
+      // **The practice said in Ask ticked its step** (ADR-0176): the core
+      // read it from the log the tap wrote. Then *Not now* takes the card
+      // away for good - a decline in the log, as every offer's is.
+      await walk.waitFor('1 of 3 done');
+      expect(find.text('Done'), findsOneWidget);
+      await walk.tap('Not now');
+      await walk.settle();
+      expect(find.text('Start here'), findsNothing);
 
       // **Path shows what they said they study**, and offers an exam rather
       // than claiming one.

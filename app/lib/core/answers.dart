@@ -447,9 +447,10 @@ class FirstStep {
     required this.said,
     required this.done,
     this.concept,
+    this.skill,
   });
 
-  /// `timetable`, `keep` or `learn`: what a tap opens.
+  /// `timetable`, `keep`, `learn`, `practise` or `path`: what a tap opens.
   final String key;
 
   /// What to do, as a button says it.
@@ -461,10 +462,14 @@ class FirstStep {
   /// Whether the log already holds it.
   final bool done;
 
-  /// For `learn`: the topic it starts, when there is one.
+  /// For `learn`: the topic it starts.
   final String? concept;
 
-  /// The steps, or none - once all three are done, or from an older core.
+  /// For `practise`: the skill whose sheet it opens.
+  final String? skill;
+
+  /// The steps, or none - once all are done, after *Not now*, or from an
+  /// older core.
   static List<FirstStep> parseAll(String json) {
     final Object? decoded = jsonDecode(json);
     if (decoded is! List) return const <FirstStep>[];
@@ -477,6 +482,7 @@ class FirstStep {
             said: _str(row, 'said'),
             done: row['done'] == true,
             concept: row['concept'] as String?,
+            skill: row['skill'] as String?,
           ),
     ];
   }

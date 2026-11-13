@@ -29,7 +29,7 @@ final class KeepViewController: UIViewController {
   /// Must match `Runner.entitlements`, `Keep.entitlements` and `Shot.inbox`
   /// character for character. A mismatch is silent: the write succeeds into a
   /// container the app never looks at.
-  private static let group = "group.com.constellation.constellation"
+  private static let group = "group.com.saekhi.app"
 
   private var image: Data?
   private var suffix = "png"

@@ -30,8 +30,13 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.constellation.constellation"
+        // **The app's permanent name on Play** (ADR-0119, 12 Nov 2026): the
+        // reverse of saekhi.com, which the owner holds. Once one build is
+        // uploaded this can never change. `namespace` above stays
+        // `com.constellation.constellation`: that is only where the Kotlin
+        // lives, nobody outside sees it, and moving twenty-five files would
+        // change nothing a reader or Play can tell.
+        applicationId = "com.saekhi.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // **33, not Flutter's default 24** (ADR-0075, and ADR-0073 before it).

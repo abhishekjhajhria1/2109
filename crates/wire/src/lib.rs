@@ -3690,9 +3690,11 @@ struct ConnectorsDto {
 }
 
 /// A new reader's first steps on Today (ADR-0176): `[{key, title, said,
-/// done, concept}]`, `key` one of `timetable`, `keep`, `learn` - what a tap
-/// opens - and `concept` the topic `learn` starts. An empty list once all
-/// three are done, and the card is gone.
+/// done, concept, skill}]`, `key` one of `timetable`, `keep`, `learn`,
+/// `practise`, `path` - what a tap opens - with `concept` the topic `learn`
+/// starts and `skill` the skill `practise` opens. An empty list once all
+/// are done or the reader said *Not now* (`offer_declined` with the key
+/// `first-steps`), and the card is gone.
 pub fn first_steps(session: &Session, now_ms: f64) -> Result<String, String> {
     encode(
         &session
@@ -3704,6 +3706,7 @@ pub fn first_steps(session: &Session, now_ms: f64) -> Result<String, String> {
                 said: s.said,
                 done: s.done,
                 concept: s.concept.as_ref().map(id_of),
+                skill: s.skill.as_ref().map(|id| id.as_str().to_owned()),
             })
             .collect::<Vec<_>>(),
     )
@@ -3716,6 +3719,7 @@ struct FirstStepDto {
     said: String,
     done: bool,
     concept: Option<String>,
+    skill: Option<String>,
 }
 
 /// What an AI app the reader connected may read about their day, or `null`

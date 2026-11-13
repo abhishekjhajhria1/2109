@@ -33,7 +33,7 @@ enum GlanceStore {
 
   /// The App Group. **This exact string must appear in both entitlement
   /// files**, or the suite below is nil and nothing works.
-  static let group = "group.com.constellation.constellation"
+  static let group = "group.com.saekhi.app"
 
   static var defaults: UserDefaults? { UserDefaults(suiteName: group) }
 

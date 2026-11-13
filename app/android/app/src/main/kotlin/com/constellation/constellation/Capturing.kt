@@ -37,10 +37,21 @@ class Capturing : TileService() {
     // Lint forbids the `Intent` overload outright, because from Android 14 it
     // throws. Below, it is only ever reached on Android 13 - where it is the
     // *only* overload, and the `PendingIntent` one lint prefers does not exist.
-    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
 
+        // **Never from a locked phone** (plan step M04): the tile sits over
+        // the keyguard, and it opens the reader's own things. Locked, Android
+        // asks for the unlock first and runs this only after it.
+        if (isLocked) {
+            unlockAndRun { open() }
+        } else {
+            open()
+        }
+    }
+
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun open() {
         val open = Intent(this, MainActivity::class.java)
             .setAction(MainActivity.CAPTURE)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)

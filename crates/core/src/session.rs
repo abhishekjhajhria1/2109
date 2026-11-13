@@ -2717,9 +2717,9 @@ impl Session {
             .collect()
     }
 
-    /// A new reader's three first steps on Today (ADR-0176): add a
-    /// timetable, keep one thing, learn a first topic. Empty once all three
-    /// are done.
+    /// A new reader's first steps on Today (ADR-0176): add a timetable,
+    /// keep one thing, start improving. Empty once all are done, or once
+    /// the reader said *Not now*.
     pub fn first_steps(&self, now: Now) -> Vec<crate::start::Step> {
         let next = self.agenda(now).next_to_learn.first().map(|next| {
             let opens = self
@@ -2730,11 +2730,21 @@ impl Session {
                 .map_or(0, |step| step.unlocks);
             (next.clone(), self.lexicon.title(next), opens)
         });
+        let life = self.life();
+        // The first skill they named: by when it was made, then its id.
+        let skill = life
+            .skills()
+            .min_by(|a, b| (a.made, &a.skill).cmp(&(b.made, &b.skill)))
+            .map(|s| (s.skill.clone(), s.name.clone()));
         crate::start::first_steps(&crate::start::Firsts {
-            timetable: self.life().courses().any(|course| !course.slots.is_empty()),
+            declined: life.declined(crate::start::FIRST_STEPS_OFFER),
+            courses: life.courses().next().is_some(),
+            timetable: life.courses().any(|course| !course.slots.is_empty()),
             kept: !self.notes().pages().is_empty() || !self.library().items().is_empty(),
             met: self.progress(now).touched,
+            practised: !life.practice().is_empty(),
             next,
+            skill,
         })
     }
 

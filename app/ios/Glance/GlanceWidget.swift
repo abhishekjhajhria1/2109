@@ -46,7 +46,7 @@ import WidgetKit
 /// The App Group, which **must** match `GlanceStore.group` in the app and
 /// appear in both entitlement files. If it does not, the suite below is nil,
 /// every read gives an empty state, and nothing fails anywhere.
-private let group = "group.com.constellation.constellation"
+private let group = "group.com.saekhi.app"
 
 private let staleAfter: TimeInterval = 24 * 60 * 60
 

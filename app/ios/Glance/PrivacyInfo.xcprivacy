@@ -6,7 +6,7 @@
   does not cover this one.
 
   - **User defaults, 1C8F.1** - the widget reads what the app left in the App
-    Group suite `group.com.constellation.constellation` (`Glance.read`), and
+    Group suite `group.com.saekhi.app` (`Glance.read`), and
     the capture keys write the one word an `AppIntent` leaves for the app
     (`Capture.perform`). Nothing uses `UserDefaults.standard`.
 

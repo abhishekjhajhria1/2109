@@ -81,11 +81,11 @@
          chose keeps a ten-minute window. Refused, the window is used. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
-    <!-- Sleep, and only sleep (ADR-0073).
+    <!-- Sleep (ADR-0073), only once the reader turns *Sleep* on (ADR-0174).
 
          Read, never written, and never stored by us: nights are handed to the
-         core as an argument the way the clock is, used to answer one question -
-         did short nights cost this reader recall - and dropped. The op log is
+         core as an argument the way the clock is, used to plan the day and to
+         say whether short nights cost this reader recall, and dropped. The op log is
          permanent, exported and synced, so a copy of somebody's sleep history
          must never reach it.
 

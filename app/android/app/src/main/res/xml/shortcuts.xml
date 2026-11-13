@@ -21,7 +21,7 @@
         android:shortcutLongLabel="@string/shortcut_say_long">
         <intent
             android:action="com.constellation.constellation.SAY"
-            android:targetPackage="com.constellation.constellation"
+            android:targetPackage="com.saekhi.app"
             android:targetClass="com.constellation.constellation.MainActivity" />
     </shortcut>
 
@@ -33,7 +33,7 @@
         android:shortcutLongLabel="@string/shortcut_room_long">
         <intent
             android:action="com.constellation.constellation.ROOM"
-            android:targetPackage="com.constellation.constellation"
+            android:targetPackage="com.saekhi.app"
             android:targetClass="com.constellation.constellation.MainActivity" />
     </shortcut>
 
@@ -45,7 +45,7 @@
         android:shortcutLongLabel="@string/shortcut_write_long">
         <intent
             android:action="com.constellation.constellation.WRITE"
-            android:targetPackage="com.constellation.constellation"
+            android:targetPackage="com.saekhi.app"
             android:targetClass="com.constellation.constellation.MainActivity" />
     </shortcut>
 

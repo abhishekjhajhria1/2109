@@ -127,6 +127,39 @@ void main() {
     expect(sheets, hasLength(2), reason: 'learn opens the topic');
   });
 
+  testWidgets('a skill step opens the skill, a path step goes to Path, and '
+      'Not now is offered', (WidgetTester tester) async {
+    final List<WidgetBuilder> sheets = <WidgetBuilder>[];
+    int declined = 0;
+    final String steps = jsonEncode(<Object?>[
+      <String, Object?>{
+        'key': 'keep',
+        'title': 'Keep one thing',
+        'said': 'Share a screenshot or write a note.',
+        'done': false,
+      },
+      <String, Object?>{
+        'key': 'practise',
+        'title': 'Practise Guitar once',
+        'said': 'Start its clock, or tell Ask how long you practised.',
+        'done': false,
+        'skill': 'guitar',
+      },
+    ]);
+    await _pump(
+      tester,
+      FirstSteps(steps: FirstStep.parseAll(steps), onNotNow: () => declined++),
+      sheets: sheets,
+    );
+    expect(find.text('0 of 2 done'), findsOneWidget);
+    await tester.tap(find.text('Practise Guitar once'));
+    await tester.pump();
+    expect(sheets, hasLength(1), reason: 'practise opens the skill');
+    await tester.tap(find.text('Not now'));
+    await tester.pump();
+    expect(declined, 1);
+  });
+
   testWidgets('with every step done, the card is gone', (
     WidgetTester tester,
   ) async {

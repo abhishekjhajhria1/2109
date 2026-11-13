@@ -6,6 +6,9 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/brain.dart';
+import '../core/view.dart';
+import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
 import '../design/instrument.dart';
@@ -16,20 +19,31 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../sheets/capture.dart';
 import '../sheets/concept.dart';
+import '../sheets/practice.dart' show showSkill;
 import '../sheets/quarterly.dart' show showQuarterly;
+import '../shell/navbar.dart';
+import '../shell/shell.dart';
 
-/// **Start here** (ADR-0176): a new reader's three first steps - add a
-/// timetable, keep one thing, learn a first topic. The owner, 10 Nov 2026,
+/// **Start here** (ADR-0176): a new reader's first steps - add a
+/// timetable, keep one thing, start improving. The owner, 10 Nov 2026,
 /// said what bothered them most was that it is not clear what to do; this
-/// says it, in three rows that each make the plan real.
+/// says it, in a few rows that each make the plan real.
 ///
 /// Every word is the core's; whether a step is done is the core's answer
 /// from the log. A done step stays as a tick, so the reader sees how far
-/// they came; the card goes when the core sends none.
+/// they came; the card goes when the core sends none - all done, or *Not
+/// now*, which writes `OfferDeclined` and is for good (ADR-0157's rule).
 class FirstSteps extends StatelessWidget {
-  const FirstSteps({super.key, required this.steps});
+  const FirstSteps({super.key, required this.steps, this.onNotNow});
 
   final List<FirstStep> steps;
+
+  /// *Not now*. Null writes the decline through the core; a test passes its
+  /// own.
+  final VoidCallback? onNotNow;
+
+  /// The key the core reads the decline by (`start::FIRST_STEPS_OFFER`).
+  static const String offer = 'first-steps';
 
   void _open(BuildContext context, FirstStep step) {
     switch (step.key) {
@@ -40,7 +54,21 @@ class FirstSteps extends StatelessWidget {
       case 'learn':
         final String? concept = step.concept;
         if (concept != null) showConcept(context, concept);
+      case 'practise':
+        final String? skill = step.skill;
+        if (skill != null) showSkill(context, skill);
+      case 'path':
+        ShellScope.maybeOf(context)?.go(Dest.path);
     }
+  }
+
+  void _notNow(BuildContext context) {
+    final VoidCallback? given = onNotNow;
+    if (given != null) return given();
+    CoreHost.maybeActOn(
+      context,
+    )?.act((Brain brain) => brain.declineOffer(offer));
+    Feel.done();
   }
 
   @override
@@ -107,12 +135,35 @@ class FirstSteps extends StatelessWidget {
                   subtitle: step.done ? 'Done' : step.said,
                   subtitleLines: 2,
                   chevron: !step.done,
-                  onTap:
-                      step.done || (step.key == 'learn' && step.concept == null)
-                      ? null
-                      : () => _open(context, step),
+                  onTap: step.done ? null : () => _open(context, step),
                 ),
             ],
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Semantics(
+              button: true,
+              label: 'Not now: hide these steps',
+              excludeSemantics: true,
+              child: Pressable(
+                onTap: () => _notNow(context),
+                builder: (BuildContext context, bool down, Duration follow) =>
+                    Container(
+                      constraints: const BoxConstraints(
+                        minHeight: 44,
+                        minWidth: 44,
+                      ),
+                      alignment: Alignment.centerRight,
+                      padding: const EdgeInsets.only(left: 12),
+                      child: Text(
+                        'Not now',
+                        style: Typo.body.copyWith(
+                          color: down ? p.ink : p.inkSoft,
+                        ),
+                      ),
+                    ),
+              ),
+            ),
           ),
         ],
       ),
