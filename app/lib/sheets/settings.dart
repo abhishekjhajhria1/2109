@@ -453,11 +453,11 @@ class SettingsGroupBody extends StatelessWidget {
           const SizedBox(height: 16),
           const _Field(
             label: 'Background',
+            // The pictures say what each is (ADR-0179); the note keeps only
+            // what a picture cannot.
             note:
-                'Calm is a quiet page. Soft light puts a faint colour '
-                'behind it, and Moving light lets that colour drift slowly '
-                '(it holds still when your phone asks for less motion). '
-                'Paper is the earlier look: solid cards, no glass.',
+                'Moving light drifts slowly, and holds still when your phone '
+                'asks for less motion.',
             child: BackdropPicker(),
           ),
           const SizedBox(height: 16),

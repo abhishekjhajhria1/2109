@@ -452,8 +452,9 @@ number says where it sits in the plan.
 28. Closed testing (M08), then production (M31)
 29. The design language and glass through the app (M03, M09, M15, M16) -
     the bar and the sheets are glass since ADR-0154, quieter since ADR-0155; still to
-    come: the bar shrinking on scroll, pure black, Dusk retinted. Today's
-    Now and Next is built (ADR-0177)
+    come: the bar shrinking on scroll, pure black. Today's Now and Next
+    is built (ADR-0177); Dusk retinted and the themes chosen from
+    pictures, easing from one to the next (ADR-0179)
 30. The truth pass's last pieces (M01)
 31. Plain words and the first day (`q-plain-words`): ~~three first steps on
     Today, "learned" for "held", "other topics build on it"~~ - built 12 Nov

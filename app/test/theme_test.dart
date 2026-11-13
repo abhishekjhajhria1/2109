@@ -174,7 +174,29 @@ void main() {
     expect(Palette.dusk.glow, 0.5, reason: 'the stars have begun to glow');
   });
 
-  testWidgets('four themes share one row at ordinary size', (
+  test('a change of theme turns through the colours between (ADR-0179)', () {
+    expect(
+      identical(Palette.lerp(Palette.light, Palette.dark, 0), Palette.light),
+      isTrue,
+    );
+    expect(
+      identical(Palette.lerp(Palette.light, Palette.dark, 1), Palette.dark),
+      isTrue,
+    );
+    final Palette half = Palette.lerp(Palette.light, Palette.dark, 0.5);
+    final double mid = _luminance(half.ground);
+    expect(mid, lessThan(_luminance(Palette.light.ground)));
+    expect(mid, greaterThan(_luminance(Palette.dark.ground)));
+    expect(Palette.lerp(Palette.light, Palette.dark, 0.4).isDark, isFalse);
+    expect(Palette.lerp(Palette.light, Palette.dark, 0.6).isDark, isTrue);
+  });
+
+  test('dusk is of the cool family now, not the warm paper (ADR-0179)', () {
+    final Color g = Palette.dusk.ground;
+    expect(g.b, greaterThan(g.r), reason: 'a slate, blue over red');
+  });
+
+  testWidgets('four themes share one row of pictures at ordinary size', (
     WidgetTester tester,
   ) async {
     await _mountPicker(tester, 1.0);
@@ -185,27 +207,30 @@ void main() {
   });
 
   testWidgets(
-    'at 200% on the narrow phone they stack, and every word is whole',
+    'at 200% on the narrow phone they go two by two, and every word is whole',
     (WidgetTester tester) async {
-      // Four segments leave about seventy points a word here; *Automatic* at
-      // 200% needs more than that, and on one row it came out as *Autom…*.
+      // Four pictures leave about seventy points a name here; *Automatic* at
+      // 200% needs more, and on one row it would come out as *Autom…*
+      // (ADR-0179: the pictures go two by two instead).
       await _mountPicker(tester, 2.0);
       final List<String> words = <String>['Automatic', 'Light', 'Dusk', 'Dark'];
-      double last = -1;
       for (final String word in words) {
-        final Finder f = find.text(word);
-        final RenderParagraph text = tester.renderObject(f);
+        final RenderParagraph text = tester.renderObject(find.text(word));
         expect(
           text.didExceedMaxLines,
           isFalse,
           reason: '$word is cut off at 200%',
         );
-        final double y = tester.getCenter(f).dy;
-        expect(y, greaterThan(last), reason: '$word is on its own line');
-        last = y;
       }
+      final double top = tester.getCenter(find.text('Automatic')).dy;
+      expect(tester.getCenter(find.text('Light')).dy, top, reason: 'a pair');
+      expect(
+        tester.getCenter(find.text('Dusk')).dy,
+        greaterThan(top),
+        reason: 'the second pair below',
+      );
 
-      // And the choice still works from the stacked form.
+      // And the choice still works from the second row.
       await tester.tap(find.text('Dusk'));
       await tester.pump(const Duration(milliseconds: 400));
       final BuildContext context = tester.element(find.byType(ThemePicker));
