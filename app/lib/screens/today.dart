@@ -52,7 +52,6 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
-import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/focus.dart';
 import '../sheets/look_back.dart';
@@ -70,6 +69,7 @@ import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
+import 'add_row.dart';
 import 'ahead.dart';
 import 'can_wait.dart';
 import 'first_steps.dart';
@@ -132,7 +132,7 @@ class Today extends StatelessWidget {
     // foot never stacks into half the screen at a large text size.
     final bool asks = onAsk != null;
     final bool footFill = due && !asks;
-    final double foot = _Foot.room(context, footFill ? _verb : null) + 40;
+    final double foot = footFill ? _Foot.room(context, _verb) + 40 : 24;
 
     return Stack(
       children: [
@@ -172,7 +172,7 @@ class Today extends StatelessWidget {
                               // review rides inside it as a quiet row when something
                               // else is on - one filled button on the screen, never
                               // two - and stands alone only on a day with no plan.
-                              if (first != null)
+                              if (first != null) ...<Widget>[
                                 // A block that ends hands over to the next by a
                                 // cross-fade: the system changed state, so the curve,
                                 // and no travel (`motion`).
@@ -188,16 +188,42 @@ class Today extends StatelessWidget {
                                     at: at,
                                     onReview: onReview,
                                     review:
-                                        due && asks && first.kind != 'review'
+                                        due &&
+                                            asks &&
+                                            first.kind != 'review' &&
+                                            _Now.acts(first)
                                         ? _begin(today)
                                         : null,
                                   ),
-                                )
-                              else if (due && asks)
+                                ),
+                                // **What to do next, when now is a class**
+                                // (ADR-0177): a class, the gym or a busy hour
+                                // has nothing to press, so the first thing
+                                // that has stands under it as its own card,
+                                // with the one filled button on the screen.
+                                if (!_Now.acts(first))
+                                  if (due && asks && first.kind != 'review')
+                                    _NextUp(review: _begin(today))
+                                  else if (_Now.nextActing(view.day, first)
+                                      case final DayBlock then)
+                                    _Now(
+                                      key: ValueKey<String>(
+                                        'next ${then.kind} ${then.starts} ${then.title}',
+                                      ),
+                                      block: then,
+                                      at: at,
+                                      onReview: onReview,
+                                    ),
+                              ] else if (due && asks)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _begin(today),
                                 ),
+                              // **Add** (ADR-0177): four labelled ways in,
+                              // where the unlabelled round key used to
+                              // float. Part of the spine: a reader cannot
+                              // compose away the door.
+                              const AddRow(),
                               // ---- the spine, which the reader cannot compose ----
                               //
                               // The census, the one display sentence, and — in the foot
@@ -282,11 +308,7 @@ class Today extends StatelessWidget {
           bottom: 0,
           child: ShellFoot(
             child: CapsuleFoot(
-              child: _Foot(
-                fill: footFill ? _begin(today) : null,
-                onCapture: () => showCapture(context),
-                onAsk: onAsk,
-              ),
+              child: _Foot(fill: footFill ? _begin(today) : null, onAsk: onAsk),
             ),
           ),
         ),
@@ -547,88 +569,24 @@ class Today extends StatelessWidget {
 /// about it — a control found without looking. It is the fill that gives way,
 /// because the fill is the thing that changes from day to day anyway.
 class _Foot extends StatelessWidget {
-  const _Foot({required this.fill, required this.onCapture, this.onAsk});
+  const _Foot({required this.fill, this.onAsk});
 
-  /// The reader's own queue, when there is one. Typed as a [Capsule] rather
-  /// than a `Widget` because the arrangement below turns on its verb, and a
-  /// foot that cannot read the word it has to fit is back to guessing.
+  /// The reader's own queue, when there is one and Ask is not a tab (a test
+  /// that draws Today alone). In the app the review rides in the page.
   final Capsule? fill;
 
-  final VoidCallback onCapture;
-
-  /// Opens Ask, from the box that leads the foot (ADR-0156).
+  /// Opens Ask (ADR-0156). Kept for the screens that still pass it.
   final VoidCallback? onAsk;
 
-  /// Between the two objects, and above them when they stack.
-  static const double _gap = 10;
-
-  /// Whether the verb still fits beside the key at this reader's size.
-  ///
-  /// **The word is measured, not the column.** A threshold on the type scale
-  /// would be a guess about a phone's width: the same 200% that overruns a
-  /// 360pt phone leaves room on a 430pt one, and stacking there would be the
-  /// layout giving up for nothing.
-  ///
-  /// [verb] is null on a day with nothing due, when there is no fill to fit.
-  static bool stacks(BuildContext context, String? verb) {
-    if (verb == null) return false;
-    final TextPainter word = TextPainter(
-      text: TextSpan(text: verb, style: weighted(Typo.row, 600)),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final double wanted = word.width + Capsule.pad * 2;
-    word.dispose();
-
-    // The room the foot is laid out in: the measured column, less the margins
-    // `CapsuleFoot` insets it by, less the key and the gap beside it.
-    final double beside =
-        measuredWidth(context) -
-        M.margin * 2 -
-        Capsule.height * drawScale(context) -
-        _gap;
-    return wanted > beside;
-  }
-
   /// How tall the foot stands, so the list above can scroll clear of it.
-  ///
-  /// Read by [Today.build] for its bottom padding and by [build] for the
-  /// arrangement itself — one answer, because a list that reserves a row less
-  /// than the foot draws buries its own last line.
-  static double room(BuildContext context, String? verb) {
-    final double side = Capsule.height * drawScale(context);
-    return stacks(context, verb) ? side * 2 + _gap : side;
-  }
+  static double room(BuildContext context, String? verb) =>
+      Capsule.height * drawScale(context);
 
+  /// **No floating key any more** (ADR-0177): the way in is the labelled
+  /// *Add* row in the page. The foot is the review capsule, when there is
+  /// one, or nothing.
   @override
-  Widget build(BuildContext context) {
-    final Widget key = CaptureKey(onTap: onCapture);
-    final Capsule? fill = this.fill;
-    // Ask is a tab since ADR-0159, so the foot is the capture key alone on a
-    // day with nothing to begin.
-    if (fill == null) {
-      return Row(children: <Widget>[const Spacer(), key]);
-    }
-
-    if (!stacks(context, fill.label)) {
-      return Row(
-        children: <Widget>[
-          Expanded(child: fill),
-          const SizedBox(width: _gap),
-          key,
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        fill,
-        const SizedBox(height: _gap),
-        Align(alignment: Alignment.centerRight, child: key),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => fill ?? const SizedBox.shrink();
 }
 
 /// The one line a safe start owes the reader (ADR-0084).
@@ -1085,6 +1043,27 @@ class _Now extends StatelessWidget {
   static DateTime _ends(DayBlock block) =>
       block.ends ?? block.starts.add(Duration(minutes: block.minutes));
 
+  /// Whether [block] has something to press: the review, a topic to learn, a
+  /// task to open, a practice to start. A class, the gym, a rest and a busy
+  /// hour are gone to, not pressed. The same cases [_action] answers.
+  static bool acts(DayBlock block) => switch (block.kind) {
+    'review' => true,
+    'learn' => block.concept != null,
+    'task' => block.task != null,
+    'practice' => block.skill != null,
+    _ => false,
+  };
+
+  /// The first block after [after] that has something to press, or null.
+  static DayBlock? nextActing(DayView day, DayBlock after) {
+    bool past = false;
+    for (final DayBlock block in day.blocks) {
+      if (past && acts(block)) return block;
+      if (identical(block, after)) past = true;
+    }
+    return null;
+  }
+
   /// `in 25 min`, `in 2 h`, `in 1 h 10 min`.
   static String _inTime(DateTime from, DateTime to) {
     // Rounded up: a block 40 seconds away is "in 1 min", never "Next · now".
@@ -1230,14 +1209,11 @@ class _Now extends StatelessWidget {
                   ),
                 ),
               ],
+              // The card's one action, the width of the card (ADR-0177):
+              // the answer to *what do I do now?* is the biggest thing on it.
               if (act != null) ...<Widget>[
                 const SizedBox(height: 14),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IntrinsicWidth(
-                    child: Act(label: act.$1, main: true, onTap: act.$2),
-                  ),
-                ),
+                Act(label: act.$1, main: true, onTap: act.$2),
               ],
               // Study mode on a study block (ADR-0128), once allowed.
               if (block.focus) FocusStartRow(block: block),
@@ -1287,6 +1263,38 @@ class _Now extends StatelessWidget {
       ),
       _ => null,
     };
+  }
+}
+
+/// **Next, when now is a class** (ADR-0177): the review the reader can begin
+/// while nothing on the day asks them to press anything, as its own card under
+/// the one that says what is on, with the filled capsule.
+class _NextUp extends StatelessWidget {
+  const _NextUp({required this.review});
+
+  final Capsule review;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        container: true,
+        child: Frost(
+          strong: true,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text('Next', style: Typo.section.copyWith(color: p.inkSoft)),
+              const SizedBox(height: 12),
+              review,
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

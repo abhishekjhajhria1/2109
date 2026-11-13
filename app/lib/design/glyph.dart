@@ -541,6 +541,21 @@ abstract final class Glyphs {
       ..close(),
   );
 
+  /// A photo: a camera's body and its lens (ADR-0177's *Photo*).
+  static final GlyphSpec photo = GlyphSpec(
+    build: () => Path()
+      ..moveTo(4, 8)
+      ..lineTo(7.5, 8)
+      ..lineTo(9, 5.5)
+      ..lineTo(15, 5.5)
+      ..lineTo(16.5, 8)
+      ..lineTo(20, 8)
+      ..lineTo(20, 19)
+      ..lineTo(4, 19)
+      ..close()
+      ..addOval(Rect.fromCircle(center: const Offset(12, 13.2), radius: 3.4)),
+  );
+
   /// A rhythm: a clock face.
   static final GlyphSpec clock = GlyphSpec(
     build: () => Path()

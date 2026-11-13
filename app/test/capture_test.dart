@@ -21,6 +21,7 @@ import 'package:constellation/core/rest.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/add_row.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/sheets/settings.dart';
 import 'package:constellation/sheets/capture.dart';
@@ -38,61 +39,118 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   loadShippedFonts();
 
-  group('the foot', () {
-    testWidgets('capture is reachable on a day with nothing due', (
+  group('the Add row (ADR-0177)', () {
+    testWidgets('four labelled ways in on a day with nothing due', (
       WidgetTester tester,
     ) async {
       await _pump(tester, _TodayUnder(view: _view(due: 0)));
 
-      // The thing this whole change exists for: one tap from launch, on the
-      // screen the app opens on, on the day a reader is most likely to have
-      // something to put in and nothing to review.
-      expect(_key, findsOneWidget);
-      // And nothing has been invented for them to do.
+      // One tap from launch, on the screen the app opens on, each saying
+      // what it is - the round key that said nothing is gone.
+      for (final String word in <String>[
+        'Note',
+        'Reminder',
+        'Photo',
+        'Speak',
+      ]) {
+        expect(find.text(word), findsOneWidget, reason: word);
+      }
+      expect(_key, findsNothing);
       expect(find.text('Begin review'), findsNothing);
-      // The core's own headline says so (ADR-0158: the reading queue's copy
-      // of that line is You's now).
       expect(find.text('Nothing due.'), findsOneWidget);
     });
 
-    testWidgets('capture is reachable on a day with a queue', (
+    testWidgets('and on a day with a queue, beside the review', (
       WidgetTester tester,
     ) async {
       await _pump(tester, _TodayUnder(view: _view(due: 10)));
 
-      expect(_key, findsOneWidget);
+      expect(find.bySemanticsLabel('Write a note'), findsOneWidget);
       expect(find.text('Begin review'), findsOneWidget);
     });
 
-    testWidgets('the key is the same size on both kinds of day', (
+    testWidgets('the four are one row, the same size, at least 64 tall', (
       WidgetTester tester,
     ) async {
-      // **Never the fill, and never resized to fit around one.** A control that
-      // changes shape with the state of the queue has to be found again each
-      // time, at exactly the moment a thought is being lost.
       await _pump(tester, _TodayUnder(view: _view(due: 0)));
-      final Size quiet = tester.getSize(_key);
-
-      await _pump(tester, _TodayUnder(view: _view(due: 10)));
-      expect(tester.getSize(_key), quiet);
-
-      // Square, and standing the same height as the capsule beside it.
-      expect(quiet.width, quiet.height);
-      expect(quiet.height, 52);
+      final List<Rect> keys = <Rect>[
+        for (final String spoken in <String>[
+          'Write a note',
+          'Add a reminder or a thing to do',
+          'Keep the words in a photo',
+          'Say something to keep',
+        ])
+          tester.getRect(find.bySemanticsLabel(spoken)),
+      ];
+      for (final Rect key in keys) {
+        expect(key.top, keys.first.top, reason: 'one row on a phone');
+        expect(key.size, keys.first.size);
+        expect(key.height, greaterThanOrEqualTo(64));
+      }
     });
 
-    testWidgets('the key stays clear of the capsule it sits beside', (
+    testWidgets('at 200% on a small phone, two by two, never cut', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _TodayUnder(view: _view(due: 10)));
-
-      final Rect capsule = tester.getRect(find.text('Begin review'));
-      final Rect key = tester.getRect(_key);
-      expect(
-        key.left,
-        greaterThan(capsule.right),
-        reason: 'the queue leads and the door follows it, never over it',
+      tester.view
+        ..physicalSize = const Size(360, 780)
+        ..devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 780),
+            textScaler: TextScaler.linear(2),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: SettingsHost(
+              child: Chrome(
+                palette: Palette.light,
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: AddRow(
+                      ways: <AddWay>[
+                        for (final AddWay way in addWays)
+                          AddWay(way.label, way.glyph, way.spoken, (_) {}),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       );
+      final double note = tester.getTopLeft(find.text('Note')).dy;
+      final double photo = tester.getTopLeft(find.text('Photo')).dy;
+      expect(photo, greaterThan(note), reason: 'a second row');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tap opens what the button names', (
+      WidgetTester tester,
+    ) async {
+      final List<String> opened = <String>[];
+      await _pump(
+        tester,
+        AddRow(
+          ways: <AddWay>[
+            for (final AddWay way in addWays)
+              AddWay(
+                way.label,
+                way.glyph,
+                way.spoken,
+                (_) => opened.add(way.label),
+              ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Reminder'));
+      await tester.tap(find.text('Speak'));
+      await tester.pump();
+      expect(opened, <String>['Reminder', 'Speak']);
     });
   });
 
