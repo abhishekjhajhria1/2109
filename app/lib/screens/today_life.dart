@@ -58,8 +58,12 @@ class TodayLife extends StatelessWidget {
       for (final String c in life.crunch.take(1))
         _Card(tone: _Tone.warn, title: 'A heavy week ahead', body: c),
       if (life.size.said != null) _Line(text: life.size.said!),
-      _Door(started: life.started),
+      // An invitation until the week is set up; after that the way back in
+      // is on You (ADR-0178) - Today is for the day, and a door drawn on
+      // two screens was a door read twice.
+      if (!life.started) const _Door(started: false),
     ];
+    if (parts.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(

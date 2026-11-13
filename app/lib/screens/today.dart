@@ -2060,37 +2060,32 @@ class _RailRow extends StatelessWidget {
       ?block.from,
     ].join(' · ');
     final VoidCallback? onTap = this.onTap;
-    final Widget pane = Frost(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      radius: R.card - 4,
-      child: Row(
+    // **A schedule, not a stack of cards** (ADR-0178): the time, the kind's
+    // dot on the rail, and the words - no box and no arrow round each
+    // block. The rail already says these belong together; a box each said
+    // it again, five times.
+    final Widget pane = Padding(
+      padding: EdgeInsets.fromLTRB(4, 11 * k, 0, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  block.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.row.copyWith(color: p.ink),
-                ),
-                const SizedBox(height: 3),
-                Text(meta, style: Typo.sub.copyWith(color: p.inkFaint)),
-                if (block.why.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 2),
-                  Text(
-                    block.why,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Typo.sub.copyWith(color: p.inkFaint),
-                  ),
-                ],
-              ],
-            ),
+          Text(
+            block.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Typo.row.copyWith(color: p.ink),
           ),
-          if (onTap != null)
-            Glyph(Glyphs.chevron, size: 16 * k, color: p.inkFaint),
+          const SizedBox(height: 3),
+          Text(meta, style: Typo.sub.copyWith(color: p.inkSoft)),
+          if (block.why.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              block.why,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Typo.sub.copyWith(color: p.inkFaint),
+            ),
+          ],
         ],
       ),
     );
@@ -2136,7 +2131,7 @@ class _RailRow extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.zero,
               child: onTap == null
                   ? pane
                   : Semantics(

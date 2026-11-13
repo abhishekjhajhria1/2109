@@ -130,9 +130,12 @@ class _OfferCard extends StatelessWidget {
                 // wrap only when the type is large (an [Act] alone fills its
                 // row).
                 IntrinsicWidth(
+                  // **Soft, not filled** (ADR-0178): the screen's one
+                  // filled button is what to do next; a go-ahead is an
+                  // answer, said in the accent's colour on a wash of it.
                   child: Act(
                     label: offer.go,
-                    main: true,
+                    soft: true,
                     onTap: () => goAhead(context, offer, asks: asks),
                   ),
                 ),
