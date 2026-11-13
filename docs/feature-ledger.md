@@ -443,16 +443,20 @@ number says where it sits in the plan.
 
 **Getting onto Play, and the look**
 26. A session on a real phone that proves everything since ADR-0110 (M07)
-27. The application id, the Play account and the upload key - the owner's
-    (M05); the store floor (M04). Reporting an AI answer (M06) is built
-    (ADR-0147)
+27. ~~The application id (M05) and the store floor (M04)~~ - built 13 Nov
+    2026: `com.saekhi.app` (ADR-0119), the store bundle command, the 16 KB
+    check, the policy and Play forms from the code
+    (`docs/store/play-checklist.md`). Still the owner's: the Play account,
+    the upload key, the policy's blanks, the store listing. Reporting an AI
+    answer (M06) is built (ADR-0147)
 28. Closed testing (M08), then production (M31)
 29. The design language and glass through the app (M03, M09, M15, M16) -
     the bar and the sheets are glass since ADR-0154, quieter since ADR-0155; still to
-    come: the bar shrinking on scroll, pure black, Dusk retinted, Today on
-    Now and Next
+    come: the bar shrinking on scroll, pure black, Dusk retinted. Today's
+    Now and Next is built (ADR-0177)
 30. The truth pass's last pieces (M01)
 31. Plain words and the first day (`q-plain-words`): ~~three first steps on
     Today, "learned" for "held", "other topics build on it"~~ - built 12 Nov
-    2026 (ADR-0176); not yet: the rest of the drawn screens, and Atlas,
-    go-ahead and the season label, which wait on the owner
+    2026 (ADR-0176); ~~Today's Next card and four labelled Add buttons~~ -
+    built 13 Nov 2026 (ADR-0177). Not yet: the arc as a thin line, and
+    Atlas, go-ahead and the season label, which wait on the owner
