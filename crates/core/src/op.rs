@@ -21,7 +21,7 @@
 use crate::fsrs::Grade;
 use crate::ids::{
     BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, GoalId, HighlightId, NoteId, OpId,
-    PartnerId, Seq, SkillId, TaskId,
+    PartnerId, RuleId, Seq, SkillId, TaskId,
 };
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -711,6 +711,21 @@ pub enum OpKind {
         /// Whether it may.
         allowed: bool,
     },
+    /// The reader set a rule for their days, or changed one (ADR-0183): the
+    /// last `RuleSet` for a rule is the rule.
+    RuleSet {
+        /// Which rule.
+        rule: RuleId,
+        /// The reader's own words for it, to show back to them.
+        said: String,
+        /// What it asks of the plan.
+        kind: Rule,
+    },
+    /// The reader took a rule away (ADR-0183).
+    RuleDropped {
+        /// Which rule.
+        rule: RuleId,
+    },
     /// The reader allowed, or withdrew, Study mode (ADR-0128): Saekhi may
     /// make the phone quiet for a study block the reader planned, **when they
     /// tap Start** - never unplanned, never on its own - until the block ends
@@ -1172,6 +1187,9 @@ impl OpKind {
             | OpKind::SignalAllowed { .. }
             // Consent to act on the reader's behalf (ADR-0182).
             | OpKind::ActingAllowed { .. }
+            // How the reader wants their days treated (ADR-0183).
+            | OpKind::RuleSet { .. }
+            | OpKind::RuleDropped { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
             // A consent and its setting (ADR-0157).
@@ -1258,6 +1276,8 @@ impl OpKind {
             // goal of the reader's own as the first time they did it.
             | OpKind::CourseSet { .. }
             | OpKind::WeeklyGoalSet { .. }
+            // A rule is taken away by naming it (ADR-0183).
+            | OpKind::RuleSet { .. }
             // A spend is taken back by naming it, so it comes first.
             | OpKind::Spent { .. } => 0,
 
@@ -1300,6 +1320,7 @@ impl OpKind {
             | OpKind::DriftingAllowed { .. }
             | OpKind::SignalAllowed { .. }
             | OpKind::ActingAllowed { .. }
+            | OpKind::RuleDropped { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
             | OpKind::TaskDone { .. }
@@ -1903,6 +1924,36 @@ pub enum Act {
     /// messaging app - only while Saekhi is the phone's assistant, which is
     /// what Play allows an SMS send for.
     SendSms,
+}
+
+/// A rule the reader set for their days (ADR-0183), which the core follows
+/// every day until they take it away. Said in their words, read by
+/// `crate::rules::read`, offered for a tap.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(tag = "rule", rename_all = "snake_case")]
+pub enum Rule {
+    /// No study block starts or runs past this time: "never study after 11".
+    NoStudyAfter {
+        /// Local minutes past midnight.
+        minute: u16,
+    },
+    /// No study block starts before this time: "no study before 9".
+    NoStudyBefore {
+        /// Local minutes past midnight.
+        minute: u16,
+    },
+    /// No study is planned on this weekday: "keep Sundays free". Classes,
+    /// the gym and what the reader timed themselves still stand.
+    DayOff {
+        /// The day.
+        day: Weekday,
+    },
+    /// Anything the reader keeps about these words is brought to Today:
+    /// "bring anything about the Infosys drive to Today".
+    Watch {
+        /// The words, as the reader said them.
+        words: String,
+    },
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).

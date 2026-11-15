@@ -4949,6 +4949,48 @@ class Deed {
   final String op;
 }
 
+/// One of the reader's own rules for their days (ADR-0183): their words,
+/// the core's plain sentence, and a watch rule's words to look for.
+class RuleSaid {
+  const RuleSaid({
+    required this.id,
+    required this.said,
+    required this.plain,
+    required this.kind,
+    this.words,
+  });
+
+  static List<RuleSaid> parseAll(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! List) return const <RuleSaid>[];
+    return <RuleSaid>[
+      for (final Object? r in decoded)
+        if (r is Map<String, dynamic> && _str(r, 'id').isNotEmpty)
+          RuleSaid(
+            id: _str(r, 'id'),
+            said: _str(r, 'said'),
+            plain: _str(r, 'plain'),
+            kind: _str(r, 'kind'),
+            words: r['words'] as String?,
+          ),
+    ];
+  }
+
+  final String id;
+
+  /// What the reader typed.
+  final String said;
+
+  /// The rule as the core keeps it: "No study after 11:00 pm."
+  final String plain;
+
+  /// `no_study_after`, `no_study_before`, `day_off` or `watch`.
+  final String kind;
+
+  /// What a watch rule looks for in what the reader kept.
+  final String? words;
+}
+
 /// A question about the reader's own day, answered by the core (ADR-0163):
 /// what is next, today, a day this week, what is due, free time, classes,
 /// attendance, the list, practice or review. Every word is the core's.
@@ -4998,7 +5040,12 @@ class Told {
 /// not, answered as the rules answer it (ADR-0180). The model only named
 /// which kind of thing was said; every word here, and the op, is the core's.
 class Understood {
-  const Understood({required this.readAs, this.deed, this.told, this.intention});
+  const Understood({
+    required this.readAs,
+    this.deed,
+    this.told,
+    this.intention,
+  });
 
   /// `null` when the model wrote no call Saekhi knows, or one that names
   /// nothing the log holds. Exactly one of [deed], [told] and [intention] is

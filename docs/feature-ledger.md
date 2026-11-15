@@ -191,6 +191,11 @@ same list as the first eight groups, in a reader's words.
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until
   turned on (ADR-0073, 0103, 0141; sleep its own switch since ADR-0174)
+- **Your own rules** (15 Nov 2026, ADR-0183): "never study after 11",
+  "no study before 9", "keep Sundays free" said once in Ask, kept on a tap,
+  and every plan after places study inside them; "bring anything about the
+  Infosys drive to Today" shows the best matches in what was kept on Today;
+  read back and taken away in *Your rhythm*. Not on a device
 - **Messages while you're busy** (15 Nov 2026, ADR-0182): during a class,
   the gym, a busy calendar hour, Study mode, practice or sleep, the people
   the reader picked get the reader's own "busy till 11:00" through the app

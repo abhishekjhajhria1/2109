@@ -928,6 +928,7 @@ pub mod link;
 pub mod party;
 pub mod practice;
 pub mod ready;
+pub mod rules;
 pub mod signals;
 pub mod sources;
 pub mod tasks;

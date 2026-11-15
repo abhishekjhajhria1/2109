@@ -125,6 +125,26 @@ void main() {
         findsOneWidget,
       );
 
+      // **A rule of the reader's own** (ADR-0183): said once, offered,
+      // kept on the tap - and what was offered never wrote before it.
+      await walk.ask('never study after 11');
+      expect(
+        find.text('Make it a rule? No study after 11:00 pm.'),
+        findsOneWidget,
+      );
+      await walk.tap('Make it a rule');
+      expect(
+        find.text('Done. Your days follow it from now, until you take it away.'),
+        findsOneWidget,
+      );
+      // Read back where rules are kept, and taken away with a tap.
+      await walk.write('rules');
+      await walk.tap('Your rhythm');
+      await walk.waitFor('No study after 11:00 pm.');
+      await walk.tap('No study after 11:00 pm.');
+      expect(find.text('No study after 11:00 pm.'), findsNothing);
+      await walk.back();
+
       // **This month, in a letter** (ADR-0170): what was just practised and
       // spent, in the core's sentences, from the same log.
       await walk.ask('how is this month going');

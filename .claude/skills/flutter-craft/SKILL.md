@@ -149,6 +149,20 @@ holding an opinion, and it will disagree with the core within a week.
 **The op id is minted on the surface**, before the op exists anywhere, which is
 what makes a duplicate push detectable.
 
+## Flutter first; Kotlin only where Android leaves no other way
+
+The owner, 15 Nov 2026 (`dec-flutter-first`): *"don't use kotlin until we
+don't need it use flutter"*. Before writing Kotlin, ask whether the thing is
+**logic** (it goes in the Rust core, rule 3), **on screen** (Flutter), or
+**something Android runs while Flutter is not there** - a notification
+listener, a widget, a broadcast receiver or alarm, DownloadManager, an
+Android-only SDK (Health Connect, the Sleep API, LiteRT-LM), sending an SMS,
+the contact picker, a permission prompt. Only the last earns a `.kt` file,
+and it should hold the Android call and nothing else: building a link,
+deciding when, wording a sentence all belong in the core. The WhatsApp chat
+link was moved out of Kotlin into `busy::chat_link` for exactly this reason;
+Flutter opens it with the page opener every other link uses.
+
 ## Platform differences that are not symmetric
 
 - **The two status-bar brightness flags are named after opposite things.** iOS's

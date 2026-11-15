@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.telephony.SmsManager
@@ -31,7 +30,8 @@ import org.json.JSONObject
  * assistant and for nothing else this app is - with Android's *SMS*
  * permission asked at a tap, and the log's `ActingAllowed { send_sms }`. In
  * every other case a message opens in the reader's own app, written, for
- * them to send.
+ * them to send - built by the core and opened as a page from Flutter, with
+ * no code here.
  */
 class Messages(private val activity: Activity, private val channel: MethodChannel) {
 
@@ -166,14 +166,6 @@ class Messages(private val activity: Activity, private val channel: MethodChanne
                 }
             }
 
-            // The reader's own app, written and addressed, for them to send.
-            "openChat" -> {
-                val number = (call.argument<String>("number") ?: "").filter { it.isDigit() || it == '+' }
-                val words = call.argument<String>("words") ?: ""
-                val viaSms = call.argument<String>("app") == "sms"
-                result.success(openChat(number, words, viaSms))
-            }
-
             else -> result.notImplemented()
         }
     }
@@ -189,25 +181,6 @@ class Messages(private val activity: Activity, private val channel: MethodChanne
         true
     } catch (_: Exception) {
         false
-    }
-
-    /**
-     * WhatsApp's chat with [number] and the words in its box, or the SMS
-     * app's when it is asked for or WhatsApp is not there. A number WhatsApp
-     * needs in full, with its country code: a ten-digit Indian number is
-     * given +91, the country this is built for first.
-     */
-    private fun openChat(number: String, words: String, viaSms: Boolean): Boolean {
-        val digits = number.filter { it.isDigit() }
-        if (!viaSms && digits.isNotEmpty()) {
-            val full = if (digits.length == 10 && !number.startsWith("+")) "91$digits" else digits
-            val wa = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$full?text=${Uri.encode(words)}"))
-                .setPackage("com.whatsapp")
-            if (open(wa)) return true
-        }
-        val sms = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}"))
-            .putExtra("sms_body", words)
-        return open(sms)
     }
 
     /** The contact picker's answer: the one person chosen, added to the list. */

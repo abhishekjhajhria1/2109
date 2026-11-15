@@ -3354,6 +3354,85 @@ pub unsafe extern "C" fn brain_messages_with(
     })
 }
 
+/// A WhatsApp chat with a number and words in its box, as a JSON string, or
+/// `null` (ADR-0182). See `brain_wire::busy::chat_link`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_chat_link(
+    handle: *mut Brain,
+    number: *const c_char,
+    words: *const c_char,
+) -> *mut c_char {
+    let number = borrow(number).map(str::to_owned);
+    let words = borrow(words).map(str::to_owned);
+    answering(handle, "chat_link", move |_| {
+        brain_wire::busy::chat_link(
+            &number.ok_or("number was null or not valid UTF-8")?,
+            &words.ok_or("words was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A rule for the reader's days read from `text`, offered for a tap:
+/// `{said, go, done, op}`, or `null` when the words are not a rule
+/// (ADR-0183). Writes nothing. See `brain_wire::rules::rule_with`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rule_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    rule_id: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let rule_id = borrow(rule_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "rule_with", move |_| {
+        brain_wire::rules::rule_with(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &rule_id.ok_or("rule_id was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds `RuleDropped` for `rule_id` (ADR-0183).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rule_dropped_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    rule_id: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let rule_id = borrow(rule_id).map(str::to_owned);
+    answering(handle, "rule_dropped_op", move |_| {
+        brain_wire::rules::rule_dropped_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &rule_id.ok_or("rule_id was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The reader's rules: `[{id, said, plain, kind, words}]` (ADR-0183).
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rules(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "rules", |brain| brain_wire::rules::rules(&brain.session))
+}
+
 /// Builds `SignalAllowed` for `apps` or `steps` (ADR-0141).
 ///
 /// # Safety

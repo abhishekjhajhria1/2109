@@ -168,6 +168,40 @@ pub fn windows(
     }
 }
 
+/// A WhatsApp chat with `number`, `words` in its box, as an address the
+/// phone opens like any page - or `None` for a number too short to be one.
+/// WhatsApp wants the whole number with its country code: a bare ten-digit
+/// number is given India's 91, the country Saekhi is built for first. The
+/// reader still presses Send in WhatsApp; this only writes the draft.
+pub fn chat_link(number: &str, words: &str) -> Option<String> {
+    let digits: String = number.chars().filter(char::is_ascii_digit).collect();
+    let international =
+        number.trim_start().starts_with('+') || number.trim_start().starts_with("00");
+    let digits = digits.strip_prefix("00").map_or(digits.clone(), str::to_owned);
+    let full = match digits.len() {
+        10 if !international => format!("91{digits}"),
+        // A leading 0 before ten digits is a trunk prefix: drop it.
+        11 if !international && digits.starts_with('0') => format!("91{}", &digits[1..]),
+        8..=15 => digits,
+        _ => return None,
+    };
+    Some(format!("https://wa.me/{full}?text={}", encoded(words)))
+}
+
+/// Percent-encodes `text` for a URL's query: letters, digits and `-_.~`
+/// stay; everything else, spaces included, becomes `%XX` of its UTF-8.
+fn encoded(text: &str) -> String {
+    let mut out = String::new();
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
+            out.push(char::from(byte));
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
 /// One message the phone caught while the reader was busy.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Caught {
@@ -322,6 +356,28 @@ mod tests {
 
     fn plan(blocks: Vec<Block>) -> Plan {
         Plan { blocks, ..Plan::default() }
+    }
+
+    #[test]
+    fn a_chat_link_is_the_whole_number_and_the_words_encoded() {
+        assert_eq!(
+            chat_link("98765 43210", "I'll be late, 10 min").as_deref(),
+            Some("https://wa.me/919876543210?text=I%27ll%20be%20late%2C%2010%20min")
+        );
+        assert_eq!(
+            chat_link("098765-43210", "hi").as_deref(),
+            Some("https://wa.me/919876543210?text=hi")
+        );
+        assert_eq!(
+            chat_link("+1 (415) 555-0100", "hi").as_deref(),
+            Some("https://wa.me/14155550100?text=hi")
+        );
+        assert_eq!(
+            chat_link("0044 20 7946 0958", "hi").as_deref(),
+            Some("https://wa.me/442079460958?text=hi")
+        );
+        assert_eq!(chat_link("12345", "hi"), None, "too short to be a number");
+        assert!(chat_link("9876543210", "नमस्ते").unwrap().contains("%E0%A4%A8"));
     }
 
     #[test]

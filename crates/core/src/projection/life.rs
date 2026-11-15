@@ -221,6 +221,9 @@ pub struct Life {
     dropped_skills: BTreeMap<SkillId, Skill>,
     practice: Vec<Session>,
     sleep: Option<SleepSaid>,
+    /// The reader's rules for their days (ADR-0183), with their own words,
+    /// the last `RuleSet` of each, until `RuleDropped`.
+    rules: BTreeMap<crate::ids::RuleId, (String, crate::op::Rule)>,
     /// Offers the reader said "Not now" to (ADR-0157), by key.
     declined: std::collections::BTreeSet<String>,
     /// The scroll watch: minutes in one app, and which apps (ADR-0157).
@@ -349,6 +352,17 @@ impl Projection for Life {
                     Some((op.at, *obstacle));
             }
             OpKind::LightDaySet { day } => self.light = *day,
+            OpKind::RuleSet { rule, said, kind } => {
+                // Cleaned again here, as everywhere a reader's words reach a
+                // projection: an import or an older build is not trusted.
+                if let Some(kind) = crate::rules::clean(kind) {
+                    let said: String = said.split_whitespace().collect::<Vec<_>>().join(" ");
+                    self.rules.insert(rule.clone(), (said.chars().take(120).collect(), kind));
+                }
+            }
+            OpKind::RuleDropped { rule } => {
+                self.rules.remove(rule);
+            }
             OpKind::SleepSet { fixed, bed, wake } => {
                 // A bed and a waking an instant apart is not a night: kept as
                 // "not fixed", so the nights decide.
@@ -634,6 +648,14 @@ impl Life {
     /// When the reader said they sleep, if they said (ADR-0156).
     pub fn sleep(&self) -> Option<SleepSaid> {
         self.sleep
+    }
+
+    /// The reader's rules (ADR-0183): each with its id and their words, in id
+    /// order.
+    pub fn rules(
+        &self,
+    ) -> impl Iterator<Item = (&crate::ids::RuleId, &String, &crate::op::Rule)> {
+        self.rules.iter().map(|(id, (said, rule))| (id, said, rule))
     }
 
     /// Whether the reader said "Not now" to this offer (ADR-0157).

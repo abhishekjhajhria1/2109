@@ -70,6 +70,7 @@ import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
 import 'add_row.dart';
+import 'watching.dart';
 import 'while_busy.dart';
 import 'ahead.dart';
 import 'can_wait.dart';
@@ -230,6 +231,10 @@ class Today extends StatelessWidget {
                               // replies to send in one tap. Absent unless
                               // something was caught.
                               const WhileBusy(),
+                              // **What the reader asked to watch** (ADR-0183):
+                              // their watch rules, searched in what they kept.
+                              // Absent unless something matches.
+                              const Watching(),
                               // ---- the spine, which the reader cannot compose ----
                               //
                               // The census, the one display sentence, and — in the foot

@@ -1023,6 +1023,22 @@ char *brain_busy_with(BrainHandle *handle, double now_ms, int16_t utc_offset_min
 char *brain_messages_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                           const char *caught_json);
 
+/* A WhatsApp chat with a number and words in its box, as a JSON string, or
+   null (ADR-0182). */
+char *brain_chat_link(BrainHandle *handle, const char *number, const char *words);
+
+/* A rule for the reader's days read from text, offered for a tap:
+   {said, go, done, op}, or null (ADR-0183). Writes nothing. */
+char *brain_rule_with(BrainHandle *handle, const char *op_id, double at_ms, const char *rule_id,
+                      const char *text);
+
+/* Builds RuleDropped for rule_id (ADR-0183). */
+char *brain_rule_dropped_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *rule_id);
+
+/* The reader's rules: [{id, said, plain, kind, words}] (ADR-0183). */
+char *brain_rules(BrainHandle *handle);
+
 /* Builds SignalAllowed for "apps" or "steps" (ADR-0141). */
 char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                               const char *signal, bool allowed);

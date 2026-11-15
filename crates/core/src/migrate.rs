@@ -427,6 +427,15 @@ pub const STEPS: &[Step] = &[
                  read while the reader is busy, a busy reply to the people they picked, \
                  and a text sent when they ask, each behind its own yes (ADR-0182)",
     },
+    Step {
+        from: 34,
+        to: 35,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "RuleSet and RuleDropped: the reader's own rules for their days - no \
+                 study after a time or before one, a day kept free, words to bring to \
+                 Today - followed by the core every day (ADR-0183)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

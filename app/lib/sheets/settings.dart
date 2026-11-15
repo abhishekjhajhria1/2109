@@ -385,6 +385,10 @@ class SettingsGroupBody extends StatelessWidget {
           // A quiet phone for a planned block (ADR-0128).
           const SizedBox(height: 16),
           StudyModeRow(allowed: view.day.focus),
+          // **The reader's own rules** (ADR-0183): said once in Ask, kept
+          // here to read and take away.
+          const SizedBox(height: 16),
+          _Rules(opCount: view.opCount),
         ],
         // **Every signal the app may read, beside its switch** (rule 4): the
         // night, the screen, and what the reader copies.
@@ -1849,6 +1853,47 @@ String _wholeModelWait(WeightFitView fit) {
 /// stretch, a busy reply only to the people they pick, in their own words,
 /// and a text sent by Saekhi only as the phone's assistant. Every part says
 /// what it reads and what it sends.
+/// The reader's own rules for their days (ADR-0183), each in their words
+/// and the core's, a tap away from gone. Rules are made in Ask, the way they
+/// are said; this is where they are read back.
+class _Rules extends StatelessWidget {
+  const _Rules({required this.opCount});
+
+  /// The log's length, so a rule made or taken away redraws the list.
+  final int opCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return const SizedBox.shrink();
+    final List<RuleSaid> rules = host.rules();
+    return _Field(
+      label: 'Your rules',
+      note: rules.isEmpty
+          ? 'Tell Ask how your days should go - "never study after 11", '
+                '"keep Sundays free", "bring anything about the Infosys drive '
+                'to Today" - and every plan follows it until you take it away.'
+          : 'Made in Ask. Every plan follows them, on this phone, until you '
+                'take one away.',
+      child: rules.isEmpty
+          ? const SizedBox.shrink()
+          : Ledger(
+              children: <Widget>[
+                for (final RuleSaid rule in rules)
+                  AppRow(
+                    flat: true,
+                    chevron: false,
+                    title: rule.plain,
+                    subtitle: '\u201c${rule.said}\u201d · tap to take it away',
+                    onTap: () =>
+                        host.act((Brain brain) => brain.dropRule(rule.id)),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
 class _BusyMessages extends StatefulWidget {
   const _BusyMessages({required this.view});
 
@@ -1858,7 +1903,8 @@ class _BusyMessages extends StatefulWidget {
   State<_BusyMessages> createState() => _BusyMessagesState();
 }
 
-class _BusyMessagesState extends State<_BusyMessages> with WidgetsBindingObserver {
+class _BusyMessagesState extends State<_BusyMessages>
+    with WidgetsBindingObserver {
   final TextEditingController _words = TextEditingController();
   Messaging? _messaging;
 
@@ -1875,9 +1921,11 @@ class _BusyMessagesState extends State<_BusyMessages> with WidgetsBindingObserve
     if (m != null && !identical(m, _messaging)) {
       _messaging = m;
       _words.text = m.words;
-      unawaited(m.look().then((_) {
-        if (mounted) _words.text = m.words;
-      }));
+      unawaited(
+        m.look().then((_) {
+          if (mounted) _words.text = m.words;
+        }),
+      );
     }
   }
 
@@ -1968,8 +2016,9 @@ class _BusyMessagesState extends State<_BusyMessages> with WidgetsBindingObserve
                     options: const <bool>[true, false],
                     selected: replying,
                     label: (bool v) => v ? 'On' : 'Off',
-                    onChanged: (bool v) =>
-                        _act((Brain brain) => brain.allowActing('busy_replies', v)),
+                    onChanged: (bool v) => _act(
+                      (Brain brain) => brain.allowActing('busy_replies', v),
+                    ),
                   ),
                 ),
                 if (replying) ...<Widget>[
@@ -2038,7 +2087,9 @@ class _BusyMessagesState extends State<_BusyMessages> with WidgetsBindingObserve
                           if (v && !m.smsReady) await m.askSms();
                           if (!context.mounted) return;
                           if (!v || m.smsReady) {
-                            _act((Brain brain) => brain.allowActing('send_sms', v));
+                            _act(
+                              (Brain brain) => brain.allowActing('send_sms', v),
+                            );
                           }
                         },
                       )
@@ -2065,7 +2116,8 @@ class _TodayWidget extends StatefulWidget {
   State<_TodayWidget> createState() => _TodayWidgetState();
 }
 
-class _TodayWidgetState extends State<_TodayWidget> with WidgetsBindingObserver {
+class _TodayWidgetState extends State<_TodayWidget>
+    with WidgetsBindingObserver {
   bool? _placed;
 
   @override

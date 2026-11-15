@@ -1194,6 +1194,19 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     (Brain brain) => Told.parse(brain.aboutWith(DateTime.now(), _phone, text)),
   );
 
+  /// A rule for the reader's days read from [text] (ADR-0183), offered as
+  /// a deed is, or null. Writes nothing: the tap appends [Deed.op].
+  Deed? rule(String text) => query<Deed?>(
+    (Brain brain) => Deed.parse(brain.ruleWith(text, DateTime.now())),
+  );
+
+  /// The reader's rules, as the core says them.
+  List<RuleSaid> rules() =>
+      query<List<RuleSaid>>(
+        (Brain brain) => RuleSaid.parseAll(brain.rules()),
+      ) ??
+      const <RuleSaid>[];
+
   /// Something said to be done to the day, as an offer (ADR-0165), or null.
   /// Writes nothing: the reader's tap appends [Deed.op] through [act].
   Deed? deed(String text) => query<Deed?>(
@@ -1595,6 +1608,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     unawaited(_tellTheListener(allowed));
   }
 
+  /// [words] to [number] in WhatsApp, written for the reader to send
+  /// (ADR-0182): the core builds the chat's address, and the phone opens it
+  /// as it opens any page - no messaging code of our own. A number the core
+  /// cannot use goes to the share sheet instead.
+  Future<bool> openChat(String number, String words) async {
+    final Brain? brain = _brain;
+    final String? link = brain == null
+        ? null
+        : jsonDecode(brain.chatLink(number, words)) as String?;
+    return link != null ? openPage(link) : shareText(words);
+  }
+
   /// Messages while the reader is busy (ADR-0182): the core's busy stretches
   /// and replies handed to the phone's listener, which follows them while the
   /// app is closed - or, without the reader's yes, told to read nothing and
@@ -1620,7 +1645,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final String caught = await messaging.caught();
     final Brain? still = _brain;
     if (!mounted || still == null) return;
-    messaging.digest = BusyDigest.parse(still.messagesWith(DateTime.now(), caught));
+    messaging.digest = BusyDigest.parse(
+      still.messagesWith(DateTime.now(), caught),
+    );
     // On Today until the reader clears it; deleted on the phone after a day.
     messaging.notify();
   }

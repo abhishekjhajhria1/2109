@@ -97,6 +97,12 @@ pub fn messages_with(
     })
 }
 
+/// A WhatsApp chat with `number`, `words` in its box, as a JSON string the
+/// phone opens like any page, or `null` for a number too short to be one.
+pub fn chat_link(number: &str, words: &str) -> Result<String, String> {
+    encode(&busy::chat_link(number, words))
+}
+
 #[derive(Serialize)]
 struct BusyDto {
     windows: Vec<WindowDto>,

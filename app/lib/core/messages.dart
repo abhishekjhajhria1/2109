@@ -32,8 +32,12 @@ class Picked {
     if (decoded is! List) return const <Picked>[];
     return <Picked>[
       for (final Object? row in decoded)
-        if (row is Map<String, dynamic> && (row['name'] as String? ?? '').isNotEmpty)
-          Picked(name: row['name'] as String, number: row['number'] as String? ?? ''),
+        if (row is Map<String, dynamic> &&
+            (row['name'] as String? ?? '').isNotEmpty)
+          Picked(
+            name: row['name'] as String,
+            number: row['number'] as String? ?? '',
+          ),
     ];
   }
 }
@@ -100,7 +104,8 @@ class BusyDigest {
               kind: r['kind'] as String? ?? 'note',
               done: r['done'] as String? ?? 'waiting',
               replies: <String>[
-                for (final Object? x in (r['replies'] as List?) ?? const <Object?>[])
+                for (final Object? x
+                    in (r['replies'] as List?) ?? const <Object?>[])
                   if (x is String) x,
               ],
               task: r['task'] as String?,
@@ -183,7 +188,9 @@ class Messaging extends ChangeNotifier {
   Future<void> forget(String name) async {
     try {
       people = Picked.parseAll(
-        await _channel.invokeMethod<String>('forget', <String, Object?>{'name': name}),
+        await _channel.invokeMethod<String>('forget', <String, Object?>{
+          'name': name,
+        }),
       );
     } on Object {
       return;
@@ -194,7 +201,9 @@ class Messaging extends ChangeNotifier {
   Future<void> setWords(String next) async {
     words = next;
     try {
-      await _channel.invokeMethod<bool>('setWords', <String, Object?>{'words': next});
+      await _channel.invokeMethod<bool>('setWords', <String, Object?>{
+        'words': next,
+      });
     } on Object {
       // Kept for this run at least.
     }
@@ -273,20 +282,6 @@ class Messaging extends ChangeNotifier {
       return await _channel.invokeMethod<bool>('sms', <String, Object?>{
             'number': number,
             'words': words,
-          }) ??
-          false;
-    } on Object {
-      return false;
-    }
-  }
-
-  /// The reader's own app, written and addressed, for them to send.
-  Future<bool> openChat(String number, String words, {bool sms = false}) async {
-    try {
-      return await _channel.invokeMethod<bool>('openChat', <String, Object?>{
-            'number': number,
-            'words': words,
-            'app': sms ? 'sms' : 'whatsapp',
           }) ??
           false;
     } on Object {

@@ -93,6 +93,13 @@ class Walk {
     await settle(6);
   }
 
+  /// Writes [words] in Ask's box without sending, as a reader does while
+  /// the doors under it narrow to what they typed.
+  Future<void> write(String words) async {
+    await tester.enterText(find.byType(EditableText).last, words);
+    await settle(4);
+  }
+
   Future<void> ask(String words) async {
     await tester.enterText(find.byType(EditableText).last, words);
     await tester.testTextInput.receiveAction(TextInputAction.send);

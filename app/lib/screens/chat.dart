@@ -273,7 +273,12 @@ class _AskScreenState extends State<AskScreen> {
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final Brain? brain = host?.brain;
     if (host == null || brain == null) return Exchange(said: said, at: at);
-    // **A job first** (ADR-0157): words that ask for something to be done -
+    // **A rule first** (ADR-0183): "never study after 11", "keep Sundays
+    // free". The reader is saying how every day should go, which no other
+    // reading would take; offered, and kept only on the tap.
+    final Deed? rule = host.rule(said);
+    if (rule != null) return Exchange(said: said, at: at, deed: rule);
+    // **Then a job** (ADR-0157): words that ask for something to be done -
     // written, scheduled, planned - are that, not a line for the list.
     final Job? job = host.job(said);
     if (job != null) return Exchange(said: said, at: at, job: job);
@@ -743,10 +748,7 @@ class _ModelOffer extends StatelessWidget {
             model.state != ModelState.failed) {
           return Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              model.line,
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
+            child: Text(model.line, style: Typo.sub.copyWith(color: p.inkSoft)),
           );
         }
         return Padding(
@@ -1008,27 +1010,24 @@ class JobCard extends StatelessWidget {
           // **To someone on the reader's list, with a number** (ADR-0182):
           // a text Saekhi sends itself when they allowed it as the phone's
           // assistant - a few seconds to undo - else their chat, written.
-          else if (_person(context, j) case final Picked person)
-            ...<Widget>[
-              if (_texting(context))
-                Act(
-                  label: 'Text ${person.name}',
-                  main: true,
-                  onTap: () => _textWithUndo(context, person, words),
-                ),
+          else if (_person(context, j) case final Picked person) ...<Widget>[
+            if (_texting(context))
               Act(
-                label: 'Open in WhatsApp',
-                main: !_texting(context),
-                onTap: () async => said(
-                  await CoreHost.maybeActOn(context)!.messaging.openChat(
-                    person.number,
-                    words,
-                  ),
-                  'No messaging app took it.',
-                ),
+                label: 'Text ${person.name}',
+                main: true,
+                onTap: () => _textWithUndo(context, person, words),
               ),
-            ]
-          else
+            Act(
+              label: 'Open in WhatsApp',
+              main: !_texting(context),
+              onTap: () async => said(
+                await CoreHost.maybeActOn(
+                  context,
+                )!.openChat(person.number, words),
+                'No messaging app took it.',
+              ),
+            ),
+          ] else
             Act(
               label: 'Send',
               main: true,
@@ -1097,7 +1096,9 @@ void _textWithUndo(BuildContext context, Picked person, String words) {
     Future<void>.delayed(const Duration(seconds: 5), () async {
       if (undone) return;
       final bool sent = await host.messaging.sms(person.number, words);
-      shell?.say?.call(sent ? 'Sent to ${person.name}' : 'The text did not go.');
+      shell?.say?.call(
+        sent ? 'Sent to ${person.name}' : 'The text did not go.',
+      );
       if (sent) Feel.captured();
     }),
   );

@@ -2661,6 +2661,7 @@ impl Session {
             ),
             sleep: self.sleep_hours(&phone.nights, utc_offset_minutes),
             practice: crate::practice::due_today(self.life(), now, utc_offset_minutes),
+            limits: crate::day::Limits::of(self.life().rules().map(|(_, _, rule)| rule)),
         };
         let shape = self.shape();
         let watching = companion.may_watch();

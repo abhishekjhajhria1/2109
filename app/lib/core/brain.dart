@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 34;
+const int expectedSchema = 35;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -1994,6 +1994,26 @@ class Brain {
     }
   }
 
+  /// A WhatsApp chat with [number], [words] in its box, as a JSON string the
+  /// phone opens like any page, or `null` (ADR-0182).
+  String chatLink(String number, String words) {
+    final Pointer<Utf8> n = number.toNativeUtf8();
+    final Pointer<Utf8> w = words.toNativeUtf8();
+    try {
+      return _take(
+        'brain_chat_link',
+        _lib.lookupFunction<_TwoTextC, _TwoTextD>('brain_chat_link')(
+          _handle,
+          n,
+          w,
+        ),
+      );
+    } finally {
+      calloc.free(n);
+      calloc.free(w);
+    }
+  }
+
   /// When the reader is busy from now, and the reply for each stretch in
   /// their own words [template] (ADR-0182): `{windows, open}`. Writes
   /// nothing.
@@ -2247,6 +2267,58 @@ class Brain {
     } finally {
       calloc.free(phone);
       calloc.free(words);
+    }
+  }
+
+  // ---- The reader's own rules (ADR-0183) ----
+
+  /// A rule for the reader's days read from [text], offered as a deed is:
+  /// `{said, go, done, op}`, or `null`. **Writes nothing** - [append] the
+  /// `op` only when the reader taps.
+  String ruleWith(String text, DateTime now) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> rule = 'rule-${mintOpId()}'.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_rule_with',
+        _lib.lookupFunction<_TwoTextOpC, _TwoTextOpD>('brain_rule_with')(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          rule,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(rule);
+      calloc.free(words);
+    }
+  }
+
+  /// The reader's rules: `[{id, said, plain, kind, words}]`.
+  String rules() => _plain('brain_rules');
+
+  /// Takes the rule [id] away.
+  void dropRule(String id, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> rule = id.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_rule_dropped_op',
+          _lib.lookupFunction<_OpC, _OpD>('brain_rule_dropped_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            rule,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(rule);
     }
   }
 

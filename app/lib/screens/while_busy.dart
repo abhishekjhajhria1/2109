@@ -52,7 +52,8 @@ class WhileBusy extends StatelessWidget {
               const SizedBox(height: 12),
               Panel(
                 children: <Widget>[
-                  for (final BusyRow row in d.rows) _Row(row: row, messaging: m),
+                  for (final BusyRow row in d.rows)
+                    _Row(row: row, messaging: m),
                 ],
               ),
               const SizedBox(height: 8),
@@ -79,6 +80,7 @@ class _Row extends StatelessWidget {
   /// app with the words in it, else on the clipboard to paste.
   Future<void> _send(BuildContext context, String words) async {
     final ShellScope? shell = ShellScope.maybeOf(context);
+    final CoreHostState? host = CoreHost.maybeActOn(context);
     if (await messaging.reply(row.who, words)) {
       Feel.captured();
       shell?.say?.call('Sent to ${row.who}');
@@ -86,7 +88,7 @@ class _Row extends StatelessWidget {
     }
     final Picked? person = messaging.named(row.who);
     if (person != null && person.number.isNotEmpty) {
-      await messaging.openChat(person.number, words, sms: row.app == 'Messages');
+      await host?.openChat(person.number, words);
       return;
     }
     await Clipboard.setData(ClipboardData(text: words));
@@ -97,7 +99,9 @@ class _Row extends StatelessWidget {
     final CoreHostState? host = CoreHost.maybeActOn(context);
     if (host == null) return;
     try {
-      host.act((Brain b) => b.addIntention('remember to $task', DateTime.now()));
+      host.act(
+        (Brain b) => b.addIntention('remember to $task', DateTime.now()),
+      );
     } on BrainError {
       return;
     }
@@ -139,9 +143,16 @@ class _Row extends StatelessWidget {
               runSpacing: 8,
               children: <Widget>[
                 for (final String words in row.replies)
-                  Act(label: words, soft: true, onTap: () => unawaited(_send(context, words))),
+                  Act(
+                    label: words,
+                    soft: true,
+                    onTap: () => unawaited(_send(context, words)),
+                  ),
                 if (task != null)
-                  Act(label: 'Add to my list', onTap: () => _list(context, task)),
+                  Act(
+                    label: 'Add to my list',
+                    onTap: () => _list(context, task),
+                  ),
               ],
             ),
           ],

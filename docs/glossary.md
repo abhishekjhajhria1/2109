@@ -91,6 +91,14 @@ Consent for Saekhi to do something on the reader's behalf, as
 picked that they are busy) and `send_sms` (send a text they asked for, only as
 the phone's assistant). What is sent, and to whom, is never an op.
 
+**Rule** *(ADR-0183)*
+How the reader said their days should go, kept until they take it away: no
+study after or before a time, a day kept free of study, or a watch - words
+whose matches in what they kept come to Today. Read by the core from a
+sentence, offered in Ask, written as `RuleSet` only on the tap. **Not** a
+routine (`RoutineSet` says when the reader wakes and works) and **not** a
+trigger: a rule binds only study, every day.
+
 **Understood** *(ADR-0180)*
 What the phone's own small model made of a sentence Ask's rules missed: one
 call from a short list (`task_done`, `class_missed`, `spent`, `remind`,
