@@ -19,6 +19,11 @@
 //   BRAIN_HORIZON_URL  Saekhi Horizon's relay (the saekhi-horizon Worker)
 //   BRAIN_CONNECT_URL  the connector host (the 11x-connect Worker)
 //   BRAIN_PARTY_URL    the party host (the 11x-party Worker)
+//   BRAIN_MODEL_URL    where the phone's small model is fetched from
+//                      (ADR-0180); empty until the owner hosts the file, and
+//                      the model is then not offered at all
+//   BRAIN_MODEL_SHA256 that file's hash, printed by tools/understood/convert.py;
+//                      the phone deletes any download that does not match
 //
 // The last three are deployed by the "Deploy the servers" workflow
 // (ADR-0148). Until one is, its feature says the server could not be reached
@@ -40,6 +45,8 @@ const defines = {
   BRAIN_CONNECT_URL:
     process.env.BRAIN_CONNECT_URL ?? "https://11x-connect.jhajhria2112.workers.dev",
   BRAIN_PARTY_URL: process.env.BRAIN_PARTY_URL ?? "https://11x-party.jhajhria2112.workers.dev",
+  BRAIN_MODEL_URL: process.env.BRAIN_MODEL_URL ?? "",
+  BRAIN_MODEL_SHA256: process.env.BRAIN_MODEL_SHA256 ?? "",
 };
 
 for (const [name, value] of Object.entries(defines)) {

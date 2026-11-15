@@ -1078,6 +1078,19 @@ char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_mi
 char *brain_deed_with(BrainHandle *handle, const char *op_id, double now_ms,
                       int16_t utc_offset_minutes, const char *text);
 
+/* What the phone's own model understood of what the reader said (ADR-0180),
+   answered as the rules answer it, or null: {read_as, deed, told, intention},
+   one of the last three set. `output` is the model's call as written; a name
+   the reader did not say is refused. Writes nothing. */
+char *brain_understood_with(BrainHandle *handle, const char *op_id,
+                            double now_ms, int16_t utc_offset_minutes,
+                            const char *phone_json, const char *said,
+                            const char *output);
+
+/* The prompt the phone's own model is asked under for what the reader said
+   (ADR-0180), as a JSON string. */
+char *brain_understood_prompt(BrainHandle *handle, const char *said);
+
 /* A task that could wait, brought back into today (ADR-0169): the task's
    own task_set op with `planned` at back_ms - the back_ms a day's can_wait
    gave - to append on the tap, or null. Writes nothing. A day's answer

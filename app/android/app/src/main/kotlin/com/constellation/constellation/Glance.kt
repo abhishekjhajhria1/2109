@@ -59,6 +59,14 @@ class Glance {
         private const val WAITING = "waiting"
         private const val AT = "at"
 
+        /** The next thing to press (M21): its title, when, and a task's id. */
+        internal const val NEXT_TITLE = "next_title"
+        internal const val NEXT_AT = "next_at"
+        internal const val NEXT_TASK = "next_task"
+
+        /** The task ticked from the widget, until the app hands a new copy. */
+        internal const val TICKED = "ticked"
+
         /**
          * How old a copy may be before the widget stops repeating it.
          *
@@ -97,6 +105,9 @@ class Glance {
                     minutes = call.argument<Int>(MINUTES) ?: 0,
                     waiting = call.argument<Int>(WAITING) ?: 0,
                     at = (call.argument<Number>(AT) ?: 0L).toLong(),
+                    nextTitle = call.argument<String>(NEXT_TITLE) ?: "",
+                    nextAt = (call.argument<Number>(NEXT_AT) ?: 0L).toLong(),
+                    nextTask = call.argument<String>(NEXT_TASK) ?: "",
                 )
                 result.success(true)
             }
@@ -111,6 +122,23 @@ class Glance {
                 )
                 result.success(true)
             }
+
+            // Put the Today widget on the home screen from Settings (M21):
+            // the launcher's own dialog asks, and places it on a yes. False
+            // where the launcher cannot be asked, and the row says so.
+            "pin" -> {
+                val manager = AppWidgetManager.getInstance(context)
+                val can = manager.isRequestPinAppWidgetSupported
+                if (can) manager.requestPinAppWidget(ComponentName(context, Widget::class.java), null, null)
+                result.success(can)
+            }
+
+            // Whether a Today widget is on the home screen already.
+            "placed" -> result.success(
+                AppWidgetManager.getInstance(context)
+                    .getAppWidgetIds(ComponentName(context, Widget::class.java))
+                    .isNotEmpty(),
+            )
 
             // Whether anybody has placed a Sky widget. Asked before the app
             // paints two pictures, so a reader who never placed one never pays
@@ -158,6 +186,9 @@ class Glance {
         minutes: Int,
         waiting: Int,
         at: Long,
+        nextTitle: String,
+        nextAt: Long,
+        nextTask: String,
     ) {
         context.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit()
             .putString(HEADLINE, headline)
@@ -165,6 +196,12 @@ class Glance {
             .putInt(MINUTES, minutes)
             .putInt(WAITING, waiting)
             .putLong(AT, at)
+            .putString(NEXT_TITLE, nextTitle)
+            .putLong(NEXT_AT, nextAt)
+            .putString(NEXT_TASK, nextTask)
+            // A new copy from the app knows whether the tick reached the
+            // core; the widget's own mark is no longer needed.
+            .remove(TICKED)
             .apply()
 
         val manager = AppWidgetManager.getInstance(context)
@@ -206,6 +243,35 @@ class Glance {
                 } catch (thrown: Throwable) {
                     android.util.Log.e("11x", "sky widget $id was not redrawn", thrown)
                 }
+            }
+        }
+    }
+
+    /**
+     * *Done* on the widget's next task (M21): kept in the [Inbox] for the
+     * core to record with the tap's own time on the next open (ADR-0123), and
+     * the widget redrawn at once to say so. Nothing else is done here - the
+     * core writes every op (rule 3).
+     */
+    class Tick : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val task = intent.getStringExtra(NEXT_TASK) ?: return
+            val held = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+            // A tap on a copy that has since moved on ticks nothing.
+            if (held.getString(NEXT_TASK, "") != task || held.getString(TICKED, "") == task) return
+            Inbox.add(
+                context,
+                org.json.JSONObject()
+                    .put("kind", "task_done")
+                    .put("task", task)
+                    .put("at_ms", System.currentTimeMillis())
+                    .put("later_ms", 0L)
+                    .toString(),
+            )
+            held.edit().putString(TICKED, task).apply()
+            val manager = AppWidgetManager.getInstance(context)
+            for (id in manager.getAppWidgetIds(ComponentName(context, Widget::class.java))) {
+                draw(context, manager, id)
             }
         }
     }
@@ -346,6 +412,49 @@ private fun draw(context: Context, manager: AppWidgetManager, id: Int) {
         // all true regardless of when the app last ran.
         views.setTextViewText(R.id.glance_headline, context.getString(R.string.app_name))
         views.setViewVisibility(R.id.glance_detail, android.view.View.GONE)
+    }
+
+    // **What to press next** (M21), by the title Today's Next card shows: a
+    // task can be ticked from here; a topic or a practice opens the app.
+    // Not drawn from a stale copy, and not once its time has passed and gone.
+    val nextTitle = held.getString(Glance.NEXT_TITLE, "") ?: ""
+    val nextAt = held.getLong(Glance.NEXT_AT, 0L)
+    val nextTask = held.getString(Glance.NEXT_TASK, "") ?: ""
+    val ticked = nextTask.isNotEmpty() && held.getString(Glance.TICKED, "") == nextTask
+    if (fresh && nextTitle.isNotEmpty()) {
+        val clock = if (nextAt > System.currentTimeMillis()) {
+            android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(nextAt))
+        } else {
+            context.getString(R.string.glance_now)
+        }
+        views.setTextViewText(
+            R.id.glance_next_text,
+            if (ticked) context.getString(R.string.glance_ticked, nextTitle)
+            else context.getString(R.string.glance_next, clock, nextTitle),
+        )
+        views.setViewVisibility(R.id.glance_next, android.view.View.VISIBLE)
+        // Two cells tall holds the sentence, the next thing and the three
+        // keys only if the sentence gives up its third line.
+        views.setInt(R.id.glance_headline, "setMaxLines", 2)
+        if (nextTask.isNotEmpty() && !ticked) {
+            val tick = Intent(context, Glance.Tick::class.java).putExtra(Glance.NEXT_TASK, nextTask)
+            views.setOnClickPendingIntent(
+                R.id.glance_tick,
+                PendingIntent.getBroadcast(
+                    context,
+                    6,
+                    tick,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            views.setViewVisibility(R.id.glance_tick, android.view.View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.glance_tick, android.view.View.GONE)
+        }
+        views.setOnClickPendingIntent(R.id.glance_next_text, opening(context, null, 7))
+    } else {
+        views.setViewVisibility(R.id.glance_next, android.view.View.GONE)
+        views.setInt(R.id.glance_headline, "setMaxLines", 3)
     }
 
     views.setOnClickPendingIntent(R.id.glance_body, opening(context, null, 0))

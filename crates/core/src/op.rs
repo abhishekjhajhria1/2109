@@ -1861,6 +1861,12 @@ pub enum Signal {
     /// fitness app - each its end, length and kind (ADR-0174). A workout
     /// that matches the reader's exercise plan counts as that day's session.
     Workouts,
+    /// The nights the phone itself senses, for a reader with no watch
+    /// (ADR-0181, plan M55): Google's Sleep API, from the phone's motion and
+    /// light. The phone keeps the sleep times it is told for fourteen days,
+    /// on the phone alone, and they reach the core as nights only beside
+    /// `Sleep`, which is what lets the core use any night at all.
+    SleepSensed,
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).

@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 32;
+const int expectedSchema = 33;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -631,6 +631,29 @@ typedef _WithC =
     Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
 typedef _WithD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_understood_with`: handle, an op id, now, offset, the phone, what
+/// the reader said, and what the phone's own model wrote (ADR-0180).
+typedef _UnderstoodC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _UnderstoodD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
 
 /// `brain_moved_with`: handle, now, offset, the phone, what was kept.
 /// `brain_deed_with`: an op id, a moment and the words said.
@@ -2183,6 +2206,49 @@ class Brain {
       calloc.free(words);
     }
   }
+
+  /// What the phone's own model wrote for what the reader [said], answered as
+  /// the rules answer it, or `null` (ADR-0180): `{read_as, deed, told,
+  /// intention}`, one of the last three set. A name in it the reader did not
+  /// say is refused. **Writes nothing** - a `deed`'s op is [append]ed only
+  /// when the reader taps.
+  String understoodWith(
+    String said,
+    String output,
+    DateTime now,
+    String phoneJson,
+  ) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = said.toNativeUtf8();
+    final Pointer<Utf8> written = output.toNativeUtf8();
+    try {
+      return _take(
+        'brain_understood_with',
+        _lib.lookupFunction<_UnderstoodC, _UnderstoodD>(
+          'brain_understood_with',
+        )(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+          written,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(phone);
+      calloc.free(words);
+      calloc.free(written);
+    }
+  }
+
+  /// The prompt the phone's own model is asked under for [said], as a JSON
+  /// string (ADR-0180): the one it was trained on.
+  String understoodPrompt(String said) =>
+      _withText('brain_understood_prompt', said);
 
   /// A task that could wait, brought back to [back] (ADR-0169): the op to
   /// append on the tap, or `null`. Writes nothing.

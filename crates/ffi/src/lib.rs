@@ -3563,6 +3563,58 @@ pub unsafe extern "C" fn brain_deed_with(
     })
 }
 
+/// What the phone's own model understood of what the reader `said`, answered
+/// as the rules answer it, or `null` (ADR-0180): `{read_as, deed, told,
+/// intention}`, one of the last three set. `output` is the model's call as it
+/// wrote it; a name in it the reader did not say is refused. **Writes
+/// nothing**: a `deed`'s op is appended only when the reader taps. See
+/// `brain_wire::ready::understood_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_understood_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    said: *const c_char,
+    output: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let phone = borrow(phone_json).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    let output = borrow(output).map(str::to_owned);
+    answering(handle, "understood_with", move |brain| {
+        brain_wire::ready::understood_with(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &said.ok_or("said was null or not valid UTF-8")?,
+            &output.ok_or("output was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The prompt the phone's own model is asked under for what the reader
+/// said, as a JSON string (ADR-0180). The phone hands it to the model as is.
+///
+/// # Safety
+/// `handle` must be live, and `said` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_understood_prompt(
+    handle: *mut Brain,
+    said: *const c_char,
+) -> *mut c_char {
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "understood_prompt", move |_| {
+        brain_wire::ready::understood_prompt(&said.ok_or("said was null or not valid UTF-8")?)
+    })
+}
+
 /// A task that could wait, brought back into today at the free time the
 /// day's `can_wait` named, as an op to append on the tap, or `null`
 /// (ADR-0169). **Writes nothing.** See `brain_wire::tasks::bring_back`.

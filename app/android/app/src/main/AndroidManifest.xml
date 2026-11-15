@@ -14,6 +14,11 @@
          rule, granted by the reader in Android's own screen, used only when
          they tap Start on a block they planned. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY"/>
+    <!-- Sleep sensed by the phone for a reader with no watch (ADR-0181):
+         Google's Sleep API needs Android's "Physical activity" permission.
+         Asked at the reader's tap on the switch, and used only while the log
+         holds both SignalAllowed { sleep } and { sleep_sensed }. -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <!-- The microphone, for a thought spoken rather than typed.
@@ -453,6 +458,18 @@
              the app's inbox for the core to record on the next open. -->
         <receiver
             android:name=".NudgeAction"
+            android:exported="false"/>
+
+        <!-- The Sleep API's delivery of a sensed night (ADR-0181). Not
+             exported: Play services delivers through this app's own explicit
+             pending intent. -->
+        <receiver
+            android:name=".SleepSensed"
+            android:exported="false"/>
+
+        <!-- Done on the widget's next task (M21): the same inbox (ADR-0123). -->
+        <receiver
+            android:name=".Glance$Tick"
             android:exported="false"/>
 
         <!-- Done and Skip on the session's nudge, attended or missed on a

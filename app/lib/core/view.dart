@@ -37,8 +37,10 @@ import 'practice_clock.dart';
 import 'read_once.dart';
 import 'rest.dart';
 import 'screen.dart';
+import 'sleep_sensing.dart';
 import 'scroll.dart';
 import 'territory.dart';
+import 'understanding.dart';
 import 'updates.dart';
 
 /// Every content bundle the app ships, as one.
@@ -738,6 +740,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // core is open, and nothing waits on it: a screen drawn first offers
     // nothing rather than offering something it may have to take away.
     unawaited(catching.look());
+    // Whether the phone's own model is here, asked once (ADR-0180).
+    unawaited(understanding.refresh());
     _boot();
   }
 
@@ -907,6 +911,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _survival?.cancel();
     unawaited(_link?.stop() ?? Future<void>.value());
     _brain?.close();
+    understanding.dispose();
     super.dispose();
   }
 
@@ -1189,6 +1194,20 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Writes nothing: the reader's tap appends [Deed.op] through [act].
   Deed? deed(String text) => query<Deed?>(
     (Brain brain) => Deed.parse(brain.deedWith(text, DateTime.now())),
+  );
+
+  /// What the phone's own model wrote for what the reader [said], answered
+  /// by the core as the rules would answer it (ADR-0180), or null. Writes
+  /// nothing.
+  Understood? understood(String said, String output) => query<Understood?>(
+    (Brain brain) => Understood.parse(
+      brain.understoodWith(said, output, DateTime.now(), _phone),
+    ),
+  );
+
+  /// The prompt the phone's own model is asked under for [said] (ADR-0180).
+  String? understoodPrompt(String said) => query<String?>(
+    (Brain brain) => jsonDecode(brain.understoodPrompt(said)) as String?,
   );
 
   /// Asks the core a question that writes nothing, and rereads nothing
@@ -1520,8 +1539,24 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         jsonDecode(brain.signals()) as Map<String, Object?>;
     // Sleep too, since ADR-0174: Android's permission alone is not the
     // reader's yes.
+    // And the phone's own sensing, for a reader with no watch (ADR-0181):
+    // subscribed again on every open while both grants stand, and stopped -
+    // its nights deleted - the moment either does not.
+    final bool sensing = allowed['sleep_sensed'] == true;
+    if (sensing) {
+      unawaited(SleepSensing.start());
+    } else {
+      unawaited(SleepSensing.stop());
+    }
     final String nights = allowed['sleep'] == true
-        ? Rest.encode(await Rest.read())
+        ? Rest.encode(
+            sensing
+                ? SleepSensing.merged(
+                    await Rest.read(),
+                    await SleepSensing.nights(),
+                  )
+                : await Rest.read(),
+          )
         : '[]';
     final List<Map<String, Object?>> workouts = allowed['workouts'] == true
         ? await Rest.workouts()
@@ -1597,6 +1632,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// The reader's own AI, or null before it has been opened.
   Assistant? get assistant => _assistant;
+
+  /// The phone's own small model (ADR-0180): whether it is here, and the one
+  /// thing it is asked. It writes a call; the core decides the rest.
+  final Understanding understanding = Understanding();
 
   /// This phone's connectors, or null before the keyring has been opened.
   Lender? get lender => _lender;

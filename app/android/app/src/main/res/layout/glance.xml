@@ -58,6 +58,43 @@
             android:textColor="#9B9DA4" />
     </LinearLayout>
 
+    <!-- What to press next (M21): its time and title, as Today's Next card
+         says them, and Done for a task - a tap that waits in the inbox until
+         the core records it (ADR-0123). Gone when there is nothing next. -->
+    <LinearLayout
+        android:id="@+id/glance_next"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/glance_next_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:textSize="13sp"
+            android:textColor="#ECEDEF"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <TextView
+            android:id="@+id/glance_tick"
+            style="@style/GlanceKey"
+            android:layout_width="wrap_content"
+            android:layout_weight="0"
+            android:layout_marginStart="8dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:text="@string/glance_done"
+            android:contentDescription="@string/glance_done_long"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <!-- The three ways in, in the order the capture sheet offers them and with
          the same words. Speaking leads because it is fastest and because it is
          the thing a phone can do that a browser cannot. -->

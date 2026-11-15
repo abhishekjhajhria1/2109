@@ -26,10 +26,13 @@
 ///   calendar's own new-event screen.
 /// - **Anything else** is searched in what they wrote and kept.
 ///
-/// No model is asked anything without a tap, and none is asked here at all
-/// unless the reader chose one. Which model answers - the phone's own Gemini
-/// Nano, Saekhi Horizon, or the reader's key - is the owner's open question
-/// (`q-horizon-model`), and this screen does not change with the answer.
+/// No model off the phone is asked anything without a tap. **The phone's own
+/// small model** (ADR-0180), once the reader chose to download it, reads a
+/// sentence nothing above answered and names one action; the core finds what
+/// it names and offers exactly what the rules would, and *Read as "..."*
+/// says whose reading it was. Which hosted model answers - Saekhi Horizon or
+/// the reader's key - is the owner's open question (`q-horizon-model`), and
+/// this screen does not change with the answer.
 ///
 /// ## What it does not keep
 ///
@@ -39,6 +42,8 @@
 /// kept, as every task is.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart'
     show Clipboard, ClipboardData, TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
@@ -47,6 +52,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/calendar.dart';
 import '../core/view.dart';
+import '../core/understanding.dart';
 import '../core/when.dart';
 import '../design/atmosphere.dart';
 import '../design/feel.dart';
@@ -80,7 +86,24 @@ class Exchange {
     this.job,
     this.told,
     this.deed,
+    this.readAs,
+    this.reading = false,
   });
+
+  /// The same exchange, with what the phone's own model understood
+  /// (ADR-0180) in place of what the rules found nothing for.
+  Exchange understood(Understood? by) => Exchange(
+    said: said,
+    at: at,
+    intention: by?.intention ?? intention,
+    asked: by == null ? asked : Asked.none,
+    found: by == null ? found : Found.none,
+    concepts: concepts,
+    job: job,
+    told: by?.told ?? told,
+    deed: by?.deed ?? deed,
+    readAs: by?.readAs,
+  );
 
   /// What the reader typed.
   final String said;
@@ -109,6 +132,18 @@ class Exchange {
   /// Something said to be done to the day, offered for a tap (ADR-0165).
   final Deed? deed;
 
+  /// What the phone's own model read the words as (ADR-0180), when the
+  /// answer above came from its reading: *done with chem lab*.
+  final String? readAs;
+
+  /// Whether the phone's own model is reading the words now.
+  final bool reading;
+
+  /// Whether the rules found something to do or answer - the cases the
+  /// phone's model is never asked about.
+  bool get acted =>
+      job != null || told != null || deed != null || intention != null;
+
   /// Whether the core had anything at all to say.
   bool get answered =>
       job != null ||
@@ -131,6 +166,7 @@ class AskScreen extends StatefulWidget {
     this.answer,
     this.add,
     this.doDeed,
+    this.understand,
     this.doors,
     this.autofocus = false,
   });
@@ -146,6 +182,11 @@ class AskScreen extends StatefulWidget {
   /// Makes an offered change (ADR-0165); the core by default, which appends
   /// the offer's op. A test records the tap instead.
   final void Function(Deed deed)? doDeed;
+
+  /// The phone's own model and the core's answer to its reading (ADR-0180),
+  /// for words the rules found nothing in; the phone's model and the core by
+  /// default, when the model is on the phone. A test gives literal answers.
+  final Future<Understood?> Function(String said)? understand;
 
   /// The Atlas and Review, which only the app's root can open. With them,
   /// Ask offers the places in the app the words name (ADR-0155); without
@@ -267,10 +308,25 @@ class _AskScreenState extends State<AskScreen> {
     final String said = (typed ?? _words.text).trim();
     if (said.isEmpty) return;
     final Exchange answered = _answer(said, DateTime.now());
+    final bool asking =
+        !answered.acted &&
+        (widget.understand != null || (_model?.ready ?? false));
     setState(() {
-      _thread.add(answered);
+      _thread.add(
+        asking
+            ? Exchange(
+                said: answered.said,
+                at: answered.at,
+                asked: answered.asked,
+                found: answered.found,
+                concepts: answered.concepts,
+                reading: true,
+              )
+            : answered,
+      );
       _words.clear();
     });
+    if (asking) unawaited(_understand(_thread.length - 1, answered));
     // The newest answer is where the eye is going: bring it up, after the
     // frame that laid it out.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -282,6 +338,34 @@ class _AskScreenState extends State<AskScreen> {
         _scroll.animateTo(end, duration: D.destination, curve: ease);
       }
     });
+  }
+
+  /// The phone's own model, when this screen runs under the core.
+  Understanding? get _model => CoreHost.maybeActOn(context)?.understanding;
+
+  /// Asks the phone's own model about words the rules found nothing in
+  /// (ADR-0180), and puts the core's answer to its reading in place. The
+  /// model only names; the core finds, words and builds - and nothing is
+  /// written until the reader taps. No reading, or one that names nothing
+  /// the log holds, leaves the rules' answer as it was.
+  Future<void> _understand(int index, Exchange answered) async {
+    final Future<Understood?> Function(String)? given = widget.understand;
+    final Understood? by = given != null
+        ? await given(answered.said)
+        : await _byModel(answered.said);
+    if (!mounted || index >= _thread.length) return;
+    setState(() => _thread[index] = answered.understood(by));
+  }
+
+  /// The phone's model reads [said] under the core's prompt, and the core
+  /// answers what it wrote.
+  Future<Understood?> _byModel(String said) async {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    final String? prompt = host?.understoodPrompt(said);
+    if (host == null || prompt == null) return null;
+    final String? written = await host.understanding.read(prompt);
+    if (!mounted || written == null) return null;
+    return CoreHost.maybeActOn(context)?.understood(said, written);
   }
 
   /// The tap on an offered change (ADR-0165): the op is written now, and
@@ -558,6 +642,14 @@ class _Said extends StatelessWidget {
               child: Text(e.said, style: Typo.body.copyWith(color: p.ink)),
             ),
           ),
+          if (e.reading)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(
+                'Reading it another way, on this phone…',
+                style: Typo.sub.copyWith(color: p.inkSoft),
+              ),
+            ),
           if (e.job != null) JobCard(job: e.job!, at: e.at),
           if (e.deed != null) DeedOffer(deed: e.deed!, did: did, onDo: onDo),
           if (e.told != null)
@@ -603,16 +695,82 @@ class _Said extends StatelessWidget {
               ],
             ),
           ],
-          if (!e.answered) ...<Widget>[
+          // Whose reading this was, said plainly (ADR-0180): the model only
+          // read the words; every word above is the core's.
+          if (e.readAs != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                'Read as \u201c${e.readAs}\u201d by the model on this phone.',
+                style: Typo.sub.copyWith(color: p.inkSoft),
+              ),
+            ),
+          if (!e.answered && !e.reading) ...<Widget>[
             const SizedBox(height: 14),
             Text(
               'Nothing on this phone answers that yet. Ask about your day, '
               'your list, something you kept, or a topic in your roadmaps.',
               style: Typo.body.copyWith(color: p.inkSoft),
             ),
+            const _ModelOffer(),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Ask's one offer of the phone's own model (ADR-0180), under words nothing
+/// answered: what it would do, how big it is, and *Not now*, which is
+/// final here - Settings still has it. Absent when this build names no model,
+/// when it is already here or on its way, and once declined.
+class _ModelOffer extends StatelessWidget {
+  const _ModelOffer();
+
+  @override
+  Widget build(BuildContext context) {
+    final Understanding? model = CoreHost.maybeActOn(context)?.understanding;
+    if (model == null || !model.offered) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: model,
+      builder: (BuildContext context, _) {
+        final Palette p = Skin.of(context);
+        if (model.declined || model.state == ModelState.ready) {
+          return const SizedBox.shrink();
+        }
+        if (model.state != ModelState.none &&
+            model.state != ModelState.failed) {
+          return Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              model.line,
+              style: Typo.sub.copyWith(color: p.inkSoft),
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Saekhi can learn to understand sentences said many more '
+                'ways, in English and Hinglish, with a small model kept on '
+                'this phone. About $modelMegabytes MB, on Wi-Fi only.',
+                style: Typo.body.copyWith(color: p.inkSoft),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  Act(label: 'Download', soft: true, onTap: model.fetch),
+                  const SizedBox(width: 10),
+                  Act(label: 'Not now', onTap: model.decline),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

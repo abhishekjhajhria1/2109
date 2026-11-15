@@ -1,0 +1,68 @@
+{"said": "the robotics poster is done, finally", "call": "task_done", "args": {"task": "robotics poster"}, "lang": "en"}
+{"said": "knocked the reimbursement claim off today", "call": "task_done", "args": {"task": "reimbursement claim"}, "lang": "en"}
+{"said": "economics term paper is in", "call": "task_done", "args": {"task": "economics term paper"}, "lang": "en"}
+{"said": "got the sim card swap sorted", "call": "task_done", "args": {"task": "sim card swap"}, "lang": "en"}
+{"said": "lab coat return ho gaya", "call": "task_done", "args": {"task": "lab coat return"}, "lang": "hi"}
+{"said": "thermodynamics tutorial solve kar liya", "call": "task_done", "args": {"task": "thermodynamics tutorial"}, "lang": "hi"}
+{"said": "drop the badminton booking, not going", "call": "task_drop", "args": {"task": "badminton booking"}, "lang": "en"}
+{"said": "forget the newsletter draft", "call": "task_drop", "args": {"task": "newsletter draft"}, "lang": "en"}
+{"said": "startup pitch deck ki zarurat nahi ab", "call": "task_drop", "args": {"task": "startup pitch deck"}, "lang": "hi"}
+{"said": "do the circuit simulation on Saturday instead", "call": "task_move", "args": {"task": "circuit simulation", "when": "on Saturday"}, "lang": "en"}
+{"said": "can't do the french homework now, tomorrow at 9 am", "call": "task_move", "args": {"task": "french homework", "when": "tomorrow at 9 am"}, "lang": "en"}
+{"said": "move my laptop servicing to Friday at 5 pm", "call": "task_move", "args": {"task": "laptop servicing", "when": "Friday at 5 pm"}, "lang": "en"}
+{"said": "chemistry viva prep raat 8 baje karenge", "call": "task_move", "args": {"task": "chemistry viva prep", "when": "at 8 pm"}, "lang": "hi"}
+{"said": "kitchen cleaning kal karunga", "call": "task_move", "args": {"task": "kitchen cleaning", "when": "tomorrow"}, "lang": "hi"}
+{"said": "went to the Marine Biology lecture", "call": "class_attended", "args": {"course": "Marine Biology"}, "lang": "en"}
+{"said": "was present in Ethics today", "call": "class_attended", "args": {"course": "Ethics"}, "lang": "en"}
+{"said": "aaj Biostatistics gaya tha", "call": "class_attended", "args": {"course": "Biostatistics"}, "lang": "hi"}
+{"said": "skipped Heat Transfer today", "call": "class_missed", "args": {"course": "Heat Transfer"}, "lang": "en"}
+{"said": "couldn't make it to Tort Law", "call": "class_missed", "args": {"course": "Tort Law"}, "lang": "en"}
+{"said": "aaj Dermatology nahi gaya", "call": "class_missed", "args": {"course": "Dermatology"}, "lang": "hi"}
+{"said": "Kinesiology bunk kar diya", "call": "class_missed", "args": {"course": "Kinesiology"}, "lang": "hi"}
+{"said": "did my legs and core at the gym", "call": "gym_done", "args": {}, "lang": "en"}
+{"said": "workout done before class", "call": "gym_done", "args": {}, "lang": "en"}
+{"said": "aaj cardio kar liya", "call": "gym_done", "args": {}, "lang": "hi"}
+{"said": "skipping the gym, exam tomorrow", "call": "gym_skipped", "args": {}, "lang": "en"}
+{"said": "aaj workout ka time nahi", "call": "gym_skipped", "args": {}, "lang": "hi"}
+{"said": "played the cello for 40 minutes", "call": "practised", "args": {"skill": "cello", "minutes": "40"}, "lang": "en"}
+{"said": "worked on calligraphy for half an hour", "call": "practised", "args": {"skill": "calligraphy", "minutes": "30"}, "lang": "en"}
+{"said": "did some Portuguese practice", "call": "practised", "args": {"skill": "Portuguese"}, "lang": "en"}
+{"said": "25 minute sitar practice kiya", "call": "practised", "args": {"skill": "sitar", "minutes": "25"}, "lang": "hi"}
+{"said": "paid 220 for the bus ticket", "call": "spent", "args": {"amount": "220", "on": "bus ticket"}, "lang": "en"}
+{"said": "the dosa was 70", "call": "spent", "args": {"amount": "70", "on": "dosa"}, "lang": "en"}
+{"said": "1500 on a new backpack", "call": "spent", "args": {"amount": "1500", "on": "backpack"}, "lang": "en"}
+{"said": "chai sutta pe 40 gaye", "call": "spent", "args": {"amount": "40", "on": "chai sutta"}, "lang": "hi"}
+{"said": "drank 3 glasses of water at lunch", "call": "water", "args": {"glasses": "3"}, "lang": "en"}
+{"said": "2 glass paani piya abhi", "call": "water", "args": {"glasses": "2"}, "lang": "hi"}
+{"said": "skipped breakfast to catch the bus", "call": "meal", "args": {"ate": "false", "meal": "breakfast"}, "lang": "en"}
+{"said": "had dinner at home", "call": "meal", "args": {"ate": "true", "meal": "dinner"}, "lang": "en"}
+{"said": "lunch kar liya canteen mein", "call": "meal", "args": {"ate": "true", "meal": "lunch"}, "lang": "hi"}
+{"said": "ping me tonight at 9 to pay the wifi bill", "call": "remind", "args": {"what": "pay the wifi bill", "when": "tonight at 9 pm"}, "lang": "en"}
+{"said": "set a reminder to call the plumber on Monday", "call": "remind", "args": {"what": "call the plumber", "when": "on Monday"}, "lang": "en"}
+{"said": "kal shaam 6 baje gym bag pack karna yaad dilana", "call": "remind", "args": {"what": "gym bag pack karna", "when": "tomorrow at 6 pm"}, "lang": "hi"}
+{"said": "what should I do now", "call": "ask_day", "args": {"topic": "next"}, "lang": "en"}
+{"said": "aaj kya karna hai", "call": "ask_day", "args": {"topic": "today"}, "lang": "hi"}
+{"said": "what's my Saturday look like", "call": "ask_day", "args": {"topic": "day", "day": "saturday"}, "lang": "en"}
+{"said": "kal kya kya hai", "call": "ask_day", "args": {"topic": "day", "day": "tomorrow"}, "lang": "hi"}
+{"said": "give me the week's outlook", "call": "ask_day", "args": {"topic": "week"}, "lang": "en"}
+{"said": "what's due this week", "call": "ask_day", "args": {"topic": "due"}, "lang": "en"}
+{"said": "am I free at 7 pm", "call": "ask_day", "args": {"topic": "free", "at": "7 pm"}, "lang": "en"}
+{"said": "kya mere paas 4 baje time hai", "call": "ask_day", "args": {"topic": "free", "at": "4"}, "lang": "hi"}
+{"said": "what lectures are there tomorrow", "call": "ask_day", "args": {"topic": "classes", "day": "tomorrow"}, "lang": "en"}
+{"said": "can I miss Accounts tomorrow", "call": "ask_day", "args": {"topic": "attendance", "subject": "Accounts"}, "lang": "en"}
+{"said": "what's left on my list", "call": "ask_day", "args": {"topic": "list"}, "lang": "en"}
+{"said": "how is my chess practice going", "call": "ask_day", "args": {"topic": "practice", "subject": "chess"}, "lang": "en"}
+{"said": "any reviews due", "call": "ask_day", "args": {"topic": "review"}, "lang": "en"}
+{"said": "how are my goals going", "call": "ask_day", "args": {"topic": "goals"}, "lang": "en"}
+{"said": "kitna kharch kiya is hafte", "call": "ask_day", "args": {"topic": "money"}, "lang": "hi"}
+{"said": "how was my last month", "call": "ask_day", "args": {"topic": "month"}, "lang": "en"}
+{"said": "what is a mitochondrion", "call": "none", "args": {}, "lang": "en"}
+{"said": "my lab partner is late again", "call": "none", "args": {}, "lang": "en"}
+{"said": "how much is 18 percent GST on 500", "call": "none", "args": {}, "lang": "en"}
+{"said": "the canteen food is cold", "call": "none", "args": {}, "lang": "en"}
+{"said": "book an auto to the station", "call": "none", "args": {}, "lang": "en"}
+{"said": "the history teacher was absent today", "call": "none", "args": {}, "lang": "en"}
+{"said": "kal holiday hai kya", "call": "none", "args": {}, "lang": "hi"}
+{"said": "mujhe gaana sunna hai", "call": "none", "args": {}, "lang": "hi"}
+{"said": "bhai bahut thand hai", "call": "none", "args": {}, "lang": "hi"}
+{"said": "how do I make cold coffee", "call": "none", "args": {}, "lang": "en"}

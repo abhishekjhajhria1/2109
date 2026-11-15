@@ -74,9 +74,22 @@ void main() {
       // Every key, named. A new one has to be added here deliberately, which
       // is the point: the next person to put something on this surface has to
       // argue for it in this file first.
+      // M21 argued for three: the next thing to press, by the title Today's
+      // Next card and the calendar widget already show, when it starts, and
+      // a task's id so it can be ticked. None of them can be fallen behind
+      // on: the next thing is replaced when it is done.
       expect(
         shown.single.keys.map((Object? k) => k as String).toSet(),
-        <String>{'headline', 'due', 'minutes', 'waiting', 'at'},
+        <String>{
+          'headline',
+          'due',
+          'minutes',
+          'waiting',
+          'at',
+          'next_title',
+          'next_at',
+          'next_task',
+        },
       );
 
       for (final String forbidden in <String>[
@@ -99,6 +112,51 @@ void main() {
               'nobody chose to open',
         );
       }
+    });
+
+    test('the next thing to press travels, and only a task can be ticked (M21)',
+        () async {
+      final DateTime soon = DateTime.now().add(const Duration(hours: 1));
+      final DateTime later = soon.add(const Duration(hours: 2));
+      final DateTime gone = DateTime.now().subtract(const Duration(hours: 3));
+      String block(String kind, DateTime at, String title, {String? task, String? concept}) =>
+          '{"kind":"$kind","starts_ms":${at.millisecondsSinceEpoch},"minutes":30,'
+          '"title":"$title","why":"","task":${task == null ? 'null' : '"$task"'},'
+          '"concept":${concept == null ? 'null' : '"$concept"'},"chosen":false}';
+      // A task already over, a rest that has nothing to press, then the task
+      // Today's Next card would lead with.
+      await Glance.show(
+        _view(
+          day: DayView.parse(
+            '{"said":null,"blocks":['
+            '${block('task', gone, 'Old thing', task: 't-old')},'
+            '${block('rest', soon, 'A break')},'
+            '${block('task', later, 'Hand in the essay', task: 't-essay')}]}',
+          ),
+        ),
+      );
+      expect(shown.single['next_title'], 'Hand in the essay');
+      expect(shown.single['next_task'], 't-essay');
+      expect(shown.single['next_at'], later.millisecondsSinceEpoch);
+
+      // A topic to learn is next by name, with nothing to tick.
+      Glance.forget();
+      shown.clear();
+      await Glance.show(
+        _view(
+          day: DayView.parse(
+            '{"said":null,"blocks":[${block('learn', soon, 'Ratios', concept: 'ratios')}]}',
+          ),
+        ),
+      );
+      expect(shown.single['next_title'], 'Ratios');
+      expect(shown.single['next_task'], '');
+
+      // Nothing to press: nothing next.
+      Glance.forget();
+      shown.clear();
+      await Glance.show(_view());
+      expect(shown.single['next_title'], '');
     });
 
     test('a rest day says so rather than sending nothing', () async {
@@ -231,7 +289,9 @@ CoreView _view({
   int minutes = 0,
   int waiting = 0,
   List<MapNode> nodes = const <MapNode>[],
+  DayView day = DayView.none,
 }) => CoreView(
+  day: day,
   today: TodayView.parse(
     '{"headline":"$headline","due_cards":$due,"due_minutes":$minutes,'
     '"inbox_count":$waiting,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'

@@ -13,8 +13,9 @@ use brain_core::session::{Phone, Session};
 use brain_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-/// Builds `SignalAllowed` for `apps`, `steps`, `calendar`, `sleep` or
-/// `workouts` (ADR-0174), refusing any other word.
+/// Builds `SignalAllowed` for `apps`, `steps`, `calendar`, `sleep`,
+/// `workouts` (ADR-0174) or `sleep_sensed` (ADR-0181), refusing any other
+/// word.
 pub fn signal_allowed_op(
     op_id: &str,
     at_ms: f64,
@@ -25,7 +26,7 @@ pub fn signal_allowed_op(
 }
 
 /// Which signals the reader allowed: `{apps, steps, calendar, sleep,
-/// workouts}`. `apps` is only true with the screen's total allowed too,
+/// workouts, sleep_sensed}`. `apps` is only true with the screen's total allowed too,
 /// because it is that total broken down.
 pub fn signals(session: &Session) -> Result<String, String> {
     let shape = session.shape();
@@ -35,6 +36,9 @@ pub fn signals(session: &Session) -> Result<String, String> {
         calendar: shape.may_read(Signal::Calendar),
         sleep: shape.may_read(Signal::Sleep),
         workouts: shape.may_read(Signal::Workouts),
+        // The phone senses nights only for the core to use them: without
+        // `sleep`, sensing would be reading for nothing (ADR-0181).
+        sleep_sensed: shape.may_read(Signal::Sleep) && shape.may_read(Signal::SleepSensed),
     })
 }
 
@@ -201,9 +205,10 @@ fn signal_from(word: &str) -> Result<Signal, String> {
         "calendar" => Ok(Signal::Calendar),
         "sleep" => Ok(Signal::Sleep),
         "workouts" => Ok(Signal::Workouts),
-        other => {
-            Err(format!("not a signal: {other:?} (apps, steps, calendar, sleep or workouts)"))
-        }
+        "sleep_sensed" => Ok(Signal::SleepSensed),
+        other => Err(format!(
+            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts or sleep_sensed)"
+        )),
     }
 }
 
@@ -252,4 +257,5 @@ struct SignalsDto {
     calendar: bool,
     sleep: bool,
     workouts: bool,
+    sleep_sensed: bool,
 }

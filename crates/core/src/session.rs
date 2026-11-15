@@ -173,6 +173,18 @@ pub struct Proposed {
     pub kind: OpKind,
 }
 
+/// What the phone's own model understood, answered the way the rules answer
+/// (ADR-0180). Nothing in it is written until the reader taps.
+#[derive(Clone, PartialEq, Debug)]
+pub enum Understanding {
+    /// A change to the day, offered for one tap.
+    Offer(Proposed),
+    /// An answer about the day.
+    Told(crate::about::Told),
+    /// Something to remember, offered for the list.
+    Remember(crate::intentions::Intention),
+}
+
 /// How many of the concepts closest to gone are looked through for one of
 /// the reader's own things to bring back (ADR-0130).
 const RESURFACE_FADING: usize = 3;
@@ -2321,8 +2333,7 @@ impl Session {
     /// not that, or name nothing the log holds. **Nothing is written here**:
     /// the surface shows the offer, and appends the op only on a tap.
     pub fn deed(&self, text: &str, now: Now, utc_offset_minutes: i16) -> Option<Proposed> {
-        use crate::deed::{best_match, read, Heard};
-        let quoted = |title: &str| format!("\u{201c}{title}\u{201d}");
+        use crate::deed::read;
         // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
         // says a number and a thing, as practice does; the money reader
         // refuses a number followed by a length of time.
@@ -2371,7 +2382,25 @@ impl Session {
                 },
             });
         }
-        match read(text)? {
+        self.offer(read(text)?, text, now, utc_offset_minutes)
+    }
+
+    /// The offer for something said to be done to the day, already read:
+    /// the task, course or skill its words name, looked up in the log, and
+    /// the op a tap would write - or `None` when the words name nothing the
+    /// log holds. `text` is read again only for a move's time. Shared by the
+    /// rules (`deed`) and the phone's model (`understood`, ADR-0180), so
+    /// both offer exactly the same change for the same thing.
+    fn offer(
+        &self,
+        heard: crate::deed::Heard,
+        text: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> Option<Proposed> {
+        use crate::deed::{best_match, Heard};
+        let quoted = |title: &str| format!("\u{201c}{title}\u{201d}");
+        match heard {
             heard @ (Heard::Done(_) | Heard::Drop(_)) => {
                 let dropping = matches!(heard, Heard::Drop(_));
                 let (Heard::Done(words) | Heard::Drop(words)) = heard else {
@@ -2514,6 +2543,38 @@ impl Session {
                 })
             }
         }
+    }
+
+    /// What the phone's own model understood of what the reader `said`
+    /// (ADR-0180), answered as the rules answer the same thing said their way: an offer for one tap, an
+    /// answer about the day, or something to remember, with the model's
+    /// reading in plain words. `None` when the model's call is unreadable or
+    /// names nothing the log holds. **Nothing is written here**, as with
+    /// [`Session::deed`]: the model names, the core decides, the tap writes.
+    pub fn understood(
+        &self,
+        said: &str,
+        output: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> Option<(String, Understanding)> {
+        use crate::understood::{read, Reading};
+        let understood = read(output, said)?;
+        let offset = utc_offset_minutes;
+        let answer = match understood.reading {
+            Reading::Deed(heard) => {
+                Understanding::Offer(self.offer(heard, &understood.read_as, now, offset)?)
+            }
+            Reading::Logged(said) => Understanding::Offer(self.deed(&said, now, offset)?),
+            Reading::Remember(said) => {
+                Understanding::Remember(crate::intentions::read(&said, now.instant(), offset)?)
+            }
+            Reading::Question(asked) => {
+                Understanding::Told(self.about(&asked, now, offset, phone)?)
+            }
+        };
+        Some((understood.read_as, answer))
     }
 
     /// The day as ADR-0103 plans it, before Ward adds what it says and the

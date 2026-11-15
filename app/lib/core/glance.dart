@@ -14,11 +14,15 @@
 /// | A countdown to an exam | A number that only ever gets worse |
 /// | A percentage, a score, a rank | A claim about a person, on a lock screen |
 /// | Anything about anybody else | There is nobody else on this surface |
-/// | The name of what is due | A lock screen is read over shoulders |
+/// | Cards due by name, or anything kept | A lock screen is read over shoulders |
 ///
 /// What *is* sent is the sentence the core already wrote for today, and the
 /// size of the work — which are the two things on the app's own first screen,
-/// said the same way. A widget that spoke differently from the app would be a
+/// said the same way. **Since M21, also the next thing to press** - a task, a
+/// topic, a practice, by the title Today's own Next card shows and the
+/// calendar widget already draws (ADR-0146) - and a task's id, so the widget
+/// can tick it: the tap waits in the inbox until the core records it
+/// (ADR-0123). A widget that spoke differently from the app would be a
 /// second vocabulary for one product.
 ///
 /// ## Nothing here decides anything
@@ -48,15 +52,49 @@ class Glance {
   /// failing anywhere.
   static String? _last;
 
+  /// Asks the launcher to put the Today widget on the home screen (M21): its
+  /// own dialog asks, and places it on a yes. False where it cannot be asked.
+  static Future<bool> pin() async {
+    try {
+      return await _channel.invokeMethod<bool>('pin') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Whether a Today widget is on the home screen already.
+  static Future<bool> placed() async {
+    try {
+      return await _channel.invokeMethod<bool>('placed') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Hands the home screen what it may show. Safe to call on anything.
   static Future<void> show(CoreView view) async {
     final TodayView today = view.today;
 
+    final DateTime now = DateTime.now();
+    // The first block still ahead or on with something to press - the same
+    // block Today's Now and Next cards lead with.
+    DayBlock? next;
+    for (final DayBlock block in view.day.blocks) {
+      final DateTime ends =
+          block.ends ?? block.starts.add(Duration(minutes: block.minutes));
+      if (ends.isAfter(now) && block.acts) {
+        next = block;
+        break;
+      }
+    }
     final Map<String, Object?> glance = <String, Object?>{
       'headline': today.headline,
       'due': today.dueCards,
       'minutes': today.dueMinutes,
       'waiting': today.inboxCount,
+      'next_title': next?.title ?? '',
+      'next_at': next?.starts.millisecondsSinceEpoch ?? 0,
+      'next_task': next?.kind == 'task' ? (next?.task ?? '') : '',
       // When this was true. The widget draws nothing rather than yesterday's
       // numbers when it has gone stale — a wrong number on a lock screen is
       // worse than no number, because nobody re-checks a widget.
@@ -66,7 +104,8 @@ class Glance {
     // Compared without the timestamp, which changes every time by definition.
     final String shape =
         '${glance['headline']}|${glance['due']}|'
-        '${glance['minutes']}|${glance['waiting']}';
+        '${glance['minutes']}|${glance['waiting']}|'
+        '${glance['next_title']}|${glance['next_at']}|${glance['next_task']}';
     if (shape == _last) return;
     _last = shape;
 

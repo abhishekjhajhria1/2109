@@ -70,9 +70,21 @@ sheets it replaced are gone, so there is one way to each thing.
 The third destination, in the place the Atlas had: a box at the thumb and a
 conversation the core answers on the phone - something to do offered for the
 list (written only on *Add*), a question answered from what was kept, a
-concept opened, anything else searched. **Not a model chat**: no model is
-asked anything there without a tap, and the conversation is not kept. Not
-the `ask` query (ADR-0129), which is one of the answers it shows.
+concept opened, anything else searched. **Not a model chat**: no model off
+the phone is asked anything there without a tap, and the conversation is not
+kept. Since ADR-0180 the phone's own model, if the reader downloaded it,
+reads a sentence the rules found nothing in; it names an action and the core
+decides the rest (*Understood*). Not the `ask` query (ADR-0129), which is
+one of the answers it shows.
+
+**Understood** *(ADR-0180)*
+What the phone's own small model made of a sentence Ask's rules missed: one
+call from a short list (`task_done`, `class_missed`, `spent`, `remind`,
+`ask_day`, `none`...), read back by the core (`understood.rs`) into the same
+offer the rules would make - or nothing, when the call names something the
+reader did not say or the log does not hold. **Not a decision and not an
+op**: the model names, the core decides, the tap writes. Shown under the
+answer as *Read as "..." by the model on this phone*.
 
 **Settings** *(ADR-0117)*
 The full-height sheet behind You's gear: everything the reader can switch,

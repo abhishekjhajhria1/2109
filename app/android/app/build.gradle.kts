@@ -169,4 +169,16 @@ dependencies {
     // permission, sleep only, and what comes back is handed to the core as an
     // argument rather than written anywhere.
     implementation("androidx.health.connect:connect-client:1.1.0")
+
+    // **Sleep sensed by the phone, for a reader with no watch** (ADR-0181):
+    // Google's Sleep API, in Play services' location library. Absent on a
+    // phone without Play services, where the switch says the phone cannot.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    // **The phone's own small model, run here** (ADR-0180): Google's LiteRT-LM
+    // runtime, about 23 MB of native code per ABI. The model itself is not in
+    // the app - it is about 290 MB, chosen in Settings and fetched on Wi-Fi.
+    // Kept behind `Understanding`, our own channel, which hands back text and
+    // decides nothing.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
 }

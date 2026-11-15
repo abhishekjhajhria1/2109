@@ -3525,6 +3525,18 @@ class DayBlock {
 
   /// The concept, for `learn` and a task about one.
   final String? concept;
+
+  /// Whether this block has something to press: the review, a topic to
+  /// learn, a task to open, a practice to start. A class, the gym, a rest and
+  /// a busy hour are gone to, not pressed. One answer, read by Today's Now
+  /// and Next cards and by the home-screen widget (ADR-0177, M21).
+  bool get acts => switch (kind) {
+    'review' => true,
+    'learn' => concept != null,
+    'task' => task != null,
+    'practice' => skill != null,
+    _ => false,
+  };
 }
 
 /// An instant worth a notification, with its two lines.
@@ -4980,6 +4992,51 @@ class Told {
   /// Where the whole of it is: `today`, `week`, `list`, `courses`,
   /// `practice` or `review`.
   final String door;
+}
+
+/// What the phone's own small model understood of a sentence the rules did
+/// not, answered as the rules answer it (ADR-0180). The model only named
+/// which kind of thing was said; every word here, and the op, is the core's.
+class Understood {
+  const Understood({required this.readAs, this.deed, this.told, this.intention});
+
+  /// `null` when the model wrote no call Saekhi knows, or one that names
+  /// nothing the log holds. Exactly one of [deed], [told] and [intention] is
+  /// set otherwise.
+  static Understood? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final String readAs = _str(decoded, 'read_as');
+    final Object? deed = decoded['deed'];
+    final Object? told = decoded['told'];
+    final Object? intention = decoded['intention'];
+    final Understood read = Understood(
+      readAs: readAs,
+      deed: deed is Map<String, dynamic> ? Deed.parse(jsonEncode(deed)) : null,
+      told: told is Map<String, dynamic> ? Told.parse(jsonEncode(told)) : null,
+      intention: intention is Map<String, dynamic>
+          ? IntentionRead.from(intention)
+          : null,
+    );
+    if (readAs.isEmpty ||
+        (read.deed == null && read.told == null && read.intention == null)) {
+      return null;
+    }
+    return read;
+  }
+
+  /// The model's reading in plain words - *done with chem lab* - shown under
+  /// the answer, so the reader sees what was understood.
+  final String readAs;
+
+  /// A change to the day, offered for one tap.
+  final Deed? deed;
+
+  /// An answer about the day.
+  final Told? told;
+
+  /// Something to remember, offered for the list.
+  final IntentionRead? intention;
 }
 
 /// A job read from typed words (ADR-0157). From `brain_job_with`.

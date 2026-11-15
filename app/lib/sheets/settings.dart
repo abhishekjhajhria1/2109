@@ -45,6 +45,9 @@ import '../core/calendar.dart';
 import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/party.dart';
+import '../core/glance.dart';
+import '../core/sleep_sensing.dart';
+import '../core/understanding.dart';
 import '../core/view.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
@@ -57,7 +60,7 @@ import '../design/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
 import 'focus.dart';
-import 'life.dart' show Choice;
+import 'life.dart' show Act, Choice;
 import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
@@ -225,6 +228,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
       ('Your own AI', SettingsGroup.ai, 'key claude openai gemini model'),
       (
+        'Understand more ways of saying things',
+        SettingsGroup.ai,
+        'model download hinglish understand offline gemma',
+      ),
+      (
         'Word answers from your notes',
         SettingsGroup.ai,
         'ask question answer ai notes',
@@ -390,7 +398,24 @@ class SettingsGroupBody extends StatelessWidget {
                 'are read from Health Connect - from a watch or the phone - '
                 'and never kept.',
           ),
-          if (view.signals['sleep'] ?? false) _Sleep(opCount: view.opCount),
+          if (view.signals['sleep'] ?? false) ...<Widget>[
+            // **No watch?** (ADR-0181, M55): most students wear none, and
+            // the phone itself can tell when it was put down for the night.
+            // Its own yes, under Sleep, because sensing is not reading.
+            if (Platform.isAndroid)
+              _Signal(
+                signal: 'sleep_sensed',
+                label: 'No watch? Let the phone tell',
+                on: view.signals['sleep_sensed'] ?? false,
+                note:
+                    'For the nights Health Connect has none, the phone senses '
+                    'when you slept from its own movement and light, through '
+                    'Google\'s Sleep API. Android asks for Physical activity. '
+                    'The times are kept on this phone for fourteen days, never '
+                    'sent, and deleted when you turn this off.',
+              ),
+            _Sleep(opCount: view.opCount),
+          ],
           _ScreenTime(watching: view.watching),
           if (view.watching)
             _Signal(
@@ -519,6 +544,7 @@ class SettingsGroupBody extends StatelessWidget {
           ),
           const _QuickTile(),
           const _PhoneAssistant(),
+          const _TodayWidget(),
         ],
         // **Everything outside the phone it talks to**: the browser, the
         // reader's AI apps (ADR-0089), and the people they study with.
@@ -543,6 +569,9 @@ class SettingsGroupBody extends StatelessWidget {
         ],
         // Until there is a model of our own, it asks the reader's.
         SettingsGroup.ai => <Widget>[
+          // The phone's own model first (ADR-0180): it is this app's, and it
+          // asks nobody.
+          const _SmallModel(),
           const _Assistant(),
           // **Its own switch** (ADR-0143): lending the passages a question
           // cites to the reader's own AI is a separate disclosure from asking
@@ -1812,6 +1841,125 @@ String _wholeModelWait(WeightFitView fit) {
       '${fit.moreReviews == 1 ? "review" : "reviews"}.$tail';
 }
 
+/// The Today widget, put on the home screen from here (ADR-0125, M21): what
+/// is next by name, ticked without opening the app. **Android only**, and
+/// absent where the launcher cannot be asked.
+class _TodayWidget extends StatefulWidget {
+  const _TodayWidget();
+
+  @override
+  State<_TodayWidget> createState() => _TodayWidgetState();
+}
+
+class _TodayWidgetState extends State<_TodayWidget> with WidgetsBindingObserver {
+  bool? _placed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The launcher's dialog is another app: look again on the way back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    if (!Platform.isAndroid) return;
+    final bool placed = await Glance.placed();
+    if (mounted) setState(() => _placed = placed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool? placed = _placed;
+    if (placed == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Ledger(
+        children: <Widget>[
+          AppRow(
+            flat: true,
+            chevron: !placed,
+            title: 'Today on your home screen',
+            subtitle: placed
+                ? 'On your home screen: what is next, and Done for a task'
+                : 'What is next by name, and Done for a task without '
+                      'opening Saekhi',
+            subtitleLines: 2,
+            onTap: placed
+                ? null
+                : () async {
+                    final bool asked = await Glance.pin();
+                    if (!asked && context.mounted) {
+                      setState(() => _placed = null);
+                    }
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The phone's own small model (ADR-0180): turn it on, see it arrive, take it
+/// away. **Absent from a build that names no model to fetch**, as every row
+/// here that cannot work is.
+class _SmallModel extends StatelessWidget {
+  const _SmallModel();
+
+  @override
+  Widget build(BuildContext context) {
+    final Understanding? model = CoreHost.maybeActOn(context)?.understanding;
+    if (model == null || !model.offered) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: model,
+      builder: (BuildContext context, _) {
+        final Palette p = Skin.of(context);
+        final ModelState state = model.state;
+        final (String, VoidCallback) action = switch (state) {
+          ModelState.none || ModelState.failed => ('Download', model.fetch),
+          ModelState.ready => ('Remove', model.forget),
+          _ => ('Stop', model.cancel),
+        };
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _Field(
+            label: 'Understand more ways of saying things',
+            note:
+                'A small model on this phone reads what Ask would otherwise '
+                'miss - "finally wrapped up the chem lab thing", "aaj physics '
+                'nahi gaya" - and Saekhi offers the change for one tap, as '
+                'it does now. It never writes anything itself, and nothing '
+                'you type leaves the phone. Everything works without it.',
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    model.line,
+                    style: Typo.body.copyWith(color: p.ink),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Act(label: action.$1, onTap: action.$2, soft: true),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _Assistant extends StatelessWidget {
   const _Assistant();
 
@@ -2345,7 +2493,8 @@ class _Signal extends StatelessWidget {
     required this.note,
   });
 
-  /// The core's word: `apps`, `steps`, `calendar`, `sleep` or `workouts`.
+  /// The core's word: `apps`, `steps`, `calendar`, `sleep`, `workouts` or
+  /// `sleep_sensed`.
   final String signal;
   final String label;
   final bool on;
@@ -2354,6 +2503,11 @@ class _Signal extends StatelessWidget {
   Future<void> _set(BuildContext context, bool allowed) async {
     final CoreHostState? core = CoreHost.maybeActOn(context);
     if (core == null) return;
+    // Sensing sleep needs Android's permission before it can mean anything:
+    // asked first, and a no records nothing (ADR-0181).
+    if (allowed && signal == 'sleep_sensed' && !await SleepSensing.ask()) {
+      return;
+    }
     core.act((Brain brain) => brain.allowSignal(signal, allowed));
     if (allowed && signal == 'apps') await core.screen.ask();
     if (allowed && signal == 'steps' && !await Rest.stepsGranted()) {

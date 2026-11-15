@@ -62,7 +62,8 @@ fn nothing_is_read_until_each_signal_is_allowed() {
     assert_eq!(
         none,
         serde_json::json!({
-            "apps": false, "steps": false, "calendar": false, "sleep": false, "workouts": false
+            "apps": false, "steps": false, "calendar": false, "sleep": false, "workouts": false,
+            "sleep_sensed": false
         })
     );
 
@@ -120,6 +121,43 @@ fn a_short_night_lightens_the_day_only_once_sleep_is_allowed() {
         brain_wire::signals::signal_allowed_op("op-sl2", MONDAY_4PM, "sleep", false),
     );
     assert!(!said(&session).contains("short night"), "taken back, it is not read again");
+}
+
+#[test]
+fn the_phone_senses_sleep_only_with_both_grants() {
+    // ADR-0181: sensing is its own yes, and it is for nothing without the
+    // core's leave to use a night at all.
+    let mut session = Session::new();
+    let sensed = |session: &Session| -> bool {
+        let v: Value =
+            serde_json::from_str(&brain_wire::signals::signals(session).expect("ok"))
+                .expect("json");
+        v["sleep_sensed"].as_bool().expect("a bool")
+    };
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-ss", MONDAY_4PM, "sleep_sensed", true),
+    );
+    assert!(!sensed(&session), "not without sleep");
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-sl", MONDAY_4PM, "sleep", true),
+    );
+    assert!(sensed(&session));
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-sl2", MONDAY_4PM, "sleep", false),
+    );
+    assert!(!sensed(&session), "taking sleep back stops sensing too");
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-sl3", MONDAY_4PM, "sleep", true),
+    );
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-ss2", MONDAY_4PM, "sleep_sensed", false),
+    );
+    assert!(!sensed(&session), "and sensing can be taken back alone");
 }
 
 #[test]

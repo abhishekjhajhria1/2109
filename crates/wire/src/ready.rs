@@ -178,6 +178,70 @@ pub fn deed_with(
     })
 }
 
+/// What the phone's own model understood of what the reader `said` (ADR-0180),
+/// answered as the rules answer the same thing: `{read_as, deed, told,
+/// intention}`. `read_as` is the
+/// model's reading in plain words ("done with chem lab"); exactly one of the
+/// other three is set, in the shape `deed_with`, `about_with` and
+/// `intention_read` give. `null` when the model's `output` is no call Saekhi
+/// knows, or names nothing the log holds. **Nothing is written here.**
+pub fn understood_with(
+    session: &Session,
+    op_id: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    said: &str,
+    output: &str,
+) -> Result<String, String> {
+    use brain_core::session::Understanding;
+    let phone = super::signals::phone_from(phone_json)?;
+    let now = at(now_ms);
+    let Some((read_as, answer)) =
+        session.understood(said, output, now, utc_offset_minutes, &phone)
+    else {
+        return Ok("null".to_owned());
+    };
+    let mut dto = UnderstoodDto { read_as, deed: None, told: None, intention: None };
+    match answer {
+        Understanding::Offer(offer) => {
+            dto.deed = Some(DeedDto {
+                said: offer.said,
+                go: offer.go,
+                done: offer.done,
+                op: encode_op(op_id, now_ms, offer.kind)?,
+            });
+        }
+        Understanding::Told(t) => {
+            dto.told = Some(ToldDto {
+                topic: t.topic.word(),
+                door: t.topic.door(),
+                said: t.said,
+                lines: t.lines,
+            });
+        }
+        Understanding::Remember(intention) => {
+            dto.intention = Some(super::intentions::IntentionDto::of(&intention, now));
+        }
+    }
+    encode(&dto)
+}
+
+/// The prompt the phone's own model is asked under for what the reader
+/// `said` (ADR-0180), as a JSON string: the one it was trained on, with any
+/// special token the words carried taken out.
+pub fn understood_prompt(said: &str) -> Result<String, String> {
+    encode(&brain_core::understood::prompt(said))
+}
+
+#[derive(Serialize)]
+struct UnderstoodDto {
+    read_as: String,
+    deed: Option<DeedDto>,
+    told: Option<ToldDto>,
+    intention: Option<super::intentions::IntentionDto>,
+}
+
 #[derive(Serialize)]
 struct DeedDto {
     said: String,
@@ -606,5 +670,118 @@ mod tests {
             told["said"],
             "Physics: 1 of 1 attended. Right on the line: don't miss the next one."
         );
+    }
+
+    #[test]
+    fn what_the_phones_model_understood_is_offered_as_the_rules_offer_it() {
+        let mut session = Session::new();
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":540,"minutes":60}]}"#,
+            NOW - 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "skill",
+            r#"{"skill":"gtr","name":"Guitar","target_hours":100,"per_week":3,"minutes":30,"dropped":false}"#,
+            NOW - 86_400_000.0,
+        );
+        let set = super::super::tasks::task_set_op(
+            "op-t",
+            NOW - 3_600_000.0,
+            "t-lab",
+            "Lab report for Chemistry",
+            -1.0,
+            -1.0,
+            0,
+            "",
+            "",
+            "",
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&set).unwrap()).unwrap();
+        let before = session.op_count();
+        let call = |name: &str, args: &[(&str, &str)]| -> String {
+            let args: Vec<String> =
+                args.iter().map(|(k, v)| format!("{k}:<escape>{v}<escape>")).collect();
+            format!("<start_function_call>call:{name}{{{}}}<end_function_call>", args.join(","))
+        };
+        // What the reader typed: every name below is in it.
+        let said = "finally wrapped up that chem lab thing, missed physics, the lab report \
+                    tomorrow at 6 pm, 40 min of guitar, spent 250 on lunch, physics attendance, \
+                    call mom tomorrow at 6 pm, biology, groceries, gym, biryani";
+        let understood = |output: &str| -> Value {
+            serde_json::from_str(
+                &understood_with(&session, "op-m", NOW, 330, "{}", said, output).unwrap(),
+            )
+            .unwrap()
+        };
+
+        // "finally wrapped up that chem lab thing": the model names it, the
+        // core finds the task by its own title and offers the same change
+        // the rules would.
+        let done = understood(&call("task_done", &[("task", "chem lab")]));
+        assert_eq!(done["read_as"], "done with chem lab");
+        assert_eq!(
+            done["deed"]["said"],
+            "Mark \u{201c}Lab report for Chemistry\u{201d} as done?"
+        );
+        assert_eq!(done["deed"]["go"], "Mark done");
+        assert!(done["deed"]["op"].as_str().unwrap().contains("task_done"));
+        assert!(done["told"].is_null() && done["intention"].is_null());
+
+        // "aaj physics nahi gaya"
+        let missed = understood(&call("class_missed", &[("course", "physics")]));
+        assert_eq!(missed["read_as"], "missed physics");
+        assert_eq!(missed["deed"]["said"], "Mark Physics as missed today?");
+
+        let moved = understood(&call(
+            "task_move",
+            &[("task", "lab report"), ("when", "tomorrow at 6 pm")],
+        ));
+        assert_eq!(
+            moved["deed"]["said"],
+            "Move \u{201c}Lab report for Chemistry\u{201d} to tomorrow at 6:00 pm?"
+        );
+        assert_eq!(
+            understood(&call("practised", &[("skill", "guitar"), ("minutes", "40")]))["deed"]
+                ["said"],
+            "Log 40 min of Guitar?"
+        );
+        assert_eq!(
+            understood(&call("spent", &[("amount", "250"), ("on", "lunch")]))["deed"]["said"],
+            "Log \u{20b9}250 on lunch?"
+        );
+
+        let told =
+            understood(&call("ask_day", &[("topic", "attendance"), ("subject", "physics")]));
+        assert_eq!(told["told"]["topic"], "attendance");
+        assert!(told["deed"].is_null());
+
+        let reminder =
+            understood(&call("remind", &[("what", "call mom"), ("when", "tomorrow at 6 pm")]));
+        assert_eq!(reminder["intention"]["title"], "Call mom");
+        assert_eq!(reminder["intention"]["marked"], true);
+
+        // Named but not in the log, a model saying "none", a function it was
+        // never taught, and text that is no call: nothing.
+        for output in [
+            call("class_missed", &[("course", "biology")]),
+            call("task_done", &[("task", "groceries")]),
+            call("gym_done", &[]),
+            call("none", &[]),
+            call("order_food", &[("dish", "biryani")]),
+            "Sure! I marked it done.".to_owned(),
+        ] {
+            assert_eq!(
+                understood_with(&session, "op-m", NOW, 330, "{}", said, &output).unwrap(),
+                "null",
+                "{output}"
+            );
+        }
+        assert_eq!(session.op_count(), before, "understanding writes nothing");
     }
 }

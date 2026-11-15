@@ -158,6 +158,12 @@ class MainActivity : FlutterActivity() {
     /** A room into words. See [Ears]. */
     private var ears: Ears? = null
 
+    /** The phone's own small model (ADR-0180). See [Understanding]. */
+    private var understanding: Understanding? = null
+
+    /** Sleep sensed by the phone, for a reader with no watch (ADR-0181). */
+    private var sleepSensing: SleepSensing? = null
+
     /** The phone's health store. See [Rest]. */
     private var rest: Rest? = null
 
@@ -725,6 +731,28 @@ class MainActivity : FlutterActivity() {
         this.ears = listening
         ears.setMethodCallHandler(guarded("ears") { call, result -> listening.handle(call, result) })
 
+        // The phone's own small model, which understands what Ask's rules
+        // did not (ADR-0180). It writes a call; the core decides the rest.
+        val understood = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/understanding",
+        )
+        val understanding = Understanding(this)
+        this.understanding = understanding
+        understood.setMethodCallHandler(
+            guarded("understanding") { call, result -> understanding.handle(call, result) },
+        )
+
+        // Sleep sensed by the phone itself (ADR-0181): subscribed only with
+        // both grants in the log, kept on the phone for fourteen days.
+        val sensing = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/sleep",
+        )
+        val sleeping = SleepSensing(this, sensing)
+        this.sleepSensing = sleeping
+        sensing.setMethodCallHandler(guarded("sleep") { call, result -> sleeping.handle(call, result) })
+
         // The nights behind the reviews (ADR-0073). Read, never stored.
         val nights = MethodChannel(
             engine.dartExecutor.binaryMessenger,
@@ -998,6 +1026,7 @@ class MainActivity : FlutterActivity() {
         // The recorder reads the grants back off the activity rather than out
         // of this array: its request carries one permission or two.
         ears?.onPermission(requestCode)
+        sleepSensing?.onPermission(requestCode)
     }
 
     /** The health permission's answer, whatever it was. */
@@ -1086,6 +1115,8 @@ class MainActivity : FlutterActivity() {
         speech = null
         ears?.close()
         ears = null
+        understanding?.close()
+        understanding = null
         rest?.close()
         rest = null
         catching?.close()

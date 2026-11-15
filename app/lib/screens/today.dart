@@ -1046,13 +1046,7 @@ class _Now extends StatelessWidget {
   /// Whether [block] has something to press: the review, a topic to learn, a
   /// task to open, a practice to start. A class, the gym, a rest and a busy
   /// hour are gone to, not pressed. The same cases [_action] answers.
-  static bool acts(DayBlock block) => switch (block.kind) {
-    'review' => true,
-    'learn' => block.concept != null,
-    'task' => block.task != null,
-    'practice' => block.skill != null,
-    _ => false,
-  };
+  static bool acts(DayBlock block) => block.acts;
 
   /// The first block after [after] that has something to press, or null.
   static DayBlock? nextActing(DayView day, DayBlock after) {

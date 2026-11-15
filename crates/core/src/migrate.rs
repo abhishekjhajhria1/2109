@@ -410,6 +410,14 @@ pub const STEPS: &[Step] = &[
                  workouts from Health Connect, each behind its own grant (ADR-0174); \
                  Connector::Day: the reader's day lent to their own AI app (ADR-0175)",
     },
+    Step {
+        from: 32,
+        to: 33,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::SleepSensed: the nights the phone itself senses, for a reader \
+                 with no watch, behind its own grant (ADR-0181)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

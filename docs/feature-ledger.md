@@ -191,6 +191,10 @@ same list as the first eight groups, in a reader's words.
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until
   turned on (ADR-0073, 0103, 0141; sleep its own switch since ADR-0174)
+- **Sleep with no watch** (15 Nov 2026, ADR-0181, M55): the phone senses
+  when you slept through Google's Sleep API, behind its own switch under
+  Sleep; the times kept on the phone for fourteen days and deleted when it
+  is turned off; a watch's night wins its morning. Not on a device
 - **Workouts from your watch** (12 Nov 2026, ADR-0174): a workout any
   watch or fitness app shares with Health Connect - Samsung, Garmin, Google
   Health and others - counts as that day's gym-plan session when it is the
@@ -212,7 +216,10 @@ same list as the first eight groups, in a reader's words.
 - Nudges that learn: they start rare, and a kind that is ignored stops
   (ADR-0138)
 - A home-screen widget with today's line from the core and how much is
-  waiting (ADR-0076, 0095) - **not what is next by name**; that is M21
+  waiting (ADR-0076, 0095), and since 15 Nov 2026 **what is next by name,
+  with Done for a task** - the tap waits in the inbox for the core
+  (ADR-0125, M21); put on the home screen from Settings > Ways in. Not on a
+  device
 
 **It keeps up** - when the day goes sideways
 - What didn't get done moves to tomorrow in the evening look-back
@@ -311,6 +318,13 @@ same list as the first eight groups, in a reader's words.
   "What's due?" are answered in a sentence from the plan, the timetable and
   the list - on the phone, with no AI model. English phrasings only; it
   answers and does not yet act on what is said
+- **A small model on the phone understands what the rules miss** (15 Nov
+  2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
+  nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names
+  the action; the core finds the task, course or skill and offers what the
+  rules would, for one tap. English and Hinglish, offline, an optional
+  ~290 MB Wi-Fi download. **Not offered in any build yet**: the file needs
+  a home (`BRAIN_MODEL_URL`)
 - **Goals with a weekly check-in** (11 Nov 2026, ADR-0167): on Path, a goal
   counted by a skill's practice, the gym, study days or the reader's own
   taps; this week in a sentence and a bar; next week's size suggested from
@@ -389,13 +403,15 @@ number says where it sits in the plan.
    built (iteration 2)
 4. Reminders by place - the campus market and what you said you'd get
    there (M39)
-5. The widget with what is next by name, ticked from the home screen (M21);
-   more kinds of widget (the calendar widget, M46, is built in iteration 2)
+5. ~~The widget with what is next by name, ticked from the home screen
+   (M21)~~ - built 15 Nov 2026 (ADR-0125); not yet: the re-plan
+   notification, which needs the core to run with the app closed (M29)
 6. More read out of a screenshot (M33): facts in a shared one are built
    (ADR-0151); not yet on a screenshot already kept, notes and labels on a
    screenshot, the link it came from, Ask over kept facts
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
-   answers (M34); downloading a model of our own is being researched
+   answers (M34). A small model of our own that understands loose
+   sentences is built (ADR-0180) and waits on a home for its file
 8. The opt-in notification catch (M30)
 9. ~~A spending log by voice or tap (M42)~~ - built 12 Nov 2026
    (ADR-0168) by tap and typed in Ask; spoken waits for speech to text
