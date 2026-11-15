@@ -31,6 +31,7 @@ import 'life.dart';
 import 'lending.dart';
 import 'link.dart';
 import 'inbox.dart';
+import 'messages.dart';
 import 'nudges.dart';
 import 'party.dart';
 import 'practice_clock.dart';
@@ -742,6 +743,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     unawaited(catching.look());
     // Whether the phone's own model is here, asked once (ADR-0180).
     unawaited(understanding.refresh());
+    // Where messages while busy stand on this phone (ADR-0182).
+    unawaited(messaging.look());
     _boot();
   }
 
@@ -912,6 +915,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     unawaited(_link?.stop() ?? Future<void>.value());
     _brain?.close();
     understanding.dispose();
+    messaging.dispose();
     super.dispose();
   }
 
@@ -1578,6 +1582,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         sameBusy &&
         sameWorkouts &&
         steps == _steps) {
+      unawaited(_tellTheListener(allowed));
       return;
     }
     _nights = nights;
@@ -1587,6 +1592,37 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _busy = busy;
     _workouts = workouts;
     _reread();
+    unawaited(_tellTheListener(allowed));
+  }
+
+  /// Messages while the reader is busy (ADR-0182): the core's busy stretches
+  /// and replies handed to the phone's listener, which follows them while the
+  /// app is closed - or, without the reader's yes, told to read nothing and
+  /// delete what it kept. Then what it caught, as the core tells it.
+  Future<void> _tellTheListener(Map<String, Object?> allowed) async {
+    final Brain? brain = _brain;
+    if (brain == null || !Platform.isAndroid) return;
+    final bool read = allowed['messages'] == true;
+    if (!read) {
+      await messaging.configure(read: false, reply: false);
+      messaging.digest = null;
+      return;
+    }
+    final Map<String, Object?> busy =
+        jsonDecode(brain.busyWith(DateTime.now(), _phone, messaging.words))
+            as Map<String, Object?>;
+    await messaging.configure(
+      read: true,
+      reply: allowed['busy_replies'] == true,
+      windows: jsonEncode(busy['windows'] ?? const <Object?>[]),
+      open: busy['open'] as String?,
+    );
+    final String caught = await messaging.caught();
+    final Brain? still = _brain;
+    if (!mounted || still == null) return;
+    messaging.digest = BusyDigest.parse(still.messagesWith(DateTime.now(), caught));
+    // On Today until the reader clears it; deleted on the phone after a day.
+    messaging.notify();
   }
 
   /// Writes `NudgeHeard` for each nudge the phone says has fired and been
@@ -1636,6 +1672,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// The phone's own small model (ADR-0180): whether it is here, and the one
   /// thing it is asked. It writes a call; the core decides the rest.
   final Understanding understanding = Understanding();
+
+  /// Messages while the reader is busy, and texts they ask for (ADR-0182).
+  final Messaging messaging = Messaging();
 
   /// This phone's connectors, or null before the keyring has been opened.
   Lender? get lender => _lender;

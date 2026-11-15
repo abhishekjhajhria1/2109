@@ -46,6 +46,7 @@ import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/party.dart';
 import '../core/glance.dart';
+import '../core/messages.dart';
 import '../core/sleep_sensing.dart';
 import '../core/understanding.dart';
 import '../core/view.dart';
@@ -460,6 +461,9 @@ class SettingsGroupBody extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const _Catching(),
+          // **Messages while you're busy** (ADR-0182): reading before a tap,
+          // said out loud, its own switch; replies its own yes on top.
+          if (Platform.isAndroid) _BusyMessages(view: view),
         ],
         // **What the app has noticed, beside the switches that stop it**
         // (ADR-0057).
@@ -1839,6 +1843,216 @@ String _wholeModelWait(WeightFitView fit) {
   }
   return 'The rest of your model is fitted after ${fit.moreReviews} more '
       '${fit.moreReviews == 1 ? "review" : "reviews"}.$tail';
+}
+
+/// Messages while the reader is busy (ADR-0182): read only during a busy
+/// stretch, a busy reply only to the people they pick, in their own words,
+/// and a text sent by Saekhi only as the phone's assistant. Every part says
+/// what it reads and what it sends.
+class _BusyMessages extends StatefulWidget {
+  const _BusyMessages({required this.view});
+
+  final CoreView view;
+
+  @override
+  State<_BusyMessages> createState() => _BusyMessagesState();
+}
+
+class _BusyMessagesState extends State<_BusyMessages> with WidgetsBindingObserver {
+  final TextEditingController _words = TextEditingController();
+  Messaging? _messaging;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final Messaging? m = CoreHost.maybeActOn(context)?.messaging;
+    if (m != null && !identical(m, _messaging)) {
+      _messaging = m;
+      _words.text = m.words;
+      unawaited(m.look().then((_) {
+        if (mounted) _words.text = m.words;
+      }));
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _words.dispose();
+    super.dispose();
+  }
+
+  // Android's settings are another app: look again on the way back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_messaging?.look());
+  }
+
+  void _act(void Function(Brain) change) {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    core?.act(change);
+    unawaited(core?.sense());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Messaging? m = _messaging;
+    if (m == null) return const SizedBox.shrink();
+    final Map<String, bool> on = widget.view.signals;
+    final bool reading = on['messages'] ?? false;
+    final bool replying = on['busy_replies'] ?? false;
+    final bool texting = on['send_sms'] ?? false;
+    return ListenableBuilder(
+      listenable: m,
+      builder: (BuildContext context, _) {
+        final Palette p = Skin.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _Field(
+                label: 'Messages while you\'re busy',
+                note:
+                    'During a class, the gym, a busy hour in your calendar, '
+                    'Study mode, a practice session or your sleep hours, '
+                    'Saekhi reads who wrote and what the message says, from '
+                    'WhatsApp, Messages, Telegram, Instagram, Messenger, '
+                    'Signal and Discord - never at any other time. Today '
+                    'tells you afterwards. Kept on this phone for a day, '
+                    'never sent anywhere; login codes are hidden by Android.',
+                child: Segmented<bool>(
+                  options: const <bool>[true, false],
+                  selected: reading,
+                  label: (bool v) => v ? 'On' : 'Off',
+                  onChanged: (bool v) {
+                    _act((Brain brain) => brain.allowSignal('messages', v));
+                    if (v && !m.access) unawaited(m.openAccess());
+                  },
+                ),
+              ),
+              if (reading && !m.access) ...<Widget>[
+                const SizedBox(height: 10),
+                Ledger(
+                  children: <Widget>[
+                    AppRow(
+                      flat: true,
+                      title: 'Turn on notification access',
+                      subtitle:
+                          'Android\'s own switch for Saekhi. On an app you '
+                          'installed yourself, first allow restricted '
+                          'settings in Saekhi\'s app info',
+                      subtitleLines: 3,
+                      onTap: m.openAccess,
+                    ),
+                  ],
+                ),
+              ],
+              if (reading) ...<Widget>[
+                const SizedBox(height: 20),
+                _Field(
+                  label: 'Tell them you\'re busy',
+                  note:
+                      'Only the people below, never a group, an unknown '
+                      'number or a business - once each while you are busy, '
+                      'through the app they wrote from. Only your words go, '
+                      'with the time you are free; never where you are, and '
+                      'never anything from their message.',
+                  child: Segmented<bool>(
+                    options: const <bool>[true, false],
+                    selected: replying,
+                    label: (bool v) => v ? 'On' : 'Off',
+                    onChanged: (bool v) =>
+                        _act((Brain brain) => brain.allowActing('busy_replies', v)),
+                  ),
+                ),
+                if (replying) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Ledger(
+                    children: <Widget>[
+                      for (final Picked person in m.people)
+                        AppRow(
+                          flat: true,
+                          chevron: false,
+                          title: person.name,
+                          subtitle: person.number.isEmpty
+                              ? 'Tap to take off the list'
+                              : '${person.number} · tap to take off the list',
+                          onTap: () => unawaited(m.forget(person.name)),
+                        ),
+                      AppRow(
+                        flat: true,
+                        title: 'Add someone',
+                        subtitle: m.people.isEmpty
+                            ? 'Nobody gets a reply until you add them'
+                            : 'From your contacts, one at a time',
+                        onTap: () => unawaited(m.pick()),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _Field(
+                    label: 'Your words',
+                    note:
+                        'Write {until} where the time you are free goes. '
+                        'Empty is: Can\'t reply right now - I\'m busy till '
+                        '{until}. I\'ll get back to you.',
+                    child: Writing(
+                      controller: _words,
+                      hint: 'Can\'t reply right now - I\'m busy till {until}.',
+                      rows: 2,
+                      onSubmitted: (String v) {
+                        unawaited(m.setWords(v.trim()));
+                        unawaited(CoreHost.maybeActOn(context)?.sense());
+                      },
+                      onChanged: (String v) => unawaited(m.setWords(v.trim())),
+                    ),
+                  ),
+                ],
+              ],
+              // **A text sent by Saekhi itself**: only as the phone's
+              // assistant, which is the one case Play allows.
+              const SizedBox(height: 20),
+              _Field(
+                label: 'Send texts for me',
+                note: m.assistant
+                    ? 'When you ask Saekhi to message someone on your list '
+                          'with a number, it sends the text itself - with a '
+                          'few seconds to undo. Android asks for SMS once.'
+                    : 'Saekhi can send a text you ask for only while it is '
+                          'your phone\'s assistant (Settings > Ways in). '
+                          'Until then a message opens written, in WhatsApp '
+                          'or Messages, for you to send.',
+                child: m.assistant
+                    ? Segmented<bool>(
+                        options: const <bool>[true, false],
+                        selected: texting && m.smsReady,
+                        label: (bool v) => v ? 'On' : 'Off',
+                        onChanged: (bool v) async {
+                          if (v && !m.smsReady) await m.askSms();
+                          if (!context.mounted) return;
+                          if (!v || m.smsReady) {
+                            _act((Brain brain) => brain.allowActing('send_sms', v));
+                          }
+                        },
+                      )
+                    : Text(
+                        'Off: Saekhi is not your phone\'s assistant',
+                        style: Typo.body.copyWith(color: p.inkSoft),
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// The Today widget, put on the home screen from here (ADR-0125, M21): what

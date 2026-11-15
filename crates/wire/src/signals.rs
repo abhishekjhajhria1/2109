@@ -25,8 +25,9 @@ pub fn signal_allowed_op(
     encode_op(op_id, at_ms, OpKind::SignalAllowed { signal: signal_from(signal)?, allowed })
 }
 
-/// Which signals the reader allowed: `{apps, steps, calendar, sleep,
-/// workouts, sleep_sensed}`. `apps` is only true with the screen's total allowed too,
+/// Which signals the reader allowed, and what Saekhi may do for them:
+/// `{apps, steps, calendar, sleep, workouts, sleep_sensed, messages,
+/// busy_replies, send_sms}`. `apps` is only true with the screen's total allowed too,
 /// because it is that total broken down.
 pub fn signals(session: &Session) -> Result<String, String> {
     let shape = session.shape();
@@ -39,6 +40,11 @@ pub fn signals(session: &Session) -> Result<String, String> {
         // The phone senses nights only for the core to use them: without
         // `sleep`, sensing would be reading for nothing (ADR-0181).
         sleep_sensed: shape.may_read(Signal::Sleep) && shape.may_read(Signal::SleepSensed),
+        messages: shape.may_read(Signal::Messages),
+        // An answer is to a message read: no reading, no replies (ADR-0182).
+        busy_replies: shape.may_read(Signal::Messages)
+            && shape.may_act(brain_core::op::Act::BusyReplies),
+        send_sms: shape.may_act(brain_core::op::Act::SendSms),
     })
 }
 
@@ -206,8 +212,10 @@ fn signal_from(word: &str) -> Result<Signal, String> {
         "sleep" => Ok(Signal::Sleep),
         "workouts" => Ok(Signal::Workouts),
         "sleep_sensed" => Ok(Signal::SleepSensed),
+        "messages" => Ok(Signal::Messages),
         other => Err(format!(
-            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts or sleep_sensed)"
+            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts, sleep_sensed or \
+             messages)"
         )),
     }
 }
@@ -258,4 +266,7 @@ struct SignalsDto {
     sleep: bool,
     workouts: bool,
     sleep_sensed: bool,
+    messages: bool,
+    busy_replies: bool,
+    send_sms: bool,
 }

@@ -67,6 +67,29 @@ the phone fetches from the internet are listed below, with what each one sees.
 - **Your calendar's busy times**, only if you turned on *Plan around your
   calendar*: when each event starts and ends, never its name, place or who
   is there. Read on your phone to plan around and not kept.
+- **Sleep sensed by the phone**, only if you turned on *No watch? Let the
+  phone tell*: Google's Sleep API tells Saekhi when the phone thinks you
+  slept. Those times are kept on your phone for fourteen days and deleted
+  when you turn it off.
+- **Messages while you're busy**, only if you turned on *Messages while
+  you're busy* and gave Saekhi notification access in Android's settings.
+  During a class, the gym, a busy hour in your calendar, Study mode, a
+  practice session or your sleep hours - **and at no other time** - Saekhi
+  reads who wrote and what the notification shows, from WhatsApp, Messages,
+  Telegram, Signal, Instagram, Messenger and Discord, to tell you afterwards.
+  That is kept on your phone for a day, then deleted, or when you tap
+  *Done*; it is never sent anywhere. Android hides login codes from it.
+- **Busy replies**, only if you turned on *Tell them you're busy*: to the
+  people you picked from your contacts - never a group, an unknown number
+  or a business - Saekhi sends your own words with the time you are free,
+  once each while you are busy, through the app they wrote from. Saekhi
+  reads only the name and number of each person you pick; the list is kept
+  on your phone and never sent.
+- **Texts you ask for**, only if you turned on *Send texts for me* while
+  Saekhi is your phone's assistant: a message you asked Saekhi to send to
+  someone on your list goes as an SMS from your phone, after a few seconds
+  in which you can undo it. Otherwise a message opens in your own app for
+  you to send.
 - **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
   calendar app.
 - **Other apps' dictation, if Saekhi is your phone's assistant.** Android

@@ -77,6 +77,20 @@ reads a sentence the rules found nothing in; it names an action and the core
 decides the rest (*Understood*). Not the `ask` query (ADR-0129), which is
 one of the answers it shows.
 
+**Busy stretch** *(ADR-0182)*
+A time the core says the reader cannot answer a message: a class, the
+exercise session or a calendar-busy block from today's plan, or the sleep
+hours they said - plus Study mode or a running practice clock, which only the
+phone knows. The only time message notifications are read, and the unit a
+busy reply is sent once in. **Not** every block of the day: a study block on
+the plan is not busy until the reader starts it.
+
+**ActingAllowed** *(ADR-0182)*
+Consent for Saekhi to do something on the reader's behalf, as
+`SignalAllowed` is consent to read: `busy_replies` (tell the people they
+picked that they are busy) and `send_sms` (send a text they asked for, only as
+the phone's assistant). What is sent, and to whom, is never an op.
+
 **Understood** *(ADR-0180)*
 What the phone's own small model made of a sentence Ask's rules missed: one
 call from a short list (`task_done`, `class_missed`, `spent`, `remind`,

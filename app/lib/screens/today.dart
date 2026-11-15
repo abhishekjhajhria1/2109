@@ -70,6 +70,7 @@ import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
 import 'add_row.dart';
+import 'while_busy.dart';
 import 'ahead.dart';
 import 'can_wait.dart';
 import 'first_steps.dart';
@@ -224,6 +225,11 @@ class Today extends StatelessWidget {
                               // float. Part of the spine: a reader cannot
                               // compose away the door.
                               const AddRow(),
+                              // **While you were busy** (ADR-0182): who wrote,
+                              // what each message is, what Saekhi did, and
+                              // replies to send in one tap. Absent unless
+                              // something was caught.
+                              const WhileBusy(),
                               // ---- the spine, which the reader cannot compose ----
                               //
                               // The census, the one display sentence, and — in the foot

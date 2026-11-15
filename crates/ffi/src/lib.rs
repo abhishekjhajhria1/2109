@@ -3280,6 +3280,80 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// Builds `ActingAllowed` for `busy_replies` or `send_sms` (ADR-0182).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_acting_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    act: *const c_char,
+    allowed: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let act = borrow(act).map(str::to_owned);
+    answering(handle, "acting_allowed_op", move |_| {
+        brain_wire::busy::acting_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &act.ok_or("act was null or not valid UTF-8")?,
+            allowed,
+        )
+    })
+}
+
+/// When the reader is busy from now, and the reply for each stretch, in the
+/// reader's own words (ADR-0182). Writes nothing. See
+/// `brain_wire::busy::busy_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_busy_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    template: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let template = borrow(template).map(str::to_owned);
+    answering(handle, "busy_with", move |brain| {
+        brain_wire::busy::busy_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &template.ok_or("template was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// What the reader is told about the messages caught while they were busy,
+/// or `null` (ADR-0182). Writes nothing and keeps nothing. See
+/// `brain_wire::busy::messages_with`.
+///
+/// # Safety
+/// `handle` must be live, and `caught_json` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_messages_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    caught_json: *const c_char,
+) -> *mut c_char {
+    let caught = borrow(caught_json).map(str::to_owned);
+    answering(handle, "messages_with", move |_| {
+        brain_wire::busy::messages_with(
+            now_ms,
+            utc_offset_minutes,
+            &caught.ok_or("caught_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Builds `SignalAllowed` for `apps` or `steps` (ADR-0141).
 ///
 /// # Safety

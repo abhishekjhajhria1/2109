@@ -164,6 +164,9 @@ class MainActivity : FlutterActivity() {
     /** Sleep sensed by the phone, for a reader with no watch (ADR-0181). */
     private var sleepSensing: SleepSensing? = null
 
+    /** Messages while the reader is busy, and texts they ask for (ADR-0182). */
+    private var messages: Messages? = null
+
     /** The phone's health store. See [Rest]. */
     private var rest: Rest? = null
 
@@ -753,6 +756,16 @@ class MainActivity : FlutterActivity() {
         this.sleepSensing = sleeping
         sensing.setMethodCallHandler(guarded("sleep") { call, result -> sleeping.handle(call, result) })
 
+        // Messages while the reader is busy, and texts they ask Saekhi to
+        // send (ADR-0182): the core says when and what; this follows it.
+        val messaging = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/messages",
+        )
+        val talking = Messages(this, messaging)
+        this.messages = talking
+        messaging.setMethodCallHandler(guarded("messages") { call, result -> talking.handle(call, result) })
+
         // The nights behind the reviews (ADR-0073). Read, never stored.
         val nights = MethodChannel(
             engine.dartExecutor.binaryMessenger,
@@ -1027,11 +1040,13 @@ class MainActivity : FlutterActivity() {
         // of this array: its request carries one permission or two.
         ears?.onPermission(requestCode)
         sleepSensing?.onPermission(requestCode)
+        messages?.onPermission(requestCode)
     }
 
     /** The health permission's answer, whatever it was. */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        messages?.onResult(requestCode, resultCode, data)
         if (requestCode == SLEEP_PERMISSION) {
             rest?.onAnswer(sleepContract.parseResult(resultCode, data))
         }

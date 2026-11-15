@@ -418,6 +418,15 @@ pub const STEPS: &[Step] = &[
         reason: "Signal::SleepSensed: the nights the phone itself senses, for a reader \
                  with no watch, behind its own grant (ADR-0181)",
     },
+    Step {
+        from: 33,
+        to: 34,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::Messages and ActingAllowed { busy_replies, send_sms }: messages \
+                 read while the reader is busy, a busy reply to the people they picked, \
+                 and a text sent when they ask, each behind its own yes (ADR-0182)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

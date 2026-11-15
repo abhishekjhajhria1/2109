@@ -92,6 +92,7 @@ pub mod ask;
 pub mod blocks;
 pub mod bookmarks;
 pub mod brief;
+pub mod busy;
 pub mod butler;
 pub mod calendar;
 pub mod connect;
@@ -169,4 +170,4 @@ pub use time::{Now, Timestamp};
 /// makes a stale client fail loudly instead of silently dropping ops it cannot
 /// parse. A widening bump carries no migration work - see
 /// [`migrate::Change::Widens`] and ADR-0014.
-pub const SCHEMA_VERSION: u32 = 33;
+pub const SCHEMA_VERSION: u32 = 34;

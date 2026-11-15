@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 33;
+const int expectedSchema = 34;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -1967,6 +1967,72 @@ class Brain {
     } finally {
       calloc.free(opId);
       calloc.free(which);
+    }
+  }
+
+  /// Records the reader allowing, or withdrawing, something Saekhi does for
+  /// them (ADR-0182): `busy_replies` or `send_sms`.
+  void allowActing(String act, bool allowed, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> which = act.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_acting_allowed_op',
+          _lib.lookupFunction<_SignalC, _SignalD>('brain_acting_allowed_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            which,
+            allowed,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(which);
+    }
+  }
+
+  /// When the reader is busy from now, and the reply for each stretch in
+  /// their own words [template] (ADR-0182): `{windows, open}`. Writes
+  /// nothing.
+  String busyWith(DateTime now, String phoneJson, String template) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = template.toNativeUtf8();
+    try {
+      return _take(
+        'brain_busy_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_busy_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
+  /// What the reader is told about the messages the phone caught while they
+  /// were busy, or `null` (ADR-0182): `{said, rows}`. Keeps nothing.
+  String messagesWith(DateTime now, String caughtJson) {
+    final Pointer<Utf8> caught = caughtJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_messages_with',
+        _lib.lookupFunction<_WithC, _WithD>('brain_messages_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          caught,
+        ),
+      );
+    } finally {
+      calloc.free(caught);
     }
   }
 

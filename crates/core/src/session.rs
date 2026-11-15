@@ -2545,6 +2545,26 @@ impl Session {
         }
     }
 
+    /// When the reader is busy from now, and what a busy reply says
+    /// (ADR-0182): today's classes, exercise and calendar-busy blocks, and
+    /// the sleep hours they said, each with the reader's `template` worded
+    /// for it. The phone decides nothing about either.
+    pub fn busy_replies(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+        template: &str,
+    ) -> crate::busy::Busy {
+        crate::busy::windows(
+            &self.planned_with(now, utc_offset_minutes, phone),
+            self.life().sleep(),
+            template,
+            now,
+            utc_offset_minutes,
+        )
+    }
+
     /// What the phone's own model understood of what the reader `said`
     /// (ADR-0180), answered as the rules answer the same thing said their way: an offer for one tap, an
     /// answer about the day, or something to remember, with the model's

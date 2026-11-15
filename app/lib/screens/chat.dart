@@ -50,6 +50,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/messages.dart';
 import '../core/calendar.dart';
 import '../core/view.dart';
 import '../core/understanding.dart';
@@ -1004,6 +1005,29 @@ class JobCard extends StatelessWidget {
                 'No email app took it.',
               ),
             )
+          // **To someone on the reader's list, with a number** (ADR-0182):
+          // a text Saekhi sends itself when they allowed it as the phone's
+          // assistant - a few seconds to undo - else their chat, written.
+          else if (_person(context, j) case final Picked person)
+            ...<Widget>[
+              if (_texting(context))
+                Act(
+                  label: 'Text ${person.name}',
+                  main: true,
+                  onTap: () => _textWithUndo(context, person, words),
+                ),
+              Act(
+                label: 'Open in WhatsApp',
+                main: !_texting(context),
+                onTap: () async => said(
+                  await CoreHost.maybeActOn(context)!.messaging.openChat(
+                    person.number,
+                    words,
+                  ),
+                  'No messaging app took it.',
+                ),
+              ),
+            ]
           else
             Act(
               label: 'Send',
@@ -1039,6 +1063,44 @@ class JobCard extends StatelessWidget {
         ];
     }
   }
+}
+
+/// The person on the reader's list a message is to, with a number, or null.
+Picked? _person(BuildContext context, Job j) {
+  final String? to = j.to;
+  if (to == null) return null;
+  final Picked? person = CoreHost.maybeActOn(context)?.messaging.named(to);
+  return person != null && person.number.isNotEmpty ? person : null;
+}
+
+/// Whether a text may go without the messaging app: the reader's
+/// `ActingAllowed { send_sms }`, and Saekhi the assistant with the permission.
+bool _texting(BuildContext context) {
+  final CoreHostState? host = CoreHost.maybeActOn(context);
+  return (host?.view?.signals['send_sms'] ?? false) &&
+      (host?.messaging.smsReady ?? false);
+}
+
+/// Sends [words] to [person] by SMS after five seconds, unless the reader
+/// taps *Undo* first: a text cannot be taken back once it goes.
+void _textWithUndo(BuildContext context, Picked person, String words) {
+  final CoreHostState? host = CoreHost.maybeActOn(context);
+  final ShellScope? shell = ShellScope.maybeOf(context);
+  if (host == null) return;
+  bool undone = false;
+  shell?.say?.call(
+    'Texting ${person.name} in 5 seconds',
+    action: 'Undo',
+    onAction: () => undone = true,
+  );
+  unawaited(
+    Future<void>.delayed(const Duration(seconds: 5), () async {
+      if (undone) return;
+      final bool sent = await host.messaging.sms(person.number, words);
+      shell?.say?.call(sent ? 'Sent to ${person.name}' : 'The text did not go.');
+      if (sent) Feel.captured();
+    }),
+  );
 }
 
 /// `today at 4 pm` as the first words of a line.

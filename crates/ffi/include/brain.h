@@ -1009,6 +1009,20 @@ char *brain_tasks(BrainHandle *handle);
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
 
+/* Builds ActingAllowed for "busy_replies" or "send_sms" (ADR-0182). */
+char *brain_acting_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *act, bool allowed);
+
+/* When the reader is busy from now, and the reply for each stretch
+   (ADR-0182): {windows: [{starts_ms, ends_ms, why, words}], open}. */
+char *brain_busy_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      const char *phone_json, const char *template_words);
+
+/* What the reader is told about messages caught while busy, or null
+   (ADR-0182): {said, rows}. Keeps nothing. */
+char *brain_messages_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                          const char *caught_json);
+
 /* Builds SignalAllowed for "apps" or "steps" (ADR-0141). */
 char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                               const char *signal, bool allowed);

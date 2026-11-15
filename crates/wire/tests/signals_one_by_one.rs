@@ -63,7 +63,7 @@ fn nothing_is_read_until_each_signal_is_allowed() {
         none,
         serde_json::json!({
             "apps": false, "steps": false, "calendar": false, "sleep": false, "workouts": false,
-            "sleep_sensed": false
+            "sleep_sensed": false, "messages": false, "busy_replies": false, "send_sms": false
         })
     );
 
@@ -158,6 +158,39 @@ fn the_phone_senses_sleep_only_with_both_grants() {
         brain_wire::signals::signal_allowed_op("op-ss2", MONDAY_4PM, "sleep_sensed", false),
     );
     assert!(!sensed(&session), "and sensing can be taken back alone");
+}
+
+#[test]
+fn busy_replies_need_the_messages_read_and_each_yes_can_be_taken_back() {
+    // ADR-0182: an answer is to a message read.
+    let mut session = Session::new();
+    let flag = |session: &Session, key: &str| -> bool {
+        let v: Value =
+            serde_json::from_str(&brain_wire::signals::signals(session).expect("ok"))
+                .expect("json");
+        v[key].as_bool().expect("a bool")
+    };
+    record(
+        &mut session,
+        brain_wire::busy::acting_allowed_op("op-b", MONDAY_4PM, "busy_replies", true),
+    );
+    assert!(!flag(&session, "busy_replies"), "not without the messages");
+    record(
+        &mut session,
+        brain_wire::signals::signal_allowed_op("op-m", MONDAY_4PM, "messages", true),
+    );
+    assert!(flag(&session, "messages") && flag(&session, "busy_replies"));
+    record(
+        &mut session,
+        brain_wire::busy::acting_allowed_op("op-b2", MONDAY_4PM, "busy_replies", false),
+    );
+    assert!(!flag(&session, "busy_replies") && flag(&session, "messages"));
+    assert!(!flag(&session, "send_sms"));
+    record(
+        &mut session,
+        brain_wire::busy::acting_allowed_op("op-s", MONDAY_4PM, "send_sms", true),
+    );
+    assert!(flag(&session, "send_sms"));
 }
 
 #[test]

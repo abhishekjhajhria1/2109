@@ -191,6 +191,13 @@ same list as the first eight groups, in a reader's words.
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until
   turned on (ADR-0073, 0103, 0141; sleep its own switch since ADR-0174)
+- **Messages while you're busy** (15 Nov 2026, ADR-0182): during a class,
+  the gym, a busy calendar hour, Study mode, practice or sleep, the people
+  the reader picked get the reader's own "busy till 11:00" through the app
+  they wrote from, once each; *While you were busy* on Today says who wrote,
+  about what, what Saekhi did, and offers replies to tap; Ask's "tell Riya
+  I'll be late" goes to Riya - as a text Saekhi sends (with undo) when it is
+  the phone's assistant, else her chat opened, written. Not on a device
 - **Sleep with no watch** (15 Nov 2026, ADR-0181, M55): the phone senses
   when you slept through Google's Sleep API, behind its own switch under
   Sleep; the times kept on the phone for fourteen days and deleted when it
@@ -412,7 +419,8 @@ number says where it sits in the plan.
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
    answers (M34). A small model of our own that understands loose
    sentences is built (ADR-0180) and waits on a home for its file
-8. The opt-in notification catch (M30)
+8. The opt-in notification catch (M30) - for messages during busy
+   stretches, built 15 Nov 2026 (ADR-0182); not for anything else
 9. ~~A spending log by voice or tap (M42)~~ - built 12 Nov 2026
    (ADR-0168) by tap and typed in Ask; spoken waits for speech to text
 10. A PDF link downloaded on a tap (the rest of M23)

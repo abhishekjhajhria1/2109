@@ -161,7 +161,8 @@ they are kept as current as the code is.
    This is a trust commitment, not a preference. Consent to use any signal is
    itself an op — `WatchingAllowed`, `ObservingAllowed`, `CatchingAllowed`,
    `ConnectorAllowed`, `DriftingAllowed`, `SignalAllowed`, `FocusAllowed`,
-   `AskingAllowed` — so
+   `AskingAllowed`, and since ADR-0182 `ActingAllowed` for what Saekhi does
+   on the reader's behalf — so
    that it defaults to off, can be withdrawn, and is auditable a year later. A
    manifest permission means the API *can* be called; only the op means the user
    agreed it *should* be. Never read a signal without checking the core's
@@ -199,6 +200,20 @@ they are kept as current as the code is.
    in front, and only with the core's yes; nothing in a picture is read
    until the reader reviews it, and nothing is written until *Keep*. It is
    not a way back to watching: no service, no observer, no media permission.
+   **Since ADR-0182 (15 Nov 2026) one source is read before a tap, said
+   out loud here as this rule demands: message notifications.** With
+   `SignalAllowed { messages }` and Android's notification access,
+   `MessageWatch.kt` reads who wrote and what the notification shows -
+   **only during a busy stretch the core names** (a class, the gym, a busy
+   calendar hour, the sleep hours, Study mode, a running practice clock) and
+   only from the messaging apps it lists - kept on the phone for a day to
+   tell the reader afterwards, never an op, never sent. With `ActingAllowed {
+   busy_replies }` it sends the reader's own sentence to people they picked,
+   once per stretch. **A message's words never drive an action**: the only
+   thing sent without a tap is the reader's own sentence. If you are about to
+   make it read outside a busy stretch, keep what it reads past a day, act on
+   what a message says, or hand message text to any model, that is a new ADR.
+
 5. **A schema change requires an ADR.** No exceptions. See below.
 
 ## When you make a decision

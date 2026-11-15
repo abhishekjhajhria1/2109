@@ -54,6 +54,18 @@
    the Health apps declaration (it reads sleep, steps and workouts from
    Health Connect to plan the day; not a medical app), and the App content
    questions (no ads, no purchases, not a news, government or financial app).
+   **Since ADR-0182, two more:**
+   - **The SMS permissions declaration** (`SEND_SMS`). Use case: *Assistant*
+     - Saekhi sends a text the reader asks for only while it holds the
+     phone's assistant role, and stops when it does not. Play reviews this
+     and can refuse it; if it does, remove `SEND_SMS` from the manifest and
+     the app opens the message in WhatsApp or Messages instead - nothing
+     else changes.
+   - **Notification access** in Data safety and the prominent disclosure:
+     messages read only during a busy stretch the reader's plan names, kept
+     on the phone for a day, never shared; a busy reply only to people the
+     reader picked. Record a short video of the switch, the Android access
+     screen and the *While you were busy* card.
 9. **Target audience.** Are any testers under 18 (`q-under-18`)? If the app
    admits under-18s, Play's teen rules apply, and India's data law asks for a
    parent's consent. Saying *18 and over* for the test is the simple start.

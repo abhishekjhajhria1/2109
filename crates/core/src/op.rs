@@ -700,6 +700,17 @@ pub enum OpKind {
         /// Whether it may be read.
         allowed: bool,
     },
+    /// The reader allowed, or withdrew, something Saekhi does for them
+    /// (ADR-0182): telling the people they picked that they are busy, or
+    /// sending a text they asked for. What is sent, and to whom, is never an
+    /// op: the names are other people's, and an append-only log would keep
+    /// them forever.
+    ActingAllowed {
+        /// What it may do.
+        act: Act,
+        /// Whether it may.
+        allowed: bool,
+    },
     /// The reader allowed, or withdrew, Study mode (ADR-0128): Saekhi may
     /// make the phone quiet for a study block the reader planned, **when they
     /// tap Start** - never unplanned, never on its own - until the block ends
@@ -1159,6 +1170,8 @@ impl OpKind {
             | OpKind::DriftingAllowed { .. }
             // A consent, beside the others (ADR-0141).
             | OpKind::SignalAllowed { .. }
+            // Consent to act on the reader's behalf (ADR-0182).
+            | OpKind::ActingAllowed { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
             // A consent and its setting (ADR-0157).
@@ -1286,6 +1299,7 @@ impl OpKind {
             | OpKind::ConnectorAllowed { .. }
             | OpKind::DriftingAllowed { .. }
             | OpKind::SignalAllowed { .. }
+            | OpKind::ActingAllowed { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
             | OpKind::TaskDone { .. }
@@ -1867,6 +1881,28 @@ pub enum Signal {
     /// on the phone alone, and they reach the core as nights only beside
     /// `Sleep`, which is what lets the core use any night at all.
     SleepSensed,
+    /// Messages that arrive while the reader is busy (ADR-0182): who wrote,
+    /// in which app, and what the notification showed - read **only during
+    /// a busy stretch** the core names, kept on the phone for a day to tell
+    /// the reader afterwards, and never an op. Reading before a tap, said out
+    /// loud, as AGENTS.md rule 4 requires.
+    Messages,
+}
+
+/// Something the reader lets Saekhi do on their behalf (ADR-0182). Each is
+/// off until `ActingAllowed` says yes, can be taken back, and is auditable a
+/// year later - consent to act, as `SignalAllowed` is consent to read.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Act {
+    /// While the reader is busy, tell the people they picked so, in the
+    /// reader's own words, once per person per busy stretch. Needs
+    /// `SignalAllowed { messages }` too: an answer is to a message read.
+    BusyReplies,
+    /// Send a text message the reader asked for, without opening the
+    /// messaging app - only while Saekhi is the phone's assistant, which is
+    /// what Play allows an SMS send for.
+    SendSms,
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).
