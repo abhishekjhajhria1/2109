@@ -280,6 +280,18 @@ class Today extends StatelessWidget {
                               // cannot be missed, when the day holds more
                               // than it has room for. Absent most days.
                               CanWait(day: view.day),
+                              // **A rule of the reader's own** (ADR-0183),
+                              // when it is why study is thinner today.
+                              if (view.day.ruleSaid case final String said)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    said,
+                                    style: Typo.sub.copyWith(
+                                      color: Skin.of(context).inkSoft,
+                                    ),
+                                  ),
+                                ),
 
                               // ---- the bands, in the reader's own order ----
                               //

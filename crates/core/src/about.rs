@@ -1102,6 +1102,7 @@ mod tests {
             wake: 7 * 60,
             bed: 23 * 60,
             can_wait: Vec::new(),
+            rule_said: None,
         }
     }
 

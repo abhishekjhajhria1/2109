@@ -3355,6 +3355,7 @@ class DayView {
     this.bed = 23 * 60,
     this.canWait = const <Waiting>[],
     this.canWaitSaid,
+    this.ruleSaid,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3395,6 +3396,7 @@ class DayView {
             ),
       ],
       canWaitSaid: _maybe(m, 'can_wait_said'),
+      ruleSaid: _maybe(m, 'rule_said'),
     );
   }
 
@@ -3404,6 +3406,10 @@ class DayView {
 
   /// What can wait, in a sentence, or null.
   final String? canWaitSaid;
+
+  /// A rule of the reader's own that held study back today, as the core
+  /// says it (ADR-0183), or null.
+  final String? ruleSaid;
 
   /// One sentence for the day, or null.
   final String? said;
