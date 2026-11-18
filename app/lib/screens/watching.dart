@@ -1,5 +1,5 @@
-/// What the reader asked Saekhi to watch for, on Today (ADR-0183): *"bring
-/// anything about the Infosys drive to Today"*.
+/// What the reader asked Saekhi to watch for, in *Needs you* (ADR-0183,
+/// ADR-0184): *"bring anything about the Infosys drive to Today"*.
 ///
 /// Each watch rule is the reader's words, searched in what they kept and
 /// wrote, as Ask searches; the three best are shown under the core's
@@ -26,13 +26,15 @@ class Watching extends StatelessWidget {
   /// The most each rule brings: Today is a glance, Ask is for the rest.
   static const int most = 3;
 
-  @override
-  Widget build(BuildContext context) {
+  /// Each watch rule with what it found, the rules that found nothing left
+  /// out. *Needs you* counts these (ADR-0184), so the row and the card read
+  /// one answer.
+  static List<(RuleSaid, Found)> found(BuildContext context) {
     // Depends on the view, so a rule made, or something kept, redraws it.
-    if (CoreHost.maybeOf(context) == null) return const SizedBox.shrink();
+    if (CoreHost.maybeOf(context) == null) return const <(RuleSaid, Found)>[];
     final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return const SizedBox.shrink();
-    final List<(RuleSaid, Found)> found = <(RuleSaid, Found)>[
+    if (host == null) return const <(RuleSaid, Found)>[];
+    return <(RuleSaid, Found)>[
       for (final RuleSaid rule in host.rules())
         if (rule.words case final String words?)
           if (host.query<Found>(
@@ -41,6 +43,11 @@ class Watching extends StatelessWidget {
               case final Found f? when f.hits.isNotEmpty)
             (rule, f),
     ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final List<(RuleSaid, Found)> found = Watching.found(context);
     if (found.isEmpty) return const SizedBox.shrink();
     final Palette p = Skin.of(context);
     return Padding(

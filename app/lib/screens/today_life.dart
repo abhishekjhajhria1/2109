@@ -20,14 +20,33 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../sheets/life.dart';
 
+/// Which of [TodayLife]'s parts to draw (ADR-0184): Today keeps what is
+/// about right now, *Needs you* holds what waits on a tap, and the Week side
+/// holds what is about the week. [all] is every part, in the old order.
+enum LifePart { now, taps, week, all }
+
 class TodayLife extends StatelessWidget {
   const TodayLife({
     super.key,
     required this.life,
     this.ready = const <String>{},
+    this.part = LifePart.all,
   });
 
   final LifeView life;
+
+  /// Which part to draw.
+  final LifePart part;
+
+  /// How many of the parts that wait on a tap would draw - the cards
+  /// *Needs you* counts. The same filter [build] uses, so the count and the
+  /// cards cannot disagree.
+  static int taps(LifeView life, Set<String> ready) =>
+      life.atRisk
+          .where((CourseLine c) => !ready.contains(c.id))
+          .take(2)
+          .length +
+      life.ask.where((AskLine a) => !ready.contains(a.task)).take(2).length;
 
   /// The tasks and courses already in *Ready for your go-ahead* (ADR-0157),
   /// which this does not draw a second time.
@@ -37,31 +56,38 @@ class TodayLife extends StatelessWidget {
   Widget build(BuildContext context) {
     final ExerciseWeek? exercise = life.exercise;
     final List<CourseLine> risk = life.atRisk;
+    final bool now = part == LifePart.now || part == LifePart.all;
+    final bool taps = part == LifePart.taps || part == LifePart.all;
+    final bool week = part == LifePart.week || part == LifePart.all;
     final List<Widget> parts = <Widget>[
-      if (life.stop != null)
+      if (now && life.stop != null)
         _Card(tone: _Tone.calm, title: 'Time to stop', body: life.stop!),
-      if (life.cantMiss.isNotEmpty) _CantMiss(items: life.cantMiss),
-      if (exercise != null) _ExerciseCard(week: exercise),
-      for (final CourseLine c
-          in risk.where((CourseLine c) => !ready.contains(c.id)).take(2))
-        _ClassCard(course: c),
-      for (final AskLine a
-          in life.ask.where((AskLine a) => !ready.contains(a.task)).take(2))
-        _Card(
-          tone: _Tone.ask,
-          title: "What's in the way?",
-          body: '“${a.title}” has moved ${a.laters} times.',
-          action: ('Tell Saekhi', () => showWhatsInTheWay(context, a)),
-        ),
-      for (final FixLine f in life.fixes.take(2))
-        _Card(tone: _Tone.calm, title: f.title, body: f.said),
-      for (final String c in life.crunch.take(1))
-        _Card(tone: _Tone.warn, title: 'A heavy week ahead', body: c),
-      if (life.size.said != null) _Line(text: life.size.said!),
+      if (now && life.cantMiss.isNotEmpty) _CantMiss(items: life.cantMiss),
+      if (week && exercise != null) _ExerciseCard(week: exercise),
+      if (taps)
+        for (final CourseLine c
+            in risk.where((CourseLine c) => !ready.contains(c.id)).take(2))
+          _ClassCard(course: c),
+      if (taps)
+        for (final AskLine a
+            in life.ask.where((AskLine a) => !ready.contains(a.task)).take(2))
+          _Card(
+            tone: _Tone.ask,
+            title: "What's in the way?",
+            body: '“${a.title}” has moved ${a.laters} times.',
+            action: ('Tell Saekhi', () => showWhatsInTheWay(context, a)),
+          ),
+      if (week)
+        for (final FixLine f in life.fixes.take(2))
+          _Card(tone: _Tone.calm, title: f.title, body: f.said),
+      if (week)
+        for (final String c in life.crunch.take(1))
+          _Card(tone: _Tone.warn, title: 'A heavy week ahead', body: c),
+      if (week && life.size.said != null) _Line(text: life.size.said!),
       // An invitation until the week is set up; after that the way back in
       // is on You (ADR-0178) - Today is for the day, and a door drawn on
       // two screens was a door read twice.
-      if (!life.started) const _Door(started: false),
+      if (now && !life.started) const _Door(started: false),
     ];
     if (parts.isEmpty) return const SizedBox.shrink();
     return Padding(

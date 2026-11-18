@@ -1,5 +1,5 @@
-/// *While you were busy* on Today (ADR-0182): who wrote, what each message
-/// is, what Saekhi did, and replies to send in one tap.
+/// *While you were busy* (ADR-0182), in *Needs you* since ADR-0184: who wrote,
+/// what each message is, what Saekhi did, and replies to send in one tap.
 ///
 /// Every word is the core's (`brain_messages_with`) except the message itself,
 /// which is the sender's, shown as the notification showed it. **Nothing here

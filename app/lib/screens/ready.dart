@@ -1,9 +1,10 @@
 /// **Ready for your go-ahead** (ADR-0157).
 ///
-/// Everything Saekhi has prepared and is waiting on one tap for, in one
-/// place on Today: a line in a note that says the reader means to do
-/// something, a class that ended and is not marked, a task put off three
-/// times, a skill falling behind its week, the hours the nights suggest.
+/// Everything Saekhi has prepared and is waiting on one tap for, in one place -
+/// in *Needs you*, behind one row on Today, since ADR-0184: a line in a note
+/// that says the reader means to do something, a class that ended and is not
+/// marked, a task put off three times, a skill falling behind its week, the
+/// hours the nights suggest.
 ///
 /// **The list is the core's.** Which offers there are, in what order, who
 /// prepared each and every word on them come from `brain_ready_with`; this

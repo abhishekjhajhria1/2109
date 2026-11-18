@@ -70,12 +70,9 @@ import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
 import 'add_row.dart';
-import 'watching.dart';
-import 'while_busy.dart';
+import 'needs_you.dart';
 import 'ahead.dart';
-import 'can_wait.dart';
 import 'first_steps.dart';
-import 'ready.dart';
 import 'today_life.dart';
 
 /// The first destination.
@@ -161,6 +158,15 @@ class Today extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: week
                           ? <Widget>[
+                              // **The week's cards** (ADR-0184): today's
+                              // exercise, what keeps moving, a heavy week
+                              // ahead, how full the week is - about the
+                              // week, so on the Week side, above it.
+                              TodayLife(
+                                life: view.life,
+                                ready: readyKeys(view),
+                                part: LifePart.week,
+                              ),
                               AheadPane(ahead: view.ahead, day: view.day),
                             ]
                           : [
@@ -226,72 +232,24 @@ class Today extends StatelessWidget {
                               // float. Part of the spine: a reader cannot
                               // compose away the door.
                               const AddRow(),
-                              // **While you were busy** (ADR-0182): who wrote,
-                              // what each message is, what Saekhi did, and
-                              // replies to send in one tap. Absent unless
-                              // something was caught.
-                              const WhileBusy(),
-                              // **What the reader asked to watch** (ADR-0183):
-                              // their watch rules, searched in what they kept.
-                              // Absent unless something matches.
-                              const Watching(),
-                              // ---- the spine, which the reader cannot compose ----
-                              //
-                              // The census, the one display sentence, and — in the foot
-                              // below — the capture key. A reader who could hide the
-                              // lead would have an app that never says the thing it
-                              // exists to say, and one who could hide the key would
-                              // have an app with no door. ADR-0081 section 2.
-                              // Only on a launch that started safe (ADR-0084) —
-                              // absent every other day, which is nearly all of them:
-                              // drawn above, under the sky.
-                              // **Ward, when it has something to offer** (ADR-0138):
-                              // an introduction until the reader sets it up, the
-                              // look-back in the evening, and a word when a kind of
-                              // nudge stopped. Part of the spine, absent most of the
-                              // day.
-                              _Ward(
-                                ward: view.ward,
-                                back: view.resurfaced,
-                                week: view.week,
-                              ),
-                              // **Ready for your go-ahead** (ADR-0157): everything
-                              // prepared and waiting on one tap - a note's line, a
-                              // class to mark, a task in the way, a skill behind,
-                              // the hours the nights suggest. Absent when nothing
-                              // is ready.
-                              ReadyList(
-                                offers: view.ready,
-                                asks: view.life.ask,
-                              ),
-                              // **The week in view** (ADR-0145): the stop sign, what
-                              // cannot be missed, today's exercise, a class at risk,
-                              // what keeps moving, a heavy week ahead - first, so the
-                              // things that matter most are the easiest to see. What
-                              // the go-ahead list already holds is not drawn twice.
+                              // **Needs you** (ADR-0184): while you were
+                              // busy, what you watch, the go-ahead list, a
+                              // class at risk, what's in the way, Saekhi's
+                              // offers and what can wait - everything that
+                              // waits on one tap - behind one row that says
+                              // how many and of what. Absent when nothing
+                              // waits, which is most of the day.
+                              NeedsYouRow(view: view),
+                              // **What is about right now** (ADR-0145): the
+                              // stop sign when the day ran long, what cannot
+                              // be missed, and the invitation to set up the
+                              // week until it is. The rest of the week's
+                              // cards are on the Week side (ADR-0184).
                               TodayLife(
                                 life: view.life,
-                                ready: <String>{
-                                  for (final Offer o in view.ready)
-                                    ?(o.task ?? o.course),
-                                },
+                                ready: readyKeys(view),
+                                part: LifePart.now,
                               ),
-                              // **What can wait** (ADR-0169): under what
-                              // cannot be missed, when the day holds more
-                              // than it has room for. Absent most days.
-                              CanWait(day: view.day),
-                              // **A rule of the reader's own** (ADR-0183),
-                              // when it is why study is thinner today.
-                              if (view.day.ruleSaid case final String said)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 10),
-                                  child: Text(
-                                    said,
-                                    style: Typo.sub.copyWith(
-                                      color: Skin.of(context).inkSoft,
-                                    ),
-                                  ),
-                                ),
 
                               // ---- the bands, in the reader's own order ----
                               //
@@ -986,6 +944,13 @@ class _Top extends StatelessWidget {
               if (view.today.mix case final Mix mix) ...<Widget>[
                 const SizedBox(height: 10),
                 Text(mix.said, style: Typo.body.copyWith(color: p.inkSoft)),
+              ],
+              // **A rule of the reader's own** (ADR-0183), when it is why
+              // study is thinner today - under the sentence it explains
+              // (ADR-0184) rather than down among the cards.
+              if (view.day.ruleSaid case final String said) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(said, style: Typo.sub.copyWith(color: p.inkSoft)),
               ],
               // **The day as an arc** from the reader's own waking to their
               // bed (ADR-0159), now on it and the day's blocks as points.
@@ -1846,12 +1811,28 @@ class _MissingRow extends StatelessWidget {
   }
 }
 
-/// Ward on Today (ADR-0138): only what it has to offer now.
+/// Ward (ADR-0138): only what it has to offer now. In *Needs you* since
+/// ADR-0184.
 ///
 /// **Absent beats empty.** Set up, in the morning and the afternoon, with
 /// nothing paused, this draws nothing - the day below is the brief.
-class _Ward extends StatelessWidget {
-  const _Ward({required this.ward, this.back, this.week = WeekView.none});
+class WardCard extends StatelessWidget {
+  const WardCard({
+    super.key,
+    required this.ward,
+    this.back,
+    this.week = WeekView.none,
+  });
+
+  /// How many things this card offers - the rows *Needs you* counts
+  /// (ADR-0184). The week's offer and its *Not now* are one thing.
+  static int count(WardView ward, {Resurfaced? back, WeekView week = WeekView.none}) =>
+      (back != null ? 1 : 0) +
+      (ward.setting == null && ward.hello.isNotEmpty ? 1 : 0) +
+      (week.offer ? 1 : 0) +
+      (week.due ? 1 : 0) +
+      (ward.part == 'evening' && ward.setting != null ? 1 : 0) +
+      ward.paused.length;
 
   final WardView ward;
 

@@ -306,6 +306,11 @@ same list as the first eight groups, in a reader's words.
   calendar; **replies** and a line for the list for a message shared in;
   **stop the scroll**, a word once a stretch in apps you name, never in
   quiet hours
+- **Needs you** (18 Nov 2026, ADR-0184, not yet on a device): Today shows
+  the day; everything that waits on a tap - while you were busy, what you
+  watch, the go-ahead list, a class at risk, what's in the way, Saekhi's
+  offers, what can wait - is in one sheet behind one row that counts them
+  and is absent when nothing waits; the week's cards are on the Week side
 - **Today, minimal and true** (9 Nov 2026, ADR-0158, walked with the real
   core, not yet on a device): the hour's own light at the top with the date
   and Saekhi's one sentence, a Now card with what is on or next and its one
