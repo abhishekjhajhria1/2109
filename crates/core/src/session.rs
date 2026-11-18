@@ -2827,6 +2827,7 @@ impl Session {
             practised: !life.practice().is_empty(),
             next,
             skill,
+            days: life.days(),
         })
     }
 
@@ -2839,6 +2840,7 @@ impl Session {
     ) -> crate::start::Start {
         let life = self.life();
         crate::start::start(
+            life.days(),
             self.exams().len(),
             life.courses().count(),
             life.skills().count(),

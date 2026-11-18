@@ -4787,14 +4787,27 @@ class Achievement {
   final DateTime? at;
 }
 
+/// What fills a reader's days (ADR-0185), as the core's `DaysSaid` words
+/// them.
+abstract final class Days {
+  static const String studying = 'studying';
+  static const String working = 'working';
+  static const String both = 'both';
+  static const String other = 'other';
+
+  /// Every answer, in the order day one offers them.
+  static const List<String> words = <String>[studying, working, both, other];
+}
+
 /// Day one, answered (ADR-0156). From `brain_start_with`.
 ///
 /// [started] is the one thing the shell reads: until the reader has said
-/// what they are working towards - a roadmap, a course, a skill or a topic of
-/// their own - the app asks; from then on it shows everything.
+/// what fills their days (ADR-0185) - or, from before it, what they are
+/// working towards - the app asks; from then on it shows everything.
 class StartView {
   const StartView({
     required this.started,
+    this.days,
     required this.exams,
     required this.courses,
     required this.skills,
@@ -4827,6 +4840,10 @@ class StartView {
     final Map<String, dynamic> m = decoded;
     return StartView(
       started: m['started'] == true,
+      days: switch (m['days']) {
+        final String d when Days.words.contains(d) => d,
+        _ => null,
+      },
       exams: _int(m, 'exams'),
       courses: _int(m, 'courses'),
       skills: _int(m, 'skills'),
@@ -4840,6 +4857,15 @@ class StartView {
   }
 
   final bool started;
+
+  /// What fills the reader's days (ADR-0185): one of [Days.words], or null
+  /// when they did not say - a reader from before the question, too.
+  final String? days;
+
+  /// Whether study fills none of their days: they said working or something
+  /// else. Words that assume study give way to "get better at" (ADR-0185).
+  bool get notStudying => days == Days.working || days == Days.other;
+
   final int exams;
   final int courses;
   final int skills;

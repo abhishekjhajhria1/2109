@@ -7,20 +7,26 @@
 //! `ExercisePlanSet`, `SleepSet`); this reads which of them exist.
 //!
 //! **Started** is the one thing a surface needs from it: whether the reader
-//! has said what they are working towards. Only that question is required
-//! (the owner, 9 Nov 2026: the others may be skipped, and a skipped schedule
-//! is worked out from the phone). Until then the app shows the questions;
-//! from then on, everything.
+//! has answered enough to begin. Since ADR-0185 that is day one's first
+//! question - what fills their days (`DaysSaid`) - or, for a reader from
+//! before it, something they are working towards. Nobody is turned away for
+//! having nothing to study (the owner, 16 Nov 2026: *"let's build it for
+//! managers working in any industry"*). Until then the app shows the
+//! questions; from then on, everything.
 
+use crate::op::Days;
 use crate::projection::life::SleepSaid;
 use crate::rest::Hours;
 
 /// What a reader has told the app about themselves, by kind.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Start {
-    /// Whether they have said what they are working towards: an exam or
-    /// role roadmap, a course, a skill or a topic of their own.
+    /// Whether they may begin: they said what fills their days, or they have
+    /// something they are working towards - an exam or role roadmap, a
+    /// course, a skill or a topic of their own.
     pub started: bool,
+    /// What fills their days, if they said (ADR-0185).
+    pub days: Option<Days>,
     /// Roadmaps followed.
     pub exams: usize,
     /// Courses on the list.
@@ -37,8 +43,10 @@ pub struct Start {
     pub hours: Hours,
 }
 
-/// Reads day one from the counts and the sleep answer.
+/// Reads day one from the first answer, the counts and the sleep answer.
+#[allow(clippy::too_many_arguments)]
 pub fn start(
+    days: Option<Days>,
     exams: usize,
     courses: usize,
     skills: usize,
@@ -48,7 +56,8 @@ pub fn start(
     hours: Hours,
 ) -> Start {
     Start {
-        started: exams + courses + skills + topics > 0,
+        started: days.is_some() || exams + courses + skills + topics > 0,
+        days,
         exams,
         courses,
         skills,
@@ -64,11 +73,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn started_needs_something_to_work_towards_and_nothing_else() {
-        let none = start(0, 0, 0, 0, true, None, Hours::USUAL);
-        assert!(!none.started, "a gym plan alone is not a goal");
+    fn started_needs_the_first_answer_or_something_to_work_towards() {
+        let none = start(None, 0, 0, 0, 0, true, None, Hours::USUAL);
+        assert!(!none.started, "a gym plan alone does not begin");
         for (e, c, s, t) in [(1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1)] {
-            assert!(start(e, c, s, t, false, None, Hours::USUAL).started);
+            assert!(start(None, e, c, s, t, false, None, Hours::USUAL).started);
+        }
+    }
+
+    #[test]
+    fn whatever_fills_the_days_nobody_is_turned_away() {
+        // ADR-0185: a working person with nothing to study begins.
+        for days in Days::ALL {
+            let s = start(Some(days), 0, 0, 0, 0, false, None, Hours::USUAL);
+            assert!(s.started, "{days:?} with no goal still begins");
+            assert_eq!(s.days, Some(days));
         }
     }
 }
@@ -119,6 +138,9 @@ pub struct Firsts {
     pub next: Option<(crate::ids::ConceptId, String, usize)>,
     /// A skill they practise, when they have one: the first they named.
     pub skill: Option<(crate::ids::SkillId, String)>,
+    /// What fills their days, when they said (ADR-0185): a reader who does
+    /// not study is asked to pick something to get better at, not to learn.
+    pub days: Option<Days>,
 }
 
 /// A new reader's first steps (ADR-0176): add a timetable (when they named
@@ -177,6 +199,14 @@ pub fn first_steps(firsts: &Firsts) -> Vec<Step> {
             concept: None,
             skill: Some(id.clone()),
         },
+        (None, None) if firsts.days.is_some_and(|d| !d.studies()) => Step {
+            key: "path",
+            title: "Pick something to get better at".to_owned(),
+            said: "A skill, a goal or a roadmap, on Path.".to_owned(),
+            done: improving,
+            concept: None,
+            skill: None,
+        },
         (None, None) => Step {
             key: "path",
             title: "Pick something to learn".to_owned(),
@@ -208,6 +238,7 @@ mod first_steps_tests {
             practised: false,
             next: Some((ConceptId::new("quant/integers"), "Integers".to_owned(), 38)),
             skill: None,
+            days: None,
         }
     }
 
@@ -256,6 +287,11 @@ mod first_steps_tests {
         let steps = first_steps(&f);
         assert_eq!(steps[2].key, "path");
         assert_eq!(steps[2].title, "Pick something to learn");
+        // A student is still asked to learn; a working person to get better.
+        f.days = Some(Days::Studying);
+        assert_eq!(first_steps(&f)[2].title, "Pick something to learn");
+        f.days = Some(Days::Working);
+        assert_eq!(first_steps(&f)[2].title, "Pick something to get better at");
     }
 
     #[test]

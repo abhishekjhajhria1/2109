@@ -436,6 +436,15 @@ pub const STEPS: &[Step] = &[
                  study after a time or before one, a day kept free, words to bring to \
                  Today - followed by the core every day (ADR-0183)",
     },
+    Step {
+        from: 35,
+        to: 36,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DaysSaid: what fills the reader's days - studying, working, both or \
+                 something else - day one's first question, which starts the app \
+                 without a goal (ADR-0185)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

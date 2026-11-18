@@ -98,8 +98,9 @@ void main() {
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
   testWidgets('begin', (WidgetTester tester) async {
-    // **Day one** (ADR-0156): the first of four questions, as a new reader
-    // meets it - nothing added yet, one button at the foot.
+    // **Day one** (ADR-0156, ADR-0185): the first question - what fills your
+    // days - as a new reader meets it, nothing chosen yet, so the foot says
+    // to pick one rather than offering Continue.
     final CoreView fresh = CoreView(
       today: TodayView.parse('{}'),
       exams: const <ExamStanding>[],

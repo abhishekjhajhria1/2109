@@ -204,6 +204,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Speaks first', SettingsGroup.butler, 'quiet nudges notifications'),
       ('Roadmaps', SettingsGroup.path, 'exam path gmat gre cat upsc'),
       ('Exam day', SettingsGroup.path, 'date exam when'),
+      (
+        'What fills your days',
+        SettingsGroup.rhythm,
+        'studying working job both student work',
+      ),
       ('Days you mean to work', SettingsGroup.rhythm, 'routine week days'),
       ('How long you can give it', SettingsGroup.rhythm, 'minutes length'),
       ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
@@ -377,6 +382,10 @@ class SettingsGroupBody extends StatelessWidget {
         // Everything the reader has told the app about their own life: a
         // thing they state, which the app then has to be honest about.
         SettingsGroup.rhythm => <Widget>[
+          // Day one's first answer (ADR-0185), changeable here as day one
+          // promises.
+          DaysRow(days: view.start.days),
+          const SizedBox(height: 16),
           _Routine(routine: view.routine),
           // The promise, joined to the record - ADR-0035. Directly under the
           // control it measures, because a mirror somewhere else on the
@@ -974,6 +983,44 @@ class _Learning extends StatelessWidget {
 /// reader would still have to pick one and watch what happened. It says what
 /// the choice *does*, in one line, and it is absent where the label already
 /// answers that.
+/// What fills the reader's days (ADR-0185): day one's first answer, the
+/// whole answer written again on a tap. Nothing selected for a reader from
+/// before the question, until they pick.
+class DaysRow extends StatelessWidget {
+  const DaysRow({super.key, required this.days});
+
+  /// The core's answer, or null.
+  final String? days;
+
+  static const Map<String, String> _labels = <String, String>{
+    Days.studying: 'Studying',
+    Days.working: 'Working',
+    Days.both: 'Both',
+    Days.other: 'Other',
+  };
+
+  @override
+  Widget build(BuildContext context) => _Field(
+    label: 'What fills your days',
+    note: 'Saekhi plans around it and speaks of your day in its words.',
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: <Widget>[
+        for (final String d in Days.words)
+          Choice(
+            label: _labels[d]!,
+            on: days == d,
+            onTap: () => CoreHost.actOn(context).act(
+              (Brain brain) =>
+                  brain.lifeOp('days', <String, Object?>{'days': d}),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 class _Field extends StatelessWidget {
   const _Field({required this.label, required this.child, this.note});
 

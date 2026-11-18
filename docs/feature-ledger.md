@@ -306,6 +306,12 @@ same list as the first eight groups, in a reader's words.
   calendar; **replies** and a line for the list for a message shared in;
   **stop the scroll**, a word once a stretch in apps you name, never in
   quiet hours
+- **What fills your days** (18 Nov 2026, ADR-0185, walked with the real
+  core, not yet on a device): day one opens on studying, working, both or
+  something else - one tap, the only required answer - so a working person
+  with nothing to study gets in; *What are you studying?* only for those who
+  study; first steps and Path in a working person's words; changeable in
+  Settings > Your rhythm. Work hours and meetings are not here yet
 - **Needs you** (18 Nov 2026, ADR-0184, not yet on a device): Today shows
   the day; everything that waits on a tap - while you were busy, what you
   watch, the go-ahead list, a class at risk, what's in the way, Saekhi's

@@ -215,9 +215,16 @@ class _PathScreenState extends State<PathScreen> {
                             ],
                             // **No exam or roadmap yet: the way to one**
                             // (ADR-0158), where a sentence about scope stood.
+                            //
+                            // A reader whose days hold no study (ADR-0185)
+                            // is not offered an exam first.
                             if (rows.isEmpty && roadmap.exams.isEmpty) ...[
                               const SizedBox(height: 28),
-                              const Heading('An exam or a roadmap'),
+                              Heading(
+                                view.start.notStudying
+                                    ? 'A roadmap'
+                                    : 'An exam or a roadmap',
+                              ),
                               Frost(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 14,
@@ -229,10 +236,14 @@ class _PathScreenState extends State<PathScreen> {
                                     hue: Hue.indigo,
                                     glyph: Glyphs.path,
                                   ),
-                                  title: 'Add an exam or a roadmap',
-                                  subtitle:
-                                      'GMAT, GRE, CAT, a career path - the '
-                                      'route through it, in order',
+                                  title: view.start.notStudying
+                                      ? 'Add a roadmap'
+                                      : 'Add an exam or a roadmap',
+                                  subtitle: view.start.notStudying
+                                      ? 'A career path or a subject - the '
+                                            'route through it, in order'
+                                      : 'GMAT, GRE, CAT, a career path - the '
+                                            'route through it, in order',
                                   subtitleLines: 2,
                                   onTap: () => showRoadmaps(context, view),
                                 ),

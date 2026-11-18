@@ -523,7 +523,15 @@ they sleep at a fixed time. Each answer is an op written on the tap
 (`CourseSet`, `ExamChosen`, `ConceptDeclared`, `SkillSet`,
 `ExercisePlanSet`, `SleepSet`). **Started** is the core's answer to whether
 the reader has said what they are working towards; until then day one
-stays up, and the bar appears with it.
+stays up, and the bar appears with it. Since ADR-0185 the first question is
+*what fills your days* (`DaysSaid`), and answering it is enough to start.
+
+**Days** / **`DaysSaid`** *(ADR-0185)*
+What fills a reader's days, in their own answer to day one: `studying`,
+`working`, `both` or `other`. Never inferred. It starts the app on its own
+and picks words - a reader who does not study is asked to *get better at*
+something, not to *learn*. Not the study routine's "days you mean to work"
+(`RoutineSet`), which are weekdays.
 
 **Sleeping hours** *(ADR-0156)*
 When the reader goes to bed and wakes, as the core uses it for quiet hours:

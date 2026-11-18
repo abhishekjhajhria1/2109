@@ -221,6 +221,8 @@ pub struct Life {
     dropped_skills: BTreeMap<SkillId, Skill>,
     practice: Vec<Session>,
     sleep: Option<SleepSaid>,
+    /// What fills the reader's days, as the last `DaysSaid` left it.
+    days: Option<crate::op::Days>,
     /// The reader's rules for their days (ADR-0183), with their own words,
     /// the last `RuleSet` of each, until `RuleDropped`.
     rules: BTreeMap<crate::ids::RuleId, (String, crate::op::Rule)>,
@@ -369,6 +371,7 @@ impl Projection for Life {
                 let (bed, wake) = ((*bed).min(1439), (*wake).min(1439));
                 self.sleep = Some(SleepSaid { fixed: *fixed && bed != wake, bed, wake });
             }
+            OpKind::DaysSaid { days } => self.days = Some(*days),
             OpKind::WeeklyGoalSet { goal, title, toward, per_week, by, dropped } => {
                 let title: String = title.trim().chars().take(LONGEST_GOAL).collect();
                 if title.is_empty() {
@@ -648,6 +651,11 @@ impl Life {
     /// When the reader said they sleep, if they said (ADR-0156).
     pub fn sleep(&self) -> Option<SleepSaid> {
         self.sleep
+    }
+
+    /// What fills the reader's days, if they said (ADR-0185).
+    pub fn days(&self) -> Option<crate::op::Days> {
+        self.days
     }
 
     /// The reader's rules (ADR-0183): each with its id and their words, in id

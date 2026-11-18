@@ -31,13 +31,16 @@ void main() {
     (WidgetTester tester) async {
       final Walk walk = await Walk.begin(tester);
 
-      // Day one, page 1: two college courses, typed with a comma.
+      // Day one, page 1: what fills their days (ADR-0185).
+      await walk.tap('Studying');
+      await walk.tap('Continue');
+      // Page 2: two college courses, typed with a comma.
       await walk.tap('College courses');
       await walk.type('Physics, Chemistry');
       expect(find.text('Physics'), findsOneWidget);
       expect(find.text('Chemistry'), findsOneWidget);
       await walk.tap('Continue');
-      // Page 2: a skill.
+      // Page 3: a skill.
       await walk.tap('A skill');
       await walk.type('Guitar');
       await walk.tap('Continue');
@@ -134,7 +137,9 @@ void main() {
       );
       await walk.tap('Make it a rule');
       expect(
-        find.text('Done. Your days follow it from now, until you take it away.'),
+        find.text(
+          'Done. Your days follow it from now, until you take it away.',
+        ),
         findsOneWidget,
       );
       // Read back where rules are kept, and taken away with a tap.

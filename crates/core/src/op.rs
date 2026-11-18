@@ -968,6 +968,17 @@ pub enum OpKind {
         /// When they wake, local minutes past midnight (0-1439).
         wake: u16,
     },
+    /// What fills the reader's days, in their own answer to day one's first
+    /// question (ADR-0185): studying, working, both, or something else.
+    ///
+    /// **The whole answer, superseding the last**, changeable in You. It
+    /// starts the app on its own - nobody is turned away for having nothing
+    /// to study - and picks the words a surface uses for the reader's day.
+    /// Never inferred: a reader who did not answer has no `DaysSaid`.
+    DaysSaid {
+        /// What fills them.
+        days: Days,
+    },
     /// The reader said "Not now" to something Saekhi prepared for their
     /// go-ahead (ADR-0157). It is not offered again: a refusal is
     /// remembered, as every curated suggestion's is.
@@ -1213,6 +1224,7 @@ impl OpKind {
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
+            | OpKind::DaysSaid { .. }
             | OpKind::WeeklyGoalSet { .. }
             | OpKind::SpendBudgetSet { .. }
             | OpKind::WaterGoalSet { .. }
@@ -1352,6 +1364,7 @@ impl OpKind {
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
+            | OpKind::DaysSaid { .. }
             | OpKind::OfferDeclined { .. }
             | OpKind::ScrollWatchSet { .. }
             | OpKind::AiCallMade { .. } => 1,
@@ -1987,6 +2000,46 @@ pub enum ExerciseKind {
     Home,
     /// A walk.
     Walk,
+}
+
+/// What fills a reader's days (ADR-0185), as they answered day one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Days {
+    /// College, school or an exam.
+    Studying,
+    /// A job.
+    Working,
+    /// Both at once: a job and a course, or study beside work.
+    Both,
+    /// Something else: a home, a search for work, a gap year. Theirs.
+    Other,
+}
+
+impl Days {
+    /// Every answer, in the order day one offers them.
+    pub const ALL: [Days; 4] = [Days::Studying, Days::Working, Days::Both, Days::Other];
+
+    /// The word the wire and the surfaces use: `studying`, `working`, `both`,
+    /// `other`.
+    pub fn word(self) -> &'static str {
+        match self {
+            Days::Studying => "studying",
+            Days::Working => "working",
+            Days::Both => "both",
+            Days::Other => "other",
+        }
+    }
+
+    /// Whether study fills some of the days: studying or both.
+    pub fn studies(self) -> bool {
+        matches!(self, Days::Studying | Days::Both)
+    }
+
+    /// Whether a job fills some of the days: working or both.
+    pub fn works(self) -> bool {
+        matches!(self, Days::Working | Days::Both)
+    }
 }
 
 /// What the reader said is in the way of a task (ADR-0145).

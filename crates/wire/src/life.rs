@@ -627,6 +627,14 @@ pub fn life_op(
             }
             OpKind::SleepSet { fixed: flag(&fields, "fixed"), bed, wake }
         }
+        "days" => {
+            let word = text(&fields, "days")?;
+            let days = brain_core::op::Days::ALL
+                .into_iter()
+                .find(|d| d.word() == word)
+                .ok_or_else(|| format!("{word:?} is not what fills a day"))?;
+            OpKind::DaysSaid { days }
+        }
         "offer_declined" => {
             let offer = text(&fields, "offer")?;
             if offer.trim().is_empty() {
@@ -922,6 +930,8 @@ mod tests {
             ("obstacle", r#"{"task":"t1","obstacle":"too_big"}"#),
             ("light_day", r#"{"day":"sun"}"#),
             ("light_day", "{}"),
+            ("days", r#"{"days":"studying"}"#),
+            ("days", r#"{"days":"other"}"#),
         ] {
             assert!(op(kind, fields).is_ok(), "{kind} {fields}: {:?}", op(kind, fields));
         }
@@ -1034,6 +1044,7 @@ mod tests {
         };
         let fresh = v(&session);
         assert_eq!(fresh["started"], false);
+        assert_eq!(fresh["days"], Value::Null);
         assert_eq!(fresh["sleep"], Value::Null);
         assert_eq!(fresh["hours_from"], "usual");
         assert_eq!((fresh["bed"].as_i64(), fresh["wake"].as_i64()), (Some(1380), Some(420)));
@@ -1061,6 +1072,26 @@ mod tests {
         assert_eq!(after["wake"], 540);
         assert!(op("sleep", r#"{"fixed":true,"bed":1440,"wake":420}"#).is_err());
     }
+
+    #[test]
+    fn what_fills_the_days_begins_the_app_with_no_goal() {
+        use brain_core::op::PendingOp;
+        // ADR-0185: a working person with nothing to study is not turned away.
+        let mut session = Session::new();
+        let json = life_op("op-d", 1_000.0, "days", r#"{"days":"working"}"#).unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        let v: Value = serde_json::from_str(&start_with(&session, 330, "{}").unwrap()).unwrap();
+        assert_eq!(v["started"], true);
+        assert_eq!(v["days"], "working");
+        assert_eq!((v["exams"].as_i64(), v["skills"].as_i64()), (Some(0), Some(0)));
+        // The last answer wins.
+        let json = life_op("op-e", 2_000.0, "days", r#"{"days":"both"}"#).unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        let v: Value = serde_json::from_str(&start_with(&session, 330, "{}").unwrap()).unwrap();
+        assert_eq!(v["days"], "both");
+        assert!(op("days", r#"{"days":"retired"}"#).is_err());
+        assert!(op("days", r#"{}"#).is_err());
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1068,7 +1099,7 @@ mod tests {
 
 /// What day one has been told, and when the reader sleeps, from the nights in
 /// `phone_json` (the same shape the day reads; `{}` will do): `{started,
-/// exams, courses, skills, topics, gym, sleep: "fixed" | "not_fixed" | null,
+/// days: "studying" | "working" | "both" | "other" | null, exams, courses, skills, topics, gym, sleep: "fixed" | "not_fixed" | null,
 /// bed, wake, hours_from: "said" | "nights" | "usual"}`. `bed` and `wake` are
 /// local minutes past midnight; `bed` may be past 1440 (after midnight).
 pub fn start_with(
@@ -1080,6 +1111,7 @@ pub fn start_with(
     let s = session.start(&phone.nights, utc_offset_minutes);
     encode(&StartDto {
         started: s.started,
+        days: s.days.map(brain_core::op::Days::word),
         exams: s.exams,
         courses: s.courses,
         skills: s.skills,
@@ -1099,6 +1131,7 @@ pub fn start_with(
 #[derive(Serialize)]
 struct StartDto {
     started: bool,
+    days: Option<&'static str>,
     exams: usize,
     courses: usize,
     skills: usize,

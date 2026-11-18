@@ -46,7 +46,7 @@ class Walk {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final Walk walk = Walk(tester);
     await tester.pumpWidget(const ConstellationApp());
-    await walk.waitFor('What are you studying?');
+    await walk.waitFor('What fills your days?');
     // The shipped roadmaps load after the first frame; give them their time.
     await walk.settle(40);
     return walk;
