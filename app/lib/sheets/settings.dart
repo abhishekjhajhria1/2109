@@ -46,6 +46,8 @@ import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/party.dart';
 import '../core/view.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -55,6 +57,7 @@ import '../design/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
 import 'focus.dart';
+import 'life.dart' show Choice;
 import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
@@ -108,6 +111,35 @@ enum SettingsGroup {
 
   /// The group's name.
   final String heading;
+
+  /// The group's tile, the same here and in Ask's *Go to* (ADR-0155): a door
+  /// keeps one colour wherever it is drawn.
+  GlyphSpec get glyph => switch (this) {
+    butler => Glyphs.ask,
+    path => Glyphs.path,
+    rhythm => Glyphs.clock,
+    signals => Glyphs.shield,
+    learns => Glyphs.bars,
+    look => Glyphs.drop,
+    ways => Glyphs.inbox,
+    connectors => Glyphs.plug,
+    ai => Glyphs.spark,
+    data => Glyphs.archive,
+  };
+
+  /// The tile's colour.
+  Hue get hue => switch (this) {
+    butler => Hue.violet,
+    path => Hue.green,
+    rhythm => Hue.teal,
+    signals => Hue.green,
+    learns => Hue.cyan,
+    look => Hue.pink,
+    ways => Hue.orange,
+    connectors => Hue.blue,
+    ai => Hue.indigo,
+    data => Hue.graphite,
+  };
 
   /// The title its room and row carry: the butler's group is called by the
   /// butler's name, which is the reader's to choose.
@@ -173,6 +205,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
       ('Sleep', SettingsGroup.signals, 'health connect nights rest'),
       ('Screen time', SettingsGroup.signals, 'usage phone digital wellbeing'),
+      (
+        'Stop the scroll',
+        SettingsGroup.signals,
+        'doomscroll reels instagram youtube break',
+      ),
       ('What you copy', SettingsGroup.signals, 'clipboard catching'),
       ('Adapting to you', SettingsGroup.learns, 'observing fit curve model'),
       ('Theme', SettingsGroup.look, 'dark light dusk night colour'),
@@ -198,6 +235,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
         'export save file restore import pocket raindrop instapaper bookmarks',
       ),
       ('Everything that has arrived', SettingsGroup.data, 'features ladder'),
+      (
+        'Speed on this phone',
+        SettingsGroup.data,
+        'fast slow lag performance milliseconds meter',
+      ),
     ];
 
 /// The rows a search for [query] finds, in index order. Every word typed must
@@ -278,6 +320,7 @@ class _SettingsIndexState extends State<SettingsIndex> {
               for (final (String name, SettingsGroup group, String _) in found)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: group.hue, glyph: group.glyph),
                   title: name,
                   subtitle: group.title(view),
                   onTap: () => _open(group),
@@ -286,6 +329,7 @@ class _SettingsIndexState extends State<SettingsIndex> {
               for (final SettingsGroup group in SettingsGroup.values)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: group.hue, glyph: group.glyph),
                   title: group.title(view),
                   subtitle: group.summary(view),
                   subtitleLines: 2,
@@ -348,6 +392,7 @@ class SettingsGroupBody extends StatelessWidget {
                   'which app took most of it. The top few are read on this '
                   'phone each time and never kept.',
             ),
+          _ScrollRow(watch: view.scrollWatch),
           _Signal(
             signal: 'steps',
             label: 'Steps',
@@ -384,6 +429,16 @@ class SettingsGroupBody extends StatelessWidget {
         // op, because it belongs in the log beside the sentences it changed.
         SettingsGroup.look => <Widget>[
           const _Field(label: 'Theme', child: ThemePicker()),
+          const SizedBox(height: 16),
+          const _Field(
+            label: 'Background',
+            note:
+                'Calm is a quiet page. Soft light puts a faint colour '
+                'behind it, and Moving light lets that colour drift slowly '
+                '(it holds still when your phone asks for less motion). '
+                'Paper is the earlier look: solid cards, no glass.',
+            child: BackdropPicker(),
+          ),
           const SizedBox(height: 16),
           const _Field(
             label: 'The sky',
@@ -491,6 +546,8 @@ class SettingsGroupBody extends StatelessWidget {
           _Backup(opCount: view.opCount),
           const SizedBox(height: 30),
           _Arrived(ladder: view.ladder),
+          const SizedBox(height: 30),
+          const _Speed(),
         ],
       },
     );
@@ -1165,7 +1222,7 @@ class _ToneChoice extends StatelessWidget {
 /// iOS has **no API** by which an app can learn a screenshot was taken outside
 /// itself — not restricted, absent. So on an iPhone there is no screenshot row
 /// here at all, rather than a switch that would do nothing. Nothing is drawn
-/// locked and there is no list of what you cannot have (ADR-0028).
+/// locked and there is no list of what you cannot have (ADR-0100 §5).
 ///
 /// **Since ADR-0083 Android answers the same**, so the screenshot row is drawn
 /// on no phone at all: a screenshot arrives by share, which needs no switch.
@@ -1906,6 +1963,174 @@ class _SleepState extends State<_Sleep> {
   }
 }
 
+/// **Stop the scroll** (ADR-0157): a word when the reader has been in an
+/// app they named for longer than they said - once a stretch, never in their
+/// quiet hours.
+///
+/// The choice is the consent (rule 4): `ScrollWatchSet` with the minutes
+/// and the apps, off by default, off again with *Off*. Android's *Usage
+/// access* is the phone's half; when the reader has said yes here and the
+/// phone has not, the row says where that switch lives, as screen time
+/// does.
+class _ScrollRow extends StatefulWidget {
+  const _ScrollRow({required this.watch});
+
+  final ScrollWatch watch;
+
+  /// The apps offered to pick from: the ones people most often lose an
+  /// hour in. Any the reader already picked are offered too.
+  static const List<String> usual = <String>[
+    'Instagram',
+    'YouTube',
+    'Snapchat',
+    'Reddit',
+    'X',
+    'Facebook',
+  ];
+
+  @override
+  State<_ScrollRow> createState() => _ScrollRowState();
+}
+
+class _ScrollRowState extends State<_ScrollRow> with WidgetsBindingObserver {
+  bool? _can;
+  bool _granted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _look() async {
+    final ScreenTime? screen = CoreHost.maybeActOn(context)?.screen;
+    if (screen == null) {
+      if (mounted) setState(() => _can = false);
+      return;
+    }
+    final bool can = await screen.available();
+    final bool granted = can && await screen.granted();
+    if (mounted) {
+      setState(() {
+        _can = can;
+        _granted = granted;
+      });
+    }
+  }
+
+  /// Writes the reader's choice whole; asks the phone for what it needs the
+  /// first time it is turned on.
+  Future<void> _set(int minutes, List<String> apps) async {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (core == null) return;
+    final bool turning = minutes > 0 && !widget.watch.on;
+    core.act((Brain brain) => brain.setScrollWatch(minutes, apps));
+    if (!turning) return;
+    await core.nudges.ask();
+    if (!_granted) await core.screen.ask();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_can != true) return const SizedBox.shrink();
+    final ScrollWatch w = widget.watch;
+    final int minutes = w.on ? w.minutes : 0;
+    final List<String> offered = <String>[
+      ..._ScrollRow.usual,
+      for (final String a in w.apps)
+        if (!_ScrollRow.usual.contains(a)) a,
+    ];
+    final List<String> picked = w.apps;
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          _Field(
+            label: 'Stop the scroll',
+            note: w.on
+                ? 'A word after $minutes minutes in one of these, once a '
+                      'stretch, never in your quiet hours. Which app is in '
+                      'front is read on this phone and never kept.'
+                : 'A word when you have been in an app you name for longer '
+                      'than you meant. Off until you pick how long.',
+            child: Segmented<int>(
+              options: const <int>[0, 15, 20, 30],
+              selected: minutes,
+              label: (int m) => m == 0 ? 'Off' : '$m min',
+              onChanged: (int m) => unawaited(
+                _set(
+                  m,
+                  picked.isEmpty && m > 0
+                      ? const <String>['Instagram', 'YouTube']
+                      : picked,
+                ),
+              ),
+            ),
+          ),
+          if (w.on) ...<Widget>[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                for (final String app in offered)
+                  Choice(
+                    label: app,
+                    on: picked.contains(app),
+                    onTap: () => unawaited(
+                      _set(
+                        minutes,
+                        picked.contains(app)
+                            ? <String>[
+                                for (final String a in picked)
+                                  if (a != app) a,
+                              ]
+                            : <String>[...picked, app],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            if (picked.isEmpty)
+              const _Refused(said: 'Pick at least one app to watch.'),
+          ],
+          if (w.on && !_granted) ...<Widget>[
+            const _Refused(
+              said:
+                  'Your phone is not allowing this yet. Turn on Usage access '
+                  'for Saekhi in Android settings.',
+            ),
+            Ledger(
+              children: <Widget>[
+                AppRow(
+                  flat: true,
+                  title: 'Open Usage access',
+                  subtitle: 'The system’s own switch',
+                  onTap: () =>
+                      unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Today's screen time, given to the plan (ADR-0103 section 4).
 ///
 /// **Two switches, and this row is honest about both.** The one drawn here is
@@ -2132,6 +2357,87 @@ class _Signal extends StatelessWidget {
 
 /// The receipt: what has arrived, most recent first, each with the reason it
 /// did, and one row that turns on everything still waiting.
+/// **Speed on this phone** (ADR-0160): what Saekhi's own work costs here,
+/// read off the meter in the core's boundary.
+///
+/// Everything Saekhi works out, it works out on the phone - so whether that
+/// work is felt is a fact about *this* phone and *this* reader's year of
+/// things, and no test machine can answer it. This block does: how long the
+/// log took to open, what the screens cost to refresh after the last tap,
+/// and the three slowest answers. Nothing here is sent anywhere; a reader
+/// who wants to tell us shares a screenshot.
+class _Speed extends StatelessWidget {
+  const _Speed();
+
+  static String _ms(int micros) {
+    final double ms = micros / 1000;
+    return ms >= 10 ? '${ms.round()} ms' : '${ms.toStringAsFixed(1)} ms';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return const SizedBox.shrink();
+    final List<CoreCost> costs = host.costs();
+    if (costs.isEmpty) return const SizedBox.shrink();
+    CoreCost? open;
+    final List<CoreCost> answers = <CoreCost>[];
+    for (final CoreCost c in costs) {
+      if (c.call == 'open') {
+        open = c;
+      } else if (c.calls > 0) {
+        answers.add(c);
+      }
+    }
+    // Slowest by one run, which is what a tap waits for - the meter's own
+    // order is by total time, which favours whatever is asked most.
+    answers.sort((CoreCost a, CoreCost b) => b.maxUs.compareTo(a.maxUs));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Heading('Speed on this phone'),
+        Ledger(
+          children: <Widget>[
+            if (open != null)
+              AppRow(
+                flat: true,
+                title: 'Opening everything you have',
+                subtitle: _ms(open.totalUs),
+                chevron: false,
+              ),
+            if (host.refreshes > 0)
+              AppRow(
+                flat: true,
+                title: 'After your last tap',
+                subtitle:
+                    '${_ms(host.lastRefreshUs)} · '
+                    'slowest ${_ms(host.worstRefreshUs)}',
+                chevron: false,
+              ),
+            if (answers.isNotEmpty)
+              AppRow(
+                flat: true,
+                title: 'Slowest parts',
+                subtitle: <String>[
+                  for (final CoreCost c in answers.take(3))
+                    '${c.call} ${_ms(c.maxUs)}',
+                ].join(' · '),
+                subtitleLines: 2,
+                chevron: false,
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Measured on this phone since you opened Saekhi. Nothing here is '
+          'sent anywhere.',
+          style: Typo.caption.copyWith(color: Skin.of(context).inkSoft),
+        ),
+      ],
+    );
+  }
+}
+
 class _Arrived extends StatelessWidget {
   const _Arrived({required this.ladder});
 

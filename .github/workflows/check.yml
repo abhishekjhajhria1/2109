@@ -214,6 +214,11 @@ jobs:
       # the phone's side, the host, MCP as an AI app sends it, turning off.
       - name: Connector host
         run: node connect/test/host.cjs
+      # The party host (ADR-0096) against the same core, with node:sqlite
+      # standing in for D1: five readers on five phones. Written with the host
+      # and, until 4 Nov 2026, run by nothing here.
+      - name: Party host
+        run: node party/test/host.cjs
       # **The extension, in a real Chrome.** Everything above runs it against
       # fakes; this is the only step that can see a manifest Chrome refuses,
       # WASM failing inside a real service worker, a content script that throws

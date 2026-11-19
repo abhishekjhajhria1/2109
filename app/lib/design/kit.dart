@@ -13,6 +13,7 @@ import 'package:flutter/services.dart'
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import 'atmosphere.dart' show GlassPaint, solidPanes;
 import 'glyph.dart';
 import 'metrics.dart';
 import 'motion.dart';
@@ -98,6 +99,8 @@ class Squircle extends StatelessWidget {
 /// - **No row carries colour that is not a temperature.** Tiles are neutral and
 ///   the temperature is a pip on the subline, so a panel of five rows reads as
 ///   one list with five states rather than as five coloured buttons. See [Tile].
+///   The one exception is a door (ADR-0154): a row that opens a place may lead
+///   with that place's `HueTile`, the same colour it has wherever it is drawn.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.children});
 
@@ -108,18 +111,29 @@ class Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    return Squircle(
-      radius: R.panel,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.surface,
-          // The ring exists only in dark, and only because two near-black fills
-          // cannot separate on value alone.
-          border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
-          borderRadius: BorderRadius.circular(R.panel),
+    final Widget rows = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    );
+    if (solidPanes(context)) {
+      // Solid with a rule under High contrast and on Paper.
+      return Squircle(
+        radius: R.panel,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: p.surface,
+            border: Border.all(color: p.rule, width: M.hair * 2),
+            borderRadius: BorderRadius.circular(R.panel),
+          ),
+          child: rows,
         ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: children),
-      ),
+      );
+    }
+    // A pane of glass (ADR-0164). Painted outside the clip, so its shadow
+    // is not cut off with the rows.
+    return CustomPaint(
+      painter: GlassPaint(dark: p.isDark, radius: R.panel),
+      child: Squircle(radius: R.panel, child: rows),
     );
   }
 }
@@ -134,14 +148,6 @@ class RowRule extends StatelessWidget {
 
   /// Where the text starts on the row above.
   final double inset;
-
-  /// The inset for a row, from the rule that produces it rather than from the
-  /// number it comes to.
-  ///
-  /// `15 + tile + 11` is 58 with a tile and 15 without — both published numbers,
-  /// from one expression, so they cannot drift apart.
-  static double forRow(BuildContext context, {required bool hasTile}) =>
-      hasTile ? padH + M.tile * drawScale(context) + gap : padH;
 
   /// A panel's inner horizontal padding.
   static const double padH = 15;
@@ -627,7 +633,16 @@ class Writing extends StatefulWidget {
     this.autofocus = false,
     this.onChanged,
     this.onSubmitted,
+    this.lead,
+    this.keyboard,
   });
+
+  /// A mark inside the well before the words - a search's lens. One-line
+  /// fields only.
+  final GlyphSpec? lead;
+
+  /// The keyboard to raise, when not words - an amount's number pad.
+  final TextInputType? keyboard;
 
   /// Owned by the caller, so what was typed outlives a rebuild.
   final TextEditingController controller;
@@ -688,6 +703,19 @@ class _WritingState extends State<Writing> {
     super.dispose();
   }
 
+  /// The words, with [lead]'s mark before them when there is one.
+  Widget _led(BuildContext context, GlyphSpec? lead, Widget words) {
+    if (lead == null) return words;
+    final Palette p = Skin.of(context);
+    return Row(
+      children: <Widget>[
+        Glyph(lead, size: 18 * drawScale(context), color: p.inkSoft),
+        const SizedBox(width: 10),
+        Expanded(child: words),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
@@ -716,8 +744,15 @@ class _WritingState extends State<Writing> {
             // where the ground *is* `surface`. A white field on a white sheet is
             // a text box nobody can see, and it only appeared once something took
             // text inside a sheet.
-            color: p.surfaceSunk,
-            border: p.isDark ? Border.all(color: p.rule, width: M.hair) : null,
+            //
+            // **By night a lighter well, not a darker one** (ADR-0154): on
+            // glass a near-black well read as a hole cut in the sheet. A field
+            // a little lighter than what is around it is how a phone draws one
+            // in the dark.
+            color: p.isDark ? const Color(0x17FFFFFF) : p.surfaceSunk,
+            border: p.isDark
+                ? Border.all(color: const Color(0x26FFFFFF), width: M.hair * 2)
+                : null,
             borderRadius: BorderRadius.circular(R.field),
           ),
           child: Padding(
@@ -737,53 +772,59 @@ class _WritingState extends State<Writing> {
                           widget.rows
                     : M.touch,
               ),
-              child: Stack(
-                alignment: multi ? Alignment.topLeft : Alignment.centerLeft,
-                children: [
-                  if (empty)
-                    IgnorePointer(
-                      child: Text(
-                        widget.hint,
-                        style: style.copyWith(color: p.inkFaint),
-                        maxLines: multi ? 3 : 1,
-                        overflow: TextOverflow.ellipsis,
+              child: _led(
+                context,
+                multi ? null : widget.lead,
+                Stack(
+                  alignment: multi ? Alignment.topLeft : Alignment.centerLeft,
+                  children: [
+                    if (empty)
+                      IgnorePointer(
+                        child: Text(
+                          widget.hint,
+                          style: style.copyWith(color: p.inkFaint),
+                          maxLines: multi ? 3 : 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
+                    EditableText(
+                      controller: widget.controller,
+                      focusNode: _focus,
+                      style: style,
+                      cursorColor: p.ink,
+                      backgroundCursorColor: p.inkFaint,
+                      onChanged: widget.onChanged,
+                      onSubmitted: widget.onSubmitted,
+                      textInputAction: multi ? null : widget.action,
+                      keyboardType:
+                          widget.keyboard ??
+                          (multi
+                              ? TextInputType.multiline
+                              : TextInputType.text),
+                      maxLines: multi ? null : 1,
+                      textCapitalization: widget.capitalization,
+                      autofocus: widget.autofocus,
+                      selectionColor: p.link,
+                      // Without these, selecting text on a phone offers no handles
+                      // and no menu, which reads as a field that cannot be edited
+                      // rather than as a missing feature.
+                      //
+                      // **Only when there is an `Overlay` to draw them in.** The
+                      // handles live in one, this app installs no `Navigator` and so
+                      // gets none for free, and an `EditableText` that asks for
+                      // handles without one asserts the moment it takes focus. The
+                      // app root provides one; a screen mounted bare by a test or by
+                      // the camera does not, and degrades to a field with no handles
+                      // rather than to a crash.
+                      selectionControls: overlaid
+                          ? cupertinoTextSelectionHandleControls
+                          : null,
+                      showSelectionHandles: overlaid,
+                      enableInteractiveSelection: true,
+                      rendererIgnoresPointer: false,
                     ),
-                  EditableText(
-                    controller: widget.controller,
-                    focusNode: _focus,
-                    style: style,
-                    cursorColor: p.ink,
-                    backgroundCursorColor: p.inkFaint,
-                    onChanged: widget.onChanged,
-                    onSubmitted: widget.onSubmitted,
-                    textInputAction: multi ? null : widget.action,
-                    keyboardType: multi
-                        ? TextInputType.multiline
-                        : TextInputType.text,
-                    maxLines: multi ? null : 1,
-                    textCapitalization: widget.capitalization,
-                    autofocus: widget.autofocus,
-                    selectionColor: p.link,
-                    // Without these, selecting text on a phone offers no handles
-                    // and no menu, which reads as a field that cannot be edited
-                    // rather than as a missing feature.
-                    //
-                    // **Only when there is an `Overlay` to draw them in.** The
-                    // handles live in one, this app installs no `Navigator` and so
-                    // gets none for free, and an `EditableText` that asks for
-                    // handles without one asserts the moment it takes focus. The
-                    // app root provides one; a screen mounted bare by a test or by
-                    // the camera does not, and degrades to a field with no handles
-                    // rather than to a crash.
-                    selectionControls: overlaid
-                        ? cupertinoTextSelectionHandleControls
-                        : null,
-                    showSelectionHandles: overlaid,
-                    enableInteractiveSelection: true,
-                    rendererIgnoresPointer: false,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

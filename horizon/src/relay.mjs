@@ -7,7 +7,8 @@
 //
 // - checks the request is the shape the core builds, and nothing more;
 // - counts it against the install's day and the whole relay's day;
-// - calls Claude with Saekhi's key and the model the relay chooses;
+// - calls the model the deployment chooses (Claude, Grok, or an open model
+//   Cloudflare runs: ADR-0149, `upstreams.mjs`) with Saekhi's key, if it needs one;
 // - hands back the answer's words, in the shape the core's reader expects.
 //
 // **It stores nothing about what was asked or answered.** The only things it
@@ -23,7 +24,8 @@ export const DAILY_PER_INSTALL = 30;
 /** Calls the whole relay may make in a UTC day, unless the deployment says. */
 export const DAILY_TOTAL = 3000;
 
-/** The model Horizon uses, unless the deployment says. */
+/** The model Horizon uses when neither the deployment nor its provider names
+ * one (the provider's own default comes first: `upstreams.mjs`). */
 export const MODEL = "claude-opus-5-5";
 
 /** How hard it thinks, unless the deployment says. Short jobs read well at low. */
@@ -97,24 +99,66 @@ export function brief(body) {
   };
 }
 
-/** Adds one to a day's counter and says whether it is still within `most`. */
+/**
+ * Adds one to a day's counter and says whether it is still within `most`.
+ *
+ * A store that will not answer is a `StoreDown`, never a guess: Cloudflare's
+ * free plan allows 1,000 KV writes a day and one write a second to the same
+ * key, and past either the store refuses. An answer that cannot be counted
+ * is not given (the counters are what hold the bill), and the reader is told
+ * plainly instead of being shown a crashed Worker.
+ */
 async function count(store, key, most) {
-  const now = Number.parseInt((await store.get(key)) ?? "0", 10) || 0;
+  let now;
+  try {
+    now = Number.parseInt((await store.get(key)) ?? "0", 10) || 0;
+  } catch (cause) {
+    throw new StoreDown(cause);
+  }
   if (now >= most) return false;
-  // Two days, so a counter outlives its day and then goes by itself.
-  await store.put(key, String(now + 1), { expirationTtl: 2 * 24 * 60 * 60 });
+  try {
+    // Two days, so a counter outlives its day and then goes by itself.
+    await store.put(key, String(now + 1), { expirationTtl: 2 * 24 * 60 * 60 });
+  } catch (cause) {
+    throw new StoreDown(cause);
+  }
   return true;
+}
+
+/** The store that holds the counters and the reports would not answer. */
+class StoreDown extends Error {
+  constructor(cause) {
+    super("the store would not answer");
+    this.cause = cause;
+  }
 }
 
 /**
  * One request to the relay.
  *
- * `world` is `{ model, store, env, nowMs, errors }`: `model.create(params)`
- * calls Claude (the Anthropic SDK's `beta.messages.create` in the Worker), the
- * store is the KV namespace, and `errors` holds the SDK's error classes so a
- * rate limit can be told from a refusal of the key.
+ * `world` is `{ model, store, env, nowMs, errors, defaultModel }`:
+ * `model.create(params)` calls the upstream and answers in Anthropic's shape
+ * (the SDK's `beta.messages.create`, or an adapter in `upstreams.mjs`), the
+ * store is the KV namespace, `errors` holds the upstream's error classes so a
+ * rate limit can be told from a refusal of the key, and `defaultModel` is the
+ * provider's model when the deployment names none.
  */
 export async function handle(request, world) {
+  try {
+    return await answer(request, world);
+  } catch (thrown) {
+    if (thrown instanceof StoreDown) {
+      return error(
+        529,
+        "overloaded_error",
+        "Saekhi Horizon cannot take more right now. Try again in a little while.",
+      );
+    }
+    throw thrown;
+  }
+}
+
+async function answer(request, world) {
   const url = new URL(request.url);
   const { store, env } = world;
   const nowMs = world.nowMs ?? Date.now();
@@ -161,13 +205,13 @@ export async function handle(request, world) {
   }
 
   if (!world.model) {
-    return error(503, "api_error", "Horizon is not set up yet: it has no key.");
+    return error(503, "api_error", "Horizon is not set up yet: its model has no key.");
   }
 
   let reply;
   try {
     reply = await world.model.create({
-      model: env?.HORIZON_MODEL || MODEL,
+      model: env?.HORIZON_MODEL || world.defaultModel || MODEL,
       max_tokens: asked.max_tokens,
       system: asked.system,
       messages: asked.messages,
@@ -178,8 +222,11 @@ export async function handle(request, world) {
       fallbacks: "default",
     });
   } catch (e) {
-    const { RateLimitError, AuthenticationError, APIConnectionError, APIError } =
+    const { RateLimitError, AuthenticationError, APIConnectionError, SpentError, APIError } =
       world.errors ?? {};
+    if (SpentError && e instanceof SpentError) {
+      return error(529, "overloaded_error", "Saekhi Horizon is full for today. It is back tomorrow.");
+    }
     if (RateLimitError && e instanceof RateLimitError) {
       return error(503, "overloaded_error", "Horizon is busy. Try again in a minute.");
     }
@@ -253,6 +300,11 @@ async function report(request, install, store, nowMs) {
     provider: typeof body.provider === "string" ? body.provider.slice(0, 40) : "",
   };
   const id = `${nowMs.toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  await store.put(`report:${id}`, JSON.stringify(kept), { expirationTtl: REPORT_TTL });
+  try {
+    await store.put(`report:${id}`, JSON.stringify(kept), { expirationTtl: REPORT_TTL });
+  } catch (cause) {
+    // Never "kept" for a report that was not: the reader can send it again.
+    throw new StoreDown(cause);
+  }
   return ok({ kept: true });
 }

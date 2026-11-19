@@ -82,6 +82,14 @@ void brain_free(BrainHandle *handle);
  * Caller frees. */
 char *brain_last_error(BrainHandle *handle);
 
+/* What every call on this handle has cost since it was opened or last reset
+ * (ADR-0160): [{"call","calls","total_us","max_us"}], costliest first. "open"
+ * is the replay. Caller frees. */
+char *brain_costs(BrainHandle *handle);
+
+/* Forgets what the meter measured. */
+void brain_costs_reset(BrainHandle *handle);
+
 /* Whether a caught panic has stopped this handle (ADR-0084). True means every
  * further call refuses and the caller must open a new handle, which replays the
  * log from disk. There is no way to un-poison a handle. */
@@ -457,7 +465,7 @@ char *brain_scene(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes
  *
  * Carries no liveness. Whether somebody showed up today is a day-resolution
  * answer from the server, cached by the surface and never stored in the log -
- * see ADR-0033. Draw the partners in the order given; do not re-sort. */
+ * see ADR-0100 §7. Draw the partners in the order given; do not re-sort. */
 char *brain_party(BrainHandle *handle);
 
 /* Every highlight in one saved thing, oldest first. */
@@ -1005,6 +1013,13 @@ char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                       const char *phone_json);
 
+/* The week ahead (ADR-0159): today and the six days after it, each planned
+   by the same planner as brain_day_with - {said, days: [{weekday, date,
+   today, line, due, load, stretches: [{kind, start, minutes}]}]}, start in
+   local minutes past midnight. phone_json as brain_day_with reads it. */
+char *brain_week_ahead(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json);
+
 /* Life around the studying (ADR-0145): this week's exercise, courses with
    attendance and marks, what cannot be missed, what keeps moving, the weeks
    ahead that are too full, today's size and the stop sign. */
@@ -1021,10 +1036,109 @@ char *brain_life_op(BrainHandle *handle, const char *op_id, double at_ms, const 
 char *brain_calendar_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                           const char *phone_json);
 
+/* Ready for your go-ahead (ADR-0157): [{key, helper: Planner|Keeper|Coach,
+   title, said, go, other, kind: note|class|way|practise|sleep, task}].
+   brain_ready_op returns the op the go-ahead writes (other != 0 for an
+   offer's second answer), to append; "Not now" is the life op
+   "offer_declined". */
+char *brain_ready_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json);
+char *brain_ready_op(BrainHandle *handle, const char *op_id, double now_ms,
+                     int16_t utc_offset_minutes, const char *phone_json, const char *key,
+                     int32_t other);
+
+/* A job read from typed words, or null (ADR-0157): {kind: draft|event|plan,
+   steps, channel: email|message, to, subject, body, title, starts_ms,
+   minutes}. Writes nothing. */
+char *brain_job_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *phone_json, const char *text);
+
+/* A question about the reader's own day, answered, or null (ADR-0163):
+   {topic: next|today|day|week|due|free|classes|attendance|list|practice|
+   review, said, lines, door: today|week|list|courses|practice|review}.
+   Writes nothing and asks no model. */
+char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json, const char *text);
+
+/* Something said to be done to the day, as an offer, or null (ADR-0165):
+   {said, go, done, op}. `op` is the whole op as a string, to append only
+   when the reader taps `go`. Writes nothing. */
+char *brain_deed_with(BrainHandle *handle, const char *op_id, double now_ms,
+                      int16_t utc_offset_minutes, const char *text);
+
+/* A task that could wait, brought back into today (ADR-0169): the task's
+   own task_set op with `planned` at back_ms - the back_ms a day's can_wait
+   gave - to append on the tap, or null. Writes nothing. A day's answer
+   carries can_wait: [{task, title, why, back_ms|null}] and can_wait_said. */
+char *brain_bring_back(BrainHandle *handle, const char *op_id, double now_ms,
+                       const char *task, double back_ms);
+
+/* Replies that fit a shared message, or null (ADR-0157): {kind:
+   meeting|request|question|thanks|note, choices, when, to_do}. Keeps
+   nothing. */
+char *brain_replies(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                    const char *text);
+
+/* The scroll watch (ADR-0157): {on, minutes, apps, quiet_from, quiet_to},
+   the quiet hours in local minutes from the sleep said or the nights in
+   phone_json. Set with the life op "scroll_watch" {minutes, apps}; minutes
+   0 is off. now_ms is not read. */
+char *brain_scroll_watch(BrainHandle *handle, double now_ms,
+                         int16_t utc_offset_minutes, const char *phone_json);
+
+/* Day one, answered (ADR-0156): {started, exams, courses, skills, topics,
+   gym, sleep: "fixed"|"not_fixed"|null, bed, wake, hours_from: "said"|
+   "nights"|"usual"}. bed and wake are local minutes; bed may pass 1440.
+   phone_json carries the nights as brain_day_with reads them; "{}" will do.
+   now_ms is not read. */
+char *brain_start_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json);
+
 /* What moved in today's plan since this part of the day began: {said, kept}.
    Hand back the last `kept` as kept_json, or "" the first time. */
 char *brain_moved_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json, const char *kept_json);
+
+/* Every skill the reader practises (ADR-0153): {skills: [{skill, name,
+   minutes, target_hours, level, next_level: {level, minutes}|null, heat,
+   week_minutes, week_days, per_week, session_minutes, last_ms, next, pace,
+   achievements: [{name, at_ms}], calendar: [minutes a day]}], first_day,
+   calendar, week_minutes}. Read-only. */
+char *brain_practice(BrainHandle *handle, double now_ms,
+                     int16_t utc_offset_minutes);
+
+/* The reader's goals this week (ADR-0167): [{goal, title, unit: minutes|
+   sessions|days|times, toward: skill|exercise|study|own, skill|null,
+   by_ms|null, own, per_week, done, weeks: [4 full weeks, oldest
+   first], suggested|null, said, check_in|null, weeks_left|null}]. Read-only. */
+char *brain_goals(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
+/* Food and water (ADR-0171): {today: {glasses, goal, meals: [{meal, ate:
+   true|false|null}], said}, week: {glasses: [7], water_days, per_day,
+   skipped: [3], eaten: [3], said, lines}}. Read-only. Logged with
+   brain_life_op kinds water, meal and water_goal. */
+char *brain_health(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
+
+/* A letter from Saekhi about a month (ADR-0170): {month, so_far, opening,
+   lines, closing, signed, empty}. this_month: the month so far; otherwise
+   the last whole month. Read-only. */
+char *brain_letter(BrainHandle *handle, double now_ms,
+                   int16_t utc_offset_minutes, bool this_month);
+
+/* This week's spending (ADR-0168): {currency, total, total_said, last_week,
+   by_kind: [{kind, minor, said}], days: [7, Monday first], budget|null,
+   budget_said|null, left|null, said, lines, recent: [{id, at_ms, minor,
+   currency, amount, on, kind}]}. Read-only. Spends are written with
+   brain_life_op kinds spent, spend_dropped and spend_budget. */
+char *brain_spending(BrainHandle *handle, double now_ms,
+                     int16_t utc_offset_minutes);
+
+/* The facts in a page the reader hands over (ADR-0151): {title, dates:
+   [found date, as brain_found_dates], facts: [{kind: link|phone|email|amount|
+   reference|address, said, value, label, minor, currency}], withheld}.
+   One-time codes and card numbers are left out. Writes nothing. */
+char *brain_facts(BrainHandle *handle, const char *text, double now_ms,
+                  int16_t utc_offset_minutes);
 
 /* The next three months from a calendar file, a WhatsApp chat export, a
    timetable or a photo's lines, read into a draft: {source, weekly: [{name,
@@ -1062,6 +1176,12 @@ char *brain_week(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes)
  * said, task, title, start_ms}], total}. `limit` zero is all. */
 char *brain_coming_up(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                       uint32_t limit);
+
+/* Your things (ADR-0159): {notes, pictures, links, documents, new, found:
+ * [{title, said, from, start_ms, note, capture}], recent: [{title, kind,
+ * at_ms, note, capture}]} - dates still ahead in notes and kept pages, the
+ * newest things first. */
+char *brain_things(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes);
 
 /* Concepts whose name is being typed, best first: [{id, title, state}].
  * `limit` zero is ten (ADR-0140). */

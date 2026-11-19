@@ -20,8 +20,8 @@
 
 use crate::fsrs::Grade;
 use crate::ids::{
-    BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, HighlightId, NoteId, OpId,
-    PartnerId, Seq, TaskId,
+    BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, GoalId, HighlightId, NoteId, OpId,
+    PartnerId, Seq, SkillId, TaskId,
 };
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -516,7 +516,7 @@ pub enum OpKind {
     /// The roster is in the log rather than in a setting for the reason
     /// [`OpKind::WatchingAllowed`] is: it is durable, it has to reach this
     /// person's other devices, and "who could see me in March" has to be
-    /// answerable a year later. See ADR-0033.
+    /// answerable a year later. See ADR-0100 §7.
     PartnerPinned {
         /// Who. The account id they are known by on the server.
         partner: PartnerId,
@@ -542,7 +542,7 @@ pub enum OpKind {
     /// One switch for the whole party; the per-person control is removing the
     /// person. **The safe state is the absence of this op** - a log that has
     /// never carried one shares nothing - so nothing has to be written on first
-    /// run to make the default true. ADR-0033 section 3.
+    /// run to make the default true. ADR-0100 §7.
     SharingAllowed {
         /// How much a partner may see.
         grain: ShareGrain,
@@ -868,6 +868,49 @@ pub enum OpKind {
         /// Its weight in the course's final percent.
         weight: u8,
     },
+    // ---- Practice (ADR-0153) ----
+    /// A skill the reader practises - guitar, speaking, drawing, a sport -
+    /// and how: the hours they are working towards, and the sessions a week
+    /// they mean to put in.
+    ///
+    /// **The whole skill, superseding the last for its id**, as
+    /// [`OpKind::CourseSet`] is. `dropped` takes it off the list; its practice
+    /// stays in the log, and comes back with it.
+    SkillSet {
+        /// Which skill.
+        skill: SkillId,
+        /// What it is called.
+        name: String,
+        /// The hours worked towards; 0 is the ten thousand hours of mastery.
+        target_hours: u32,
+        /// Sessions a week the reader means to put in; 0 is none planned.
+        per_week: u8,
+        /// Minutes a session.
+        minutes: u16,
+        /// Whether it is off the list.
+        dropped: bool,
+    },
+    /// The reader practised a skill: how long, and what they worked on. `at`
+    /// is when the session ended.
+    ///
+    /// **Hours are never taken away.** A session is a fact; a quiet week cools
+    /// the skill's heat, which is read from these, and the hours stay.
+    Practised {
+        /// Which skill.
+        skill: SkillId,
+        /// How long, in minutes.
+        minutes: u16,
+        /// What the session worked on, in the reader's words.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        focus: Option<String>,
+        /// What to work on next time, offered when the next session starts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        next: Option<String>,
+        /// A saved lesson - a video or a reel - this time was spent on, when
+        /// the reader counted it as practice.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lesson: Option<CaptureId>,
+    },
     /// The reader's answer to "What's in the way?" for a task that keeps
     /// being put off (ADR-0145). Their answer, never inferred.
     ObstacleNoted {
@@ -881,6 +924,124 @@ pub enum OpKind {
         /// The day, when there is one.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         day: Option<Weekday>,
+    },
+    /// When the reader sleeps, in their own answer (ADR-0156): asked on day
+    /// one, changeable in Settings.
+    ///
+    /// **`fixed: false` is an answer too**: "not at a fixed time" asks the
+    /// core to work their hours out from the nights the phone reports, which
+    /// it also does when nothing was said. `bed` and `wake` are local minutes
+    /// past midnight, as `RoutineSet`'s hour is: a fact about a person's life,
+    /// not a moment. Ignored when `fixed` is false. **The whole answer,
+    /// superseding the last.**
+    SleepSet {
+        /// Whether they go to bed and wake around the same time most days.
+        fixed: bool,
+        /// When they go to bed, local minutes past midnight (0-1439).
+        bed: u16,
+        /// When they wake, local minutes past midnight (0-1439).
+        wake: u16,
+    },
+    /// The reader said "Not now" to something Saekhi prepared for their
+    /// go-ahead (ADR-0157). It is not offered again: a refusal is
+    /// remembered, as every curated suggestion's is.
+    OfferDeclined {
+        /// The offer's key, as the core made it: `note:<id>:<line>`,
+        /// `class:<course>:<day>`, `practise:<skill>:<monday>`, `sleep:..`.
+        offer: String,
+    },
+    /// The reader allowed, changed or stopped a nudge after a stretch in one
+    /// app (ADR-0157, "stop the scroll"). A consent as much as a setting
+    /// (rule 4): off until this says otherwise, and the apps are theirs to
+    /// name. `minutes` of 0 is off.
+    ScrollWatchSet {
+        /// Minutes in one app before the nudge.
+        minutes: u16,
+        /// The apps watched, by the name the phone gives them.
+        apps: Vec<String>,
+    },
+
+    // ---- Goals (ADR-0167) ----
+    /// A goal the reader set: what it is, what it is measured by, how much a
+    /// week. Written whole each time, as a skill is; `dropped` takes it off.
+    /// Not [`OpKind::GoalSet`], which is an exam's date (ADR-0002).
+    WeeklyGoalSet {
+        /// Which goal.
+        goal: GoalId,
+        /// What it is, in the reader's words: *Guitar, 50 hours by March*.
+        title: String,
+        /// What it is measured by - a skill's practice, the exercise plan's
+        /// sessions, study days, or times the reader says they did it.
+        toward: GoalToward,
+        /// How much a week the reader means: minutes for a skill, sessions
+        /// for exercise, days for study, times for their own.
+        per_week: u16,
+        /// When it is for, if it has a date.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        by: Option<Timestamp>,
+        /// Whether it is off the list. What was done toward it stays.
+        dropped: bool,
+    },
+    /// The reader did their own goal once (ADR-0167), in their own tap. Only
+    /// for [`GoalToward::Own`]: the others are read from what the log
+    /// already holds.
+    WeeklyGoalLogged {
+        /// Which goal.
+        goal: GoalId,
+    },
+
+    // ---- Spending (ADR-0168) ----
+    /// The reader spent money, in their own words or taps: *spent 120 on
+    /// lunch*. Never read from a notification or a statement
+    /// (`dec-spending-log`). The op's own id names the spend, for
+    /// [`OpKind::SpendDropped`].
+    Spent {
+        /// How much, in the currency's smallest unit: paise for rupees.
+        minor: u32,
+        /// The currency, as its three-letter code: `INR`.
+        currency: String,
+        /// What it was on, in the reader's words: *lunch*.
+        on: String,
+        /// What kind of spending it is.
+        kind: SpendKind,
+    },
+    /// A spend taken back - logged by mistake, or twice. What it names is
+    /// the [`OpKind::Spent`] op's own id.
+    SpendDropped {
+        /// The id of the `Spent` op.
+        spent: OpId,
+    },
+    // ---- Food and water (ADR-0171) ----
+    /// The reader drank water, in their own tap or words: glasses of about
+    /// 250 ml. A negative count takes glasses back - a tap too many - and a
+    /// day's count never falls below zero. Never read from a device.
+    WaterLogged {
+        /// Glasses added, or taken back when negative.
+        glasses: i8,
+    },
+    /// The reader ate a meal, or said they skipped it. The latest for that
+    /// meal on that day is the one that stands.
+    MealLogged {
+        /// Which meal.
+        meal: Meal,
+        /// Whether it was eaten; false is skipped.
+        ate: bool,
+    },
+    /// Glasses a day the reader means to drink, if they say; 0 is none.
+    /// Saekhi sets no number of its own: what is right is the reader's to
+    /// decide, not a rule the app imposes.
+    WaterGoalSet {
+        /// Glasses a day.
+        glasses: u8,
+    },
+
+    /// How much the reader means to spend in a week, if they say (ADR-0168).
+    /// `minor` of 0 is no budget.
+    SpendBudgetSet {
+        /// How much a week, in the currency's smallest unit.
+        minor: u32,
+        /// The currency, as its three-letter code.
+        currency: String,
     },
 
     // ---- Metering ----
@@ -928,7 +1089,7 @@ pub enum Category {
     /// Showing up. The passive activity record.
     Activity,
     /// Who else is here, and what they may see. The only ops in the log that
-    /// are about somebody other than its author. See ADR-0033.
+    /// are about somebody other than its author. See ADR-0100 §7.
     Company,
     /// Resources spent on the user's behalf.
     Metering,
@@ -1000,6 +1161,8 @@ impl OpKind {
             | OpKind::SignalAllowed { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
+            // A consent and its setting (ADR-0157).
+            | OpKind::ScrollWatchSet { .. }
             // What the reader means to do, and the words they want found:
             // both are the reader saying how their time and their attention
             // should be treated.
@@ -1015,8 +1178,14 @@ impl OpKind {
             // How the reader wants their week treated (ADR-0145).
             | OpKind::ExercisePlanSet { .. }
             | OpKind::CourseSet { .. }
+            | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
-            | OpKind::LightDaySet { .. } => Category::Intent,
+            | OpKind::LightDaySet { .. }
+            | OpKind::SleepSet { .. }
+            | OpKind::WeeklyGoalSet { .. }
+            | OpKind::SpendBudgetSet { .. }
+            | OpKind::WaterGoalSet { .. }
+            | OpKind::OfferDeclined { .. } => Category::Intent,
 
             OpKind::FeatureOffered { .. }
             | OpKind::FeatureDismissed { .. }
@@ -1038,7 +1207,13 @@ impl OpKind {
             | OpKind::ExerciseLogged { .. }
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
-            | OpKind::MarkRecorded { .. } => Category::Activity,
+            | OpKind::MarkRecorded { .. }
+            | OpKind::Practised { .. }
+            | OpKind::WeeklyGoalLogged { .. }
+            | OpKind::Spent { .. }
+            | OpKind::SpendDropped { .. }
+            | OpKind::WaterLogged { .. }
+            | OpKind::MealLogged { .. } => Category::Activity,
 
             OpKind::AiCallMade { .. } => Category::Metering,
         }
@@ -1066,8 +1241,12 @@ impl OpKind {
             // Written in the same gesture as its first "done" when a reader
             // adds a thing they have already finished.
             | OpKind::TaskSet { .. }
-            // A course is set in the same gesture as its first class.
-            | OpKind::CourseSet { .. } => 0,
+            // A course is set in the same gesture as its first class, and a
+            // goal of the reader's own as the first time they did it.
+            | OpKind::CourseSet { .. }
+            | OpKind::WeeklyGoalSet { .. }
+            // A spend is taken back by naming it, so it comes first.
+            | OpKind::Spent { .. } => 0,
 
             // A highlight is created, but always inside a capture, so it ranks
             // with what acts on one. Adding and removing the same highlight in
@@ -1092,6 +1271,12 @@ impl OpKind {
             | OpKind::ExamChosen { .. }
             | OpKind::ExamDropped { .. }
             | OpKind::GoalSet { .. }
+            | OpKind::WeeklyGoalLogged { .. }
+            | OpKind::SpendDropped { .. }
+            | OpKind::SpendBudgetSet { .. }
+            | OpKind::WaterLogged { .. }
+            | OpKind::MealLogged { .. }
+            | OpKind::WaterGoalSet { .. }
             | OpKind::RoutineSet { .. }
             | OpKind::ToneChosen { .. }
             | OpKind::WatchingAllowed { .. }
@@ -1127,8 +1312,13 @@ impl OpKind {
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
+            | OpKind::SkillSet { .. }
+            | OpKind::Practised { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
+            | OpKind::SleepSet { .. }
+            | OpKind::OfferDeclined { .. }
+            | OpKind::ScrollWatchSet { .. }
             | OpKind::AiCallMade { .. } => 1,
         }
     }
@@ -1476,6 +1666,102 @@ pub enum AnswerVia {
     Voice,
 }
 
+/// What a goal is measured by (ADR-0167).
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum GoalToward {
+    /// Minutes of practice toward a skill the reader keeps.
+    Skill {
+        /// Which skill.
+        skill: SkillId,
+    },
+    /// Sessions of the exercise plan.
+    Exercise,
+    /// Days with any review or learning in them.
+    Study,
+    /// Times the reader says they did it ([`OpKind::WeeklyGoalLogged`]).
+    Own,
+}
+
+/// A meal of the day (ADR-0171).
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Meal {
+    /// The morning meal.
+    Breakfast,
+    /// The midday meal.
+    Lunch,
+    /// The evening meal.
+    Dinner,
+}
+
+impl Meal {
+    /// Every meal, in the order of a day.
+    pub const ALL: [Meal; 3] = [Meal::Breakfast, Meal::Lunch, Meal::Dinner];
+
+    /// The meal's word, as a reader sees it and as the wire spells it.
+    pub fn word(self) -> &'static str {
+        match self {
+            Meal::Breakfast => "breakfast",
+            Meal::Lunch => "lunch",
+            Meal::Dinner => "dinner",
+        }
+    }
+}
+
+/// What kind of spending a spend is (ADR-0168), read from its words.
+#[derive(
+    Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum SpendKind {
+    /// Meals, snacks, chai, the canteen, a delivery.
+    Food,
+    /// Autos, cabs, buses, the metro, fuel.
+    Travel,
+    /// Books, prints, stationery, courses, fees.
+    Study,
+    /// Films, games, outings, subscriptions for fun.
+    Fun,
+    /// Clothes, shoes, things bought online.
+    Shopping,
+    /// Recharges, rent, Wi-Fi, electricity.
+    Bills,
+    /// Medicine, a doctor, the gym.
+    Health,
+    /// Anything else.
+    #[default]
+    Other,
+}
+
+impl SpendKind {
+    /// Every kind, in the order they are shown.
+    pub const ALL: [SpendKind; 8] = [
+        SpendKind::Food,
+        SpendKind::Travel,
+        SpendKind::Study,
+        SpendKind::Fun,
+        SpendKind::Shopping,
+        SpendKind::Bills,
+        SpendKind::Health,
+        SpendKind::Other,
+    ];
+
+    /// The kind's word, as a reader sees it and as the wire spells it.
+    pub fn word(self) -> &'static str {
+        match self {
+            SpendKind::Food => "food",
+            SpendKind::Travel => "travel",
+            SpendKind::Study => "study",
+            SpendKind::Fun => "fun",
+            SpendKind::Shopping => "shopping",
+            SpendKind::Bills => "bills",
+            SpendKind::Health => "health",
+            SpendKind::Other => "other",
+        }
+    }
+}
+
 /// What a course on the reader's timetable is (ADR-0146).
 #[derive(
     Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
@@ -1740,7 +2026,7 @@ pub enum AiPurpose {
 /// Ordered least to most, and [`ShareGrain::Nothing`] is first so that
 /// `default()` and the absence of a [`OpKind::SharingAllowed`] agree. Nothing
 /// here carries a number, a total or a date: the anti-comparison rule in
-/// ADR-0009 and ADR-0033 section 4 is what these variants are constrained by.
+/// ADR-0100 §1 and ADR-0100 §7 is what these variants are constrained by.
 #[derive(
     Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default, Serialize, Deserialize,
 )]

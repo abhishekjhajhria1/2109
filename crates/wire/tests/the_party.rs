@@ -1,7 +1,7 @@
 //! The party, end to end through the wire.
 //!
 //! The core's own tests prove the fold. These prove the three things a *surface*
-//! could get wrong, and each one is a rule from ADR-0033 rather than a detail:
+//! could get wrong, and each one is a rule from ADR-0100 §7 rather than a detail:
 //!
 //! - **The order is alphabetical and the surface must not re-sort.** Any
 //!   ordering that moves because of what somebody did is a rank with the
@@ -135,7 +135,7 @@ fn a_name_is_trimmed_on_the_way_in_so_the_ordering_is_not_decided_by_a_stray_spa
     assert_eq!(party(&session)["partners"][0]["name"], "Ayush");
 }
 
-/// ADR-0033 section 1 and section 4, asserted as an absence - which is the half
+/// ADR-0100 §7 and section 4, asserted as an absence - which is the half
 /// a payload gets wrong quietly. If somebody adds a field here, this fails and
 /// they have to go and read why it is not allowed.
 #[test]
@@ -162,7 +162,7 @@ fn the_reply_carries_no_liveness_and_nothing_that_could_be_compared() {
     );
 }
 
-/// Uncapped is a decision, not an oversight (ADR-0033 section 2), and the thing
+/// Uncapped is a decision, not an oversight (ADR-0100 §7), and the thing
 /// that keeps it safe is that length never buys an ordering.
 #[test]
 fn a_large_party_is_allowed_and_still_has_no_ordering_but_the_alphabet() {

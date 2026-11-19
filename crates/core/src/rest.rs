@@ -329,3 +329,178 @@ mod tests {
         assert_eq!(late.as_millis().div_euclid(DAY), 2);
     }
 }
+
+// ---------------------------------------------------------------------------
+// When the reader sleeps (ADR-0156)
+
+/// Bed, by default: when nothing was said and the nights say too little.
+pub const USUAL_BED: i64 = 23 * 60;
+
+/// Waking, by default.
+pub const USUAL_WAKE: i64 = 7 * 60;
+
+/// How many nights the hours are worked out from, the latest first: two weeks.
+pub const NIGHTS_READ: usize = 14;
+
+/// Fewer nights than this and the hours stay the default: three nights is a
+/// pattern, two is a weekend (I-29).
+pub const NIGHTS_NEEDED: usize = 3;
+
+/// A sleep shorter than this is a nap, and says nothing about bedtime.
+pub const SHORTEST_NIGHT: u32 = 3 * 60;
+
+/// Bed is rounded to this many minutes: "23:30" is a habit, "23:37" is noise.
+const ROUND_TO: i64 = 15;
+
+/// Where the reader's sleeping hours came from.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum HoursFrom {
+    /// They said, and said it is fixed.
+    Said,
+    /// Worked out from the nights the phone reported.
+    Nights,
+    /// The default: nothing said, too few nights.
+    Usual,
+}
+
+/// When the reader sleeps: bed and waking, local minutes past midnight.
+///
+/// **Bed may be past midnight**, and students' often is: `bed` is always
+/// later than `wake` on the same day, so 01:00 is stored as 25:00 (1500).
+/// Quiet hours run from `bed` to `wake` the next morning.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Hours {
+    /// Bed, local minutes after the midnight before the day it ends.
+    pub bed: i64,
+    /// Waking, local minutes past midnight.
+    pub wake: i64,
+    /// Where they came from.
+    pub from: HoursFrom,
+}
+
+impl Hours {
+    /// The default hours, 23:00 to 07:00.
+    pub const USUAL: Hours = Hours { bed: USUAL_BED, wake: USUAL_WAKE, from: HoursFrom::Usual };
+
+    /// Bed and waking from minutes past midnight, bed moved past midnight
+    /// when it falls before waking.
+    pub fn of(bed: i64, wake: i64, from: HoursFrom) -> Hours {
+        let wake = wake.rem_euclid(24 * 60);
+        let mut bed = bed.rem_euclid(24 * 60);
+        if bed <= wake {
+            bed += 24 * 60;
+        }
+        Hours { bed, wake, from }
+    }
+
+    /// When quiet hours begin today: bed, or half an hour earlier after a
+    /// short night.
+    pub fn quiet_from(&self, short: bool) -> i64 {
+        if short {
+            self.bed - 30
+        } else {
+            self.bed
+        }
+    }
+}
+
+/// The middle value of a set of minutes.
+fn median(mut values: Vec<i64>) -> i64 {
+    values.sort_unstable();
+    values[values.len() / 2]
+}
+
+/// When the reader usually sleeps, from the nights the phone reported: the
+/// middle bedtime and the middle waking of the latest fortnight, naps left
+/// out. `None` with fewer than [`NIGHTS_NEEDED`] nights.
+pub fn usual_hours(nights: &[Night], utc_offset_minutes: i16) -> Option<Hours> {
+    let offset = i64::from(utc_offset_minutes) * 60_000;
+    let mut real: Vec<&Night> = nights.iter().filter(|n| n.minutes >= SHORTEST_NIGHT).collect();
+    real.sort_by_key(|n| std::cmp::Reverse(n.woke));
+    real.truncate(NIGHTS_READ);
+    if real.len() < NIGHTS_NEEDED {
+        return None;
+    }
+    let minute_of = |ms: i64| (ms + offset).rem_euclid(86_400_000) / 60_000;
+    let wakes: Vec<i64> = real.iter().map(|n| minute_of(n.woke.as_millis())).collect();
+    // Bed, measured from noon so a night either side of midnight is one
+    // range, not two ends of a day.
+    let beds: Vec<i64> = real
+        .iter()
+        .map(|n| {
+            let bed = minute_of(n.woke.as_millis() - i64::from(n.minutes) * 60_000);
+            (bed - 12 * 60).rem_euclid(24 * 60)
+        })
+        .collect();
+    let round = |m: i64| ((m + ROUND_TO / 2) / ROUND_TO) * ROUND_TO;
+    let bed = round(median(beds) + 12 * 60);
+    let wake = round(median(wakes));
+    Some(Hours::of(bed, wake, HoursFrom::Nights))
+}
+
+/// When the reader sleeps: what they said when it is fixed, else what the
+/// nights say, else the usual 23:00 to 07:00.
+pub fn hours(
+    said: Option<crate::projection::life::SleepSaid>,
+    nights: &[Night],
+    utc_offset_minutes: i16,
+) -> Hours {
+    if let Some(s) = said.filter(|s| s.fixed) {
+        return Hours::of(i64::from(s.bed), i64::from(s.wake), HoursFrom::Said);
+    }
+    usual_hours(nights, utc_offset_minutes).unwrap_or(Hours::USUAL)
+}
+
+#[cfg(test)]
+mod hours_tests {
+    use super::*;
+
+    const IST: i16 = 330;
+    const DAY: i64 = 86_400_000;
+
+    /// A night that ended at `wake` local on day `d`, lasting `minutes`.
+    fn night(d: i64, wake_minute: i64, minutes: u32) -> Night {
+        let woke = d * DAY + wake_minute * 60_000 - i64::from(IST) * 60_000;
+        Night { woke: Timestamp::from_millis(woke), minutes }
+    }
+
+    #[test]
+    fn hours_are_worked_out_from_the_nights_naps_left_out() {
+        // Bed around 00:30, up around 07:30, a nap in between that says nothing.
+        let nights = [
+            night(20_000, 7 * 60 + 30, 7 * 60),
+            night(20_001, 7 * 60 + 40, 7 * 60 + 15),
+            night(20_002, 7 * 60 + 20, 6 * 60 + 45),
+            night(20_002, 15 * 60, 40),
+        ];
+        let h = usual_hours(&nights, IST).expect("three real nights are enough");
+        assert_eq!(h.from, HoursFrom::Nights);
+        assert_eq!(h.wake, 7 * 60 + 30);
+        // 00:30, past midnight, so after waking on the same scale.
+        assert_eq!(h.bed, 24 * 60 + 30);
+    }
+
+    #[test]
+    fn two_nights_are_a_weekend_not_a_pattern() {
+        let nights = [night(20_000, 8 * 60, 8 * 60), night(20_001, 8 * 60, 8 * 60)];
+        assert_eq!(usual_hours(&nights, IST), None);
+        assert_eq!(hours(None, &nights, IST), Hours::USUAL);
+    }
+
+    #[test]
+    fn a_fixed_answer_wins_and_a_loose_one_defers_to_the_nights() {
+        use crate::projection::life::SleepSaid;
+        let nights = [
+            night(20_000, 6 * 60, 7 * 60),
+            night(20_001, 6 * 60, 7 * 60),
+            night(20_002, 6 * 60, 7 * 60),
+        ];
+        let fixed = SleepSaid { fixed: true, bed: 22 * 60, wake: 5 * 60 + 30 };
+        let h = hours(Some(fixed), &nights, IST);
+        assert_eq!((h.bed, h.wake, h.from), (22 * 60, 5 * 60 + 30, HoursFrom::Said));
+        let loose = SleepSaid { fixed: false, bed: 22 * 60, wake: 5 * 60 + 30 };
+        assert_eq!(hours(Some(loose), &nights, IST).from, HoursFrom::Nights);
+        // After a short night, quiet hours start half an hour early.
+        assert_eq!(h.quiet_from(true), 21 * 60 + 30);
+    }
+}

@@ -24,23 +24,50 @@ bool get canAddToCalendar => defaultTargetPlatform == TargetPlatform.android;
 
 /// Opens the calendar app's new event, filled in with [date]. True when an
 /// app took it; false when none would, or there is no channel.
-Future<bool> addToCalendar(FoundDate date) async {
+Future<bool> addToCalendar(FoundDate date) => _insert(<String, Object?>{
+  'title': date.title,
+  'begins': date.begins.millisecondsSinceEpoch,
+  'ends': date.ends.millisecondsSinceEpoch,
+  'allDay': date.allDay,
+  'place': date.place,
+  'about': date.about,
+});
+
+/// Opens the calendar app's new event for a job (ADR-0157): [title] from
+/// [begins], [minutes] long. True when an app took it.
+Future<bool> addEvent(String title, DateTime begins, int minutes) =>
+    _insert(<String, Object?>{
+      'title': title,
+      'begins': begins.millisecondsSinceEpoch,
+      'ends': begins.add(Duration(minutes: minutes)).millisecondsSinceEpoch,
+      'allDay': false,
+    });
+
+Future<bool> _insert(Map<String, Object?> event) => _ask('insert', event);
+
+/// One call on the channel, false on any failure: a hand-off that did not
+/// happen is a button that says so, never a crash.
+Future<bool> _ask(String method, Map<String, Object?> args) async {
   try {
-    return await _channel.invokeMethod<bool>('insert', <String, Object?>{
-          'title': date.title,
-          'begins': date.begins.millisecondsSinceEpoch,
-          'ends': date.ends.millisecondsSinceEpoch,
-          'allDay': date.allDay,
-          'place': date.place,
-          'about': date.about,
-        }) ??
-        false;
+    return await _channel.invokeMethod<bool>(method, args) ?? false;
   } on PlatformException {
     return false;
   } on MissingPluginException {
     return false;
   }
 }
+
+/// Opens the reader's email app on a new message with [subject] and [body]
+/// filled in (ADR-0157). Nothing is sent until they press send there.
+Future<bool> openDraft(String subject, String body, {String? address}) => _ask(
+  'draft',
+  <String, Object?>{'subject': subject, 'body': body, 'address': ?address},
+);
+
+/// Hands [text] to the share sheet (ADR-0157): a message's draft, a reply.
+/// The reader picks the app and sends it there.
+Future<bool> shareText(String text) =>
+    _ask('send', <String, Object?>{'text': text});
 
 /// Opens the map app on [place], by name. No location is read.
 Future<bool> openPlace(String place) async {
@@ -66,6 +93,35 @@ Future<bool> openPage(String url) async {
   try {
     return await _channel.invokeMethod<bool>('page', <String, Object?>{
           'url': url,
+        }) ??
+        false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Opens the dialler on [dial], ready to call; nothing is dialled until the
+/// reader presses call there, and no permission is needed (ADR-0151).
+Future<bool> openDial(String dial) async {
+  try {
+    return await _channel.invokeMethod<bool>('dial', <String, Object?>{
+          'number': dial,
+        }) ??
+        false;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
+/// Opens the reader's email app on a new message to [address] (ADR-0151).
+Future<bool> openWrite(String address) async {
+  try {
+    return await _channel.invokeMethod<bool>('write', <String, Object?>{
+          'address': address,
         }) ??
         false;
   } on PlatformException {

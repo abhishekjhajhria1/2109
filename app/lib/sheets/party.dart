@@ -22,7 +22,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../core/answers.dart';
 import '../core/party.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
@@ -662,13 +661,3 @@ class _PartySheetState extends State<PartySheet> {
   }
 }
 
-/// A partner's own view, from the log's roster and the host's answers.
-extension PartyNames on PartyView {
-  /// What this reader calls [id], or null.
-  String? nameOf(String id) {
-    for (final ({String id, String name}) p in partners) {
-      if (p.id == id) return p.name;
-    }
-    return null;
-  }
-}

@@ -20,6 +20,16 @@
 /// thing in this product, and it would be doing it silently. So the reader sees
 /// exactly what would be kept, in full, before anything happens.
 ///
+/// ## Replies, for a message shared in (ADR-0157)
+///
+/// A message shared from WhatsApp or Gmail is usually something to answer,
+/// not to keep. So above *Keep it* the core offers two or three replies that
+/// fit it - *Tomorrow at 4 works for me.* - and a tap copies one and opens
+/// the share sheet to send it back where it came from. A message that asks
+/// for something also offers *Add to my list*, and one that asks to meet at
+/// a time *Add to calendar*. Saekhi sends nothing itself; the message is
+/// read to offer these and kept only on *Keep it*.
+///
 /// ## Why it becomes a note and not a capture
 ///
 /// A capture is something to read later and is sorted by what it is about; a
@@ -28,10 +38,15 @@
 /// the thing can be titled while the reason for keeping it is still in mind.
 library;
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 
+import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/calendar.dart';
 import '../core/view.dart';
+import '../core/when.dart';
+import '../design/feel.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/skin.dart';
@@ -39,6 +54,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
+import 'life.dart' show Act;
 import 'note.dart';
 
 /// Offers what was on the clipboard, or words shared from another app
@@ -47,10 +63,12 @@ void showCaught(
   BuildContext context,
   String text, {
   String heading = 'Keep what you copied?',
+  bool shared = false,
 }) {
   showSheet(
     context,
-    (BuildContext _) => CaughtSheet(text: text, heading: heading),
+    (BuildContext _) =>
+        CaughtSheet(text: text, heading: heading, shared: shared),
   );
 }
 
@@ -60,7 +78,16 @@ class CaughtSheet extends StatelessWidget {
     super.key,
     required this.text,
     this.heading = 'Keep what you copied?',
+    this.shared = false,
+    this.replies,
   });
+
+  /// Whether it was shared in rather than copied: only then does it offer
+  /// replies (ADR-0157). What sits on a clipboard is not a message to answer.
+  final bool shared;
+
+  /// The replies, when a test hands them in; the core's otherwise.
+  final ReplyChoices? replies;
 
   /// The question at the top: the clipboard's, or a share's (ADR-0102).
   final String heading;
@@ -84,6 +111,13 @@ class CaughtSheet extends StatelessWidget {
     final Palette p = Skin.of(context);
     final bool cut = text.length > _preview;
     final String shown = cut ? '${text.substring(0, _preview)}…' : text;
+    final ReplyChoices? replies = shared
+        ? this.replies ??
+              CoreHost.maybeActOn(context)?.query<ReplyChoices?>(
+                (Brain brain) =>
+                    ReplyChoices.parse(brain.replies(text, DateTime.now())),
+              )
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,6 +138,7 @@ class CaughtSheet extends StatelessWidget {
           _size(text, cut: cut),
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
+        if (replies != null) _Replies(replies: replies),
         const SizedBox(height: 18),
         Ledger(
           children: <Widget>[
@@ -136,7 +171,10 @@ class CaughtSheet extends StatelessWidget {
   /// person estimates reading time in and characters is the unit a computer
   /// finds convenient.
   String _size(String text, {required bool cut}) {
-    final int words = text.split(RegExp(r'\s+')).where((String w) => w.isNotEmpty).length;
+    final int words = text
+        .split(RegExp(r'\s+'))
+        .where((String w) => w.isNotEmpty)
+        .length;
     final String counted = words == 1 ? '1 word' : '$words words';
     return cut ? '$counted · shown in part' : counted;
   }
@@ -166,5 +204,107 @@ class CaughtSheet extends StatelessWidget {
 
     final String? id = made;
     if (id != null) showNote(context, id);
+  }
+}
+
+/// The replies to a message shared in, and what else it offers: a line for
+/// the list, an event for the calendar (ADR-0157).
+class _Replies extends StatelessWidget {
+  const _Replies({required this.replies});
+
+  final ReplyChoices replies;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final String? task = replies.task;
+    final DateTime? starts = replies.starts;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: 22),
+        const Heading('Reply'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            for (final String choice in replies.choices)
+              Act(label: choice, onTap: () => _reply(context, choice)),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Copied, then you pick where it goes. Saekhi sends nothing itself.',
+          style: Typo.caption.copyWith(color: p.inkFaint),
+        ),
+        if ((replies.toDo && task != null) ||
+            (starts != null && canAddToCalendar)) ...<Widget>[
+          const SizedBox(height: 18),
+          Ledger(
+            children: <Widget>[
+              if (replies.toDo && task != null)
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Add to my list',
+                  subtitle: replies.due == null
+                      ? task
+                      : '$task · by ${dayNamed(replies.due!, DateTime.now())}',
+                  onTap: () => _list(context, task),
+                ),
+              if (starts != null && canAddToCalendar)
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Add to calendar',
+                  subtitle: daySaid(starts, DateTime.now()),
+                  onTap: () async {
+                    final bool ok = await addEvent(_title(), starts, 60);
+                    if (!ok && context.mounted) {
+                      ShellScope.maybeOf(
+                        context,
+                      )?.say?.call('No calendar app took it.');
+                    }
+                  },
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// A meeting's event is called what the reply agrees to.
+  String _title() => 'Meeting';
+
+  Future<void> _reply(BuildContext context, String choice) async {
+    await Clipboard.setData(ClipboardData(text: choice));
+    Feel.done();
+    final bool sent = await shareText(choice);
+    if (!sent && context.mounted) {
+      ShellScope.maybeOf(context)?.say?.call('Copied.');
+    }
+  }
+
+  void _list(BuildContext context, String task) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    String? made;
+    host.act(
+      (Brain brain) => made = brain.setTask(
+        title: task,
+        due: replies.due,
+        at: DateTime.now(),
+      ),
+    );
+    final String? id = made;
+    if (id == null) return;
+    Feel.captured();
+    ShellScope.maybeOf(context)?.say?.call(
+      'On your list',
+      action: 'Undo',
+      onAction: () =>
+          host.act((Brain brain) => brain.dropTask(id, DateTime.now())),
+    );
   }
 }

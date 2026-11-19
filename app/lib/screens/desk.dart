@@ -266,8 +266,9 @@ class _DeskState extends State<Desk> {
           ),
         // **A question is answered first, from what was kept** (ADR-0129):
         // the reader's own passages, cited - then the search as ever.
-        if (query.isNotEmpty) _Answer(asked: _question(query), question: query),
-        if (query.isNotEmpty) _Found(found: _find(query)),
+        if (query.isNotEmpty)
+          KeptAnswer(asked: _question(query), question: query),
+        if (query.isNotEmpty) FoundList(found: _find(query)),
         if (query.isEmpty) ...<Widget>[
           _comingUp(coming),
           // **One of the reader's own, back when it matters** (ADR-0130):
@@ -462,9 +463,10 @@ class _DeskState extends State<Desk> {
                 AppRow(
                   flat: true,
                   title: 'Write a note',
-                  subtitle:
-                      'Put a name in [[double brackets]] to link it, '
-                      'and #tag it to give it a label',
+                  // Short enough to fit one line at every width (ADR-0164):
+                  // the longer hint about links and labels was cut off
+                  // mid-word here, and belongs in the editor.
+                  subtitle: 'Anything worth keeping, in your own words',
                   onTap: () => writeNote(context),
                 ),
               if (!_archived && shelf.archived > 0)
@@ -509,8 +511,11 @@ class _DeskState extends State<Desk> {
           ],
         ),
       ],
-      const SizedBox(height: 26),
+      // Straight on from the notes (ADR-0164): the ledger above has drawn
+      // the rule between them, so this one draws none of its own - two rules
+      // a few points apart read as a broken line.
       Ledger(
+        top: false,
         children: <Widget>[
           // **What no syllabus here holds** (ADR-0090): the reader's own
           // topics, each holding the cards they wrote about it.
@@ -520,7 +525,7 @@ class _DeskState extends State<Desk> {
                 ? 'A topic of your own'
                 : 'Your own topics',
             subtitle: view.yours.isEmpty
-                ? 'For what no syllabus here holds'
+                ? 'For anything your roadmaps do not cover'
                 : '${view.yours.length} '
                       '${view.yours.length == 1 ? "topic" : "topics"}',
             onTap: () => showYours(context),
@@ -649,11 +654,10 @@ class _ItemRow extends StatelessWidget {
   }
 }
 
-/// What a search found, in the core's order, or one line saying nothing was.
 /// The answer to a question, from what the reader kept (ADR-0129). Absent
-/// when the query is not a question.
-class _Answer extends StatelessWidget {
-  const _Answer({required this.asked, required this.question});
+/// when the query is not a question. Shared with Ask (ADR-0150).
+class KeptAnswer extends StatelessWidget {
+  const KeptAnswer({super.key, required this.asked, required this.question});
 
   final Asked asked;
 
@@ -711,8 +715,10 @@ class _Answer extends StatelessWidget {
   }
 }
 
-class _Found extends StatelessWidget {
-  const _Found({required this.found});
+/// What a search found, in the core's order, or one line saying nothing was.
+/// Shared with Ask (ADR-0150).
+class FoundList extends StatelessWidget {
+  const FoundList({super.key, required this.found});
 
   final Found found;
 

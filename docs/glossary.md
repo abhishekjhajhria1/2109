@@ -62,9 +62,17 @@ arranging the shelf is not writing.
 The lower half of You: what the reader kept, in three ideas - *Coming up*
 (found dates and the way to the task list), *Notes* (the shelf) and *Saved*
 (kept pages by their queue) - under the one search. **Not a destination**:
-the bar is still Today, Path, Atlas, You, and a door that names a section
+the bar is Today, Path, Ask, You (ADR-0150), and a door that names a section
 (`openDesk`) opens You there. **Not a sheet** either: the notes and library
 sheets it replaced are gone, so there is one way to each thing.
+
+**Ask** *(ADR-0150)*
+The third destination, in the place the Atlas had: a box at the thumb and a
+conversation the core answers on the phone - something to do offered for the
+list (written only on *Add*), a question answered from what was kept, a
+concept opened, anything else searched. **Not a model chat**: no model is
+asked anything there without a tap, and the conversation is not kept. Not
+the `ask` query (ADR-0129), which is one of the answers it shows.
 
 **Settings** *(ADR-0117)*
 The full-height sheet behind You's gear: everything the reader can switch,
@@ -317,6 +325,27 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**Skill** *(ADR-0153)*
+Something the reader practises towards hours - guitar, code, drawing - with a
+goal (10,000 hours unless they chose another) and a plan (days a week,
+minutes a session). Written whole by `SkillSet`; a session is `Practised`.
+**Not a concept and not a course**: a concept is learned and reviewed, a
+course has classes kept or missed, a skill has hours put in. Dropping a skill
+takes it off the list and leaves its hours in the log.
+
+**Heat** *(of a skill, ADR-0153)*
+How alive a skill is: every session's minutes, halved for each week since,
+read as cold, cool, warm, hot or glowing. **In place of a streak**: nothing
+resets, a quiet week cools a skill and one session warms it back, and a skill
+practised today is never less than warm. Not a learning temperature - those
+belong to concepts.
+
+**Level** *(of a skill, ADR-0153)*
+A word for the hours in one skill: Beginner, Apprentice (20 h), Practitioner
+(100 h), Skilled (500 h), Expert (2,000 h), Master (5,000 h), Goated
+(10,000 h). Read from the hours by the core; never compared with anybody
+else's.
+
 **Intention** *(ADR-0116)*
 Words that say the reader means to do something: what they type on the task
 list, what they say to *Say it instead*, or a note's line that opens with
@@ -438,6 +467,200 @@ about the person; it is what the limit counts.
 The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
 a full screen inside a destination, entered from a row, left by the back
 arrow, system back or an edge swipe. Settings and its groups are rooms.
+
+**Door** *(ADR-0154, ADR-0155)*
+One place in the app - the list, classes and the gym, a skill, Settings'
+rhythm - with a name, the other words it is found by, a **hue tile** and
+what it opens (`sheets/doors.dart`). Typed in Ask, a door is offered under
+*Go to* above the box. A door to a destination closes any sheet; one to a
+sheet or room opens it. (ADR-0154's Everything sheet and *All* button are
+gone.)
+
+**Hue tile** *(ADR-0154 to ADR-0156)*
+A small sunk square with one ink mark - how a door is drawn beside a
+Settings group, the rows on Today and Grow that open a place, and in Ask's
+*Go to*. Each door still carries a hue (its family), which is not painted
+since ADR-0156. Never without its word beside it (I-35).
+
+**Day one** *(ADR-0156)*
+The first launch: four questions, one to a page - what the reader is
+studying, what they would like to learn, when they go to the gym, whether
+they sleep at a fixed time. Each answer is an op written on the tap
+(`CourseSet`, `ExamChosen`, `ConceptDeclared`, `SkillSet`,
+`ExercisePlanSet`, `SleepSet`). **Started** is the core's answer to whether
+the reader has said what they are working towards; until then day one
+stays up, and the bar appears with it.
+
+**Sleeping hours** *(ADR-0156)*
+When the reader goes to bed and wakes, as the core uses it for quiet hours:
+their `SleepSet` answer when fixed, else worked out from the latest
+fortnight of nights the phone reports, else 23:00 to 07:00. Bed after
+midnight is kept past 1440. Nights stay an argument, never an op.
+
+**Grow** *(ADR-0156)*
+The second destination: what the reader is working towards - roadmaps, the
+route through them, skills, and the door to the Atlas. Path, renamed.
+
+**Offer** / **go-ahead** *(ADR-0157)*
+Something Saekhi prepared and is waiting on one tap for, in *Ready for your
+go-ahead* on Today: a note's line, a class to mark, a task in the way, a
+skill behind its week, the hours the nights suggest. Worked out again from
+the log on every reread - an offer is a reading, never state. *Go ahead*
+writes the one op it stands for; *Not now* writes `OfferDeclined` with its
+stable **key**, and it never comes back. Not a **nudge** (which rings) and
+not a **re-plan** (which moves the day).
+
+**Helper** *(ADR-0157)*
+The role that signs an offer or a job: the **Planner** (the day), the
+**Keeper** (what was written and recorded), the **Coach** (habits and
+hours), the **Writer** (a job's draft). A role, never a name - the
+assistant is Saekhi or the reader's own name for it.
+
+**Job** *(ADR-0157)*
+What the reader asks Saekhi to get done, typed in Ask: a **draft** (an
+email or a message), an **event**, or a **plan**, with the **steps** it
+took listed after the fact. Done as far as the phone can and handed to the
+reader's own apps; a job writes no op. Not an **intention** (a line for the
+list).
+
+**Replies** *(ADR-0157)*
+Two or three answers the core offers for a message shared into Saekhi,
+copied and handed to the share sheet on a tap; a request also offers its
+line for the list, a meeting at a time the calendar. Never for what was
+copied.
+
+**Block source** *(ADR-0157)*
+Where a block of the day came from, in the core's words: *Your timetable*,
+*Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
+
+**Meter** *(ADR-0160)*
+The stopwatch in the FFI boundary that times every call into the core: how
+often, how long in all, the slowest run. Read with `brain_costs`; shown in
+Settings as **Speed on this phone**. Not in the core, never in the log.
+
+**Memo** *(ADR-0160)*
+What a query read out of a text - a note's dates, the concepts it names, a
+kept page's dates - kept until that text changes, by a fingerprint of the
+text. Never written, never authoritative; answers are the same without it.
+
+**Refresh** *(ADR-0160)*
+The app re-reading every answer after a write. What a tap waits for.
+
+**Weekly goal** *(ADR-0167)*
+How much a week the reader means - minutes of a skill, gym sessions, study
+days, or times of something of their own - counted from the log each
+Monday-to-Sunday week, with next week's size suggested from the last four.
+Not **GoalSet**, which is an exam's date. Never a streak.
+
+**Food and water** *(ADR-0171)*
+Glasses of water (about 250 ml each) and whether each meal - breakfast,
+lunch, dinner - was eaten or skipped, as the reader taps or says them. No
+number of glasses is right unless the reader sets one; nothing is said
+about a condition.
+
+**Letter** *(ADR-0170)*
+A month of the reader's own record written to them by Saekhi, in their
+tone: what they practised, exercised, studied, finished and spent. Read
+from the log, never stored. Compared only with their own month before,
+and only when it grew; never a rank, badge or streak.
+
+**Can wait** *(ADR-0169)*
+A task the day has no room for today, moved out of the plan so the rest
+fits, with why (*"Due Friday, and today is full"*). Only tasks owed because
+their planned time passed; nothing due today or overdue is ever one.
+*Bring back* puts it at a free time today.
+
+**Spend** *(ADR-0168)*
+An amount the reader logged as spent - typed in the money sheet or said in
+Ask (*"spent 120 on lunch"*) - kept in the currency's smallest unit with
+what it was on and a kind the core reads from the words. Named by its
+`Spent` op's own id, which *Take back* (`SpendDropped`) uses. Never read
+from a message, a notification or a statement.
+
+**A deed** *(ADR-0165)*
+Something said in Ask to be done to the day - a task done or dropped, a
+class attended or missed, the session done or skipped, a skill practised -
+read by the core (`deed.rs`) and **offered for one tap**. Nothing is
+written until the tap. Not a **job** (ADR-0157), which is handed to another
+app; not a **question about the day**, which is asked.
+
+**Glass** *(ADR-0164)*
+A pane as it is painted since 11 Nov 2026: a graded fill, a rim lit along
+the top, and a shadow outside the pane only (`GlassPaint`). Not a blur:
+the only blur in the app is the bar's. Solid under high contrast and on
+**Paper**.
+
+**A question about the day** *(ADR-0163)*
+Words typed in Ask that ask about the reader's own day - what is next,
+whether a time is free, the next class, attendance, what is due - answered
+by the core in a sentence (`about.rs`, **Told**). Not a **question** in
+ADR-0129's sense, which is answered from what was *kept*; not a **job**,
+which asks for something to be done. No model answers it.
+
+**Read once** *(ADR-0162)*
+An answer whose words came back exactly as they were last time is not
+turned into objects again; the ones from last time are handed back
+(`ReadOnce`). Keyed by the answer's whole text, so it cannot be stale. Not
+a **memo**: that is in the core and keeps what was read out of a note; this
+is in the app and keeps what an answer read as.
+
+**Battery saver** *(ADR-0162)*
+The phone's own power-saving switch, asked at launch and on return to the
+front, never watched. While it is on the **moving light** holds still.
+Nothing is recorded.
+
+**Background** *(ADR-0161)*
+What stands behind the page, the reader's choice of four: **Calm** (the
+default - frost panes on a flat ground), **Soft light** (a faint still wash
+of colour), **Moving light** (the same, drifting) and **Paper** (the earlier
+look's solid cards). A look, so a pref and never an op.
+
+**Moving light** *(ADR-0159, a choice since ADR-0161)*
+Soft orbs of colour drifting slowly behind one painted frost. One of the
+four **backgrounds**, not the default. It stops when a room or sheet covers
+it and under Reduce Motion.
+
+**Your things** *(ADR-0159)*
+The first section of You, and the core's answer behind it
+(`Session::things`): what was kept, counted by what a reader calls a thing
+(notes, screenshots, links and pages, PDFs), the **dates found** in it that
+are still ahead, and what came in most recently. Not a tab; the counts open
+the **Desk**.
+
+**The week ahead** *(ADR-0159)*
+Seven days planned by the same planner as Today (`Session::week_ahead`):
+each day's blocks as a strip, what is due, a line for the day and one
+sentence for the week. Drawn by Today's *Week* switch.
+
+**The day's arc** *(ADR-0159)*
+The line across the top of Today from the reader's own waking time to their
+bed time, with now on it and the day's blocks as points.
+
+**Journal** (of a skill) *(ADR-0159)*
+Each practice session's own words - what was worked on, what is next - and
+the lessons counted, newest first. Derived from `Practised` ops; nothing new
+is recorded for it.
+
+**Now card** *(ADR-0158)*
+The pane under Today's lead that answers *what should I do right now*: the
+block of the day that is on (*Now · until 11 am*, a hairline filling as it
+goes) or next (*Next · 2 pm · in 25 min*), with its one action. The day's
+other blocks follow as *Later today*.
+
+**The hour's light** *(ADR-0158; gone since ADR-0159)*
+The wash that was at the top of Today: the sky's colour at this hour on the
+reader's clock. Replaced by the **moving light**.
+
+**Path picture** *(ADR-0158)*
+The landscape - a mountain per path, a tree per concept at its temperature,
+the moon lit by recall - as Grow's framed, still picture, with the census
+under it. Today's opening until ADR-0158; **gone from the app since
+ADR-0159**, where Path opens on a plain horizon pane.
+
+**Scroll watch** / **stop the scroll** *(ADR-0157)*
+A word once a stretch when the reader has been in an app they named for
+longer than they chose. The choice is the consent, `ScrollWatchSet
+{ minutes, apps }`; 0 minutes is off. Never in the **sleeping hours**.
 
 ## The party
 
@@ -580,7 +803,7 @@ nothing.
 The companion column beside a list on a window two panes wide - a tablet, a
 desktop window, an open fold. A sheet opened there is drawn in it, with no
 scrim; a new one replaces it; it never navigates. **Not a destination** (Today,
-Path, Atlas, You) and **not a mode** (a review), which still cover the window.
+Path, Ask, You) and **not a mode** (a review), which still cover the window.
 
 **Drift** *(ADR-0099)*
 Time spent, in one sitting, on a site the reader named as where they lose

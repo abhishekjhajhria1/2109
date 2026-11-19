@@ -28,17 +28,36 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
+import '../shell/shell.dart';
 
-/// Opens the roadmap list.
-void showRoadmaps(BuildContext context, CoreView view) {
-  showSheet(context, (BuildContext c) => RoadmapsSheet(view: view));
+/// Opens the roadmap list. With [closeOnPick] - day one - choosing one
+/// closes the sheet, so the page behind says what was added with *Continue*
+/// under it (ADR-0158): walked as a student, the sheet stayed open over the
+/// page with no word for how to leave it, and the next tap chose a second
+/// exam.
+void showRoadmaps(
+  BuildContext context,
+  CoreView view, {
+  bool closeOnPick = false,
+}) {
+  showSheet(
+    context,
+    (BuildContext c) => RoadmapsSheet(view: view, closeOnPick: closeOnPick),
+  );
 }
 
 /// Chosen first, then everything else, on the shelves the content names.
 class RoadmapsSheet extends StatelessWidget {
-  const RoadmapsSheet({super.key, required this.view});
+  const RoadmapsSheet({
+    super.key,
+    required this.view,
+    this.closeOnPick = false,
+  });
 
   final CoreView view;
+
+  /// Whether choosing a roadmap closes the sheet. Dropping one never does.
+  final bool closeOnPick;
 
   @override
   Widget build(BuildContext context) {
@@ -88,12 +107,12 @@ class RoadmapsSheet extends StatelessWidget {
         const SizedBox(height: 20),
         if (chosen.isNotEmpty) ...<Widget>[
           const Heading('Yours'),
-          _Shelf(exams: chosen, view: view),
+          _Shelf(exams: chosen, view: view, closeOnPick: closeOnPick),
           const SizedBox(height: 26),
         ],
         for (final String shelf in order) ...<Widget>[
           Heading(shelf),
-          _Shelf(exams: shelves[shelf]!, view: view),
+          _Shelf(exams: shelves[shelf]!, view: view, closeOnPick: closeOnPick),
           const SizedBox(height: 26),
         ],
       ],
@@ -107,10 +126,15 @@ class RoadmapsSheet extends StatelessWidget {
 }
 
 class _Shelf extends StatelessWidget {
-  const _Shelf({required this.exams, required this.view});
+  const _Shelf({
+    required this.exams,
+    required this.view,
+    this.closeOnPick = false,
+  });
 
   final List<ExamStanding> exams;
   final CoreView view;
+  final bool closeOnPick;
 
   @override
   Widget build(BuildContext context) {
@@ -122,18 +146,24 @@ class _Shelf extends StatelessWidget {
     return Ledger(
       children: <Widget>[
         for (final ExamStanding exam in exams)
-          _Row(exam: exam, view: view, heat: heat),
+          _Row(exam: exam, view: view, heat: heat, closeOnPick: closeOnPick),
       ],
     );
   }
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.exam, required this.view, required this.heat});
+  const _Row({
+    required this.exam,
+    required this.view,
+    required this.heat,
+    this.closeOnPick = false,
+  });
 
   final ExamStanding exam;
   final CoreView view;
   final Map<String, Heat> heat;
+  final bool closeOnPick;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +210,7 @@ class _Row extends StatelessWidget {
         );
         // Followed and not on the phone: fetch it now (ADR-0055).
         if (!exam.chosen) host.follow(exam.id);
+        if (!exam.chosen && closeOnPick) ShellScope.of(context).dismissTop();
       },
     );
   }

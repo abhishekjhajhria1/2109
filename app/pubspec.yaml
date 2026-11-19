@@ -36,15 +36,18 @@ flutter:
     - content/
 
   fonts:
-    # Fraunces and IBM Plex Sans are variable faces, declared at one weight and
+    # Newsreader and Geist are variable faces (ADR-0159), declared once and
     # varied with `fontVariations` at the call site. Declaring a dozen static
-    # weights of a variable font ships the same outlines a dozen times.
-    - family: Fraunces
+    # weights of a variable font ships the same outlines a dozen times. Both
+    # are under the SIL Open Font License (fonts/OFL-*.txt).
+    - family: Newsreader
       fonts:
-        - asset: fonts/Fraunces.ttf
-    - family: IBMPlexSans
+        - asset: fonts/Newsreader.ttf
+        - asset: fonts/Newsreader-Italic.ttf
+          style: italic
+    - family: Geist
       fonts:
-        - asset: fonts/IBMPlexSans.ttf
+        - asset: fonts/Geist.ttf
     - family: IBMPlexMono
       fonts:
         - asset: fonts/IBMPlexMono-Regular.ttf

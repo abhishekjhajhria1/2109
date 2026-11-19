@@ -918,12 +918,15 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 
 pub mod ai;
 pub mod butler;
+pub mod facts;
 pub mod finding;
 pub mod found_dates;
 pub mod intentions;
 pub mod life;
 pub mod link;
 pub mod party;
+pub mod practice;
+pub mod ready;
 pub mod signals;
 pub mod sources;
 pub mod tasks;
@@ -1347,6 +1350,8 @@ pub fn map_edges(session: &Session) -> Result<String, String> {
 /// surface could show a note. See ADR-0048.
 pub fn notes(session: &Session) -> Result<String, String> {
     let notes = session.notes();
+    // Who links to whom, worked out once for the whole shelf (ADR-0160).
+    let backlinks = notes.all_backlinks();
     let pages: Vec<NoteDto> = notes
         .pages()
         .into_iter()
@@ -1360,9 +1365,10 @@ pub fn notes(session: &Session) -> Result<String, String> {
             words: page.words(),
             blocks: page.len(),
             links: page.links(),
-            backlinks: notes
-                .backlinks(&page.note)
+            backlinks: backlinks
+                .get(&page.note)
                 .into_iter()
+                .flatten()
                 .map(|id| id.as_str().to_owned())
                 .collect(),
             pinned: page.pinned,
@@ -2003,7 +2009,7 @@ pub fn kept(session: &Session, now_ms: f64, utc_offset_minutes: i16) -> Result<S
 ///
 /// Liveness is deliberately absent. Whether somebody showed up today is not in
 /// the log and not on the device - it is a day-resolution answer from the
-/// server, cached by the surface. ADR-0033 section 1 is why, and
+/// server, cached by the surface. ADR-0100 §7 is why, and
 /// `projection::party` carries the argument in full.
 pub fn party(session: &Session) -> Result<String, String> {
     let party = session.party();
@@ -3930,7 +3936,7 @@ struct WrittenSaveDto {
 /// list in one fixed order, each with whether the reader currently wants it.
 ///
 /// **Nothing that has not arrived appears in either.** There is no list of
-/// what you cannot have (ADR-0028), so the surface cannot draw one by mistake.
+/// what you cannot have (ADR-0100 §5), so the surface cannot draw one by mistake.
 pub fn composition(session: &Session) -> Result<String, String> {
     let shape = session.shape();
     let readiness = session.readiness();
@@ -4111,7 +4117,7 @@ pub fn exam_dropped_op(op_id: &str, at_ms: f64, exam: &str) -> Result<String, St
 ///
 /// `name` is what *this* reader calls them, and it rides on the op rather than
 /// being looked up, because applying an op may never require a lookup outside
-/// the log - the row has to draw with the server unreachable. See ADR-0033.
+/// the log - the row has to draw with the server unreachable. See ADR-0100 §7.
 pub fn partner_pinned_op(
     op_id: &str,
     at_ms: f64,
@@ -4151,7 +4157,7 @@ pub fn partner_released_op(op_id: &str, at_ms: f64, partner: &str) -> Result<Str
 /// refused rather than defaulted**, because the two plausible defaults sit on
 /// opposite sides of a consent decision: falling back to `nothing` silently
 /// ignores somebody turning sharing on, and falling back to anything else
-/// shares a graph nobody asked to share. See ADR-0033 section 3.
+/// shares a graph nobody asked to share. See ADR-0100 §7.
 pub fn sharing_allowed_op(op_id: &str, at_ms: f64, grain: &str) -> Result<String, String> {
     let grain = match grain {
         "nothing" => ShareGrain::Nothing,
@@ -4621,7 +4627,7 @@ struct ImportedDto<'a> {
 
 /// Somebody in the party, as a row.
 ///
-/// **There is no count here and there never will be.** ADR-0033 section 4: no
+/// **There is no count here and there never will be.** ADR-0100 §7: no
 /// surface that appears without being asked for may draw another person's
 /// knowledge, and nothing in this struct can be put next to the same field on
 /// another row and compared.
@@ -4681,7 +4687,7 @@ struct HighlightDto {
 #[derive(Serialize)]
 struct PartyDto {
     /// Everybody, **alphabetically** - the only ordering this list is ever
-    /// allowed to have (ADR-0033 section 5). A surface must draw them in the
+    /// allowed to have (ADR-0100 §7). A surface must draw them in the
     /// order given and must not re-sort.
     partners: Vec<PartnerDto>,
     /// `nothing`, `shape` or `warmth`.

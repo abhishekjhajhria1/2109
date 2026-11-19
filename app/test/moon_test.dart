@@ -1,4 +1,5 @@
-/// The moon and the season over Today's sky (ADR-0092).
+/// The moon in the picture of the path, and the season beside Today's date
+/// (ADR-0092; the picture moved to Grow in ADR-0158).
 ///
 /// Everything here is a claim the camera cannot check: that the moon's drawn
 /// area *is* its share rather than only looking like it, that it moves when
@@ -12,6 +13,7 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/picture.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
@@ -75,11 +77,11 @@ void main() {
     expect(moonLit(c, r, 0.2).getBounds().center.dx, greaterThan(c.dx));
   });
 
-  group('on Today', () {
+  group('in the picture of the path', () {
     testWidgets('a moon is said, and its share is keyed in the legend', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _view(recall: 0.11));
+      await _pump(tester, picture: true, _view(recall: 0.11));
       expect(
         find.bySemanticsLabel(RegExp(r'The moon is 11 percent lit')),
         findsOneWidget,
@@ -88,28 +90,26 @@ void main() {
       expect(_moon(tester)?.lit, closeTo(0.11, 1e-9));
     });
 
-    testWidgets('a listener hears where they are first, and the moon last', (
+    testWidgets('a listener hears the landscape first, and the moon last', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _view(recall: 0.11, season: 'White Dew'));
-      // The hero is one node - one tap, to the map - so its parts are heard
-      // in order. Found on the phone: the moon's sentence came first.
+      await _pump(tester, picture: true, _view(recall: 0.11));
+      // The picture is one node when it is a way in - one tap, to the
+      // Atlas - so its parts are heard in order: where you are before how
+      // much of it you hold.
       final String heard = tester
           .getSemantics(find.bySemanticsLabel(RegExp('The moon is')))
           .label;
-      final int date = heard.indexOf('Thu 10 Sep, White Dew');
       final int census = heard.indexOf('41 unlit');
       final int moon = heard.indexOf('The moon is');
-      expect(date, isNonNegative, reason: heard);
-      expect(census, greaterThan(date), reason: heard);
+      expect(census, isNonNegative, reason: heard);
       expect(moon, greaterThan(census), reason: heard);
-      expect(heard, isNot(contains('·')), reason: 'a pause, not a symbol');
     });
 
     testWidgets('a new moon is drawn and its zero is never said out loud', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _view(recall: 0));
+      await _pump(tester, picture: true, _view(recall: 0));
       expect(_moon(tester), isNotNull, reason: 'day one still has a moon');
       expect(find.textContaining('RECALL'), findsNothing);
       expect(find.bySemanticsLabel(RegExp('A new moon')), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
     testWidgets('with no answer there is no moon at all', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _view());
+      await _pump(tester, picture: true, _view());
       expect(_moon(tester), isNull);
       expect(find.textContaining('RECALL'), findsNothing);
     });
@@ -126,13 +126,13 @@ void main() {
     testWidgets('it moves when the answer moves, and only then', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _view(recall: 0.10));
+      await _pump(tester, picture: true, _view(recall: 0.10));
       // The same answer again: a rebuild starts nothing.
-      await _pump(tester, _view(recall: 0.10), settle: false);
+      await _pump(tester, picture: true, _view(recall: 0.10), settle: false);
       expect(tester.hasRunningAnimations, isFalse);
 
       // A review raised it: it waxes over the census's time, not at once.
-      await _pump(tester, _view(recall: 0.30), settle: false);
+      await _pump(tester, picture: true, _view(recall: 0.30), settle: false);
       await tester.pump(const Duration(milliseconds: 120));
       final double mid = _moon(tester)!.lit;
       expect(mid, inExclusiveRange(0.10, 0.30));
@@ -143,12 +143,20 @@ void main() {
     testWidgets('under Reduce Motion it is simply at the new share', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, _view(recall: 0.10), still: true);
-      await _pump(tester, _view(recall: 0.30), still: true, settle: false);
+      await _pump(tester, picture: true, _view(recall: 0.10), still: true);
+      await _pump(
+        tester,
+        picture: true,
+        _view(recall: 0.30),
+        still: true,
+        settle: false,
+      );
       await tester.pump();
       expect(_moon(tester)!.lit, closeTo(0.30, 1e-9));
     });
+  });
 
+  group('beside Today\'s date', () {
     testWidgets('the season stands beside the date when the line has room', (
       WidgetTester tester,
     ) async {
@@ -231,12 +239,14 @@ CoreView _view({double? recall, String? season}) => CoreView(
 Moon? _moon(WidgetTester tester) =>
     tester.widget<SceneCanvas>(find.byType(SceneCanvas)).moon;
 
-/// Today on the narrowest phone. **The same tree every time** - no fresh key -
+/// Today, or the picture of the path, on the narrowest phone. **The same tree
+/// every time** - no fresh key -
 /// so a second pump is an update of the first, which is what a review
 /// finishing looks like to the screen.
 Future<void> _pump(
   WidgetTester tester,
   CoreView view, {
+  bool picture = false,
   double scale = 1.0,
   bool still = false,
   bool settle = true,
@@ -260,12 +270,19 @@ Future<void> _pump(
           child: SettingsHost(
             child: MapTarget(
               target: _channel,
-              child: Today(
-                view: view,
-                onOpenMap: _noop,
-                onReview: _noop,
-                now: DateTime(2026, 9, 10),
-              ),
+              child: picture
+                  ? SingleChildScrollView(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: PathPicture(view: view, onOpen: _noop),
+                      ),
+                    )
+                  : Today(
+                      view: view,
+                      onOpenMap: _noop,
+                      onReview: _noop,
+                      now: DateTime(2026, 9, 10),
+                    ),
             ),
           ),
         ),

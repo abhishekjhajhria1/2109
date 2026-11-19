@@ -60,12 +60,13 @@ Two things did **not** come back, and their absence is load-bearing:
 - **`docs/phone.md` is gone.** There is no single file holding every phone
   decision any more; the design book (`docs/prototypes/design-book.html`) and
   the screens themselves are the record.
-- **Seven ADRs are gone** - 0009, 0010, 0024, 0025, 0028, 0032, 0033 - and the
-  rebuilt code still cites them in about forty comments. **Since 29 Sep 2026
-  they resolve through the index**: `docs/adr/README.md` points each dead
-  number at a section of ADR-0100, which records the decision as the code has
-  it today. New code cites ADR-0100's section, never the old number; if you
-  settle one again, write it a new ADR rather than reinstating a number.
+- **Seven ADRs are gone** - 0009, 0010, 0024, 0025, 0028, 0032, 0033. **Since
+  29 Sep 2026 they resolve through the index**: `docs/adr/README.md` points
+  each dead number at a section of ADR-0100, which records the decision as the
+  code has it today. The code cited the old numbers in about forty comments
+  until 9 Nov 2026 (ADR-0158), when every one was pointed at ADR-0100's
+  section. Cite ADR-0100's section, never the old number; if you settle one
+  again, write it a new ADR rather than reinstating a number.
 
 Everything deleted is in `../constellation-surfaces-removed-2026-09-02.zip`, and
 `WHAT-WE-ARE-BUILDING.md` describes all of it in one file - read that before

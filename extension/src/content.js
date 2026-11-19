@@ -79,17 +79,17 @@ function ringed(button, colour) {
 function skin() {
   return DARK()
     ? {
-        // Warm charcoal (ADR-0118), repeating popup.css by hand.
-        glass: "rgba(37,35,31,0.86)",
+        // Night (ADR-0152), repeating popup.css by hand.
+        glass: "rgba(21,24,48,0.86)",
         edge: "rgba(255,255,255,0.10)",
-        ink: "#eeebe5",
-        soft: "#c0bbb2",
-        faint: "#a29d94",
+        ink: "#f1f2f8",
+        soft: "#c3c7d9",
+        faint: "#a3a8be",
         lift: "0 10px 34px rgba(0,0,0,0.62)",
         seen: "#c57444",
         cooling: "#d187aa",
         mastered: "#9defba",
-        ground: "#1a1917",
+        ground: "#0b0d1c",
       }
     : {
         // Warm paper (ADR-0118).
@@ -102,7 +102,7 @@ function skin() {
         seen: "#c8641f",
         cooling: "#a24174",
         mastered: "#05542e",
-        ground: "#faf8f4",
+        ground: "#f5f6fb",
       };
 }
 

@@ -170,6 +170,28 @@ pub fn day(
     encode(&day_dto(&plan))
 }
 
+/// Brings a task that could wait back into today (ADR-0169): the task's
+/// own `TaskSet`, everything carried over and `planned` at `back_ms` - the
+/// `back_ms` the day's `can_wait` gave. Returned unwritten for the surface
+/// to append on the tap; `null` when the task is not open or the time has
+/// passed.
+pub fn bring_back(
+    session: &Session,
+    op_id: &str,
+    now_ms: f64,
+    task: &str,
+    back_ms: f64,
+) -> Result<String, String> {
+    if !back_ms.is_finite() {
+        return Err("back_ms is not a time".to_owned());
+    }
+    let back = brain_core::time::Timestamp::from_millis(back_ms as i64);
+    match session.bring_back(&TaskId::new(task), back, at(now_ms)) {
+        Some(kind) => encode_op(op_id, now_ms, kind),
+        None => Ok("null".to_owned()),
+    }
+}
+
 /// A planned day, encoded as [`day`] answers it.
 pub(crate) fn encode_day(plan: &Plan) -> Result<String, String> {
     encode(&day_dto(plan))
@@ -242,35 +264,57 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
     }
 }
 
+/// The wire's word for a kind of block, shared by the day and the week.
+pub(crate) fn kind_word(kind: BlockKind) -> &'static str {
+    match kind {
+        BlockKind::Rest => "rest",
+        BlockKind::Task => "task",
+        BlockKind::Review => "review",
+        BlockKind::Learn => "learn",
+        BlockKind::Break => "break",
+        BlockKind::Class => "class",
+        BlockKind::Exercise => "exercise",
+        BlockKind::Busy => "busy",
+        BlockKind::Practice => "practice",
+    }
+}
+
 fn day_dto(plan: &Plan) -> DayDto {
     DayDto {
+        wake: plan.wake,
+        bed: plan.bed,
         focus: plan.focus,
         said: plan.said.clone(),
         quiet: plan.quiet,
         minutes: plan.minutes,
+        can_wait: plan
+            .can_wait
+            .iter()
+            .map(|w| WaitingDto {
+                task: w.task.as_str().to_owned(),
+                title: w.title.clone(),
+                why: w.why.clone(),
+                back_ms: w.back.map(|t| t.as_millis()),
+            })
+            .collect(),
+        can_wait_said: plan.can_wait_said(),
         blocks: plan
             .blocks
             .iter()
             .map(|block| BlockDto {
-                kind: match block.kind {
-                    BlockKind::Rest => "rest",
-                    BlockKind::Task => "task",
-                    BlockKind::Review => "review",
-                    BlockKind::Learn => "learn",
-                    BlockKind::Break => "break",
-                    BlockKind::Class => "class",
-                    BlockKind::Exercise => "exercise",
-                    BlockKind::Busy => "busy",
-                },
+                kind: kind_word(block.kind),
                 starts_ms: block.starts.as_millis(),
                 minutes: block.minutes,
                 title: block.title.clone(),
                 why: block.why.clone(),
                 task: block.task.as_ref().map(|task| task.as_str().to_owned()),
+                skill: block.skill.as_ref().map(|s| s.as_str().to_owned()),
                 concept: block.concept.as_ref().map(id_of),
                 chosen: block.chosen,
                 focus: plan.focus && block.studies(),
                 ends_ms: block.ends().as_millis(),
+                from: block
+                    .source(block.task.as_ref().is_some_and(|t| plan.from_notes.contains(t))),
             })
             .collect(),
         nudges: plan
@@ -346,19 +390,40 @@ struct DayDto {
     blocks: Vec<BlockDto>,
     /// The instants worth a nudge, in time order.
     nudges: Vec<NudgeDto>,
+    /// The reader's waking and bed, local minutes past midnight (bed past
+    /// 1440 after midnight), for the day's arc (ADR-0159).
+    wake: i64,
+    bed: i64,
+    /// What can wait (ADR-0169): `[{task, title, why, back_ms}]`, most
+    /// waitable first; `back_ms` is null when today has no room left.
+    can_wait: Vec<WaitingDto>,
+    /// What can wait, in a sentence, or null.
+    can_wait_said: Option<String>,
+}
+
+/// A task the day has no room for, and why (ADR-0169).
+#[derive(Serialize)]
+struct WaitingDto {
+    task: String,
+    title: String,
+    why: String,
+    back_ms: Option<i64>,
 }
 
 /// One block of it.
 #[derive(Serialize)]
 struct BlockDto {
-    /// One of `rest`, `task`, `review`, `learn`, `break`, or - placed from
-    /// the reader's own week (ADR-0146) - `class`, `exercise`, `busy`.
+    /// One of `rest`, `task`, `review`, `learn`, `break`, `practice`
+    /// (ADR-0172), or - placed from the reader's own week (ADR-0146) -
+    /// `class`, `exercise`, `busy`.
     kind: &'static str,
     starts_ms: i64,
     minutes: u32,
     title: String,
     why: String,
     task: Option<String>,
+    /// The skill, for a `practice` block: what its Start starts.
+    skill: Option<String>,
     concept: Option<String>,
     /// The reader chose this time.
     chosen: bool,
@@ -366,6 +431,8 @@ struct BlockDto {
     /// allowed it, and it is a block of study.
     focus: bool,
     ends_ms: i64,
+    /// Where the block came from, in a few words (ADR-0157).
+    from: Option<&'static str>,
 }
 
 /// One nudge.
@@ -489,5 +556,111 @@ mod tests {
                 .expect("json");
         assert!(plan["blocks"].is_array() && plan["nudges"].is_array());
         assert_eq!(plan["quiet"], false);
+    }
+
+    #[test]
+    fn what_can_wait_is_said_and_one_is_brought_back() {
+        const DAY: f64 = 86_400_000.0;
+        const HOUR: f64 = 3_600_000.0;
+        let today = 20.0 * DAY;
+        let mut session = Session::new();
+        fn record(session: &mut Session, op: String) {
+            session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        }
+        // Twelve hours due today, and an hour meant for yesterday, at 10:00
+        // with bed at 23:00: the hour waits.
+        record(
+            &mut session,
+            task_set_op(
+                "op-1",
+                1_000.0,
+                "big",
+                "Lab record",
+                today + 22.0 * HOUR,
+                -1.0,
+                720,
+                "",
+                "",
+                "",
+            )
+            .expect("built"),
+        );
+        record(
+            &mut session,
+            task_set_op(
+                "op-2",
+                2_000.0,
+                "late",
+                "Call home",
+                -1.0,
+                today - 15.0 * HOUR,
+                60,
+                "",
+                "",
+                "",
+            )
+            .expect("built"),
+        );
+        let now = today + 10.0 * HOUR;
+        let plan: Value =
+            serde_json::from_str(&day(&session, now, 0, "[]", -1).expect("day")).expect("json");
+        assert_eq!(plan["can_wait_said"], "One thing can wait, so today fits.");
+        assert_eq!(plan["can_wait"][0]["task"], "late");
+        assert_eq!(plan["can_wait"][0]["why"], "No date on it, and today is full");
+        let back = plan["can_wait"][0]["back_ms"].as_f64().expect("a time to come back to");
+        // Ask says the same, from the same plan.
+        let told: Value = serde_json::from_str(
+            &super::super::ready::about_with(&session, now, 0, "{}", "what can wait?")
+                .expect("told"),
+        )
+        .expect("json");
+        assert_eq!(told["said"], "One thing can wait, so today fits.");
+        assert_eq!(told["lines"][0], "Call home: No date on it, and today is full.");
+        assert_eq!(back, today + 22.0 * HOUR);
+
+        // The tap: the task written whole, at that time.
+        let op = bring_back(&session, "op-3", now, "late", back).expect("op");
+        assert!(op.contains("task_set") && op.contains("Call home"), "{op}");
+        assert_eq!(bring_back(&session, "op-x", now, "late", now - 1.0).expect("ok"), "null");
+        assert_eq!(bring_back(&session, "op-x", now, "nobody", back).expect("ok"), "null");
+        record(&mut session, op);
+        let plan: Value =
+            serde_json::from_str(&day(&session, now, 0, "[]", -1).expect("day")).expect("json");
+        assert!(plan["can_wait"].as_array().expect("list").is_empty(), "it is back in today");
+        assert!(
+            plan["blocks"]
+                .as_array()
+                .expect("blocks")
+                .iter()
+                .any(|b| b["task"] == "late" && b["chosen"] == true),
+            "placed at the time it was brought back to"
+        );
+    }
+
+    #[test]
+    fn a_skill_due_today_comes_in_the_day_with_its_skill() {
+        let mut session = Session::new();
+        let op = super::super::life::life_op(
+            "op-s",
+            1_000.0,
+            "skill",
+            r#"{"skill":"g","name":"Guitar","target_hours":0,"per_week":2,"minutes":30}"#,
+        )
+        .expect("built");
+        session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        // Day 20, 10:00 UTC: never practised, so due today.
+        let now = 20.0 * 86_400_000.0 + 10.0 * 3_600_000.0;
+        let plan: Value =
+            serde_json::from_str(&day(&session, now, 0, "[]", -1).expect("day")).expect("json");
+        let block = plan["blocks"]
+            .as_array()
+            .expect("blocks")
+            .iter()
+            .find(|b| b["kind"] == "practice")
+            .expect("practice placed");
+        assert_eq!(block["skill"], "g");
+        assert_eq!(block["title"], "Guitar");
+        assert_eq!(block["from"], "Your practice plan");
+        assert_eq!(block["minutes"], 30);
     }
 }

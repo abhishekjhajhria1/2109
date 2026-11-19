@@ -1,0 +1,524 @@
+//! Ready for your go-ahead, jobs, replies and the scroll watch, for a surface
+//! (ADR-0157).
+
+use super::{at, encode, encode_op};
+use brain_core::jobs::{Channel, Work};
+use brain_core::ready::{Kind, Offer};
+use brain_core::replies;
+use brain_core::session::Session;
+use serde::Serialize;
+
+/// Everything ready for the reader's go-ahead: `[{key, helper, title, said,
+/// go, other, kind, task}]`, the most pressing first. `kind` is `note`,
+/// `class`, `way`, `practise` or `sleep`; `task` is set for `way` and
+/// `course` for `class`, so a surface can leave out what it would otherwise
+/// draw twice.
+pub fn ready_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let offers = session.ready(at(now_ms), utc_offset_minutes, &phone.nights);
+    encode(&offers.iter().map(offer_dto).collect::<Vec<_>>())
+}
+
+fn offer_dto(o: &Offer) -> OfferDto {
+    OfferDto {
+        key: o.key.clone(),
+        helper: o.helper.word(),
+        title: o.title.clone(),
+        said: o.said.clone(),
+        go: o.go,
+        other: o.other,
+        kind: match o.kind {
+            Kind::NoteLine { .. } => "note",
+            Kind::Class { .. } => "class",
+            Kind::InTheWay { .. } => "way",
+            Kind::Practise { .. } => "practise",
+            Kind::Sleep { .. } => "sleep",
+        },
+        task: match &o.kind {
+            Kind::InTheWay { task } => Some(task.as_str().to_owned()),
+            _ => None,
+        },
+        course: match &o.kind {
+            Kind::Class { course } => Some(course.as_str().to_owned()),
+            _ => None,
+        },
+    }
+}
+
+#[derive(Serialize)]
+struct OfferDto {
+    key: String,
+    helper: &'static str,
+    title: String,
+    said: String,
+    go: &'static str,
+    other: Option<&'static str>,
+    kind: &'static str,
+    task: Option<String>,
+    course: Option<String>,
+}
+
+/// The op the go-ahead on offer `key` writes - or its other answer, when
+/// `other` - as a pending op to append. An error when the offer is gone or
+/// writes nothing (what is in the way opens its question instead).
+pub fn ready_op(
+    session: &Session,
+    op_id: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    key: &str,
+    other: bool,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let now = at(now_ms);
+    let offer = session
+        .ready(now, utc_offset_minutes, &phone.nights)
+        .into_iter()
+        .find(|o| o.key == key)
+        .ok_or_else(|| format!("nothing is ready under {key:?}"))?;
+    let kind = offer
+        .go(other, &format!("t-{op_id}"), now, utc_offset_minutes)
+        .ok_or("this offer writes nothing; the surface asks instead")?;
+    encode_op(op_id, now_ms, kind)
+}
+
+/// A job read from `text`, or `null`: `{kind: "draft" | "event" | "plan",
+/// helper, steps, channel, to, subject, body, title, starts_ms, minutes}`,
+/// the fields its kind has; `helper` is `Writer` or `Planner`.
+pub fn job_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    text: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let job = session.job(text, at(now_ms), utc_offset_minutes, &phone);
+    encode(&job.map(|j| {
+        let mut dto = JobDto {
+            kind: "plan",
+            helper: j.helper().word(),
+            steps: j.steps.clone(),
+            ..JobDto::default()
+        };
+        match j.work {
+            Work::Draft { channel, to, subject, body } => {
+                dto.kind = "draft";
+                dto.channel = Some(match channel {
+                    Channel::Email => "email",
+                    Channel::Message => "message",
+                });
+                dto.to = Some(to);
+                dto.subject = Some(subject);
+                dto.body = Some(body);
+            }
+            Work::Event { title, starts, minutes } => {
+                dto.kind = "event";
+                dto.title = Some(title);
+                dto.starts_ms = Some(starts.as_millis());
+                dto.minutes = Some(minutes);
+            }
+            Work::Plan => {}
+        }
+        dto
+    }))
+}
+
+/// A question about the reader's own day, answered (ADR-0163), or `null`
+/// when the words are not one: `{topic, said, lines, door}`. `topic` is
+/// `next`, `today`, `day`, `week`, `due`, `free`, `classes`, `attendance`,
+/// `list`, `practice` or `review`; `door` is where the whole of it can be
+/// seen (`today`, `week`, `list`, `courses`, `practice`, `review`). Writes
+/// nothing and asks no model.
+pub fn about_with(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    text: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let told = session.about(text, at(now_ms), utc_offset_minutes, &phone);
+    encode(&told.map(|t| ToldDto {
+        topic: t.topic.word(),
+        door: t.topic.door(),
+        said: t.said,
+        lines: t.lines,
+    }))
+}
+
+/// Something said to be done to the day, as an offer (ADR-0165), or `null`:
+/// `{said, go, done, op}`. `said` asks ("Mark Physics as attended today?"),
+/// `go` is the one button's words, `done` what to say afterwards, and `op`
+/// the whole op as a string, **to append only when the reader taps `go`**.
+/// Nothing is written here.
+pub fn deed_with(
+    session: &Session,
+    op_id: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    text: &str,
+) -> Result<String, String> {
+    let Some(offer) = session.deed(text, at(now_ms), utc_offset_minutes) else {
+        return Ok("null".to_owned());
+    };
+    encode(&DeedDto {
+        said: offer.said,
+        go: offer.go,
+        done: offer.done,
+        op: encode_op(op_id, now_ms, offer.kind)?,
+    })
+}
+
+#[derive(Serialize)]
+struct DeedDto {
+    said: String,
+    go: &'static str,
+    done: &'static str,
+    op: String,
+}
+
+#[derive(Serialize)]
+struct ToldDto {
+    topic: &'static str,
+    said: String,
+    lines: Vec<String>,
+    door: &'static str,
+}
+
+#[derive(Serialize, Default)]
+struct JobDto {
+    kind: &'static str,
+    helper: &'static str,
+    steps: Vec<String>,
+    channel: Option<&'static str>,
+    to: Option<String>,
+    subject: Option<String>,
+    body: Option<String>,
+    title: Option<String>,
+    starts_ms: Option<i64>,
+    minutes: Option<u32>,
+}
+
+/// The replies that fit a message shared in, or `null`: `{kind, choices,
+/// when, to_do, task, due_ms, starts_ms}` - `task` the line it asks for,
+/// `due_ms` when by, `starts_ms` when a meeting it asks for starts. The
+/// message is read, never kept.
+pub fn replies_for(text: &str, now_ms: f64, utc_offset_minutes: i16) -> Result<String, String> {
+    encode(&replies::read(text, at(now_ms), utc_offset_minutes).map(|r| RepliesDto {
+        kind: match r.kind {
+            replies::Kind::Meeting => "meeting",
+            replies::Kind::Request => "request",
+            replies::Kind::Question => "question",
+            replies::Kind::Thanks => "thanks",
+            replies::Kind::Note => "note",
+        },
+        choices: r.choices,
+        when: r.when,
+        to_do: r.to_do,
+        task: r.task,
+        due_ms: r.due.map(|t| t.as_millis()),
+        starts_ms: r.starts.map(|t| t.as_millis()),
+    }))
+}
+
+#[derive(Serialize)]
+struct RepliesDto {
+    kind: &'static str,
+    choices: Vec<String>,
+    when: Option<String>,
+    to_do: bool,
+    task: Option<String>,
+    due_ms: Option<i64>,
+    starts_ms: Option<i64>,
+}
+
+/// The scroll watch: `{on, minutes, apps, quiet_from, quiet_to}` (ADR-0157).
+/// Off is `{on: false, minutes: 0, apps: [], ...}`. `quiet_from` and
+/// `quiet_to` are local minutes after midnight - bedtime and waking, as the
+/// core works them out from what the reader said or the nights - between
+/// which the phone is never asked to say anything.
+pub fn scroll_watch(
+    session: &Session,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let hours = session.sleep_hours(&phone.nights, utc_offset_minutes);
+    let watch = session.life().scroll_watch();
+    encode(&ScrollDto {
+        on: watch.is_some(),
+        minutes: watch.map_or(0, |(m, _)| m),
+        apps: watch.map_or_else(Vec::new, |(_, apps)| apps.to_vec()),
+        quiet_from: hours.bed.rem_euclid(1440),
+        quiet_to: hours.wake.rem_euclid(1440),
+    })
+}
+
+#[derive(Serialize)]
+struct ScrollDto {
+    on: bool,
+    minutes: u16,
+    apps: Vec<String>,
+    quiet_from: i64,
+    quiet_to: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::life::life_op;
+    use super::*;
+    use brain_core::op::PendingOp;
+    use serde_json::Value;
+
+    // Wednesday 4 November 2026, 12:30 IST.
+    const NOW: f64 = 1_793_775_600_000.0;
+
+    fn record(session: &mut Session, n: usize, kind: &str, fields: &str, at_ms: f64) {
+        let json = life_op(&format!("op-{n}"), at_ms, kind, fields).unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+    }
+
+    #[test]
+    fn a_class_is_ready_marked_by_its_go_ahead_and_gone_once_declined() {
+        let mut session = Session::new();
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":540,"minutes":60}]}"#,
+            NOW - 86_400_000.0,
+        );
+        let v: Value =
+            serde_json::from_str(&ready_with(&session, NOW, 330, "{}").unwrap()).unwrap();
+        assert_eq!(v[0]["kind"], "class");
+        assert_eq!(v[0]["helper"], "Planner");
+        assert_eq!(v[0]["go"], "I was there");
+        assert_eq!(v[0]["course"], "phy");
+        let key = v[0]["key"].as_str().unwrap().to_owned();
+
+        let op = ready_op(&session, "op-9", NOW, 330, "{}", &key, true).unwrap();
+        assert!(op.contains("class_marked") && op.contains("\"attended\":false"), "{op}");
+
+        record(&mut session, 1, "offer_declined", &format!(r#"{{"offer":"{key}"}}"#), NOW);
+        let after: Value =
+            serde_json::from_str(&ready_with(&session, NOW, 330, "{}").unwrap()).unwrap();
+        assert_eq!(after.as_array().map(Vec::len), Some(0));
+    }
+
+    #[test]
+    fn a_job_and_replies_come_back_shaped_and_the_scroll_watch_is_a_consent() {
+        let mut session = Session::new();
+        let job: Value = serde_json::from_str(
+            &job_with(
+                &session,
+                NOW,
+                330,
+                "{}",
+                "email my professor that I'll miss class tomorrow",
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(job["kind"], "draft");
+        assert_eq!(job["channel"], "email");
+        assert_eq!(job["to"], "Professor");
+        assert_eq!(job["helper"], "Writer");
+        assert!(job["steps"].as_array().unwrap().len() >= 3);
+        assert_eq!(job_with(&session, NOW, 330, "{}", "what is due").unwrap(), "null");
+
+        let r: Value = serde_json::from_str(
+            &replies_for("Free for coffee tomorrow at 4?", NOW, 330).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(r["kind"], "meeting");
+        assert_eq!(r["choices"][0], "Tomorrow at 4 works for me.");
+        let asked: Value = serde_json::from_str(
+            &replies_for("Can you send me the notes by Friday?", NOW, 330).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(asked["task"], "Send the notes");
+        assert!(asked["due_ms"].is_i64());
+
+        let off: Value =
+            serde_json::from_str(&scroll_watch(&session, 330, "{}").unwrap()).unwrap();
+        assert_eq!(off["on"], false);
+        assert_eq!(off["quiet_from"], 23 * 60, "the usual bedtime, with nothing said");
+        assert_eq!(off["quiet_to"], 7 * 60);
+        record(
+            &mut session,
+            0,
+            "scroll_watch",
+            r#"{"minutes":20,"apps":["Instagram","YouTube"]}"#,
+            NOW,
+        );
+        let on: Value =
+            serde_json::from_str(&scroll_watch(&session, 330, "{}").unwrap()).unwrap();
+        assert_eq!(on["on"], true);
+        assert_eq!(on["minutes"], 20);
+        assert_eq!(on["apps"][1], "YouTube");
+        record(&mut session, 1, "scroll_watch", r#"{"minutes":0,"apps":[]}"#, NOW + 1.0);
+        let stopped: Value =
+            serde_json::from_str(&scroll_watch(&session, 330, "{}").unwrap()).unwrap();
+        assert_eq!(stopped["on"], false);
+    }
+
+    #[test]
+    fn a_question_about_the_day_is_answered_from_the_log_and_others_are_not() {
+        let mut session = Session::new();
+        // Physics was this morning (Wednesday 9:00); Chemistry is tomorrow.
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":540,"minutes":60}]}"#,
+            NOW - 30.0 * 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "course",
+            r#"{"course":"chem","name":"Chemistry","credits":3,"min_attendance":75,"slots":[{"day":"thu","start":600,"minutes":60}]}"#,
+            NOW - 30.0 * 86_400_000.0,
+        );
+        for (n, attended) in [(2, true), (3, true), (4, true), (5, false)] {
+            record(
+                &mut session,
+                n,
+                "class_marked",
+                &format!(r#"{{"course":"phy","attended":{attended}}}"#),
+                NOW - (10.0 - n as f64) * 86_400_000.0,
+            );
+        }
+        let ask = |text: &str| -> Value {
+            serde_json::from_str(&about_with(&session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+
+        let next_class = ask("When is my next class?");
+        assert_eq!(next_class["topic"], "classes");
+        assert_eq!(next_class["said"], "Your next class is Chemistry at 10:00 am tomorrow.");
+        assert_eq!(next_class["door"], "courses");
+
+        assert_eq!(
+            ask("do I have class today")["said"],
+            "One class today: Physics at 9:00 am."
+        );
+
+        let physics = ask("how many classes can I miss in physics?");
+        assert_eq!(physics["topic"], "attendance");
+        assert_eq!(
+            physics["said"],
+            "Physics: 3 of 4 attended. Right on the line: don't miss the next one."
+        );
+
+        let all = ask("how is my attendance");
+        assert_eq!(all["lines"].as_array().map(Vec::len), Some(1), "only marked classes");
+
+        assert_eq!(ask("what's on my list?")["said"], "Your list is empty.");
+        assert_eq!(ask("any deadlines?")["said"], "Nothing is due in the next seven days.");
+        assert_eq!(ask("what's next?")["topic"], "next");
+        assert_eq!(ask("am I free at 9 pm")["topic"], "free");
+
+        // Not about the day: left for the list, the job and what was kept.
+        for other in
+            ["What did I keep about interviews?", "Remind me to call home at 7", "ratios"]
+        {
+            assert_eq!(about_with(&session, NOW, 330, "{}", other).unwrap(), "null", "{other}");
+        }
+    }
+
+    #[test]
+    fn something_said_is_offered_and_changes_nothing_until_it_is_appended() {
+        let mut session = Session::new();
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":540,"minutes":60}]}"#,
+            NOW - 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "skill",
+            r#"{"skill":"gtr","name":"Guitar","target_hours":100,"per_week":3,"minutes":30,"dropped":false}"#,
+            NOW - 86_400_000.0,
+        );
+        // Wednesday 12:30 IST, so "tomorrow at 6 pm" is Thursday evening.
+        let set = super::super::tasks::task_set_op(
+            "op-t",
+            NOW - 3_600_000.0,
+            "t-lab",
+            "Lab report",
+            -1.0,
+            -1.0,
+            0,
+            "",
+            "",
+            "",
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&set).unwrap()).unwrap();
+        let before = session.op_count();
+        let offer = |text: &str| -> Value {
+            serde_json::from_str(&deed_with(&session, "op-d", NOW, 330, text).unwrap()).unwrap()
+        };
+
+        let there = offer("I attended Physics");
+        assert_eq!(there["said"], "Mark Physics as attended today?");
+        assert_eq!(there["go"], "I was there");
+        let op = there["op"].as_str().unwrap().to_owned();
+        assert!(op.contains("class_marked") && op.contains("\"attended\":true"), "{op}");
+
+        assert_eq!(offer("bunked physics")["said"], "Mark Physics as missed today?");
+        assert_eq!(offer("45min of guitar")["said"], "Log 45 min of Guitar?");
+        // No length said: the skill's own session.
+        assert_eq!(offer("practised guitar")["said"], "Log 30 min of Guitar?");
+        // Time is practice; money is a spend (ADR-0168).
+        assert_eq!(offer("spent 45 min on guitar")["said"], "Log 45 min of Guitar?");
+        assert_eq!(offer("had 2 glasses of water")["said"], "Log 2 glasses of water?");
+        assert_eq!(offer("skipped breakfast")["said"], "Log breakfast as skipped today?");
+        let spend = offer("spent 120 on lunch");
+        assert_eq!(spend["said"], "Log ₹120 on lunch?");
+        assert_eq!(spend["go"], "Log it");
+        let spend_op = spend["op"].as_str().unwrap();
+        assert!(spend_op.contains("\"spent\"") && spend_op.contains("\"food\""), "{spend_op}");
+
+        // A move: the task by its own title, and when, read from the words.
+        let moved = offer("move the lab report to tomorrow at 6 pm");
+        assert_eq!(moved["said"], "Move \u{201c}Lab report\u{201d} to tomorrow at 6:00 pm?");
+        assert_eq!(moved["go"], "Move it");
+        assert!(moved["op"].as_str().unwrap().contains("task_set"));
+        // No time said: nowhere to move it to, so no offer.
+        assert_eq!(deed_with(&session, "op-d", NOW, 330, "move lab report").unwrap(), "null");
+
+        // Nothing the log holds by that name, a question, plain words.
+        for other in
+            ["I attended Biology", "gym done", "Can I miss Physics?", "done with it", "hello"]
+        {
+            assert_eq!(
+                deed_with(&session, "op-d", NOW, 330, other).unwrap(),
+                "null",
+                "{other}"
+            );
+        }
+        assert_eq!(session.op_count(), before, "offering writes nothing");
+
+        // The tap: the op is appended, and the standing moves.
+        session.record(serde_json::from_str::<PendingOp>(&op).unwrap()).unwrap();
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "how is my attendance in physics").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            told["said"],
+            "Physics: 1 of 1 attended. Right on the line: don't miss the next one."
+        );
+    }
+}

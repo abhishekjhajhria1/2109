@@ -766,10 +766,7 @@ class _CapsuleState extends State<Capsule> {
     final Palette p = Skin.of(context);
     final double k = drawScale(context);
     final String? detail = widget.detail;
-    final TextStyle label = weighted(
-      Typo.row,
-      600,
-    ).copyWith(color: p.onAccent);
+    final TextStyle label = weighted(Typo.row, 600).copyWith(color: p.onAccent);
 
     return Semantics(
       button: true,
@@ -943,10 +940,15 @@ class _CaptureKeyState extends State<CaptureKey> {
 /// hairline, on the ground. A rule sits above the first row and below the last,
 /// so a ledger is a bounded thing without being a box.
 class Ledger extends StatelessWidget {
-  const Ledger({super.key, required this.children});
+  const Ledger({super.key, required this.children, this.top = true});
 
   /// The rows. Usually [AppRow]s with `flat: true`.
   final List<Widget> children;
+
+  /// Whether to draw the rule above the first row. False for a ledger that
+  /// follows straight on from another, whose bottom rule is already there:
+  /// two rules a few points apart read as a broken line.
+  final bool top;
 
   @override
   Widget build(BuildContext context) {
@@ -956,7 +958,7 @@ class Ledger extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        rule,
+        if (top) rule,
         for (int i = 0; i < children.length; i++) ...<Widget>[
           children[i],
           rule,
@@ -985,17 +987,17 @@ class SectionLabel extends StatelessWidget {
         excludeSemantics: true,
         child: Row(
           children: <Widget>[
+            // A serif heading over each section since ADR-0159, as drawn
+            // on the design canvas: smaller and lighter than the one display
+            // sentence, so the screen still has one loud thing.
             Expanded(
               child: Text(
                 text,
-                style: Typo.section.copyWith(color: p.inkSoft),
+                style: Typo.title(context).copyWith(color: p.ink),
               ),
             ),
             if (t != null)
-              Text(
-                t,
-                style: Typo.section.copyWith(color: p.inkSoft),
-              ),
+              Text(t, style: Typo.section.copyWith(color: p.inkSoft)),
           ],
         ),
       ),

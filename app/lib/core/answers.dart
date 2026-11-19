@@ -45,10 +45,19 @@ String? _maybe(Map<String, dynamic> m, String key) {
 Map<String, dynamic> _obj(String json) =>
     jsonDecode(json) as Map<String, dynamic>;
 
-List<Map<String, dynamic>> _rows(String json) =>
-    ((jsonDecode(json) as List?) ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .toList(growable: false);
+/// The rows of a list answer. **Anything that is not a list is no rows**,
+/// never a cast that throws: a core answering an error object where a list
+/// was expected must draw as nothing, not grey the screen (ADR-0157 found
+/// it, with *Ready for your go-ahead*).
+/// A JSON array already decoded, or none: never throws on another shape.
+List<Object?> _list(Object? value) =>
+    value is List ? value.cast<Object?>() : const <Object?>[];
+
+List<Map<String, dynamic>> _rows(String json) {
+  final Object? decoded = jsonDecode(json);
+  if (decoded is! List) return const <Map<String, dynamic>>[];
+  return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
+}
 
 /// The five temperatures, as the core names them on the wire.
 ///
@@ -485,17 +494,8 @@ class CompositionView {
   /// What a core that has never been asked answers, and what a screen draws
   /// before the first reply arrives: the default Today, in its usual order.
   static const CompositionView none = CompositionView(
-    bands: <String>[
-      'noticed',
-      'missing',
-      'fading',
-      'day',
-      'asked',
-      'waiting',
-      'notes',
-      'next',
-      'curiosity',
-    ],
+    // The core's `DEFAULT_BANDS` (ADR-0158): what to do now, and only that.
+    bands: <String>['noticed', 'missing', 'day', 'asked'],
     isDefault: true,
     offerable: <BandChoice>[],
   );
@@ -961,7 +961,7 @@ class FromNote {
   final String? title;
 }
 
-/// What one grade would do — the interval, not the temperature (ADR-0010).
+/// What one grade would do — the interval, not the temperature (ADR-0100 §2).
 class GradeOutcome {
   const GradeOutcome({
     required this.grade,
@@ -2417,6 +2417,91 @@ class FoundDate {
 }
 
 /// The dates still ahead in the reader's notes, soonest first.
+/// One thing in a page the reader handed over that they may act on
+/// (ADR-0151): a link, a phone number, an email, an amount, a reference
+/// number or an address. [said] is what a row shows; [value] is what an
+/// action uses - the address to open, the number to dial, the text to copy.
+class Fact {
+  const Fact({
+    required this.kind,
+    required this.said,
+    required this.value,
+    this.label,
+    this.minor,
+    this.currency,
+  });
+
+  /// `link`, `phone`, `email`, `amount`, `reference` or `address`.
+  final String kind;
+  final String said;
+  final String value;
+
+  /// A link's kind (`form`, `meeting`, `document`, `video`, `page`) or a
+  /// reference's name (`Roll number`).
+  final String? label;
+
+  /// An amount in its currency's hundredths.
+  final int? minor;
+  final String? currency;
+}
+
+/// Everything the core found in a page the reader handed over (ADR-0151).
+class Facts {
+  const Facts({
+    required this.title,
+    required this.dates,
+    required this.facts,
+    required this.withheld,
+  });
+
+  static const Facts none = Facts(
+    title: null,
+    dates: <FoundDate>[],
+    facts: <Fact>[],
+    withheld: 0,
+  );
+
+  /// A title proposed from the page.
+  final String? title;
+
+  /// Dates and deadlines, in the notes' own shape.
+  final List<FoundDate> dates;
+  final List<Fact> facts;
+
+  /// One-time codes and card numbers that were left out.
+  final int withheld;
+
+  bool get isEmpty => dates.isEmpty && facts.isEmpty && withheld == 0;
+
+  static Facts parse(String json) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return none;
+    }
+    if (decoded is! Map<String, dynamic>) return none;
+    return Facts(
+      title: _maybe(decoded, 'title'),
+      dates: FoundDates.parse(json).dates,
+      facts: <Fact>[
+        for (final Object? row
+            in (decoded['facts'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            Fact(
+              kind: _str(row, 'kind'),
+              said: _str(row, 'said'),
+              value: _str(row, 'value'),
+              label: _maybe(row, 'label'),
+              minor: (row['minor'] as num?)?.toInt(),
+              currency: _maybe(row, 'currency'),
+            ),
+      ],
+      withheld: (decoded['withheld'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
 class FoundDates {
   const FoundDates({required this.dates, required this.total});
 
@@ -2942,7 +3027,7 @@ class SceneTree {
 }
 
 /// Who is in the reader's party and how much of their graph the party may
-/// see, from the log (ADR-0033, ADR-0096). Names are what this reader calls
+/// see, from the log (ADR-0100 §7, ADR-0096). Names are what this reader calls
 /// them. Alphabetical, as the core answers, and never re-sorted here.
 class PartyView {
   const PartyView({
@@ -3203,6 +3288,10 @@ class DayView {
     required this.blocks,
     required this.nudges,
     this.focus = false,
+    this.wake = 7 * 60,
+    this.bed = 23 * 60,
+    this.canWait = const <Waiting>[],
+    this.canWaitSaid,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3222,6 +3311,8 @@ class DayView {
       quiet: m['quiet'] == true,
       focus: m['focus'] == true,
       minutes: _int(m, 'minutes'),
+      wake: m['wake'] is num ? (m['wake'] as num).toInt() : 7 * 60,
+      bed: m['bed'] is num ? (m['bed'] as num).toInt() : 23 * 60,
       blocks: <DayBlock>[
         for (final Object? row in (m['blocks'] as List?) ?? const <Object?>[])
           if (row is Map<String, dynamic>) DayBlock.from(row),
@@ -3230,11 +3321,37 @@ class DayView {
         for (final Object? row in (m['nudges'] as List?) ?? const <Object?>[])
           if (row is Map<String, dynamic>) Nudge.from(row),
       ],
+      canWait: <Waiting>[
+        for (final Object? row in (m['can_wait'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'task').isNotEmpty)
+            Waiting(
+              task: _str(row, 'task'),
+              title: _str(row, 'title'),
+              why: _str(row, 'why'),
+              back: _instant(row['back_ms']),
+            ),
+      ],
+      canWaitSaid: _maybe(m, 'can_wait_said'),
     );
   }
 
+  /// What can wait (ADR-0169): tasks a full day has no room for, each with
+  /// why, most waitable first. Never anything due today.
+  final List<Waiting> canWait;
+
+  /// What can wait, in a sentence, or null.
+  final String? canWaitSaid;
+
   /// One sentence for the day, or null.
   final String? said;
+
+  /// The reader's own waking, local minutes past midnight (ADR-0159): where
+  /// the day's arc starts.
+  final int wake;
+
+  /// Their bed, local minutes past the midnight before - past 1440 when it
+  /// falls after midnight: where the arc ends.
+  final int bed;
 
   /// Quiet hours now: nothing more is planned tonight.
   final bool quiet;
@@ -3256,6 +3373,26 @@ class DayView {
   bool get isEmpty => blocks.isEmpty && said == null;
 }
 
+/// A task a full day has no room for (ADR-0169).
+class Waiting {
+  const Waiting({
+    required this.task,
+    required this.title,
+    required this.why,
+    this.back,
+  });
+
+  final String task;
+  final String title;
+
+  /// Why it can wait, in the core's sentence.
+  final String why;
+
+  /// The free time today it would go to if brought back; null when today
+  /// has no room left.
+  final DateTime? back;
+}
+
 /// One block of the day.
 class DayBlock {
   const DayBlock({
@@ -3266,9 +3403,11 @@ class DayBlock {
     required this.why,
     required this.chosen,
     this.task,
+    this.skill,
     this.concept,
     this.focus = false,
     this.ends,
+    this.from,
   });
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
@@ -3279,10 +3418,19 @@ class DayBlock {
     why: _str(m, 'why'),
     chosen: m['chosen'] == true,
     task: m['task'] as String?,
+    skill: m['skill'] as String?,
     concept: m['concept'] as String?,
     focus: m['focus'] == true,
     ends: _instant(m['ends_ms']),
+    from: m['from'] as String?,
   );
+
+  /// The skill, for a `practice` block (ADR-0172): what its Start starts.
+  final String? skill;
+
+  /// Where it came from, in a few words (ADR-0157): `Your timetable`,
+  /// `Your gym plan`, `From a note`. The core's words.
+  final String? from;
 
   /// Whether Study mode may be offered for it (ADR-0128): allowed, and a
   /// block of study. The core's answer.
@@ -4032,5 +4180,1173 @@ class NoteIntentions {
       );
     }
     return NoteIntentions(intentions: rows, total: _int(decoded, 'total'));
+  }
+}
+
+/// Every skill the reader practises (ADR-0153), as `brain_practice` answers.
+///
+/// **No streak and nothing that breaks.** A skill's [SkillStanding.heat]
+/// cools a little each day it is not practised and warms with every session;
+/// its hours only ever add up.
+/// One goal this week (ADR-0167), as `brain_goals` answers it. Every
+/// number and sentence is the core's.
+class GoalRow {
+  const GoalRow({
+    required this.goal,
+    required this.title,
+    required this.unit,
+    required this.own,
+    required this.perWeek,
+    required this.done,
+    required this.said,
+    this.toward = 'own',
+    this.skill,
+    this.by,
+    this.weeks = const <int>[],
+    this.suggested,
+    this.checkIn,
+    this.weeksLeft,
+  });
+
+  static List<GoalRow> parseAll(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! List) return const <GoalRow>[];
+    return <GoalRow>[
+      for (final Object? row in decoded)
+        if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
+          GoalRow(
+            goal: _str(row, 'goal'),
+            title: _str(row, 'title'),
+            unit: _str(row, 'unit'),
+            toward: _maybe(row, 'toward') ?? 'own',
+            skill: _maybe(row, 'skill'),
+            by: _instant(row['by_ms']),
+            own: row['own'] == true,
+            perWeek: _int(row, 'per_week'),
+            done: _int(row, 'done'),
+            said: _str(row, 'said'),
+            weeks: <int>[
+              for (final Object? w
+                  in (row['weeks'] as List?) ?? const <Object?>[])
+                if (w is num) w.toInt(),
+            ],
+            suggested: (row['suggested'] as num?)?.toInt(),
+            checkIn: _maybe(row, 'check_in'),
+            weeksLeft: (row['weeks_left'] as num?)?.toInt(),
+          ),
+    ];
+  }
+
+  final String goal;
+  final String title;
+
+  /// `minutes`, `sessions`, `days` or `times`.
+  final String unit;
+
+  /// What it is measured by - `skill`, `exercise`, `study` or `own` - and
+  /// the skill and date, so changing it can write it back whole.
+  final String toward;
+  final String? skill;
+  final DateTime? by;
+
+  /// Whether the reader counts it themselves, with *Done once*.
+  final bool own;
+  final int perWeek;
+  final int done;
+  final String said;
+
+  /// The last four full weeks, oldest first.
+  final List<int> weeks;
+
+  /// Next week's size, when another fits better.
+  final int? suggested;
+
+  /// The check-in sentence, when there is one.
+  final String? checkIn;
+  final int? weeksLeft;
+}
+
+/// Food and water, today and this week (ADR-0171), as `brain_health`
+/// answers it. Every sentence is the core's.
+class Health {
+  const Health({
+    required this.glasses,
+    required this.goal,
+    required this.meals,
+    required this.said,
+    required this.weekSaid,
+    this.weekLines = const <String>[],
+    this.week = const <int>[],
+  });
+
+  static const Health none = Health(
+    glasses: 0,
+    goal: 0,
+    meals: <String, bool?>{},
+    said: '',
+    weekSaid: '',
+  );
+
+  static Health parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final Object? t = decoded['today'];
+    final Object? w = decoded['week'];
+    if (t is! Map<String, dynamic> || w is! Map<String, dynamic>) return none;
+    return Health(
+      glasses: _int(t, 'glasses'),
+      goal: _int(t, 'goal'),
+      meals: <String, bool?>{
+        for (final Object? m in (t['meals'] as List?) ?? const <Object?>[])
+          if (m is Map<String, dynamic> && _str(m, 'meal').isNotEmpty)
+            _str(m, 'meal'): m['ate'] as bool?,
+      },
+      said: _str(t, 'said'),
+      weekSaid: _str(w, 'said'),
+      weekLines: <String>[
+        for (final Object? l in (w['lines'] as List?) ?? const <Object?>[])
+          if (l is String) l,
+      ],
+      week: <int>[
+        for (final Object? g in (w['glasses'] as List?) ?? const <Object?>[])
+          if (g is num) g.toInt(),
+      ],
+    );
+  }
+
+  /// Glasses today, and the reader's own goal (0 for none).
+  final int glasses;
+  final int goal;
+
+  /// Each meal - `breakfast`, `lunch`, `dinner` - eaten, skipped, or null
+  /// when not logged.
+  final Map<String, bool?> meals;
+
+  /// Today in a sentence.
+  final String said;
+
+  /// The week in a sentence, the lines under it, and glasses each day.
+  final String weekSaid;
+  final List<String> weekLines;
+  final List<int> week;
+}
+
+/// A letter from Saekhi about a month (ADR-0170), as `brain_letter`
+/// answers it. Every sentence is the core's.
+class Letter {
+  const Letter({
+    required this.month,
+    required this.opening,
+    required this.lines,
+    required this.closing,
+    required this.signed,
+    this.soFar = false,
+    this.empty = true,
+  });
+
+  static const Letter none = Letter(
+    month: '',
+    opening: '',
+    lines: <String>[],
+    closing: '',
+    signed: '',
+  );
+
+  static Letter parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    return Letter(
+      month: _str(decoded, 'month'),
+      opening: _str(decoded, 'opening'),
+      lines: <String>[
+        for (final Object? l
+            in (decoded['lines'] as List?) ?? const <Object?>[])
+          if (l is String) l,
+      ],
+      closing: _str(decoded, 'closing'),
+      signed: _str(decoded, 'signed'),
+      soFar: decoded['so_far'] == true,
+      empty: decoded['empty'] != false,
+    );
+  }
+
+  /// The month it is about: `October`.
+  final String month;
+  final bool soFar;
+  final String opening;
+
+  /// One sentence per part of the record with something in it.
+  final List<String> lines;
+  final String closing;
+
+  /// The name the reader gave Saekhi.
+  final String signed;
+
+  /// Whether the month had nothing in it.
+  final bool empty;
+}
+
+/// This week's spending (ADR-0168), as `brain_spending` answers it. Every
+/// amount arrives written by the core, so nothing here formats money.
+class Spending {
+  const Spending({
+    required this.currency,
+    required this.total,
+    required this.totalSaid,
+    required this.said,
+    this.lastWeek = 0,
+    this.byKind = const <SpendKindRow>[],
+    this.days = const <int>[],
+    this.budget,
+    this.budgetSaid,
+    this.left,
+    this.lines = const <String>[],
+    this.recent = const <SpendRow>[],
+  });
+
+  static const Spending none = Spending(
+    currency: 'INR',
+    total: 0,
+    totalSaid: '',
+    said: '',
+  );
+
+  static Spending parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final Map<String, dynamic> m = decoded;
+    List<Object?> list(String key) => (m[key] as List?) ?? const <Object?>[];
+    return Spending(
+      currency: _maybe(m, 'currency') ?? 'INR',
+      total: _int(m, 'total'),
+      totalSaid: _str(m, 'total_said'),
+      said: _str(m, 'said'),
+      lastWeek: _int(m, 'last_week'),
+      byKind: <SpendKindRow>[
+        for (final Object? k in list('by_kind'))
+          if (k is Map<String, dynamic>)
+            SpendKindRow(
+              kind: _str(k, 'kind'),
+              minor: _int(k, 'minor'),
+              said: _str(k, 'said'),
+            ),
+      ],
+      days: <int>[
+        for (final Object? d in list('days'))
+          if (d is num) d.toInt(),
+      ],
+      budget: (m['budget'] as num?)?.toInt(),
+      budgetSaid: _maybe(m, 'budget_said'),
+      left: (m['left'] as num?)?.toInt(),
+      lines: <String>[
+        for (final Object? l in list('lines'))
+          if (l is String) l,
+      ],
+      recent: <SpendRow>[
+        for (final Object? r in list('recent'))
+          if (r is Map<String, dynamic> && _str(r, 'id').isNotEmpty)
+            SpendRow(
+              id: _str(r, 'id'),
+              at: _instant(r['at_ms']),
+              amount: _str(r, 'amount'),
+              on: _str(r, 'on'),
+              kind: _str(r, 'kind'),
+            ),
+      ],
+    );
+  }
+
+  /// The three-letter code the week is counted in.
+  final String currency;
+
+  /// This week, in the smallest unit, and written.
+  final int total;
+  final String totalSaid;
+
+  /// The week in a sentence, and a few lines under it.
+  final String said;
+  final List<String> lines;
+  final int lastWeek;
+
+  /// This week by kind, most first.
+  final List<SpendKindRow> byKind;
+
+  /// Each day of this week, Monday first, in the smallest unit.
+  final List<int> days;
+
+  /// The weekly budget and what is left of it, when one is set.
+  final int? budget;
+  final String? budgetSaid;
+  final int? left;
+
+  /// This week's spends, newest first.
+  final List<SpendRow> recent;
+}
+
+/// One kind's share of the week.
+class SpendKindRow {
+  const SpendKindRow({
+    required this.kind,
+    required this.minor,
+    required this.said,
+  });
+
+  final String kind;
+  final int minor;
+  final String said;
+}
+
+/// One spend this week. [id] is the `Spent` op's own id, which takes it back.
+class SpendRow {
+  const SpendRow({
+    required this.id,
+    required this.at,
+    required this.amount,
+    required this.on,
+    required this.kind,
+  });
+
+  final String id;
+  final DateTime? at;
+  final String amount;
+  final String on;
+  final String kind;
+}
+
+class PracticeView {
+  const PracticeView({
+    required this.skills,
+    required this.firstDay,
+    required this.calendar,
+    required this.weekMinutes,
+  });
+
+  static const PracticeView none = PracticeView(
+    skills: <SkillStanding>[],
+    firstDay: 0,
+    calendar: <int>[],
+    weekMinutes: 0,
+  );
+
+  factory PracticeView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return PracticeView(
+      skills: <SkillStanding>[
+        for (final Object? row in (m['skills'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>) SkillStanding.from(row),
+      ],
+      firstDay: _int(m, 'first_day'),
+      calendar: _minutes(m['calendar']),
+      weekMinutes: _int(m, 'week_minutes'),
+    );
+  }
+
+  /// Most recently practised first.
+  final List<SkillStanding> skills;
+
+  /// The local day number (days since 1 Jan 1970) the calendars begin on,
+  /// always a Monday, so the heatmap's columns are weeks.
+  final int firstDay;
+
+  /// Minutes on each day across every skill, oldest first, 26 weeks.
+  final List<int> calendar;
+
+  /// Minutes this week across every skill.
+  final int weekMinutes;
+
+  /// One skill, or null.
+  SkillStanding? find(String skill) {
+    for (final SkillStanding s in skills) {
+      if (s.skill == skill) return s;
+    }
+    return null;
+  }
+
+  /// The day a calendar cell stands for, as a local date. Counted in UTC so
+  /// a change of clocks cannot move a cell by a day.
+  DateTime dayOf(int index) {
+    final DateTime d = DateTime.utc(1970).add(Duration(days: firstDay + index));
+    return DateTime(d.year, d.month, d.day);
+  }
+
+  /// The cell that is today, which may be before the end of the calendar:
+  /// it runs to the end of this week.
+  int todayIndex(DateTime now) =>
+      DateTime.utc(
+        now.year,
+        now.month,
+        now.day,
+      ).difference(DateTime.utc(1970)).inDays -
+      firstDay;
+}
+
+List<int> _minutes(Object? held) => <int>[
+  for (final Object? n in (held as List?) ?? const <Object?>[])
+    (n as num?)?.toInt() ?? 0,
+];
+
+/// One skill: its hours, how warm it is, its level and what came of it.
+class SkillStanding {
+  const SkillStanding({
+    required this.skill,
+    required this.name,
+    required this.minutes,
+    required this.targetHours,
+    required this.level,
+    required this.heat,
+    required this.weekMinutes,
+    required this.weekDays,
+    required this.perWeek,
+    required this.sessionMinutes,
+    required this.achievements,
+    required this.calendar,
+    this.nextLevel,
+    this.nextLevelMinutes = 0,
+    this.last,
+    this.next,
+    this.pace,
+    this.journal = const <JournalEntry>[],
+  });
+
+  factory SkillStanding.from(Map<String, dynamic> m) {
+    final Object? next = m['next_level'];
+    return SkillStanding(
+      skill: _str(m, 'skill'),
+      name: _str(m, 'name'),
+      minutes: _int(m, 'minutes'),
+      targetHours: _int(m, 'target_hours'),
+      level: _str(m, 'level'),
+      nextLevel: next is Map<String, dynamic> ? _maybe(next, 'level') : null,
+      nextLevelMinutes: next is Map<String, dynamic>
+          ? _int(next, 'minutes')
+          : 0,
+      heat: _str(m, 'heat'),
+      weekMinutes: _int(m, 'week_minutes'),
+      weekDays: _int(m, 'week_days'),
+      perWeek: _int(m, 'per_week'),
+      sessionMinutes: _int(m, 'session_minutes'),
+      last: _instant(m['last_ms']),
+      next: _maybe(m, 'next'),
+      pace: _maybe(m, 'pace'),
+      achievements: <Achievement>[
+        for (final Object? a
+            in (m['achievements'] as List?) ?? const <Object?>[])
+          if (a is Map<String, dynamic>)
+            Achievement(name: _str(a, 'name'), at: _instant(a['at_ms'])),
+      ],
+      calendar: _minutes(m['calendar']),
+      journal: <JournalEntry>[
+        for (final Object? e in _list(m['journal']))
+          if (e is Map<String, dynamic>) JournalEntry.from(e),
+      ],
+    );
+  }
+
+  /// The skill's journal (ADR-0159): the latest sessions, newest first.
+  final List<JournalEntry> journal;
+
+  final String skill;
+  final String name;
+
+  /// Every minute ever practised.
+  final int minutes;
+
+  /// The reader's goal, in hours (10,000 unless they chose another).
+  final int targetHours;
+
+  /// The level's word, worded by the core: Beginner to Goated.
+  final String level;
+
+  /// The next level's word and the minutes still to go, or null at the top.
+  final String? nextLevel;
+  final int nextLevelMinutes;
+
+  /// Cold, Cool, Warm, Hot or Glowing - how recently and how much.
+  final String heat;
+
+  /// This week: minutes, and on how many days.
+  final int weekMinutes;
+  final int weekDays;
+
+  /// What the reader planned: days a week, minutes a session.
+  final int perWeek;
+  final int sessionMinutes;
+
+  /// The last session.
+  final DateTime? last;
+
+  /// What the last session said to work on next.
+  final String? next;
+
+  /// "At this pace, ..." - worded by the core, null when too early to say.
+  final String? pace;
+
+  final List<Achievement> achievements;
+
+  /// Minutes on each day, the same 26 weeks as [PracticeView.calendar].
+  final List<int> calendar;
+
+  /// Hours, one decimal under ten.
+  String get hours {
+    final double h = minutes / 60;
+    if (h >= 10) return '${h.floor()}';
+    return h.toStringAsFixed(1).replaceAll(RegExp(r'\.0$'), '');
+  }
+
+  /// How far towards the goal, 0 to 1.
+  double get towardGoal =>
+      targetHours <= 0 ? 0 : math.min(1, minutes / (targetHours * 60));
+}
+
+/// Something a skill earned, and when.
+class Achievement {
+  const Achievement({required this.name, this.at});
+
+  final String name;
+  final DateTime? at;
+}
+
+/// Day one, answered (ADR-0156). From `brain_start_with`.
+///
+/// [started] is the one thing the shell reads: until the reader has said
+/// what they are working towards - a roadmap, a course, a skill or a topic of
+/// their own - the app asks; from then on it shows everything.
+class StartView {
+  const StartView({
+    required this.started,
+    required this.exams,
+    required this.courses,
+    required this.skills,
+    required this.topics,
+    required this.gym,
+    required this.sleep,
+    required this.bed,
+    required this.wake,
+    required this.hoursFrom,
+  });
+
+  /// Nothing said yet, as on an empty log - and the honest default before
+  /// the core has answered.
+  static const StartView none = StartView(
+    started: false,
+    exams: 0,
+    courses: 0,
+    skills: 0,
+    topics: 0,
+    gym: false,
+    sleep: null,
+    bed: 23 * 60,
+    wake: 7 * 60,
+    hoursFrom: 'usual',
+  );
+
+  static StartView parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return none;
+    final Map<String, dynamic> m = decoded;
+    return StartView(
+      started: m['started'] == true,
+      exams: _int(m, 'exams'),
+      courses: _int(m, 'courses'),
+      skills: _int(m, 'skills'),
+      topics: _int(m, 'topics'),
+      gym: m['gym'] == true,
+      sleep: m['sleep'] as String?,
+      bed: _int(m, 'bed'),
+      wake: _int(m, 'wake'),
+      hoursFrom: (m['hours_from'] as String?) ?? 'usual',
+    );
+  }
+
+  final bool started;
+  final int exams;
+  final int courses;
+  final int skills;
+  final int topics;
+  final bool gym;
+
+  /// `fixed`, `not_fixed`, or null when not answered.
+  final String? sleep;
+
+  /// Bed, local minutes; past 1440 when it is after midnight.
+  final int bed;
+
+  /// Waking, local minutes.
+  final int wake;
+
+  /// Where the hours came from: `said`, `nights` or `usual`.
+  final String hoursFrom;
+}
+
+/// One thing ready for the reader's go-ahead (ADR-0157). From
+/// `brain_ready_with`.
+class Offer {
+  const Offer({
+    required this.key,
+    required this.helper,
+    required this.title,
+    required this.said,
+    required this.go,
+    required this.kind,
+    this.other,
+    this.task,
+    this.course,
+  });
+
+  static List<Offer> parseAll(String json) => <Offer>[
+    for (final Map<String, dynamic> m in _rows(json))
+      Offer(
+        key: _str(m, 'key'),
+        helper: _str(m, 'helper'),
+        title: _str(m, 'title'),
+        said: _str(m, 'said'),
+        go: _str(m, 'go'),
+        kind: _str(m, 'kind'),
+        other: m['other'] as String?,
+        task: m['task'] as String?,
+        course: m['course'] as String?,
+      ),
+  ];
+
+  /// Stable: what "Not now" remembers.
+  final String key;
+
+  /// Who prepared it: `Planner`, `Keeper` or `Coach`.
+  final String helper;
+  final String title;
+
+  /// Where it came from and why now.
+  final String said;
+
+  /// The main button's word.
+  final String go;
+
+  /// A second answer's word (a class: `Missed it`), or null.
+  final String? other;
+
+  /// `note`, `class`, `way`, `practise` or `sleep`.
+  final String kind;
+
+  /// The task, for `way`.
+  final String? task;
+
+  /// The course, for `class`.
+  final String? course;
+}
+
+/// Something said to be done to the day, offered for one tap (ADR-0165):
+/// "gym done", "I attended Physics", "done with the fee". Every word is the
+/// core's, and nothing is written until [op] is appended.
+class Deed {
+  const Deed({
+    required this.said,
+    required this.go,
+    required this.done,
+    required this.op,
+  });
+
+  /// `null` when the words were not something to be done, or named nothing
+  /// the log holds.
+  static Deed? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final String said = _str(decoded, 'said');
+    final String op = _str(decoded, 'op');
+    if (said.isEmpty || op.isEmpty) return null;
+    return Deed(
+      said: said,
+      go: _str(decoded, 'go'),
+      done: _str(decoded, 'done'),
+      op: op,
+    );
+  }
+
+  /// What will happen, as a question: "Mark Physics as attended today?"
+  final String said;
+
+  /// The one button's words.
+  final String go;
+
+  /// What to say once it is written.
+  final String done;
+
+  /// The whole op, to append on the tap and never before.
+  final String op;
+}
+
+/// A question about the reader's own day, answered by the core (ADR-0163):
+/// what is next, today, a day this week, what is due, free time, classes,
+/// attendance, the list, practice or review. Every word is the core's.
+class Told {
+  const Told({
+    required this.topic,
+    required this.said,
+    this.lines = const <String>[],
+    this.door = '',
+  });
+
+  /// `null` when the words were not a question about the day.
+  static Told? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final String said = _str(decoded, 'said');
+    if (said.isEmpty) return null;
+    return Told(
+      topic: _str(decoded, 'topic'),
+      said: said,
+      lines: <String>[
+        for (final Object? l
+            in (decoded['lines'] as List?) ?? const <Object?>[])
+          if (l is String) l,
+      ],
+      door: _str(decoded, 'door'),
+    );
+  }
+
+  /// `next`, `today`, `day`, `week`, `due`, `free`, `classes`,
+  /// `attendance`, `list`, `practice` or `review`.
+  final String topic;
+
+  /// The answer, in a sentence or two.
+  final String said;
+
+  /// A few lines under it.
+  final List<String> lines;
+
+  /// Where the whole of it is: `today`, `week`, `list`, `courses`,
+  /// `practice` or `review`.
+  final String door;
+}
+
+/// A job read from typed words (ADR-0157). From `brain_job_with`.
+class Job {
+  const Job({
+    required this.kind,
+    required this.steps,
+    this.helper = '',
+    this.channel,
+    this.to,
+    this.subject,
+    this.body,
+    this.title,
+    this.starts,
+    this.minutes,
+  });
+
+  static Job? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final Map<String, dynamic> m = decoded;
+    return Job(
+      kind: _str(m, 'kind'),
+      helper: _str(m, 'helper'),
+      steps: <String>[
+        for (final Object? s in (m['steps'] as List?) ?? const <Object?>[])
+          if (s is String) s,
+      ],
+      channel: m['channel'] as String?,
+      to: m['to'] as String?,
+      subject: m['subject'] as String?,
+      body: m['body'] as String?,
+      title: m['title'] as String?,
+      starts: _instant(m['starts_ms']),
+      minutes: _maybe(m, 'minutes') == null ? null : _int(m, 'minutes'),
+    );
+  }
+
+  /// `draft`, `event` or `plan`.
+  final String kind;
+
+  /// Who did it: `Writer` for a draft, `Planner` otherwise. Empty from an
+  /// older core.
+  final String helper;
+
+  /// What was done to get here, after the fact.
+  final List<String> steps;
+
+  /// For a draft: `email` or `message`.
+  final String? channel;
+  final String? to;
+  final String? subject;
+  final String? body;
+
+  /// For an event.
+  final String? title;
+  final DateTime? starts;
+  final int? minutes;
+}
+
+/// Replies that fit a shared message (ADR-0157). From `brain_replies`.
+class ReplyChoices {
+  const ReplyChoices({
+    required this.kind,
+    required this.choices,
+    required this.toDo,
+    this.when,
+    this.task,
+    this.due,
+    this.starts,
+  });
+
+  static ReplyChoices? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final Map<String, dynamic> m = decoded;
+    return ReplyChoices(
+      kind: _str(m, 'kind'),
+      choices: <String>[
+        for (final Object? s in (m['choices'] as List?) ?? const <Object?>[])
+          if (s is String) s,
+      ],
+      toDo: m['to_do'] == true,
+      when: m['when'] as String?,
+      task: m['task'] as String?,
+      due: _instant(m['due_ms']),
+      starts: _instant(m['starts_ms']),
+    );
+  }
+
+  /// `meeting`, `request`, `question`, `thanks` or `note`.
+  final String kind;
+  final List<String> choices;
+
+  /// Whether it asks for something to put on the list.
+  final bool toDo;
+
+  /// The time it names, as written.
+  final String? when;
+
+  /// What it asks for, as a line for the list, when it asks.
+  final String? task;
+
+  /// When that is wanted by, when it says.
+  final DateTime? due;
+
+  /// When a meeting it asks for starts, when it says a time.
+  final DateTime? starts;
+}
+
+/// The scroll watch (ADR-0157). From `brain_scroll_watch`.
+class ScrollWatch {
+  const ScrollWatch({
+    required this.on,
+    required this.minutes,
+    required this.apps,
+    this.quietFrom = 23 * 60,
+    this.quietTo = 7 * 60,
+  });
+
+  static const ScrollWatch off = ScrollWatch(
+    on: false,
+    minutes: 0,
+    apps: <String>[],
+  );
+
+  static ScrollWatch parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return off;
+    final Map<String, dynamic> m = decoded;
+    return ScrollWatch(
+      on: m['on'] == true,
+      minutes: _int(m, 'minutes'),
+      apps: <String>[
+        for (final Object? s in (m['apps'] as List?) ?? const <Object?>[])
+          if (s is String) s,
+      ],
+      quietFrom: _maybe(m, 'quiet_from') == null
+          ? 23 * 60
+          : _int(m, 'quiet_from'),
+      quietTo: _maybe(m, 'quiet_to') == null ? 7 * 60 : _int(m, 'quiet_to'),
+    );
+  }
+
+  final bool on;
+  final int minutes;
+  final List<String> apps;
+
+  /// Bedtime and waking, local minutes after midnight: nothing is said
+  /// between them.
+  final int quietFrom;
+  final int quietTo;
+}
+
+/// The week ahead (ADR-0159): seven days the core planned, today first.
+class WeekAhead {
+  const WeekAhead({required this.said, required this.days});
+
+  static const WeekAhead none = WeekAhead(said: '', days: <DayAhead>[]);
+
+  factory WeekAhead.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return WeekAhead(
+      said: _maybe(m, 'said') ?? '',
+      days: <DayAhead>[
+        for (final Object? row in _list(m['days']))
+          if (row is Map<String, dynamic>) DayAhead.from(row),
+      ],
+    );
+  }
+
+  /// One sentence for the week, the core's.
+  final String said;
+
+  /// Seven days, today first.
+  final List<DayAhead> days;
+}
+
+/// One day ahead: its strip, what is due, and its line.
+class DayAhead {
+  const DayAhead({
+    required this.weekday,
+    required this.date,
+    required this.today,
+    required this.line,
+    required this.due,
+    required this.load,
+    required this.stretches,
+  });
+
+  factory DayAhead.from(Map<String, dynamic> m) => DayAhead(
+    weekday: _maybe(m, 'weekday') ?? '',
+    date: _int(m, 'date'),
+    today: m['today'] == true,
+    line: _maybe(m, 'line') ?? '',
+    due: <String>[
+      for (final Object? d in _list(m['due']))
+        if (d is String) d,
+    ],
+    load: _int(m, 'load'),
+    stretches: <Stretch>[
+      for (final Object? row in _list(m['stretches']))
+        if (row is Map<String, dynamic>) Stretch.from(row),
+    ],
+  );
+
+  /// "Mon".
+  final String weekday;
+
+  /// The day of the month.
+  final int date;
+  final bool today;
+
+  /// The core's line for the day.
+  final String line;
+
+  /// What falls due that day.
+  final List<String> due;
+
+  /// The minutes it holds.
+  final int load;
+
+  final List<Stretch> stretches;
+}
+
+/// One block of a day ahead, in local minutes past midnight.
+class Stretch {
+  const Stretch({
+    required this.kind,
+    required this.start,
+    required this.minutes,
+  });
+
+  factory Stretch.from(Map<String, dynamic> m) => Stretch(
+    kind: _maybe(m, 'kind') ?? '',
+    start: _int(m, 'start'),
+    minutes: _int(m, 'minutes'),
+  );
+
+  final String kind;
+  final int start;
+  final int minutes;
+}
+
+/// Your things (ADR-0159): what the reader kept, counted by kind, the dates
+/// found in it that are still ahead, and the newest things.
+class ThingsView {
+  const ThingsView({
+    required this.notes,
+    required this.pictures,
+    required this.links,
+    required this.documents,
+    required this.fresh,
+    required this.found,
+    required this.recent,
+  });
+
+  static const ThingsView none = ThingsView(
+    notes: 0,
+    pictures: 0,
+    links: 0,
+    documents: 0,
+    fresh: 0,
+    found: <FoundThing>[],
+    recent: <RecentThing>[],
+  );
+
+  factory ThingsView.parse(String json) {
+    final Map<String, dynamic> m = _obj(json);
+    return ThingsView(
+      notes: _int(m, 'notes'),
+      pictures: _int(m, 'pictures'),
+      links: _int(m, 'links'),
+      documents: _int(m, 'documents'),
+      fresh: _int(m, 'new'),
+      found: <FoundThing>[
+        for (final Object? row in _list(m['found']))
+          if (row is Map<String, dynamic>) FoundThing.from(row),
+      ],
+      recent: <RecentThing>[
+        for (final Object? row in _list(m['recent']))
+          if (row is Map<String, dynamic>) RecentThing.from(row),
+      ],
+    );
+  }
+
+  final int notes;
+  final int pictures;
+  final int links;
+  final int documents;
+
+  /// Kept and not yet looked at.
+  final int fresh;
+  final List<FoundThing> found;
+  final List<RecentThing> recent;
+}
+
+/// A date found in something kept.
+class FoundThing {
+  const FoundThing({
+    required this.title,
+    required this.said,
+    required this.from,
+    required this.start,
+    this.note,
+    this.capture,
+  });
+
+  factory FoundThing.from(Map<String, dynamic> m) => FoundThing(
+    title: _maybe(m, 'title') ?? '',
+    said: _maybe(m, 'said') ?? '',
+    from: _maybe(m, 'from') ?? '',
+    start: DateTime.fromMillisecondsSinceEpoch(_int(m, 'start_ms')),
+    note: _maybe(m, 'note'),
+    capture: _maybe(m, 'capture'),
+  );
+
+  final String title;
+
+  /// When, as written.
+  final String said;
+
+  /// Where it was found, worded by the core.
+  final String from;
+  final DateTime start;
+  final String? note;
+  final String? capture;
+}
+
+/// One of the newest things kept.
+class RecentThing {
+  const RecentThing({
+    required this.title,
+    required this.kind,
+    required this.at,
+    this.note,
+    this.capture,
+  });
+
+  factory RecentThing.from(Map<String, dynamic> m) => RecentThing(
+    title: _maybe(m, 'title') ?? '',
+    kind: _maybe(m, 'kind') ?? '',
+    at: DateTime.fromMillisecondsSinceEpoch(_int(m, 'at_ms')),
+    note: _maybe(m, 'note'),
+    capture: _maybe(m, 'capture'),
+  );
+
+  final String title;
+
+  /// "Note", "Screenshot", "PDF", "Page", "Video".
+  final String kind;
+  final DateTime at;
+  final String? note;
+  final String? capture;
+}
+
+/// One session in a skill's journal (ADR-0159).
+class JournalEntry {
+  const JournalEntry({
+    required this.at,
+    required this.minutes,
+    this.focus,
+    this.next,
+    this.lesson,
+    this.lessonTitle,
+  });
+
+  factory JournalEntry.from(Map<String, dynamic> m) => JournalEntry(
+    at: _instant(m['at_ms']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+    minutes: _int(m, 'minutes'),
+    focus: _maybe(m, 'focus'),
+    next: _maybe(m, 'next'),
+    lesson: _maybe(m, 'lesson'),
+    lessonTitle: _maybe(m, 'lesson_title'),
+  );
+
+  final DateTime at;
+  final int minutes;
+
+  /// What it worked on.
+  final String? focus;
+
+  /// What it said to work on next time.
+  final String? next;
+
+  /// The saved lesson counted as this practice, and its title.
+  final String? lesson;
+  final String? lessonTitle;
+}
+
+/// What one call into the core has cost on this phone (ADR-0160).
+class CoreCost {
+  const CoreCost({
+    required this.call,
+    required this.calls,
+    required this.totalUs,
+    required this.maxUs,
+  });
+
+  /// The call's name at the boundary: `day_with`, `append`, `open`.
+  final String call;
+
+  /// How many times it ran.
+  final int calls;
+
+  /// The time all of those runs took, in microseconds.
+  final int totalUs;
+
+  /// The slowest single run, in microseconds.
+  final int maxUs;
+
+  /// The table, costliest first; empty when it cannot be read.
+  static List<CoreCost> parseAll(String json) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(json);
+    } on FormatException {
+      return const <CoreCost>[];
+    }
+    if (decoded is! List) return const <CoreCost>[];
+    return <CoreCost>[
+      for (final Object? row in decoded)
+        if (row is Map)
+          CoreCost(
+            call: row['call'] is String ? row['call'] as String : '',
+            calls: row['calls'] is num ? (row['calls'] as num).toInt() : 0,
+            totalUs: row['total_us'] is num
+                ? (row['total_us'] as num).toInt()
+                : 0,
+            maxUs: row['max_us'] is num ? (row['max_us'] as num).toInt() : 0,
+          ),
+    ];
   }
 }

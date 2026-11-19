@@ -372,57 +372,33 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
                     maxHeight: maxH + under,
                     minHeight: widget.tall ?? false ? maxH + under : 0,
                   ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(R.sheet),
-                      ),
-                      border: p.isDark
-                          ? Border(
-                              top: BorderSide(color: p.rule, width: M.hair),
-                            )
-                          : null,
-                      boxShadow: [
-                        BoxShadow(
-                          color: p.isDark
-                              ? const Color(0xB3000000)
-                              : const Color(0x33171A22),
-                          blurRadius: 40,
-                          offset: const Offset(0, -8),
+                  child: _Paper(
+                    child: Column(
+                      key: _panelKey,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _Handle(
+                          onDrag: _drag,
+                          onRelease: _release,
+                          onClose: _close,
                         ),
-                      ],
-                    ),
-                    child: Squircle(
-                      radius: R.sheet,
-                      topOnly: true,
-                      child: Column(
-                        key: _panelKey,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _Handle(
-                            onDrag: _drag,
-                            onRelease: _release,
-                            onClose: _close,
-                          ),
-                          ?widget.header,
-                          Flexible(
-                            child: SingleChildScrollView(
-                              controller: widget.controller,
-                              physics: _body,
-                              padding: EdgeInsets.only(
-                                left: M.margin,
-                                right: M.margin,
-                                top: 4,
-                                bottom: bottomRoom(context),
-                              ),
-                              child: widget.child,
+                        ?widget.header,
+                        Flexible(
+                          child: SingleChildScrollView(
+                            controller: widget.controller,
+                            physics: _body,
+                            padding: EdgeInsets.only(
+                              left: M.margin,
+                              right: M.margin,
+                              top: 4,
+                              bottom: bottomRoom(context),
                             ),
+                            child: widget.child,
                           ),
-                          // The surface below the window - see `under`.
-                          const SizedBox(height: under),
-                        ],
-                      ),
+                        ),
+                        // The surface below the window - see `under`.
+                        const SizedBox(height: under),
+                      ],
                     ),
                   ),
                 ),
@@ -506,6 +482,41 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
       curve: ease,
       alignment: Alignment.bottomCenter,
       child: panel,
+    );
+  }
+}
+
+/// The sheet's panel: a page lifted over the screen it came from (ADR-0156,
+/// after ADR-0154's glass).
+class _Paper extends StatelessWidget {
+  const _Paper({required this.child});
+
+  final Widget child;
+
+  static const BorderRadius _top = BorderRadius.vertical(
+    top: Radius.circular(R.sheet),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    // **Paper, not glass** (ADR-0156, the owner: "minimal and cool, inspired
+    // from earlier design"): a solid surface, a hairline along the top, the
+    // shade of a lifted page. Glass is the bar's alone.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: _top,
+        border: Border(top: BorderSide(color: p.rule, width: M.hair)),
+        boxShadow: [
+          BoxShadow(
+            color: p.isDark ? const Color(0xB3000000) : const Color(0x24171A22),
+            blurRadius: 40,
+            offset: const Offset(0, -8),
+          ),
+        ],
+      ),
+      child: Squircle(radius: R.sheet, topOnly: true, child: child),
     );
   }
 }

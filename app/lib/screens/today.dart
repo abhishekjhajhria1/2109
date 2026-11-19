@@ -30,19 +30,25 @@
 /// a thing they know they have.
 library;
 
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
+import '../core/practice_clock.dart';
 import '../core/view.dart';
 import '../core/when.dart';
+import '../design/atmosphere.dart';
+import '../design/feel.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
-import '../design/scene.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
@@ -59,10 +65,14 @@ import '../sheets/shelf_note.dart';
 import '../sheets/remind.dart';
 import '../sheets/tasks.dart';
 import '../shell/shell.dart';
+import '../sheets/practice.dart' show showSkill;
 import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
-import '../sheets/life.dart' show showLife;
+import '../sheets/life.dart' show Act, showLife;
+import 'ahead.dart';
+import 'can_wait.dart';
+import 'ready.dart';
 import 'today_life.dart';
 
 /// The first destination.
@@ -72,6 +82,7 @@ class Today extends StatelessWidget {
     required this.view,
     required this.onOpenMap,
     required this.onReview,
+    this.onAsk,
     this.now,
   });
 
@@ -84,16 +95,27 @@ class Today extends StatelessWidget {
   /// The capsule was pressed.
   final VoidCallback onReview;
 
+  /// Opens Ask (ADR-0156): the box at the foot of the screen. Null draws no
+  /// box, as in a test that does not ask for it.
+  final VoidCallback? onAsk;
+
   /// The day the eyebrow names. Null in the app, where it is today; the camera
   /// fixes it, because a photograph that changes every morning is a golden that
   /// fails every morning.
   final DateTime? now;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      // **The clock keeps the screen true while it is open** (ADR-0158):
+      // what is on now, how far through it is, how long until the next.
+      // The camera fixes the clock; the app reads it every half minute.
+      _Clock(fixed: now, builder: _page);
+
+  Widget _page(BuildContext context, DateTime at) {
     final TodayView today = view.today;
     final List<String> next = _next(view);
     final bool due = today.dueCards > 0;
+    final DayBlock? first = _Now.first(view.day, at);
 
     // The foot floats over the end of the list, so the list has to scroll far
     // enough for its last row to come clear of it. **Always**, now: the capture
@@ -104,90 +126,143 @@ class Today extends StatelessWidget {
     // could stack it stopped being true, and a list that reserves one row while
     // the foot draws two hides its own last line with nowhere left to scroll.
     // [_Foot.room] is the one answer both sides read.
-    final double foot = _Foot.room(context, due ? _verb : null) + 40;
+    // **With the Ask box, the foot is one row** (ADR-0156): the box and the
+    // capture key. The review moves up into the page, under the lead, so the
+    // foot never stacks into half the screen at a large text size.
+    final bool asks = onAsk != null;
+    final bool footFill = due && !asks;
+    final double foot = _Foot.room(context, footFill ? _verb : null) + 40;
 
     return Stack(
       children: [
-        CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _Hero(
-                view: view,
-                day: now ?? DateTime.now(),
-                onOpenMap: onOpenMap,
+        // **Day or Week** (ADR-0159): the switch at the top flips the page
+        // between today and the week ahead the core planned.
+        _WeekSwitch(
+          builder: (BuildContext context, bool week, ValueChanged<bool> setWeek) => CustomScrollView(
+            slivers: [
+              // **The date, the switch, the one sentence and the day's arc**
+              // (ADR-0159), on the moving light.
+              SliverToBoxAdapter(
+                child: _Top(view: view, day: at, week: week, onWeek: setWeek),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Measured(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: M.margin,
-                    right: M.margin,
-                    top: 10,
-                    bottom: bottomRoom(context) + foot,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // ---- the spine, which the reader cannot compose ----
-                      //
-                      // The census, the one display sentence, and — in the foot
-                      // below — the capture key. A reader who could hide the
-                      // lead would have an app that never says the thing it
-                      // exists to say, and one who could hide the key would
-                      // have an app with no door. ADR-0081 section 2.
-                      // Only on a launch that started safe (ADR-0084) —
-                      // absent every other day, which is nearly all of them.
-                      const _Safe(),
-                      _Legend(
-                        census: today.census,
-                        recall: today.recall,
-                        lanterns: view.scene.lanterns,
-                      ),
-                      const SizedBox(height: 22),
-                      // **The one display voice on the screen.** Which sentence
-                      // gets it is decided in one place, because two things set
-                      // in Fraunces thirty points apart is a screen with two
-                      // headlines, and the reader picks the wrong one.
-                      _Lead(view: view, today: today),
-                      // **Ward, when it has something to offer** (ADR-0138):
-                      // an introduction until the reader sets it up, the
-                      // look-back in the evening, and a word when a kind of
-                      // nudge stopped. Part of the spine, absent most of the
-                      // day.
-                      _Ward(
-                        ward: view.ward,
-                        back: view.resurfaced,
-                        week: view.week,
-                      ),
-                      // **The week in view** (ADR-0145): the stop sign, what
-                      // cannot be missed, today's exercise, a class at risk,
-                      // what keeps moving, a heavy week ahead - first, so the
-                      // things that matter most are the easiest to see.
-                      TodayLife(life: view.life),
+              SliverToBoxAdapter(
+                child: Measured(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: M.margin,
+                      right: M.margin,
+                      top: 0,
+                      bottom: bottomRoom(context) + foot,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: week
+                          ? <Widget>[
+                              AheadPane(ahead: view.ahead, day: view.day),
+                            ]
+                          : [
+                              const _Safe(),
+                              // **What to do right now** (ADR-0158): the block of the
+                              // day that is on, or next, with its one action. The
+                              // review rides inside it as a quiet row when something
+                              // else is on - one filled button on the screen, never
+                              // two - and stands alone only on a day with no plan.
+                              if (first != null)
+                                // A block that ends hands over to the next by a
+                                // cross-fade: the system changed state, so the curve,
+                                // and no travel (`motion`).
+                                AnimatedSwitcher(
+                                  duration: travel(context, D.reveal),
+                                  switchInCurve: ease,
+                                  switchOutCurve: ease,
+                                  child: _Now(
+                                    key: ValueKey<String>(
+                                      '${first.kind} ${first.starts} ${first.title}',
+                                    ),
+                                    block: first,
+                                    at: at,
+                                    onReview: onReview,
+                                    review:
+                                        due && asks && first.kind != 'review'
+                                        ? _begin(today)
+                                        : null,
+                                  ),
+                                )
+                              else if (due && asks)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _begin(today),
+                                ),
+                              // ---- the spine, which the reader cannot compose ----
+                              //
+                              // The census, the one display sentence, and — in the foot
+                              // below — the capture key. A reader who could hide the
+                              // lead would have an app that never says the thing it
+                              // exists to say, and one who could hide the key would
+                              // have an app with no door. ADR-0081 section 2.
+                              // Only on a launch that started safe (ADR-0084) —
+                              // absent every other day, which is nearly all of them:
+                              // drawn above, under the sky.
+                              // **Ward, when it has something to offer** (ADR-0138):
+                              // an introduction until the reader sets it up, the
+                              // look-back in the evening, and a word when a kind of
+                              // nudge stopped. Part of the spine, absent most of the
+                              // day.
+                              _Ward(
+                                ward: view.ward,
+                                back: view.resurfaced,
+                                week: view.week,
+                              ),
+                              // **Ready for your go-ahead** (ADR-0157): everything
+                              // prepared and waiting on one tap - a note's line, a
+                              // class to mark, a task in the way, a skill behind,
+                              // the hours the nights suggest. Absent when nothing
+                              // is ready.
+                              ReadyList(
+                                offers: view.ready,
+                                asks: view.life.ask,
+                              ),
+                              // **The week in view** (ADR-0145): the stop sign, what
+                              // cannot be missed, today's exercise, a class at risk,
+                              // what keeps moving, a heavy week ahead - first, so the
+                              // things that matter most are the easiest to see. What
+                              // the go-ahead list already holds is not drawn twice.
+                              TodayLife(
+                                life: view.life,
+                                ready: <String>{
+                                  for (final Offer o in view.ready)
+                                    ?(o.task ?? o.course),
+                                },
+                              ),
+                              // **What can wait** (ADR-0169): under what
+                              // cannot be missed, when the day holds more
+                              // than it has room for. Absent most days.
+                              CanWait(day: view.day),
 
-                      // ---- the bands, in the reader's own order ----
-                      //
-                      // **No branch here decides whether a band appears.** The
-                      // core answers an ordered list, already filtered by what
-                      // has arrived, and this loop draws it — so the policy
-                      // lives in one place all three surfaces read, and a band
-                      // that has not arrived is not in the widget tree at all
-                      // rather than drawn and disabled (ADR-0028, ADR-0081).
-                      for (final String band in view.composition.bands)
-                        _band(
-                          band,
-                          view: view,
-                          today: today,
-                          next: next,
-                          onOpenMap: onOpenMap,
-                        ),
-                    ],
+                              // ---- the bands, in the reader's own order ----
+                              //
+                              // **No branch here decides whether a band appears.** The
+                              // core answers an ordered list, already filtered by what
+                              // has arrived, and this loop draws it — so the policy
+                              // lives in one place all three surfaces read, and a band
+                              // that has not arrived is not in the widget tree at all
+                              // rather than drawn and disabled (ADR-0100 §5, ADR-0081).
+                              for (final String band in view.composition.bands)
+                                _band(
+                                  band,
+                                  view: view,
+                                  today: today,
+                                  next: next,
+                                  onOpenMap: onOpenMap,
+                                  at: at,
+                                ),
+                            ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         // **The foot holds at most one fill, and always one door** (ADR-0074).
         //
@@ -203,8 +278,9 @@ class Today extends StatelessWidget {
           child: ShellFoot(
             child: CapsuleFoot(
               child: _Foot(
-                fill: due ? _begin(today) : null,
+                fill: footFill ? _begin(today) : null,
                 onCapture: () => showCapture(context),
+                onAsk: onAsk,
               ),
             ),
           ),
@@ -229,6 +305,7 @@ class Today extends StatelessWidget {
     required TodayView today,
     required List<String> next,
     required VoidCallback? onOpenMap,
+    required DateTime at,
   }) {
     switch (band) {
       // **What the core noticed**, because a suggestion means something
@@ -251,7 +328,12 @@ class Today extends StatelessWidget {
       // about to be lost still leads; before what was asked for, because the
       // plan already holds the asks that have a time.
       case 'day':
-        return _Day(view: view, onReview: onReview);
+        return _Day(
+          view: view,
+          onReview: onReview,
+          at: at,
+          shown: _Now.first(view.day, at),
+        );
       case 'asked':
         return _Asked(view: view);
       case 'waiting':
@@ -460,7 +542,7 @@ class Today extends StatelessWidget {
 /// about it — a control found without looking. It is the fill that gives way,
 /// because the fill is the thing that changes from day to day anyway.
 class _Foot extends StatelessWidget {
-  const _Foot({required this.fill, required this.onCapture});
+  const _Foot({required this.fill, required this.onCapture, this.onAsk});
 
   /// The reader's own queue, when there is one. Typed as a [Capsule] rather
   /// than a `Widget` because the arrangement below turns on its verb, and a
@@ -468,6 +550,9 @@ class _Foot extends StatelessWidget {
   final Capsule? fill;
 
   final VoidCallback onCapture;
+
+  /// Opens Ask, from the box that leads the foot (ADR-0156).
+  final VoidCallback? onAsk;
 
   /// Between the two objects, and above them when they stack.
   static const double _gap = 10;
@@ -514,6 +599,8 @@ class _Foot extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget key = CaptureKey(onTap: onCapture);
     final Capsule? fill = this.fill;
+    // Ask is a tab since ADR-0159, so the foot is the capture key alone on a
+    // day with nothing to begin.
     if (fill == null) {
       return Row(children: <Widget>[const Spacer(), key]);
     }
@@ -536,361 +623,6 @@ class _Foot extends StatelessWidget {
         Align(alignment: Alignment.centerRight, child: key),
       ],
     );
-  }
-}
-
-/// The reader's own sky, with the census standing on its horizon.
-///
-/// Full-bleed and above the safe area, because a sky that stops at the status
-/// bar is a picture in a box. **One gesture, a tap**, which opens the map —
-/// it is a picture of the map, not the map, so it takes no pan and no pinch.
-class _Hero extends StatelessWidget {
-  const _Hero({required this.view, required this.day, required this.onOpenMap});
-
-  final CoreView view;
-  final DateTime day;
-  final VoidCallback? onOpenMap;
-
-  /// How far below the status bar the stars may begin: the eyebrow's inset
-  /// and its line, and a little air, so no star is ever placed under a word.
-  static const double _eyebrowRoom = 40;
-
-  /// The moon's radius (ADR-0092). A quarter of the sky's own height, which is
-  /// what makes it the one thing in the picture the eye goes to first - the
-  /// way a moon is drawn in a frame, not the way it is measured in the sky -
-  /// and small enough that it covers under a twentieth of the stars.
-  static const double _moonRadius = 23;
-
-  /// How far the moon's top stands below where the stars begin.
-  static const double _moonDrop = 8;
-
-  static const List<String> _days = <String>[
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-
-  static const List<String> _months = <String>[
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final double top = MediaQuery.paddingOf(context).top;
-    // The date and the path stand on the painted sky, whose top is always its
-    // deepest tone - so they are the sky's light, in either theme.
-    final TextStyle eyebrow = Typo.section.copyWith(
-      color: const Color(0xF2FFFFFF),
-      shadows: const <Shadow>[Shadow(color: Color(0x66050A1C), blurRadius: 6)],
-    );
-    final List<String> following = view.today.exams
-        .map((String exam) => view.examName(exam))
-        .toList(growable: false);
-    final String path = following.length > 2
-        // What this sky is being measured against. Past two it is a count,
-        // because five names in capitals is a line nobody reads.
-        ? '${following.length} PATHS'
-        : following.join(' + ');
-    final String date =
-        '${_days[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
-    final double? recall = view.today.recall;
-
-    // **The moon stands in the column the words stand in**, its limb on the
-    // margin the path's name ends at, so on a tablet it does not drift to the
-    // edge of a window the eyebrow never reaches.
-    final double width = MediaQuery.sizeOf(context).width;
-    final double columnRight = (width + measuredWidth(context)) / 2 - M.margin;
-    final Offset moonAt = Offset(
-      columnRight - _moonRadius,
-      _moonDrop + _moonRadius,
-    );
-
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The status bar sits on the painted sky, whose top is dark at every
-      // hour, so its icons are light over it in either theme. The shell's own
-      // region takes over again as soon as the hero scrolls away.
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Color(0x00000000),
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
-      ),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpenMap,
-        child: SizedBox(
-          // **Never scaled by the reader's type size.** The sky is a picture, and
-          // two people at different text sizes must see the same one.
-          height: SkyTuning.todayHero.height + top,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // **The sky starts below the date, rather than behind it.** A lit
-              // star landed on "SEP"; a vignette dimmed it to a smudge on the
-              // letters, and then solid ground hid it — and on a first week that
-              // was the reader's only star, which is the one thing this picture
-              // exists to show. Stars are placed by a hash, so the only fix that
-              // holds for everybody is a box the eyebrow is not in.
-              Positioned.fill(
-                child: TweenAnimationBuilder<double>(
-                  // **The moon moves only when the core's answer moved** - after
-                  // a review it waxes by what the review earned, over the same
-                  // time and curve the ticks rise on, so the two read as one
-                  // consequence. A rebuild with the same share starts nothing,
-                  // and under Reduce Motion it is simply at the new share.
-                  tween: Tween<double>(end: recall ?? 0),
-                  duration: travel(context, D.census),
-                  curve: ease,
-                  builder: (BuildContext context, double lit, Widget? _) =>
-                      SceneCanvas(
-                        // **The landscape is the path** (ADR-0094): every
-                        // concept a tree at its temperature, each path a
-                        // mountain, what is slipping mist, today's work
-                        // lanterns, what is due clouds - composed by the core,
-                        // drawn here, and painted in the hour's light behind the
-                        // date as well as under it (ADR-0095).
-                        scene: view.scene,
-                        stageTop: top + _eyebrowRoom,
-                        moon: recall == null
-                            ? null
-                            : Moon(
-                                lit: lit,
-                                centre: moonAt,
-                                radius: _moonRadius,
-                              ),
-                      ),
-                ),
-              ),
-              // A shade at the very top, so the status bar and the date read on
-              // the brightest noon sky: the painting's own zenith, deepened.
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: top + _eyebrowRoom + 16,
-                child: const IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: <Color>[Color(0x40050A1C), Color(0x00050A1C)],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: top + 14,
-                left: 0,
-                right: 0,
-                child: Measured(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                    child: LayoutBuilder(
-                      builder: (BuildContext context, BoxConstraints box) {
-                        final String left = _withSeason(
-                          context,
-                          date: date,
-                          season: view.today.season,
-                          path: path,
-                          style: eyebrow,
-                          room: box.maxWidth,
-                        );
-                        return Row(
-                          children: [
-                            Text(
-                              left,
-                              style: eyebrow,
-                              // A pause, not a symbol: read aloud, the middle
-                              // dot is either skipped or named.
-                              semanticsLabel: left.replaceAll(' · ', ', '),
-                            ),
-                            const SizedBox(width: _gap),
-                            Expanded(
-                              child: Text(
-                                path,
-                                textAlign: TextAlign.end,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: eyebrow,
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              ),
-              // **The ruler steps aside for the landscape** (ADR-0094). A tick
-              // per concept in its temperature and a tree per concept in its
-              // temperature are two pictures of one count, and two pictures of
-              // one thing fight. The forest is the census now; the legend under
-              // it keeps the numbers, and the landscape's spoken line keeps what
-              // a screen reader heard from the ruler. With no scene - no path,
-              // or a core older than the scene - the ruler is still the horizon.
-              if (view.scene.isEmpty)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Measured(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: M.margin),
-                      child: CensusTicks(census: view.today.census),
-                    ),
-                  ),
-                ),
-              // What the landscape holds, for somebody who cannot see it -
-              // heard after the date and before the moon, which is the order
-              // a sighted reader's eye takes it in.
-              if (!view.scene.isEmpty)
-                Positioned.fill(
-                  top: top + _eyebrowRoom,
-                  child: Semantics(
-                    image: true,
-                    label: _sceneSpoken(view.scene, view.today.census),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              // What the moon is, for somebody who cannot see it. The picture
-              // says it to everybody else, and the legend says the number.
-              //
-              // **Last in the stack, so it is heard last.** The hero is one
-              // node to a screen reader - it is one tap, to the map - and its
-              // children are read in paint order: the date and season, the
-              // path, the census, then this. Where you are before how much of
-              // it you hold. It draws nothing and takes no touch, so being on
-              // top changes nothing else.
-              if (recall != null)
-                Positioned(
-                  top: top + _eyebrowRoom + _moonDrop,
-                  left: moonAt.dx - _moonRadius,
-                  width: _moonRadius * 2,
-                  height: _moonRadius * 2,
-                  child: Semantics(
-                    image: true,
-                    label: _moonSpoken(recall),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Between the date and the path's name.
-  static const double _gap = 12;
-
-  /// The date, with the solar term beside it **when the whole line fits**
-  /// (ADR-0092).
-  ///
-  /// The term is the first thing to go: the path's name says what the sky is
-  /// measured against, and the term is only the season it is measured in. It
-  /// goes whole rather than being cut to "AWAKENING OF IN...", because a
-  /// season with its last word missing is not a shorter season, it is a
-  /// broken label.
-  static String _withSeason(
-    BuildContext context, {
-    required String date,
-    required String? season,
-    required String path,
-    required TextStyle style,
-    required double room,
-  }) {
-    if (season == null) return date;
-    final String both = '$date · $season';
-    final TextScaler scaler = MediaQuery.textScalerOf(context);
-    double widthOf(String text) {
-      final TextPainter painter = TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      final double w = painter.width;
-      painter.dispose();
-      return w;
-    }
-
-    return widthOf(both) + _gap + widthOf(path) <= room ? both : date;
-  }
-
-  /// What a screen reader hears for the landscape: what has grown, what is
-  /// slipping, and today's lanterns - the facts the picture is drawn from.
-  static String _sceneSpoken(SceneView scene, Map<Heat, int> census) {
-    final int trees = scene.trees.length;
-    final int grown = scene.trees
-        .where((SceneTree t) => t.stage != Heat.unlit)
-        .length;
-    final int bare = scene.trees
-        .where((SceneTree t) => t.stage == Heat.cooling)
-        .length;
-    final int peaks = scene.peaks.length;
-    // The census in words, as the ruler used to say it - the counts behind
-    // the trees, whatever the cap on how many are drawn.
-    final String counted = <String>[
-      for (final Heat h in censusOrder)
-        if ((census[h] ?? 0) > 0)
-          '${census[h]} ${heatToken(h).word.toLowerCase()}',
-    ].join(', ');
-    final List<String> parts = <String>[
-      'Your landscape: ${peaks == 1 ? 'one mountain for your path' : '$peaks mountains for your paths'}',
-      grown == 0
-          ? '$trees seeds, nothing grown yet'
-          : '$grown of $trees trees grown',
-      if (counted.isNotEmpty) counted,
-      if (bare > 0) '$bare bare and losing leaves, slipping',
-      if (scene.mist > 0) 'mist in the valley',
-      if (scene.lanterns > 0)
-        '${scene.lanterns} ${scene.lanterns == 1 ? 'lantern' : 'lanterns'} '
-            "lit for today's work",
-      _skySpoken(scene),
-    ];
-    return '${parts.join(', ')}.';
-  }
-
-  /// The sky in words: the hour it is painted in, and what its clouds are.
-  static String _skySpoken(SceneView scene) {
-    final String hour = switch (scene.light.phase) {
-      SkyPhase.night => 'a night sky',
-      SkyPhase.dawn => 'a dawn sky',
-      SkyPhase.golden => 'low golden light',
-      SkyPhase.day => 'a day sky',
-      SkyPhase.dusk => 'a dusk sky',
-    };
-    if (scene.clouds == 0) return '$hour, clear: nothing is due';
-    return '$hour with ${scene.clouds} '
-        '${scene.clouds == 1 ? 'cloud' : 'clouds'} for '
-        '${scene.due} ${scene.due == 1 ? 'card' : 'cards'} due';
-  }
-
-  /// What a screen reader hears for the moon. Rounded to a whole percent, as
-  /// the legend draws it, so the two never disagree.
-  static String _moonSpoken(double recall) {
-    final int percent = (recall * 100).round();
-    return percent == 0
-        ? 'A new moon: nothing on your path has been answered yet, so there '
-              'is nothing yet to recall.'
-        : 'The moon is $percent percent lit: you could recall about '
-              '$percent percent of what your path covers, right now.';
   }
 }
 
@@ -924,74 +656,6 @@ class _Safe extends StatelessWidget {
             subtitleLines: 2,
             onTap: host.leaveSafe,
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The words under the horizon: each temperature present, counted, with its
-/// pip — **the word travels with the colour** (I-35).
-class _Legend extends StatelessWidget {
-  const _Legend({
-    required this.census,
-    required this.recall,
-    this.lanterns = 0,
-  });
-
-  /// Today's lanterns (ADR-0094), keyed after the moon: absent at none, like
-  /// the lanterns themselves.
-  final int lanterns;
-
-  final Map<Heat, int> census;
-
-  /// The moon's share (ADR-0092), keyed last as a small moon and a percent.
-  /// **Absent below one percent**: a new moon on day one is a picture of a
-  /// beginning, and "00% RECALL" under it would be a zero said out loud.
-  final double? recall;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double? r = recall;
-    final int percent = r == null ? 0 : (r * 100).round();
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints box) => CensusLegend(
-        census: census,
-        // Measured at the same width the ruler above was, so when one tick
-        // stands for several the legend says how many.
-        per: Ticks.per(
-          box.maxWidth,
-          census.values.fold<int>(0, (int a, int b) => a + b),
-        ),
-        after: <Widget>[
-          if (r != null && percent >= 1)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                // A little larger than a star's pip, because this one is a
-                // shape rather than a hue, and a crescent at six points is a
-                // comma.
-                MoonPip(size: 9 * drawScale(context)),
-                const SizedBox(width: 6),
-                Text(
-                  '${padded(percent)}% RECALL',
-                  style: Typo.instrument.copyWith(color: p.inkSoft),
-                ),
-              ],
-            ),
-          if (lanterns > 0)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                LanternPip(size: 11 * drawScale(context)),
-                const SizedBox(width: 6),
-                Text(
-                  '${padded(lanterns)} TODAY',
-                  style: Typo.instrument.copyWith(color: p.inkSoft),
-                ),
-              ],
-            ),
         ],
       ),
     );
@@ -1049,6 +713,7 @@ class _Waiting extends StatelessWidget {
           children: [
             AppRow(
               flat: true,
+              leading: HueTile(hue: Hue.orange, glyph: Glyphs.inbox),
               title: '${today.inboxCount} to read',
               subtitle: 'about ${today.inboxMinutes} minutes',
               onTap: () => openDesk(context, DeskPart.saved),
@@ -1099,6 +764,7 @@ class _Notes extends StatelessWidget {
           children: <Widget>[
             AppRow(
               flat: true,
+              leading: HueTile(hue: Hue.orange, glyph: Glyphs.note),
               title: 'All notes',
               subtitle: more > 0
                   ? '$more more · pinned, labelled and put away'
@@ -1164,23 +830,484 @@ class _Asked extends StatelessWidget {
   }
 }
 
-/// The day, planned by the core (ADR-0103).
+/// Rebuilds its child every half minute against the clock - or never, with
+/// a [fixed] instant (the camera, a test). Nothing animates on the tick: the
+/// screen is only kept true.
+class _Clock extends StatefulWidget {
+  const _Clock({required this.fixed, required this.builder});
+
+  final DateTime? fixed;
+  final Widget Function(BuildContext, DateTime) builder;
+
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  Timer? _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.fixed == null) {
+      _tick = Timer.periodic(const Duration(seconds: 30), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(context, widget.fixed ?? DateTime.now());
+}
+
+/// The top of Today: the date and the one sentence the screen exists to say,
+/// on **the hour's own light** (ADR-0158).
 ///
-/// **A schedule the reader can read in one pass, and nothing else.** Each row
-/// is a block: what, then when and for how long and why, every word of it the
-/// core's. No progress through the day, no count of what was done, no ring
-/// filling — a plan is a suggestion about time, not a score for keeping it.
+/// The wash is the colour of the sky at this hour on the reader's clock -
+/// the landscape's own table (`SkyLook`), which the core keys by the sun's
+/// height - let down into the ground. It claims only what hour it is, which
+/// is a fact; it carries no reader, no count and no motion beyond a
+/// cross-fade when the hour turns.
+class _Top extends StatelessWidget {
+  const _Top({
+    required this.view,
+    required this.day,
+    this.week = false,
+    this.onWeek,
+  });
+
+  final CoreView view;
+
+  /// The day the date names.
+  final DateTime day;
+
+  /// Whether the page shows the week ahead (ADR-0159).
+  final bool week;
+
+  /// Flips Day and Week; null draws no switch.
+  final ValueChanged<bool>? onWeek;
+
+  static const List<String> _days = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  static const List<String> _months = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+
+  /// Between the date and the path's name.
+  static const double _gap = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double top = MediaQuery.paddingOf(context).top;
+    final TextStyle eyebrow = Typo.section.copyWith(color: p.inkSoft);
+    final List<String> following = view.today.exams
+        .map((String exam) => view.examName(exam))
+        .toList(growable: false);
+    // Past two it is a count: five names on one line is a line nobody reads.
+    final String path = following.length > 2
+        ? '${following.length} paths'
+        : following.join(' + ');
+    final String date =
+        '${_days[day.weekday - 1]} ${day.day} ${_months[day.month - 1]}';
+    final ValueChanged<bool>? onWeek = this.onWeek;
+
+    // No wash of its own since ADR-0159: the moving light is under every
+    // screen, and the top stands on it like everything else.
+    return Padding(
+      padding: EdgeInsets.only(top: top + 20, bottom: 20),
+      child: Measured(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: M.margin),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // **Day or Week** (ADR-0159), on its own line so the date, the
+              // season and the path keep the whole width beneath it.
+              if (onWeek != null) ...<Widget>[
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: DayWeekSwitch(week: week, onWeek: onWeek),
+                ),
+                const SizedBox(height: 10),
+              ],
+              LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints box) {
+                  final String left = _withSeason(
+                    context,
+                    date: date,
+                    season: view.today.season,
+                    path: path,
+                    style: eyebrow,
+                    room: box.maxWidth,
+                  );
+                  return Row(
+                    children: <Widget>[
+                      Text(
+                        left,
+                        style: eyebrow,
+                        // A pause, not a symbol: read aloud, the middle dot
+                        // is either skipped or named.
+                        semanticsLabel: left.replaceAll(' · ', ', '),
+                      ),
+                      const SizedBox(width: _gap),
+                      Expanded(
+                        child: Text(
+                          path,
+                          textAlign: TextAlign.end,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: eyebrow,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+              // **The one display voice on the screen.** Which sentence gets
+              // it is decided in one place, because two things set in
+              // Fraunces thirty points apart is a screen with two headlines.
+              _Lead(view: view, today: view.today),
+              // Which path leads today, for somebody on more than one - the
+              // core's sentence (ADR-0055), under the lead it explains.
+              if (view.today.mix case final Mix mix) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(mix.said, style: Typo.body.copyWith(color: p.inkSoft)),
+              ],
+              // **The day as an arc** from the reader's own waking to their
+              // bed (ADR-0159), now on it and the day's blocks as points.
+              if (!week) DayArc(day: view.day, at: day),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The date, with the solar term beside it **when the whole line fits**
+  /// (ADR-0092). The term goes first, and whole: a season with its last word
+  /// missing is not a shorter season, it is a broken label.
+  static String _withSeason(
+    BuildContext context, {
+    required String date,
+    required String? season,
+    required String path,
+    required TextStyle style,
+    required double room,
+  }) {
+    if (season == null) return date;
+    final String both = '$date · $season';
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    double widthOf(String text) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final double w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return widthOf(both) + _gap + widthOf(path) <= room ? both : date;
+  }
+}
+
+/// **What to do right now** (ADR-0158): the block of the day that is on, or
+/// the next one, with the one thing to do about it.
 ///
-/// Absent when there is no plan and nothing on the list: day one has the lead
-/// and *Next*, and a heading over nothing is not a band. The last row is the
-/// door to everything the reader means to do, with or without a date.
+/// Structured, Things and Raven all open on the day itself rather than on a
+/// picture; this is that, in one pane. Which block it is, what it is called
+/// and why it is there are the core's; the pane only says whether it has
+/// begun, and how far through it is - a fact of the clock, drawn as a
+/// hairline that fills.
+class _Now extends StatelessWidget {
+  const _Now({
+    super.key,
+    required this.block,
+    required this.at,
+    required this.onReview,
+    this.review,
+  });
+
+  final DayBlock block;
+
+  /// The screen's clock.
+  final DateTime at;
+
+  final VoidCallback onReview;
+
+  /// The review, when cards are due and something else is on: a quiet row
+  /// under the action, never a second filled button.
+  final Capsule? review;
+
+  /// The block on now, or the next one: the first whose end is still ahead.
+  static DayBlock? first(DayView day, DateTime at) {
+    for (final DayBlock block in day.blocks) {
+      if (_ends(block).isAfter(at)) return block;
+    }
+    return null;
+  }
+
+  static DateTime _ends(DayBlock block) =>
+      block.ends ?? block.starts.add(Duration(minutes: block.minutes));
+
+  /// `in 25 min`, `in 2 h`, `in 1 h 10 min`.
+  static String _inTime(DateTime from, DateTime to) {
+    // Rounded up: a block 40 seconds away is "in 1 min", never "Next · now".
+    final int minutes = (to.difference(from).inSeconds / 60).ceil();
+    if (minutes < 1) return 'in 1 min';
+    if (minutes < 60) return 'in $minutes min';
+    final int h = minutes ~/ 60;
+    final int m = minutes % 60;
+    return m == 0 ? 'in $h h' : 'in $h h $m min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    final bool on = !block.starts.isAfter(at);
+    final DateTime ends = _ends(block);
+    final Color tint = kindTint(context, block.kind) ?? p.accent;
+    final double through = on
+        ? (at.difference(block.starts).inSeconds /
+                  math.max(1, ends.difference(block.starts).inSeconds))
+              .clamp(0.0, 1.0)
+        : 0;
+    final String? kind = kindWord(block.kind);
+    final String detail = <String>[
+      ?kind,
+      '${block.minutes} min',
+      ?block.from,
+    ].join(' · ');
+    final (String, VoidCallback)? act = _action(context);
+    final Capsule? review = this.review;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        container: true,
+        child: Frost(
+          strong: true,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  if (on) ...<Widget>[
+                    Container(
+                      width: 8 * k,
+                      height: 8 * k,
+                      decoration: BoxDecoration(
+                        color: p.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(
+                    on ? 'Now' : 'Next',
+                    style: Typo.section.copyWith(
+                      color: on ? p.accent : p.inkSoft,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      on
+                          ? 'until ${clockSaid(ends)}'
+                          : '${clockSaid(block.starts)} · '
+                                '${_inTime(at, block.starts)}',
+                      textAlign: TextAlign.end,
+                      style: Typo.sub.copyWith(
+                        color: p.inkSoft,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Container(
+                      width: 4 * k,
+                      decoration: BoxDecoration(
+                        color: kindTint(context, block.kind) ?? p.ruleSoft,
+                        borderRadius: BorderRadius.circular(2 * k),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            block.title,
+                            style: weighted(
+                              Typo.row,
+                              600,
+                            ).copyWith(color: p.ink),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            detail,
+                            style: Typo.sub.copyWith(color: p.inkSoft),
+                          ),
+                          if (block.why.isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 3),
+                            Text(
+                              block.why,
+                              style: Typo.sub.copyWith(
+                                color: p.inkSoft,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // How far through it is: a fact of the clock, never a score.
+              if (on) ...<Widget>[
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: SizedBox(
+                    height: 3,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        ColoredBox(color: p.ruleSoft),
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: through,
+                          child: ColoredBox(color: tint),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              if (act != null) ...<Widget>[
+                const SizedBox(height: 14),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IntrinsicWidth(
+                    child: Act(label: act.$1, main: true, onTap: act.$2),
+                  ),
+                ),
+              ],
+              // Study mode on a study block (ADR-0128), once allowed.
+              if (block.focus) FocusStartRow(block: block),
+              if (review != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: AppRow(
+                    flat: true,
+                    title: review.label,
+                    subtitle: review.detail,
+                    onTap: review.onTap,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The one thing to do about the block, by what it is: begin the review,
+  /// or open what is to be learned or done. A class and the gym are simply
+  /// gone to - marking them is the go-ahead list's, once they end - and a
+  /// rest, a break and a busy hour have nothing to do.
+  (String, VoidCallback)? _action(BuildContext context) {
+    final String? task = block.task;
+    final String? concept = block.concept;
+    return switch (block.kind) {
+      'review' => ('Begin review', onReview),
+      'learn' when concept != null => (
+        'Start',
+        () => showConcept(context, concept),
+      ),
+      'task' when task != null => ('Open', () => showTask(context, task)),
+      // A practice the week needs today (ADR-0172): the skill's clock, the
+      // same one Path starts.
+      'practice' when block.skill != null => (
+        'Start',
+        () {
+          if (PracticeClock.start(block.skill!, block.title)) {
+            Feel.captured();
+            ShellScope.maybeOf(
+              context,
+            )?.say?.call('${block.title} started - Stop in the shade');
+          }
+        },
+      ),
+      _ => null,
+    };
+  }
+}
+
+/// **The rest of today, as a timeline** (ADR-0103, drawn so since ADR-0158):
+/// the time down the side, each block marked by its kind beside the word
+/// that says it, where it came from, and why it is there - the core's words.
+/// The block on now says *Now* where its time would be.
 class _Day extends StatelessWidget {
-  const _Day({required this.view, required this.onReview});
+  const _Day({
+    required this.view,
+    required this.onReview,
+    required this.at,
+    this.shown,
+  });
 
   final CoreView view;
 
   /// Begins the review, for a review block.
   final VoidCallback onReview;
+
+  /// The screen's clock.
+  final DateTime at;
+
+  /// The block the Now card already shows: not drawn a second time, so the
+  /// timeline under it is what comes later.
+  final DayBlock? shown;
 
   @override
   Widget build(BuildContext context) {
@@ -1189,13 +1316,22 @@ class _Day extends StatelessWidget {
     final Palette p = Skin.of(context);
     final String? said = day.said;
     final String? moved = view.moved.said;
+    final List<DayBlock> later = <DayBlock>[
+      for (final DayBlock block in day.blocks)
+        if (!identical(block, shown)) block,
+    ];
+    final String label = later.isEmpty
+        ? 'Your list'
+        : shown != null
+        ? 'Later today'
+        : 'Your day';
 
     return Padding(
       padding: const EdgeInsets.only(top: M.blockGap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const SectionLabel('Your day'),
+          SectionLabel(label),
           // What moved since this part of the day began (ADR-0146): one
           // line, the core's, and only when something the reader's life put
           // in the day moved.
@@ -1212,44 +1348,25 @@ class _Day extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(said, style: Typo.body.copyWith(color: p.inkSoft)),
             ),
-          Ledger(
-            children: <Widget>[
-              for (final DayBlock block in day.blocks) ...<Widget>[
-                AppRow(
-                  flat: true,
-                  title: block.title,
-                  subtitle:
-                      '${clockSaid(block.starts)} · ${block.minutes} min · '
-                      '${block.why}',
-                  subtitleLines: 2,
-                  onTap: _open(context, block),
-                ),
-                // Study mode under the study block on now or next (ADR-0128),
-                // once the reader allowed it. Their tap starts it.
-                if (identical(block, _focusable(day)))
-                  FocusStartRow(block: block),
-              ],
-              AppRow(
-                flat: true,
-                title: 'Things to do',
-                subtitle: 'Write one down, or see them all',
-                onTap: () => showTasks(context),
-              ),
-            ],
+          // **A rail, each block a pane on it** (ADR-0159): the time down
+          // the side, a dot in the kind's colour beside the kind's word,
+          // and the pane says what, how long, where it came from and why.
+          for (final DayBlock block in later)
+            _RailRow(block: block, at: at, onTap: _open(context, block)),
+          const SizedBox(height: 4),
+          Frost(
+            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+            child: AppRow(
+              flat: true,
+              leading: HueTile(hue: Hue.coral, glyph: Glyphs.list),
+              title: 'Things to do',
+              subtitle: 'Write one down, or see them all',
+              onTap: () => showTasks(context),
+            ),
           ),
         ],
       ),
     );
-  }
-
-  /// The study block on now or next that may offer Study mode, if any.
-  static DayBlock? _focusable(DayView day) {
-    final DateTime now = DateTime.now();
-    for (final DayBlock block in day.blocks) {
-      final DateTime? ends = block.ends;
-      if (block.focus && ends != null && ends.isAfter(now)) return block;
-    }
-    return null;
   }
 
   /// What a block opens: its task, its concept, or the review. A rest and a
@@ -1262,6 +1379,10 @@ class _Day extends StatelessWidget {
       'learn' when concept != null => () => showConcept(context, concept),
       'review' => onReview,
       'class' || 'exercise' => () => showLife(context),
+      'practice' when block.skill != null => () => showSkill(
+        context,
+        block.skill!,
+      ),
       _ => null,
     };
   }
@@ -1365,8 +1486,9 @@ class _Adapted extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Which path leads is said under the lead since ADR-0158; the pacing
+    // stays here, beside the list it is about.
     final List<String> said = <String>[
-      if (today.mix case final Mix mix) mix.said,
       if (today.pacing case final String pacing) pacing,
     ];
     if (said.isEmpty) return const SizedBox.shrink();
@@ -1427,7 +1549,7 @@ class _NextRow extends StatelessWidget {
       if (!quiet) token.word,
       // Leverage only where it is worth crossing the screen for — the same
       // five Path uses, so the two screens never disagree about a gateway.
-      if (opens >= 5) 'opens $opens',
+      if (opens >= 5) 'unlocks $opens',
       ?which,
       if (yours > 0) yours == 1 ? '1 of yours on it' : '$yours of yours on it',
     ].join(' · ');
@@ -1772,6 +1894,7 @@ class _Ward extends StatelessWidget {
               if (weekly)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: Hue.cyan, glyph: Glyphs.bars),
                   title: 'Look back at your week',
                   subtitle: week.said,
                   subtitleLines: 2,
@@ -1780,6 +1903,7 @@ class _Ward extends StatelessWidget {
               if (evening)
                 AppRow(
                   flat: true,
+                  leading: HueTile(hue: Hue.indigo, glyph: Glyphs.moon),
                   title: 'Look back at today',
                   subtitle: ward.lookBack.said,
                   subtitleLines: 2,
@@ -1820,5 +1944,204 @@ void openResurfaced(BuildContext context, Resurfaced back) {
     showNote(context, back.id);
   } else {
     showKeptPage(context, capture: back.id, title: back.title);
+  }
+}
+
+/// The Ask box at Today's foot (ADR-0156): a field you tap to ask anything,
+/// or to name a place to go. It opens Ask with the keyboard up; it is not
+/// itself a field, so nothing typed can be lost behind a closed screen.
+class AskBox extends StatelessWidget {
+  const AskBox({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    return Semantics(
+      button: true,
+      label: 'Ask Saekhi, or name a place to go',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        builder: (BuildContext context, bool down, Duration follow) =>
+            AnimatedContainer(
+              duration: follow,
+              height: Capsule.height * k,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: BoxDecoration(
+                color: down ? p.surfaceHover : p.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: p.rule, width: M.hair * 2),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Glyph(Glyphs.ask, size: 18 * k, color: p.inkSoft),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      // At a large text size the short word, whole, rather
+                      // than the phrase cut off.
+                      k >= 1.3 ? 'Ask' : 'Ask, or name a place',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Typo.body.copyWith(color: p.inkSoft),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ),
+    );
+  }
+}
+
+/// Holds whether Today shows the day or the week ahead (ADR-0159). Not
+/// kept between launches: Today opens on the day.
+class _WeekSwitch extends StatefulWidget {
+  const _WeekSwitch({required this.builder});
+
+  final Widget Function(
+    BuildContext context,
+    bool week,
+    ValueChanged<bool> setWeek,
+  )
+  builder;
+
+  @override
+  State<_WeekSwitch> createState() => _WeekSwitchState();
+}
+
+class _WeekSwitchState extends State<_WeekSwitch> {
+  bool _week = false;
+
+  @override
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    _week,
+    (bool week) => setState(() => _week = week),
+  );
+}
+
+/// One block on the day's rail (ADR-0159): its time - or *Now* - a dot in
+/// its kind's colour on a hairline, and a pane with what it is, how long,
+/// where it came from and why. The kind's word is always in the pane beside
+/// the dot's colour (I-35).
+class _RailRow extends StatelessWidget {
+  const _RailRow({required this.block, required this.at, this.onTap});
+
+  final DayBlock block;
+  final DateTime at;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    final bool on = !block.starts.isAfter(at) && _Now._ends(block).isAfter(at);
+    final Color dot = kindTint(context, block.kind) ?? p.inkFaint;
+    final String meta = <String>[
+      ?kindWord(block.kind),
+      '${block.minutes} min',
+      ?block.from,
+    ].join(' · ');
+    final VoidCallback? onTap = this.onTap;
+    final Widget pane = Frost(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      radius: R.card - 4,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  block.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Typo.row.copyWith(color: p.ink),
+                ),
+                const SizedBox(height: 3),
+                Text(meta, style: Typo.sub.copyWith(color: p.inkFaint)),
+                if (block.why.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 2),
+                  Text(
+                    block.why,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Typo.sub.copyWith(color: p.inkFaint),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (onTap != null)
+            Glyph(Glyphs.chevron, size: 16 * k, color: p.inkFaint),
+        ],
+      ),
+    );
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SizedBox(
+            width: 64 * k,
+            child: Padding(
+              padding: EdgeInsets.only(top: 14 * k),
+              child: Text(
+                on ? 'Now' : clockSaid(block.starts),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: (on ? weighted(Typo.caption, 600) : Typo.caption)
+                    .copyWith(
+                      color: on ? p.accent : p.inkSoft,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 24 * k,
+            child: Column(
+              children: <Widget>[
+                SizedBox(height: 18 * k),
+                Container(
+                  width: 10 * k,
+                  height: 10 * k,
+                  decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+                ),
+                Expanded(
+                  child: Container(width: M.hair * 2, color: p.rim),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: onTap == null
+                  ? pane
+                  : Semantics(
+                      button: true,
+                      child: Pressable(
+                        onTap: onTap,
+                        builder: (BuildContext _, bool down, Duration follow) =>
+                            AnimatedOpacity(
+                              opacity: down ? 0.72 : 1,
+                              duration: follow,
+                              child: pane,
+                            ),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

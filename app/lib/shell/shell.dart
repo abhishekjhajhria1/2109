@@ -25,6 +25,7 @@ import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
 import '../design/kit.dart';
+import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -245,7 +246,11 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
-  late Dest _current = widget.destinations.first;
+  /// The app opens on Today whatever the bar's order (ADR-0159: Ask comes
+  /// first on the bar, Today is where the day starts).
+  late Dest _current = widget.destinations.contains(Dest.today)
+      ? Dest.today
+      : widget.destinations.first;
 
   /// Peers that have been opened at least once.
   ///
@@ -547,7 +552,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               Positioned.fill(
                 child: _Receding(
                   lift: _lift,
-                  ground: p.ground,
+                  moving: !covered,
                   child: ExcludeFocus(
                     excluding: covered,
                     child: ExcludeSemantics(
@@ -635,15 +640,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                       gradient: LinearGradient(
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
-                                        stops: <double>[
-                                          0,
-                                          mq.padding.top /
-                                              (mq.padding.top + 20),
-                                          1,
-                                        ],
+                                        // One smooth fall, no flat
+                                        // stretch (ADR-0164): a band of
+                                        // ground held at 90% drew as a hard
+                                        // stripe across the lit backgrounds.
+                                        // The clock still stands on ground
+                                        // where rows pass under it.
                                         colors: <Color>[
-                                          p.ground,
-                                          p.ground,
+                                          p.ground.withValues(alpha: 0.72),
                                           p.ground.withValues(alpha: 0),
                                         ],
                                       ),
@@ -840,12 +844,15 @@ class _RenderProbe extends RenderProxyBox {
 class _Receding extends StatelessWidget {
   const _Receding({
     required this.lift,
-    required this.ground,
+    required this.moving,
     required this.child,
   });
 
   final Lift lift;
-  final Color ground;
+
+  /// Whether the light under the page may drift: not while a room or a sheet
+  /// covers it (ADR-0159), so only the light in front is moving.
+  final bool moving;
   final Widget child;
 
   @override
@@ -853,8 +860,9 @@ class _Receding extends StatelessWidget {
     final bool still = reduced(context);
     return ValueListenableBuilder<double>(
       valueListenable: lift,
-      // The page's own ground travels with it, because the shell's is black.
-      child: ColoredBox(color: ground, child: child),
+      // The page's own ground travels with it, because the shell's is black:
+      // since ADR-0159 the ground is the moving light, orbs under frost.
+      child: MovingLight(moving: moving, child: child),
       builder: (BuildContext context, double t, Widget? page) {
         final double at = still ? 0 : t;
         // **The same two parents at every value, rest included.** Returning
@@ -1049,7 +1057,8 @@ class _Rail extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
               child: _RailTab(
-                dest: d,
+                glyph: d.glyph,
+                label: d.label,
                 selected: d == current,
                 onTap: () => onChanged(d),
               ),
@@ -1069,12 +1078,14 @@ class _Rail extends StatelessWidget {
 /// blur is *for* rather than which surfaces get one.
 class _RailTab extends StatelessWidget {
   const _RailTab({
-    required this.dest,
+    required this.glyph,
+    required this.label,
     required this.selected,
     required this.onTap,
   });
 
-  final Dest dest;
+  final GlyphSpec glyph;
+  final String label;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1099,10 +1110,10 @@ class _RailTab extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Glyph(dest.glyph, size: 22 * k, color: tint),
+            Glyph(glyph, size: 22 * k, color: tint),
             SizedBox(height: 3 * k),
             Text(
-              dest.label,
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: weighted(

@@ -197,7 +197,7 @@ pub const STEPS: &[Step] = &[
         to: 7,
         change: Change::Widens,
         apply: nothing,
-        reason: "the party arrived: PartnerPinned, PartnerReleased and SharingAllowed - the                  first ops about somebody other than the log's author (ADR-0033)",
+        reason: "the party arrived: PartnerPinned, PartnerReleased and SharingAllowed - the                  first ops about somebody other than the log's author (ADR-0100 §7)",
     },
     Step {
         from: 7,
@@ -350,6 +350,56 @@ pub const STEPS: &[Step] = &[
         reason: "Signal::Calendar, CourseSet's optional slots and kind, and \
                  NudgeKind::Exercise and Class: the week built around the \
                  calendar and the timetable (ADR-0146)",
+    },
+    Step {
+        from: 25,
+        to: 26,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "SkillSet and Practised: practice towards a skill's hours, \
+                 with its heat, levels and achievements read from them \
+                 (ADR-0153)",
+    },
+    Step {
+        from: 26,
+        to: 27,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "SleepSet: when the reader sleeps, asked on day one, with \
+                 quiet hours worked out from the nights when it is not fixed \
+                 (ADR-0156)",
+    },
+    Step {
+        from: 27,
+        to: 28,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "OfferDeclined and ScrollWatchSet: a go-ahead declined, and \
+                 the nudge after a stretch in one app (ADR-0157)",
+    },
+    Step {
+        from: 28,
+        to: 29,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "WeeklyGoalSet and WeeklyGoalLogged: goals with a weekly size and a \
+                 check-in, read from the log (ADR-0167)",
+    },
+    Step {
+        from: 29,
+        to: 30,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Spent, SpendDropped and SpendBudgetSet: a spending log by tap or by \
+                 saying it, and a weekly budget (ADR-0168)",
+    },
+    Step {
+        from: 30,
+        to: 31,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "WaterLogged, MealLogged and WaterGoalSet: food and water, logged by \
+                 the reader's own tap or words (ADR-0171)",
     },
 ];
 

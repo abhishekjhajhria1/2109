@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 25;
+const int expectedSchema = 31;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -84,6 +84,10 @@ typedef _WithTextD = Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>);
 /// on every call that needs them.
 typedef _AtLocalC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16);
 typedef _AtLocalD = Pointer<Utf8> Function(Pointer<Void>, double, int);
+
+// The reader's clock and one yes or no: a month's letter (ADR-0170).
+typedef _LetterC = Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Bool);
+typedef _LetterD = Pointer<Utf8> Function(Pointer<Void>, double, int, bool);
 
 // A string and the reader's own offset from UTC: the nights behind the reviews
 // (ADR-0073). Read and never written, here or in the core.
@@ -629,6 +633,41 @@ typedef _WithD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
 
 /// `brain_moved_with`: handle, now, offset, the phone, what was kept.
+/// `brain_deed_with`: an op id, a moment and the words said.
+typedef _BringBackC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Double,
+    );
+typedef _BringBackD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      double,
+    );
+
+typedef _DeedC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+    );
+typedef _DeedD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+    );
+
 typedef _MovedC =
     Pointer<Utf8> Function(
       Pointer<Void>,
@@ -651,6 +690,35 @@ typedef _QuarterlyC =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, Double, Int16);
 typedef _QuarterlyD =
     Pointer<Utf8> Function(Pointer<Void>, Pointer<Utf8>, double, int);
+
+/// `brain_replies`: a moment, an offset, the message (ADR-0157).
+typedef _RepliesC =
+    Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
+typedef _RepliesD =
+    Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_ready_op`: an op id, a moment, an offset, the phone, the offer's
+/// key, and whether it is the other answer (ADR-0157).
+typedef _ReadyOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Int32,
+    );
+typedef _ReadyOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+    );
 
 /// `brain_signal_allowed_op`: an op id, an instant, the signal, allowed.
 typedef _SignalC =
@@ -1429,14 +1497,6 @@ class Brain {
   /// whether or not anything changed.
   String outlook(DateTime now) => _at('brain_outlook', now);
 
-  /// The four calibrations — session length, leech threshold, weekly intake,
-  /// overall recall.
-  ///
-  /// Each null until there is enough history to be true, and **a surface must
-  /// draw the absence rather than a default**: a fitted number and a guess look
-  /// identical once they are on a screen.
-  String calibration() => _plain('brain_calibration');
-
   /// What that routine came to: the promise joined to the record.
   ///
   /// Returns `null` as JSON when nothing was ever promised, and a surface must
@@ -1845,6 +1905,9 @@ class Brain {
   /// The week, looked back on (ADR-0131).
   String week(DateTime now) => _atLocal('brain_week', now);
 
+  /// Your things (ADR-0159): counts by kind, dates found ahead, the newest.
+  String things(DateTime now) => _atLocal('brain_things', now);
+
   // ---- Signals, one by one (ADR-0141) ----
 
   /// Which signals the reader allowed: `{apps, steps}`.
@@ -1882,6 +1945,11 @@ class Brain {
   /// Ward, likewise.
   String wardWith(DateTime now, String phoneJson) =>
       _with('brain_ward_with', now, phoneJson);
+
+  /// The week ahead (ADR-0159): seven days planned by the core, from the
+  /// same phone answer.
+  String weekAhead(DateTime now, String phoneJson) =>
+      _with('brain_week_ahead', now, phoneJson);
 
   String _with(String name, DateTime now, String phoneJson) {
     final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
@@ -1999,6 +2067,170 @@ class Brain {
   String calendarWith(DateTime now, String phoneJson) =>
       _with('brain_calendar_with', now, phoneJson);
 
+  // ---- Ready for your go-ahead, jobs, replies (ADR-0157) ----
+
+  /// Everything ready for the reader's go-ahead, the most pressing first.
+  String readyWith(DateTime now, String phoneJson) =>
+      _with('brain_ready_with', now, phoneJson);
+
+  /// Writes what the go-ahead on offer [key] stands for - its other answer
+  /// when [other] - and answers the op id, which a task's undo needs.
+  String readyGo(String key, String phoneJson, {bool other = false}) {
+    final String id = mintOpId();
+    final DateTime now = DateTime.now();
+    final Pointer<Utf8> opId = id.toNativeUtf8();
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> named = key.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_ready_op',
+          _lib.lookupFunction<_ReadyOpC, _ReadyOpD>('brain_ready_op')(
+            _handle,
+            opId,
+            now.millisecondsSinceEpoch.toDouble(),
+            now.timeZoneOffset.inMinutes,
+            phone,
+            named,
+            other ? 1 : 0,
+          ),
+        ),
+      );
+      return id;
+    } finally {
+      calloc.free(opId);
+      calloc.free(phone);
+      calloc.free(named);
+    }
+  }
+
+  /// "Not now" on offer [key]: never offered again.
+  void declineOffer(String key) =>
+      lifeOp('offer_declined', <String, Object?>{'offer': key});
+
+  /// A job read from typed words, or `null`. Writes nothing.
+  String jobWith(DateTime now, String phoneJson, String text) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_job_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_job_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
+  /// A question about the reader's own day, answered in a sentence, or
+  /// `null` when the words are not one (ADR-0163). Writes nothing.
+  String aboutWith(DateTime now, String phoneJson, String text) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_about_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_about_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
+  /// Something said to be done to the day, as an offer, or `null`
+  /// (ADR-0165): `{said, go, done, op}`. **Writes nothing** - [append] the
+  /// `op` it carries only when the reader taps.
+  String deedWith(String text, DateTime now) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_deed_with',
+        _lib.lookupFunction<_DeedC, _DeedD>('brain_deed_with')(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(words);
+    }
+  }
+
+  /// A task that could wait, brought back to [back] (ADR-0169): the op to
+  /// append on the tap, or `null`. Writes nothing.
+  String bringBack(String task, DateTime back, DateTime now) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> id = task.toNativeUtf8();
+    try {
+      return _take(
+        'brain_bring_back',
+        _lib.lookupFunction<_BringBackC, _BringBackD>('brain_bring_back')(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          id,
+          back.millisecondsSinceEpoch.toDouble(),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(id);
+    }
+  }
+
+  /// Replies that fit a shared message, or `null`. Keeps nothing.
+  String replies(String text, DateTime now) {
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_replies',
+        _lib.lookupFunction<_RepliesC, _RepliesD>('brain_replies')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(words);
+    }
+  }
+
+  /// The scroll watch: `{on, minutes, apps, quiet_from, quiet_to}`, the
+  /// quiet hours from the sleep said or the nights in [phoneJson].
+  String scrollWatch(DateTime now, String phoneJson) =>
+      _with('brain_scroll_watch', now, phoneJson);
+
+  /// Sets the scroll watch: [minutes] of 0 turns it off (rule 4: a consent).
+  void setScrollWatch(int minutes, List<String> apps) => lifeOp(
+    'scroll_watch',
+    <String, Object?>{'minutes': minutes, 'apps': apps},
+  );
+
+  /// Day one, answered (ADR-0156): whether the reader has said what they are
+  /// working towards, which first questions they answered, and when they
+  /// sleep as the core uses it.
+  String startWith(DateTime now, String phoneJson) =>
+      _with('brain_start_with', now, phoneJson);
+
   /// What moved in today's plan since this part of the day began. Hand back
   /// the last answer's `kept`, or an empty string the first time.
   String movedWith(DateTime now, String phoneJson, String keptJson) {
@@ -2018,6 +2250,53 @@ class Brain {
     } finally {
       calloc.free(phone);
       calloc.free(kept);
+    }
+  }
+
+  /// Every skill the reader practises, with its hours, heat, level,
+  /// achievements and the calendar of minutes behind them (ADR-0153). A
+  /// reading of the log; writes nothing.
+  String practice(DateTime now) => _atLocal('brain_practice', now);
+
+  /// The reader's goals this week, each measured from the log, with next
+  /// week's size where the weeks behind it suggest one (ADR-0167).
+  String goals(DateTime now) => _atLocal('brain_goals', now);
+
+  /// Food and water, today and this week (ADR-0171).
+  String health(DateTime now) => _atLocal('brain_health', now);
+
+  /// A letter from Saekhi about a month (ADR-0170): the last whole month,
+  /// or with [thisMonth] the month so far.
+  String letter(DateTime now, {bool thisMonth = false}) => _take(
+    'brain_letter',
+    _lib.lookupFunction<_LetterC, _LetterD>('brain_letter')(
+      _handle,
+      now.millisecondsSinceEpoch.toDouble(),
+      now.timeZoneOffset.inMinutes,
+      thisMonth,
+    ),
+  );
+
+  /// This week's spending (ADR-0168).
+  String spending(DateTime now) => _atLocal('brain_spending', now);
+
+  /// The facts in a page the reader handed over - dates, links, phone
+  /// numbers, emails, amounts, reference numbers, addresses - with one-time
+  /// codes and card numbers left out (ADR-0151). Writes nothing.
+  String facts(String text, DateTime now) {
+    final Pointer<Utf8> arg = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_facts',
+        _lib.lookupFunction<_QuarterlyC, _QuarterlyD>('brain_facts')(
+          _handle,
+          arg,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+        ),
+      );
+    } finally {
+      calloc.free(arg);
     }
   }
 
@@ -2810,10 +3089,6 @@ class Brain {
     return concept;
   }
 
-  /// Renames a concept of the reader's own.
-  void renameConcept(String concept, String title, DateTime at) =>
-      append(_twoTextOp('brain_concept_declared_op', concept, title, at));
-
   /// What a share from another app becomes, as the core decides (ADR-0102):
   /// `{"kind": "link" | "duplicate" | "text" | "nothing", ...}`.
   ///
@@ -3124,6 +3399,17 @@ class Brain {
   bool get poisoned =>
       _handle != nullptr &&
       _lib.lookupFunction<_AskC, _AskD>('brain_poisoned')(_handle);
+
+  /// What every call on this handle has cost since it opened or was last
+  /// reset (ADR-0160): `[{call, calls, total_us, max_us}]`, costliest first.
+  /// `open` is the replay. Measured in the boundary, on this phone.
+  String costs() => _plain('brain_costs');
+
+  /// Forgets what the meter measured, so the next table is of what follows.
+  void resetCosts() {
+    if (_handle == nullptr) return;
+    _lib.lookupFunction<_FreeC, _FreeD>('brain_costs_reset')(_handle);
+  }
 
   void close() {
     if (_handle == nullptr) return;

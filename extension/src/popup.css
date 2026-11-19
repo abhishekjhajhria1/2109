@@ -88,12 +88,12 @@
   /* Warm paper (ADR-0118, which replaced ADR-0054's graphite). The same
      values as the phone's `Palette.light` - the browser and the phone draw one
      learner in one set of colours. */
-  --ground: #faf8f4;
+  --ground: #f5f6fb;
   --surface: #ffffff;
-  --surface-sunk: #efebe4;
-  --surface-hover: #f5f2ec;
-  --rule: #c9c3b8;
-  --rule-soft: #e3ded5;
+  --surface-sunk: #e8eaf4;
+  --surface-hover: #eef0f8;
+  --rule: #c2c6d6;
+  --rule-soft: #dee1ec;
   --ink: #1f2328;
   --ink-soft: #4a5059;
   --ink-faint: #646973;
@@ -131,19 +131,19 @@
     /* Warm charcoal (ADR-0118), the phone's `Palette.dark`: never pure
        black, which smears light text for readers with astigmatism. The panel
        separates from the ground by value, #25231f on #1a1917. */
-    --ground: #1a1917;
-    --surface: #25231f;
-    --surface-sunk: #131210;
-    --surface-hover: #2c2a26;
-    --rule: #4a4640;
-    --rule-soft: #302e2a;
-    --ink: #eeebe5;
-    --ink-soft: #c0bbb2;
-    --ink-faint: #a29d94;
+    --ground: #0b0d1c;
+    --surface: #151830;
+    --surface-sunk: #070815;
+    --surface-hover: #1c2038;
+    --rule: #3a3f5c;
+    --rule-soft: #232740;
+    --ink: #f1f2f8;
+    --ink-soft: #c3c7d9;
+    --ink-faint: #a3a8be;
 
     /* The same sequence, as emitted light — a step brighter than on paper, so
        on a black ground each reads as light rather than as paint. */
-    --t-unlit: #77726a;
+    --t-unlit: #7a7f96;
     --t-unlit-ring: #55585f;
     --t-seen: #c57444;
     --t-encoded: #ddb458;
@@ -702,7 +702,7 @@ kbd {
  * A mode, not a pane. It covers everything including the navbar, because a
  * navigation control you can press mid-card is one that loses your place.
  *
- * Per ADR-0010 each grade shows an interval and nothing else. An earlier draft
+ * Per ADR-0100 §2 each grade shows an interval and nothing else. An earlier draft
  * put a temperature pip under every button; building the query for it proved
  * that at the instant of review elapsed time is zero, so recall is 1.0 whatever
  * grade was given and all four pips would have read the same. What differs is

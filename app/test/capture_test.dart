@@ -50,10 +50,9 @@ void main() {
       expect(_key, findsOneWidget);
       // And nothing has been invented for them to do.
       expect(find.text('Begin review'), findsNothing);
-      expect(
-        find.text('Nothing is due, and nothing is slipping.'),
-        findsOneWidget,
-      );
+      // The core's own headline says so (ADR-0158: the reading queue's copy
+      // of that line is You's now).
+      expect(find.text('Nothing due.'), findsOneWidget);
     });
 
     testWidgets('capture is reachable on a day with a queue', (

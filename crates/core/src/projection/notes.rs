@@ -32,8 +32,10 @@
 //! yield - would resolve differently on two devices and quietly disagree about
 //! what a note links to.
 
+use crate::dates::FoundDate;
 use crate::ids::{BlockId, NoteId};
 use crate::markdown;
+use crate::memo::{self, Memo};
 use crate::op::{Op, OpKind};
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -85,6 +87,26 @@ pub struct Page {
 }
 
 impl Page {
+    /// A fingerprint of everything a reading of this note depends on: its
+    /// title, and every block's place, words and the instant they were
+    /// written (ADR-0160). Two pages with the same fingerprint read the same.
+    pub fn fingerprint(&self) -> u64 {
+        let mut parts: Vec<Vec<u8>> = Vec::with_capacity(self.blocks.len() * 4 + 1);
+        parts.push(self.title.as_deref().unwrap_or("\u{0}").as_bytes().to_vec());
+        for (id, held) in &self.blocks {
+            parts.push(id.as_str().as_bytes().to_vec());
+            parts.push(
+                held.parent.as_ref().map_or(&b""[..], |p| p.as_str().as_bytes()).to_vec(),
+            );
+            let mut placed = held.order.to_le_bytes().to_vec();
+            placed.extend_from_slice(&held.written.as_millis().to_le_bytes());
+            parts.push(placed);
+            parts.push(held.text.as_bytes().to_vec());
+        }
+        let borrowed: Vec<&[u8]> = parts.iter().map(Vec::as_slice).collect();
+        memo::print(&borrowed)
+    }
+
     /// Every block, in reading order.
     ///
     /// A pre-order walk: a block, then its children, then its next sibling.
@@ -378,6 +400,9 @@ pub struct Notes {
     /// Dates found in a note that the reader said not to offer (ADR-0111):
     /// the note, the block and the words that said it.
     hidden: BTreeSet<(NoteId, BlockId, String)>,
+    /// The dates read out of each note, kept until the note's words change
+    /// (ADR-0160). Not part of what the notes are: see [`crate::memo`].
+    dates: Memo<(NoteId, i16), Vec<FoundDate>>,
 }
 
 impl Projection for Notes {
@@ -506,6 +531,12 @@ impl Notes {
         self.hidden.contains(&(note.clone(), block.clone(), said.to_owned()))
     }
 
+    /// What reading a note for its dates found, remembered until the note
+    /// changes (ADR-0160). [`crate::dates::found_in`] is the way in.
+    pub(crate) fn dates_memo(&self) -> &Memo<(NoteId, i16), Vec<FoundDate>> {
+        &self.dates
+    }
+
     /// One note.
     pub fn page(&self, note: &NoteId) -> Option<&Page> {
         self.pages.get(note)
@@ -631,6 +662,42 @@ impl Notes {
             }
             if page.links().iter().any(|title| self.by_title(title) == Some(note)) {
                 out.push(from);
+            }
+        }
+        out
+    }
+
+    /// Who links to every note, in one pass (ADR-0160): the same answer as
+    /// asking [`Self::backlinks`] of each note in turn, without reading every
+    /// note's links once per note.
+    ///
+    /// A list of all notes wants the backlinks of each. Asked one at a time
+    /// that is every note's links read once for every other note - the square
+    /// of the shelf, and a tenth of a refresh on a year of notes. Here each
+    /// note's links are read once, against one index of titles.
+    pub fn all_backlinks(&self) -> BTreeMap<&NoteId, Vec<&NoteId>> {
+        // Title -> the note it names. The lowest id wins a duplicated title,
+        // as in [`Self::by_title`]: the map is walked in id order and the
+        // first to claim a title keeps it.
+        let mut titled: BTreeMap<String, &NoteId> = BTreeMap::new();
+        for (note, page) in &self.pages {
+            if let Some(title) = &page.title {
+                titled.entry(title.trim().to_lowercase()).or_insert(note);
+            }
+        }
+        let mut out: BTreeMap<&NoteId, Vec<&NoteId>> = BTreeMap::new();
+        for (from, page) in &self.pages {
+            let mut named: BTreeSet<&NoteId> = BTreeSet::new();
+            for link in page.links() {
+                if let Some(to) = titled.get(&link.trim().to_lowercase()) {
+                    if *to != from {
+                        named.insert(*to);
+                    }
+                }
+            }
+            // `from` arrives in id order, so each list is in id order too.
+            for to in named {
+                out.entry(to).or_default().push(from);
             }
         }
         out
@@ -878,6 +945,35 @@ mod tests {
         assert_eq!(
             notes.page(&NoteId::new("n1")).expect("exists").opening(20).as_deref(),
             Some("Ratios compare two…")
+        );
+    }
+
+    #[test]
+    fn every_notes_backlinks_in_one_pass_match_asking_each_note() {
+        // Two notes share a title (the lowest id is the one a link means), a
+        // note links to itself, one links twice, and one links to nothing.
+        let notes = nested()
+            .note(0, "n2")
+            .titled(0, "n2", "Proportion")
+            .block(0, "n2", "c1", None, 0, "builds on [[ratios]] and [[Ratios]] again")
+            .note(0, "n3")
+            .titled(0, "n3", "ratios")
+            .block(0, "n3", "d1", None, 0, "see [[Proportion]], and [[ratios]] itself")
+            .note(0, "n4")
+            .block(0, "n4", "e1", None, 0, "about [[Nothing written yet]] and [[PROPORTION]]")
+            .build();
+
+        let all = notes.all_backlinks();
+        for id in ["n1", "n2", "n3", "n4"] {
+            let note = NoteId::new(id);
+            let one_at_a_time = notes.backlinks(&note);
+            let in_one_pass = all.get(&note).cloned().unwrap_or_default();
+            assert_eq!(in_one_pass, one_at_a_time, "backlinks of {id}");
+        }
+        assert_eq!(
+            all.get(&NoteId::new("n1")).cloned().unwrap_or_default(),
+            vec![&NoteId::new("n2"), &NoteId::new("n3")],
+            "the lowest id carries a shared title"
         );
     }
 

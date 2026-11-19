@@ -69,8 +69,19 @@
     <!-- The day the core plans (ADR-0103): the notification channel the
          reader sees in system settings. -->
     <string name="nudge_channel">Your day</string>
+    <string name="practice_channel">Practice running</string>
+    <string name="practice_channel_description">While you time a practice session: the skill and the clock, silently.</string>
+    <string name="practice_running">Practising %1$s</string>
+    <string name="practice_running_text">Open Saekhi to stop and keep it</string>
+    <string name="practice_running_stop_text">Stop keeps the time. Open Saekhi to add what you worked on.</string>
+    <string name="practice_stop">Stop</string>
     <string name="nudge_channel_description">When something you planned, or your routine, starts. Never between 11 pm and 7 am.</string>
     <!-- The two answers on a reminder (ADR-0124). -->
+    <!-- Stop the scroll (ADR-0157). -->
+    <string name="scroll_channel">Stop the scroll</string>
+    <string name="scroll_channel_description">When you have been in an app you named for longer than you said. Never in your quiet hours.</string>
+    <string name="scroll_title">%1$d minutes on %2$s</string>
+    <string name="scroll_said">Time for a break? This is said once a stretch.</string>
     <string name="nudge_done">Done</string>
     <string name="nudge_later">Later</string>
     <string name="focus_rule">Saekhi Study mode</string>

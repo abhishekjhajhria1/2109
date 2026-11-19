@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 
 import 'answers.dart';
 import 'brain.dart';
+import 'practice_clock.dart';
 
 /// One tap, as it was kept.
 class InboxTap {
@@ -23,10 +24,13 @@ class InboxTap {
     this.later,
     this.course,
     this.minutes,
+    this.skill,
+    this.since,
   });
 
-  /// `task_done`, `task_later`, or (ADR-0146) `exercise_done`,
-  /// `exercise_skipped`, `class_attended`, `class_missed`.
+  /// `task_done`, `task_later`, (ADR-0146) `exercise_done`,
+  /// `exercise_skipped`, `class_attended`, `class_missed`, or (ADR-0162)
+  /// `practice_stopped`.
   final String kind;
 
   /// The task, for a task's taps; empty otherwise.
@@ -37,6 +41,12 @@ class InboxTap {
 
   /// The session's minutes, for *Done* on an exercise nudge.
   final int? minutes;
+
+  /// The skill, for *Stop* on the running practice clock.
+  final String? skill;
+
+  /// When that session began.
+  final DateTime? since;
 
   /// When it was tapped - the op carries this, not the moment it was read.
   final DateTime at;
@@ -54,6 +64,7 @@ class InboxTap {
       if (kind == null || at == null) return null;
       if (task == null && kind.startsWith('task_')) return null;
       final int later = (m['later_ms'] as num?)?.toInt() ?? 0;
+      final int since = (m['since_ms'] as num?)?.toInt() ?? 0;
       return InboxTap(
         kind: kind,
         task: task ?? '',
@@ -61,6 +72,8 @@ class InboxTap {
         later: later > 0 ? DateTime.fromMillisecondsSinceEpoch(later) : null,
         course: m['course'] as String?,
         minutes: (m['minutes'] as num?)?.toInt(),
+        skill: m['skill'] as String?,
+        since: since > 0 ? DateTime.fromMillisecondsSinceEpoch(since) : null,
       );
     } on Object {
       return null;
@@ -116,7 +129,11 @@ int record(Brain brain, List<String> lines, List<TaskRow> open) {
           }, at: tap.at);
           continue;
         case 'exercise_skipped':
-          brain.lifeOp('exercise_skipped', const <String, Object?>{}, at: tap.at);
+          brain.lifeOp(
+            'exercise_skipped',
+            const <String, Object?>{},
+            at: tap.at,
+          );
           continue;
         case 'class_attended' || 'class_missed':
           final String? course = tap.course;
@@ -125,6 +142,37 @@ int record(Brain brain, List<String> lines, List<TaskRow> open) {
               'course': course,
               'attended': tap.kind == 'class_attended',
             }, at: tap.at);
+          }
+          continue;
+        case 'practice_stopped':
+          // *Stop* on the running clock (ADR-0162). The session is the one
+          // the tap names, from its start to the tap - not to now, which
+          // may be hours later. Ended in the app first, it was already kept
+          // or cancelled there, and the tap is let go.
+          final String? skill = tap.skill;
+          final DateTime? since = tap.since;
+          if (skill == null || since == null || !tap.at.isAfter(since)) {
+            continue;
+          }
+          if (PracticeClock.endedHere(since)) continue;
+          // A skill dropped since (here or on another device) has nothing
+          // to keep a session against - the same rule as a task done
+          // elsewhere, below.
+          final bool known = PracticeView.parse(
+            brain.practice(tap.at),
+          ).skills.any((SkillStanding s) => s.skill == skill);
+          if (!known) continue;
+          final Running session = Running(skill: skill, name: '', since: since);
+          brain.lifeOp('practised', <String, Object?>{
+            'skill': skill,
+            'minutes': session.minutesAt(tap.at),
+          }, at: since);
+          final Running? running = PracticeClock.running.value;
+          if (running != null &&
+              running.skill == skill &&
+              running.since.millisecondsSinceEpoch ==
+                  since.millisecondsSinceEpoch) {
+            PracticeClock.clear();
           }
           continue;
       }

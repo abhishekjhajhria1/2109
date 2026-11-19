@@ -151,6 +151,20 @@ pub struct Phone {
     pub busy: Vec<(Timestamp, Timestamp)>,
 }
 
+/// A change the reader said, offered for one tap (ADR-0165). Nothing in the
+/// log changes until the surface appends [`Proposed::kind`].
+#[derive(Clone, PartialEq, Debug)]
+pub struct Proposed {
+    /// What will happen, as a question: "Mark Physics as attended today?"
+    pub said: String,
+    /// The one button's words.
+    pub go: &'static str,
+    /// What to say once it is written.
+    pub done: &'static str,
+    /// The op the tap writes.
+    pub kind: OpKind,
+}
+
 /// How many of the concepts closest to gone are looked through for one of
 /// the reader's own things to bring back (ADR-0130).
 const RESURFACE_FADING: usize = 3;
@@ -214,6 +228,13 @@ pub struct Session {
     curated_lexicon: Lexicon,
     prose: Prose,
     studying: Vec<ExamId>,
+    /// How many times [`Self::lexicon`] has been rebuilt. Part of the
+    /// fingerprint a note's named concepts are remembered under, so a new
+    /// lexicon reads every note again (ADR-0160).
+    lexicon_rev: u64,
+    /// The concepts each note names, kept until the note or the lexicon
+    /// changes (ADR-0160). See [`crate::memo`].
+    named: crate::memo::Memo<crate::ids::NoteId, Vec<ConceptId>>,
 }
 
 impl Default for Session {
@@ -242,6 +263,8 @@ impl Session {
             curated_lexicon: Lexicon::new(),
             prose: Prose::new(),
             studying: Vec::new(),
+            lexicon_rev: 0,
+            named: crate::memo::Memo::default(),
         }
     }
 
@@ -641,6 +664,9 @@ impl Session {
     /// rename leaves no trace of the old title and a content reload cannot
     /// drop what the reader added.
     fn merge_own(&mut self) {
+        // The one place the lexicon is replaced: whatever was read with the
+        // old one is read again.
+        self.lexicon_rev = self.lexicon_rev.wrapping_add(1);
         let yours = &self.projections.yours;
         if yours.is_empty() {
             // Nearly every reader, and every load before they name anything:
@@ -824,12 +850,16 @@ impl Session {
 
         // Nothing at all. The rarest branch and the most carefully worded: a
         // reader who has done nothing yet must not be told they are finished.
+        //
+        // **"Your day is clear."** since ADR-0158. It said "Nothing here yet.
+        // Everything starts with one thing you read." - written when reading
+        // was the only way in. Since day one (ADR-0156) a reader arrives with
+        // courses, a skill or a topic, and was told nothing was here.
         if due == 0 && agenda.slipping.is_empty() && unread == 0 {
             return if knowledge.concepts().next().is_none() {
                 Headline {
                     kind: HeadlineKind::Empty,
-                    said: "Nothing here yet. Everything starts with one thing you read."
-                        .to_owned(),
+                    said: "Your day is clear.".to_owned(),
                     about: None,
                 }
             } else {
@@ -1212,11 +1242,14 @@ impl Session {
             // and each followed path's bundle - and ranking all of it put
             // `quant/...` ahead of `tech/...` for every reader on every path.
             // A concept the reader has already met stays askable wherever it
-            // lives: that question is a review, not an introduction. Before
-            // any path is chosen there is nothing to be off, so all of it is.
-            .filter(|(unmet, _, _, entry)| {
-                !*unmet || scope.is_empty() || scope.contains_key(&entry.concept)
-            })
+            // lives: that question is a review, not an introduction.
+            //
+            // **And with no path at all, nothing new** (ADR-0158). ADR-0093
+            // let a reader with no path be asked anything, when no path meant
+            // not having decided yet. Since day one (ADR-0156) a reader can
+            // start with courses, a skill or a topic and no exam - and was
+            // told "10 cards due" of GMAT arithmetic they never chose.
+            .filter(|(unmet, _, _, entry)| !*unmet || scope.contains_key(&entry.concept))
             .collect();
 
         // Met-first, then learning order, then id. Every key is total, so the
@@ -1798,6 +1831,31 @@ impl Session {
         &self.projections.tasks
     }
 
+    /// Brings a task that could wait back into today (ADR-0169): the task
+    /// written again whole with `planned` at `at`, the free time the plan's
+    /// [`crate::day::Waiting::back`] named. `None` when the task is not open
+    /// or the time has passed. Nothing is written here.
+    pub fn bring_back(
+        &self,
+        task: &crate::ids::TaskId,
+        at: Timestamp,
+        now: Now,
+    ) -> Option<OpKind> {
+        let task = self.tasks().get(task).filter(|t| !t.done)?;
+        if at <= now.instant() {
+            return None;
+        }
+        Some(OpKind::TaskSet {
+            task: task.task.clone(),
+            title: task.title.clone(),
+            due: task.due,
+            planned: Some(at),
+            minutes: task.minutes,
+            concept: task.concept.clone(),
+            source: task.source.clone(),
+        })
+    }
+
     /// The rest of today, planned by the core (ADR-0103).
     ///
     /// Composed here because only here can the routine, the tasks, the queue,
@@ -1834,6 +1892,441 @@ impl Session {
         plan.nudges.extend(self.life_nudges(&plan, now, utc_offset_minutes));
         plan.nudges.sort_by_key(|nudge| nudge.at);
         plan
+    }
+
+    /// Your things (ADR-0159): what was kept, counted by kind, the dates
+    /// found across it that are still ahead, and the most recent.
+    pub fn things(&self, now: Now, utc_offset_minutes: i16) -> crate::things::Things {
+        crate::things::read(self.notes(), self.library(), now, utc_offset_minutes)
+    }
+
+    /// The week ahead (ADR-0159): today and the six days after it, each
+    /// planned by the same planner as Today from its own midnight, with what
+    /// falls due on each, read into a strip, a line a day and a sentence.
+    ///
+    /// Today uses everything the phone said; a later day uses only what is
+    /// true of later days - the nights (for the sleeping hours) and the
+    /// calendar's busy times, which the phone sends for the week.
+    pub fn week_ahead(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> crate::ahead::WeekAhead {
+        use crate::butler::{local_day, local_instant};
+        let today = local_day(now.instant(), utc_offset_minutes);
+        let later = Phone {
+            nights: phone.nights.clone(),
+            busy: phone.busy.clone(),
+            ..Phone::default()
+        };
+        let plans: Vec<(i64, crate::day::Plan)> = (0..7)
+            .map(|d| {
+                let day = today + d;
+                let plan = if d == 0 {
+                    self.planned_with(now, utc_offset_minutes, phone)
+                } else {
+                    let morning = Now::at(local_instant(day, 1, utc_offset_minutes));
+                    self.planned_with(morning, utc_offset_minutes, &later)
+                };
+                (day, plan)
+            })
+            .collect();
+        let in_week = |day: i64| (today..today + 7).contains(&day);
+        let mut due: Vec<(i64, String)> = self
+            .tasks()
+            .open()
+            .iter()
+            .filter_map(|t| {
+                t.due.map(|at| (local_day(at, utc_offset_minutes), t.title.clone()))
+            })
+            .filter(|(day, _)| in_week(*day))
+            .collect();
+        if let Some(exam) = self.companion().exam_date() {
+            let day = local_day(exam, utc_offset_minutes);
+            if in_week(day) {
+                due.push((day, "the exam".to_owned()));
+            }
+        }
+        due.sort();
+        crate::ahead::read(&plans, &due, today, utc_offset_minutes)
+    }
+
+    /// A letter from Saekhi about a month of the reader's own record
+    /// (ADR-0170): the last whole month, or this one so far.
+    pub fn letter(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        which: crate::letter::Month,
+    ) -> crate::letter::Letter {
+        let record = crate::letter::Record {
+            life: self.life(),
+            done: self.tasks().done().iter().filter_map(|t| t.done_at).collect(),
+            tone: self.companion().tone(),
+            name: self.butler().name(),
+            currency: self.currency(),
+            kept: self.library().items().iter().map(|item| item.saved_at).collect(),
+        };
+        crate::letter::write(&record, now, utc_offset_minutes, which)
+    }
+
+    /// Today's food and water, and the week's (ADR-0171).
+    pub fn health(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> (crate::health::Today, crate::health::Week) {
+        (
+            crate::health::today(self.life(), now, utc_offset_minutes),
+            crate::health::week(self.life(), now, utc_offset_minutes),
+        )
+    }
+
+    /// This week's spending (ADR-0168).
+    pub fn spending(&self, now: Now, utc_offset_minutes: i16) -> crate::money::Week {
+        crate::money::read(self.life(), now, utc_offset_minutes)
+    }
+
+    /// The currency the reader keeps their spending in: the budget's, else
+    /// the last one they logged in, else rupees.
+    pub fn currency(&self) -> String {
+        if let Some((_, code)) = self.life().budget() {
+            return code.to_owned();
+        }
+        self.life()
+            .spends()
+            .max_by(|a, b| (a.at, &a.id).cmp(&(b.at, &b.id)))
+            .map_or_else(|| "INR".to_owned(), |s| s.currency.clone())
+    }
+
+    /// The reader's goals this week (ADR-0167), each measured from what the
+    /// log holds, with next week's size where the weeks behind it suggest one.
+    pub fn goals(&self, now: Now, utc_offset_minutes: i16) -> Vec<crate::goals::Standing> {
+        crate::goals::read(self.life(), now, utc_offset_minutes)
+    }
+
+    /// A question about the reader's own day, answered in a sentence
+    /// (ADR-0163), or `None` when the words are not one - then they are a
+    /// job, a thing to do, or a question for what was kept, as before.
+    ///
+    /// Every fact is one the core already had: the day's plan, the week
+    /// ahead, the list, the timetable, the standings, the practice. Nothing
+    /// is written and no model is asked.
+    pub fn about(
+        &self,
+        question: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> Option<crate::about::Told> {
+        use crate::about::{self, Topic, Which};
+        use crate::butler::{local_day, weekday_name, weekday_of};
+        let asked = about::read(question)?;
+        let offset = utc_offset_minutes;
+        let today = local_day(now.instant(), offset);
+        let today_weekday = weekday_of(today);
+        // Days from today the question names: tomorrow, or the next such
+        // weekday (today's own name is today).
+        let in_days = |which: Which| match which {
+            Which::Today => 0,
+            Which::Tomorrow => 1,
+            Which::Weekday(day) => (day as i64 - today_weekday as i64).rem_euclid(7),
+        };
+        Some(match asked.topic {
+            Topic::Next => about::next(&self.planned_with(now, offset, phone), now, offset),
+            Topic::Wait => about::wait(&self.planned_with(now, offset, phone)),
+            Topic::Month => about::month(&self.letter(
+                now,
+                offset,
+                if asked.words.iter().any(|w| w == "this") {
+                    crate::letter::Month::This
+                } else {
+                    crate::letter::Month::Last
+                },
+            )),
+            Topic::Today => {
+                let week = self.week_ahead(now, offset, phone);
+                about::today(
+                    &self.planned_with(now, offset, phone),
+                    week.days.first(),
+                    now,
+                    offset,
+                )
+            }
+            Topic::Day => {
+                let days = asked.which.map_or(1, in_days);
+                let week = self.week_ahead(now, offset, phone);
+                let name = match days {
+                    0 => "Today".to_owned(),
+                    1 => "Tomorrow".to_owned(),
+                    _ => weekday_name(weekday_of(today + days)).to_owned(),
+                };
+                let classes: Vec<(String, i64)> =
+                    crate::life::classes_on(self.life(), today + days)
+                        .into_iter()
+                        .map(|(course, slot)| (course.name.clone(), i64::from(slot.start)))
+                        .collect();
+                about::day(week.days.get(days as usize), &name, &classes)
+            }
+            Topic::Week => about::week(&self.week_ahead(now, offset, phone)),
+            Topic::Due => {
+                let overdue: Vec<String> = self
+                    .tasks()
+                    .open()
+                    .iter()
+                    .filter(|t| t.due.is_some_and(|due| local_day(due, offset) < today))
+                    .map(|t| t.title.clone())
+                    .collect();
+                about::due(&overdue, &self.week_ahead(now, offset, phone))
+            }
+            Topic::Free => {
+                about::free(&self.planned_with(now, offset, phone), now, offset, asked.time)
+            }
+            Topic::Classes => {
+                let life = self.life();
+                let classes: Vec<about::Class> = (0..7)
+                    .flat_map(|d| {
+                        crate::life::classes_on(life, today + d).into_iter().map(
+                            move |(course, slot)| about::Class {
+                                in_days: d,
+                                weekday: weekday_of(today + d),
+                                start: i64::from(slot.start),
+                                name: course.name.clone(),
+                            },
+                        )
+                    })
+                    .collect();
+                let any_set = life.courses().any(|course| !course.slots.is_empty());
+                about::classes(
+                    &classes,
+                    any_set,
+                    asked.which,
+                    today_weekday,
+                    crate::life::local_minute_of(now.instant(), offset),
+                )
+            }
+            Topic::Attendance => {
+                let standings: Vec<crate::life::Standing> =
+                    self.life().courses().map(crate::life::standing).collect();
+                about::attendance(&standings, &asked.words)
+            }
+            Topic::List => {
+                let open: Vec<String> =
+                    self.tasks().open().iter().map(|t| t.title.clone()).collect();
+                about::list(&open)
+            }
+            Topic::Practice => {
+                about::practice(&crate::practice::read(self.life(), now, offset), &asked.words)
+            }
+            Topic::Review => about::review(&self.planned_with(now, offset, phone)),
+            Topic::Goals => about::goals(&crate::goals::read(self.life(), now, offset)),
+            Topic::Money => about::money(&crate::money::read(self.life(), now, offset)),
+            Topic::Health => {
+                let (today, week) = self.health(now, offset);
+                about::health(&today, &week)
+            }
+        })
+    }
+
+    /// Something said to be done to the day (ADR-0165), as the one change it
+    /// asks for and the words that offer it - or `None` when the words are
+    /// not that, or name nothing the log holds. **Nothing is written here**:
+    /// the surface shows the offer, and appends the op only on a tap.
+    pub fn deed(&self, text: &str, now: Now, utc_offset_minutes: i16) -> Option<Proposed> {
+        use crate::deed::{best_match, read, Heard};
+        let quoted = |title: &str| format!("\u{201c}{title}\u{201d}");
+        // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
+        // says a number and a thing, as practice does; the money reader
+        // refuses a number followed by a length of time.
+        if let Some(spend) = crate::money::heard(text) {
+            let currency = spend.currency.map_or_else(|| self.currency(), str::to_owned);
+            let amount = crate::money::money(u64::from(spend.minor), &currency);
+            return Some(Proposed {
+                said: if spend.on.is_empty() {
+                    format!("Log {amount} spent?")
+                } else {
+                    format!("Log {amount} on {}?", spend.on)
+                },
+                go: "Log it",
+                done: "Logged in this week's spending.",
+                kind: OpKind::Spent {
+                    minor: spend.minor,
+                    currency,
+                    on: spend.on,
+                    kind: spend.kind,
+                },
+            });
+        }
+        // Food and water (ADR-0171): "had 2 glasses of water", "skipped
+        // breakfast". After money, so "spent 20 on water" stays a spend.
+        if let Some(said) = crate::health::heard(text) {
+            return Some(match said {
+                crate::health::Heard::Water(glasses) => Proposed {
+                    said: if glasses == 1 {
+                        "Log a glass of water?".to_owned()
+                    } else {
+                        format!("Log {glasses} glasses of water?")
+                    },
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::WaterLogged { glasses },
+                },
+                crate::health::Heard::Meal(meal, ate) => Proposed {
+                    said: format!(
+                        "Log {} as {} today?",
+                        meal.word(),
+                        if ate { "eaten" } else { "skipped" }
+                    ),
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::MealLogged { meal, ate },
+                },
+            });
+        }
+        match read(text)? {
+            heard @ (Heard::Done(_) | Heard::Drop(_)) => {
+                let dropping = matches!(heard, Heard::Drop(_));
+                let (Heard::Done(words) | Heard::Drop(words)) = heard else {
+                    return None;
+                };
+                let open = self.tasks().open();
+                let titles: Vec<&str> = open.iter().map(|t| t.title.as_str()).collect();
+                let Some(found) = best_match(&words, &titles) else {
+                    // Not a task: perhaps a goal of the reader's own
+                    // (ADR-0167) - "done with my reading" ticks it once.
+                    if dropping {
+                        return None;
+                    }
+                    let own: Vec<&crate::projection::life::WeeklyGoal> = self
+                        .life()
+                        .goals()
+                        .filter(|g| g.toward == crate::op::GoalToward::Own)
+                        .collect();
+                    let names: Vec<&str> = own.iter().map(|g| g.title.as_str()).collect();
+                    let goal = own[best_match(&words, &names)?];
+                    return Some(Proposed {
+                        said: format!("Count {} done once this week?", quoted(&goal.title)),
+                        go: "Count it",
+                        done: "Counted toward this week.",
+                        kind: OpKind::WeeklyGoalLogged { goal: goal.goal.clone() },
+                    });
+                };
+                let task = open[found];
+                Some(if dropping {
+                    Proposed {
+                        said: format!("Take {} off your list?", quoted(&task.title)),
+                        go: "Take it off",
+                        done: "Taken off your list.",
+                        kind: OpKind::TaskDropped { task: task.task.clone() },
+                    }
+                } else {
+                    Proposed {
+                        said: format!("Mark {} as done?", quoted(&task.title)),
+                        go: "Mark done",
+                        done: "Done. It is off your list.",
+                        kind: OpKind::TaskDone { task: task.task.clone(), done: true },
+                    }
+                })
+            }
+            Heard::Move(words) => {
+                let open = self.tasks().open();
+                let titles: Vec<&str> = open.iter().map(|t| t.title.as_str()).collect();
+                let task = open[best_match(&words, &titles)?];
+                // When to: read from the whole sentence by the same reader
+                // that reads "remind me tomorrow at 6". No time said, or one
+                // already gone, is no offer: a move to nowhere is not one.
+                let when = crate::intentions::read(text, now.instant(), utc_offset_minutes)?;
+                let planned = when.planned(now)?;
+                let offset = utc_offset_minutes;
+                let today = crate::butler::local_day(now.instant(), offset);
+                let day = crate::butler::local_day(planned, offset);
+                let clock = crate::life::clock(crate::life::local_minute_of(planned, offset));
+                let on = match day - today {
+                    0 => format!("today at {clock}"),
+                    1 => format!("tomorrow at {clock}"),
+                    n if n < 7 => format!(
+                        "{} at {clock}",
+                        crate::butler::weekday_name(crate::butler::weekday_of(day))
+                    ),
+                    _ => return None,
+                };
+                Some(Proposed {
+                    said: format!("Move {} to {on}?", quoted(&task.title)),
+                    go: "Move it",
+                    done: "Moved. Your day is planned around it.",
+                    kind: OpKind::TaskSet {
+                        task: task.task.clone(),
+                        title: task.title.clone(),
+                        due: task.due,
+                        planned: Some(planned),
+                        minutes: task.minutes,
+                        concept: task.concept.clone(),
+                        source: task.source.clone(),
+                    },
+                })
+            }
+            Heard::Class { attended, words } => {
+                let course = self
+                    .life()
+                    .courses()
+                    .filter(|c| c.kind.is_class())
+                    .find(|c| crate::about::named(&c.name, &words))?;
+                Some(Proposed {
+                    said: if attended {
+                        format!("Mark {} as attended today?", course.name)
+                    } else {
+                        format!("Mark {} as missed today?", course.name)
+                    },
+                    go: if attended { "I was there" } else { "Missed it" },
+                    done: if attended { "Marked as attended." } else { "Marked as missed." },
+                    kind: OpKind::ClassMarked { course: course.course.clone(), attended },
+                })
+            }
+            Heard::Exercised => {
+                let plan = self.life().exercise()?;
+                Some(Proposed {
+                    said: format!(
+                        "Log today's session, {}?",
+                        crate::about::span(u64::from(plan.minutes))
+                    ),
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::ExerciseLogged { minutes: plan.minutes },
+                })
+            }
+            Heard::SkipExercise => {
+                self.life().exercise()?;
+                Some(Proposed {
+                    said: "Skip today's session? It is placed again later in the week."
+                        .to_owned(),
+                    go: "Skip today",
+                    done: "Skipped. Nothing is owed.",
+                    kind: OpKind::ExerciseSkipped,
+                })
+            }
+            Heard::Practised { minutes, words } => {
+                let skill =
+                    self.life().skills().find(|s| crate::about::named(&s.name, &words))?;
+                let minutes = minutes.unwrap_or(skill.minutes).max(1);
+                Some(Proposed {
+                    said: format!(
+                        "Log {} of {}?",
+                        crate::about::span(u64::from(minutes)),
+                        skill.name
+                    ),
+                    go: "Log it",
+                    done: "Logged.",
+                    kind: OpKind::Practised {
+                        skill: skill.skill.clone(),
+                        minutes,
+                        focus: None,
+                        next: None,
+                        lesson: None,
+                    },
+                })
+            }
+        }
     }
 
     /// The day as ADR-0103 plans it, before Ward adds what it says and the
@@ -1898,6 +2391,8 @@ impl Session {
                 now,
                 utc_offset_minutes,
             ),
+            sleep: self.sleep_hours(&phone.nights, utc_offset_minutes),
+            practice: crate::practice::due_today(self.life(), now, utc_offset_minutes),
         };
         let shape = self.shape();
         let watching = companion.may_watch();
@@ -1914,10 +2409,154 @@ impl Session {
             busy: self.busy(phone),
         };
         let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
+        // Which tasks came from a note, so their blocks can say so (ADR-0157).
+        plan.from_notes =
+            open.iter().filter(|t| t.source.is_some()).map(|t| t.task.clone()).collect();
         // Whether a study block may offer Study mode is the log's answer
         // (ADR-0128); starting it is always the reader's tap.
         plan.focus = shape.may_focus();
         plan
+    }
+
+    /// A job read from what was typed (ADR-0157): a draft message, an event
+    /// or the plan, with a receipt of what was done. `None` for words that
+    /// are not a job.
+    pub fn job(
+        &self,
+        text: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> Option<crate::jobs::Job> {
+        use crate::day::BlockKind;
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        let week_end = now.instant().as_millis() + 7 * 86_400_000;
+        let hours = self.sleep_hours(&phone.nights, utc_offset_minutes);
+        let gym = self
+            .life_today(now, utc_offset_minutes, phone)
+            .exercise
+            .map_or(0, |w| usize::from(w.target));
+        let facts = crate::jobs::PlanFacts {
+            due_this_week: self
+                .tasks()
+                .open()
+                .iter()
+                .filter(|t| t.due.is_some_and(|d| d.as_millis() <= week_end))
+                .count(),
+            classes_today: plan.blocks.iter().filter(|b| b.kind == BlockKind::Class).count(),
+            placed_today: plan
+                .blocks
+                .iter()
+                .filter(|b| {
+                    matches!(b.kind, BlockKind::Task | BlockKind::Review | BlockKind::Learn)
+                })
+                .count(),
+            gym_this_week: gym,
+            bed: hours.bed,
+            wake: hours.wake,
+        };
+        crate::jobs::read(text, now, utc_offset_minutes, facts)
+    }
+
+    /// Everything ready for the reader's go-ahead (ADR-0157): classes just
+    /// ended, lines in notes that say "I will", a task stuck on Later, a
+    /// skill behind its week, the hours the nights suggest.
+    pub fn ready(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+    ) -> Vec<crate::ready::Offer> {
+        let open = self.tasks().open();
+        let life = self.life();
+        let practice = crate::practice::read(life, now, utc_offset_minutes);
+        let inputs = crate::ready::Inputs {
+            notes: self.notes(),
+            tasks: self.tasks(),
+            life,
+            in_the_way: crate::life::ask(life, &open, now)
+                .into_iter()
+                .map(|a| (a.task, a.title))
+                .collect(),
+            skills: practice
+                .skills
+                .iter()
+                .map(|s| {
+                    (
+                        s.skill.clone(),
+                        s.name.clone(),
+                        s.per_week,
+                        s.week_days,
+                        s.session_minutes,
+                        s.last,
+                    )
+                })
+                .collect(),
+            hours: self.sleep_hours(nights, utc_offset_minutes),
+            day: self.day_stretches(now, utc_offset_minutes, nights),
+        };
+        crate::ready::offers(&inputs, now, utc_offset_minutes)
+    }
+
+    /// Today's plan as `(start, end, word)` in local minutes past midnight,
+    /// rests and breaks left out, for fitting a session into a gap
+    /// (ADR-0159). The word is what a reader calls the block: "the gym", a
+    /// class's own name, "study".
+    fn day_stretches(
+        &self,
+        now: Now,
+        utc_offset_minutes: i16,
+        nights: &[crate::rest::Night],
+    ) -> Vec<(i64, i64, String)> {
+        use crate::day::BlockKind;
+        let phone = Phone { nights: nights.to_vec(), ..Phone::default() };
+        self.planned_with(now, utc_offset_minutes, &phone)
+            .blocks
+            .iter()
+            .filter(|b| !matches!(b.kind, BlockKind::Rest | BlockKind::Break))
+            .map(|b| {
+                let start = (b.starts.as_millis().div_euclid(60_000)
+                    + i64::from(utc_offset_minutes))
+                .rem_euclid(24 * 60);
+                let word = match b.kind {
+                    BlockKind::Exercise => "the gym".to_owned(),
+                    BlockKind::Learn | BlockKind::Review => "study".to_owned(),
+                    BlockKind::Busy => "something in your calendar".to_owned(),
+                    BlockKind::Practice => format!("{} practice", b.title),
+                    _ => b.title.clone(),
+                };
+                (start, start + i64::from(b.minutes), word)
+            })
+            .collect()
+    }
+
+    /// Day one, answered (ADR-0156): whether the reader has said what they
+    /// are working towards, and which of the first questions they answered.
+    pub fn start(
+        &self,
+        nights: &[crate::rest::Night],
+        utc_offset_minutes: i16,
+    ) -> crate::start::Start {
+        let life = self.life();
+        crate::start::start(
+            self.exams().len(),
+            life.courses().count(),
+            life.skills().count(),
+            self.yours().len(),
+            life.exercise().is_some(),
+            life.sleep(),
+            self.sleep_hours(nights, utc_offset_minutes),
+        )
+    }
+
+    /// When the reader sleeps (ADR-0156): what they said when it is fixed,
+    /// else what the nights the phone reported say, else 23:00 to 07:00.
+    pub fn sleep_hours(
+        &self,
+        nights: &[crate::rest::Night],
+        utc_offset_minutes: i16,
+    ) -> crate::rest::Hours {
+        crate::rest::hours(self.life().sleep(), nights, utc_offset_minutes)
     }
 
     /// Life around the studying (ADR-0145): exercise, courses, what is in
@@ -2035,11 +2674,41 @@ impl Session {
         phone: &Phone,
     ) -> crate::butler::Morning {
         let plan = self.planned_with(now, utc_offset_minutes, phone);
-        crate::butler::morning(
+        let brief = crate::butler::morning(
             &plan,
             self.soon(now, utc_offset_minutes).as_ref(),
             self.greeting(now, utc_offset_minutes),
-        )
+        );
+        self.with_goal(brief, now, utc_offset_minutes)
+    }
+
+    /// The brief, with the week's goal furthest behind tied to the day
+    /// (ADR-0167, plan step M37) when there is room for one more line. A
+    /// goal already met for the week, or none set, adds nothing.
+    fn with_goal(
+        &self,
+        mut brief: crate::butler::Morning,
+        now: Now,
+        utc_offset_minutes: i16,
+    ) -> crate::butler::Morning {
+        if brief.lines.len() >= crate::butler::BRIEF_LINES {
+            return brief;
+        }
+        let behind = crate::goals::read(self.life(), now, utc_offset_minutes)
+            .into_iter()
+            .filter(|g| g.done < g.per_week)
+            .min_by(|a, b| {
+                let share =
+                    |g: &crate::goals::Standing| f64::from(g.done) / f64::from(g.per_week);
+                share(a).total_cmp(&share(b))
+            });
+        if let Some(goal) = behind {
+            brief.lines.push(crate::butler::Line {
+                said: goal.said.trim_end_matches('.').to_owned(),
+                why: "Your goal for the week".to_owned(),
+            });
+        }
+        brief
     }
 
     /// The morning brief for the day planned now.
@@ -2051,11 +2720,12 @@ impl Session {
         screen_minutes: Option<u32>,
     ) -> crate::butler::Morning {
         let plan = self.planned(now, utc_offset_minutes, nights, screen_minutes);
-        crate::butler::morning(
+        let brief = crate::butler::morning(
             &plan,
             self.soon(now, utc_offset_minutes).as_ref(),
             self.greeting(now, utc_offset_minutes),
-        )
+        );
+        self.with_goal(brief, now, utc_offset_minutes)
     }
 
     /// The evening look-back for today.
@@ -2302,8 +2972,10 @@ impl Session {
         const BEFORE_SESSION: i64 = 10 * 60_000;
         const AFTER_CLASS: i64 = 5 * 60_000;
         let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
-        let quiet =
-            crate::butler::local_instant(today, crate::day::QUIET_FROM, utc_offset_minutes);
+        // The reader's own bedtime (ADR-0156), as the plan worked it out.
+        let quiet = plan.quiet_from.unwrap_or_else(|| {
+            crate::butler::local_instant(today, crate::day::QUIET_FROM, utc_offset_minutes)
+        });
         let mut out = Vec::new();
         for block in &plan.blocks {
             match block.kind {
@@ -3079,14 +3751,24 @@ impl Session {
         self.notes().page(note).map(|page| self.names_in_note(page)).unwrap_or_default()
     }
 
+    /// Read once per note and remembered until the note's words or the
+    /// lexicon change (ADR-0160): scanning every note against every phrase
+    /// was a fifth of a refresh on a year of notes, and the map, the
+    /// go-ahead list and *back when it matters* all ask.
     fn names_in_note(&self, page: &Page) -> Vec<ConceptId> {
-        let mut text = page.title.clone().unwrap_or_default();
-        text.push('\n');
-        text.push_str(&page.plain());
-        let mut named = self.lexicon.concepts_in(&text);
-        named.sort();
-        named.dedup();
-        named
+        let fingerprint = crate::memo::print(&[
+            &page.fingerprint().to_le_bytes(),
+            &self.lexicon_rev.to_le_bytes(),
+        ]);
+        self.named.get(page.note.clone(), fingerprint, || {
+            let mut text = page.title.clone().unwrap_or_default();
+            text.push('\n');
+            text.push_str(&page.plain());
+            let mut named = self.lexicon.concepts_in(&text);
+            named.sort();
+            named.dedup();
+            named
+        })
     }
 
     /// The concepts this reader named for themselves, oldest first.
@@ -5842,15 +6524,15 @@ mod tests {
     }
 
     #[test]
-    fn with_no_path_chosen_the_whole_deck_is_still_askable() {
-        // No scope is not an empty scope: before a path exists there is
-        // nothing to be off, and refusing every question would be a blank
-        // review screen for a reader who has not decided yet.
+    fn with_no_path_chosen_nothing_new_is_introduced() {
+        // ADR-0158: a reader who started with courses or a skill and no exam
+        // is not handed the seed deck's questions. Found walking the app as
+        // a student on 9 Nov 2026: "10 cards due" for Physics and Chemistry.
         let session = Session::new()
             .with_graph(graph())
             .with_syllabus(syllabus())
             .with_deck(deck_of(&[("k-elsewhere", "elsewhere")]));
-        assert_eq!(session.due_cards(now(0)).len(), 1);
+        assert!(session.due_cards(now(0)).is_empty());
     }
 
     #[test]

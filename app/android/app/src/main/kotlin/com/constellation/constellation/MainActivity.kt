@@ -930,6 +930,36 @@ class MainActivity : FlutterActivity() {
         nudges.ask = { askToNotify(this) }
         nudging.setMethodCallHandler(guarded("nudges") { call, result -> nudges.handle(call, result) })
 
+        // The running practice clock in the shade (ADR-0159): drawn while a
+        // session runs, gone when it is stopped.
+        val practising = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/practice",
+        )
+        val timer = PracticeTimer(this)
+        practising.setMethodCallHandler(guarded("practice") { call, result -> timer.handle(call, result) })
+
+        // Battery saver (ADR-0162): asked, never watched. The moving light
+        // holds still while it is on.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/power")
+            .setMethodCallHandler(guarded("power") { call, result ->
+                when (call.method) {
+                    "saving" -> result.success(
+                        getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true,
+                    )
+                    else -> result.notImplemented()
+                }
+            })
+
+        // Stop the scroll (ADR-0157): the core's answer, handed over on every
+        // reread, sets or clears the quarter-hour check.
+        val scrolling = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/scroll",
+        )
+        val scrollWatch = ScrollWatch(this)
+        scrolling.setMethodCallHandler(guarded("scroll") { call, result -> scrollWatch.handle(call, result) })
+
         // A date found in a note, handed to the reader's calendar, and its
         // place to their map (ADR-0111). No permission: the calendar app
         // writes the event, at the reader's tap, and nothing is read.

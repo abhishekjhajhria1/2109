@@ -11,12 +11,19 @@
 /// **It paints its own ground.** It is pushed through `pushSheet` with no
 /// panel around it, as Review and Curious are, so a room that forgot its
 /// ground would show the destination through it (`docs/known-traps.md`).
+///
+/// **A room can hold a whole screen** (`fill`, ADR-0150): the Atlas, since it
+/// left the bar, is a room opened from Path. It brings its own title and its
+/// own scrolling and panning, so the room gives it the back arrow and the rest
+/// of the height, and no edge swipe - a swipe from the edge of a map is a pan,
+/// and a back gesture there would take the map away mid-drag.
 library;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
+import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -30,19 +37,30 @@ void showRoom(
   BuildContext context, {
   required String title,
   required WidgetBuilder body,
+  bool fill = false,
 }) {
-  ShellScope.of(
-    context,
-  ).pushSheet((BuildContext c) => Room(title: title, child: body(c)));
+  ShellScope.of(context).pushSheet(
+    (BuildContext c) => Room(title: title, fill: fill, child: body(c)),
+  );
 }
 
 /// The frame: ground, a bar with the back arrow and the title, and the body in
 /// one scroll.
 class Room extends StatefulWidget {
-  const Room({super.key, required this.title, required this.child});
+  const Room({
+    super.key,
+    required this.title,
+    required this.child,
+    this.fill = false,
+  });
 
   final String title;
   final Widget child;
+
+  /// Whether [child] is a whole screen: it takes the height below the back
+  /// arrow, draws its own title (this one is only announced), and scrolls
+  /// itself.
+  final bool fill;
 
   @override
   State<Room> createState() => _RoomState();
@@ -81,8 +99,8 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
     final double width = MediaQuery.sizeOf(context).width;
     final bool calm = reduced(context);
 
-    final Widget page = ColoredBox(
-      color: p.ground,
+    final Widget page = MovingLight(
+      seed: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -113,41 +131,53 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
                   ),
                 ),
                 const SizedBox(width: 4),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      widget.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Typo.title(context).copyWith(color: p.ink),
+                if (!widget.fill)
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        widget.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Typo.title(context).copyWith(color: p.ink),
+                      ),
                     ),
                   ),
-                ),
                 const SizedBox(width: M.margin),
               ],
             ),
           ),
-          Expanded(
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: <Widget>[
-                SliverToBoxAdapter(
-                  child: Measured(
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        left: M.margin,
-                        right: M.margin,
-                        top: 8,
-                        bottom: MediaQuery.paddingOf(context).bottom + 32,
+          if (widget.fill)
+            // The screen pads for the status bar itself; the arrow's row has
+            // taken that already.
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: widget.child,
+              ),
+            )
+          else
+            Expanded(
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: <Widget>[
+                  SliverToBoxAdapter(
+                    child: Measured(
+                      child: Padding(
+                        padding: EdgeInsets.only(
+                          left: M.margin,
+                          right: M.margin,
+                          top: 8,
+                          bottom: MediaQuery.paddingOf(context).bottom + 32,
+                        ),
+                        child: widget.child,
                       ),
-                      child: widget.child,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -182,6 +212,7 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
       },
       child: page,
     );
+    final Widget framed = widget.fill ? page : swiped;
 
     return Semantics(
       scopesRoute: true,
@@ -190,7 +221,7 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
       explicitChildNodes: true,
       child: AnimatedBuilder(
         animation: _in,
-        child: swiped,
+        child: framed,
         builder: (BuildContext context, Widget? child) {
           final double t = ease.transform(_in.value);
           if (calm) return Opacity(opacity: t, child: child);

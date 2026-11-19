@@ -437,6 +437,13 @@
             android:name=".NudgeReceiver"
             android:exported="false"/>
 
+        <!-- Stop the scroll (ADR-0157): the quarter-hour check, set only
+             while the reader's ScrollWatchSet says on. Not exported: only
+             this app's own alarm reaches it. -->
+        <receiver
+            android:name=".ScrollCheck"
+            android:exported="false"/>
+
         <!-- Done and Later on a reminder (ADR-0124): the tap is written to
              the app's inbox for the core to record on the next open. -->
         <receiver
@@ -447,6 +454,13 @@
              class's (ADR-0146): the same inbox, the same rule. -->
         <receiver
             android:name=".WeekAction"
+            android:exported="false"/>
+
+        <!-- Stop on the running practice clock (ADR-0162): the same inbox,
+             the same rule. Not exported: only this app's own notification
+             reaches it. -->
+        <receiver
+            android:name=".PracticeStop"
             android:exported="false"/>
 
         <!-- Study mode (ADR-0128): its end, from the alarm or from *End*, and

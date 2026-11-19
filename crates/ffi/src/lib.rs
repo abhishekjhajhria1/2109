@@ -80,6 +80,8 @@
     )
 )]
 
+pub mod meter;
+
 use brain_core::session::Session;
 use brain_store::FileLog;
 use std::ffi::{c_char, CStr, CString};
@@ -104,6 +106,8 @@ pub struct Brain {
     /// new handle. There is deliberately no way to un-poison one - a handle
     /// that decided it was fine again would be guessing.
     poisoned: bool,
+    /// What each call has cost (ADR-0160). Beside the session, never in it.
+    meter: meter::Meter,
 }
 
 /// What every refused call says once a handle is poisoned.
@@ -167,7 +171,10 @@ unsafe fn answering(
     }
     brain.last_error = None;
 
-    match catch_unwind(AssertUnwindSafe(|| work(brain))) {
+    let started = meter::start();
+    let outcome = catch_unwind(AssertUnwindSafe(|| work(brain)));
+    brain.meter.note(what, &started);
+    match outcome {
         Ok(Ok(reply)) => hand_over(reply),
         Ok(Err(why)) => {
             brain.last_error = Some(why);
@@ -195,6 +202,7 @@ pub extern "C" fn brain_new() -> *mut Brain {
         last_error: None,
         store: None,
         poisoned: false,
+        meter: meter::Meter::default(),
     }) {
         Ok(brain) => Box::into_raw(Box::new(brain)),
         Err(_) => std::ptr::null_mut(),
@@ -231,6 +239,7 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
     let path = path.to_owned();
 
     let built = catch_unwind(move || -> Result<Brain, String> {
+        let started = meter::start();
         let store = FileLog::open(&path).map_err(|error| error.to_string())?;
 
         let mut session = Session::new();
@@ -239,7 +248,11 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
         // them again would double the cost of every launch.
         session.absorb(store.iter().cloned().collect()).map_err(|error| error.to_string())?;
 
-        Ok(Brain { session, last_error: None, store: Some(store), poisoned: false })
+        // The replay is the one cost paid before any screen can draw, so it
+        // is the first row of the meter.
+        let mut meter = meter::Meter::default();
+        meter.note("open", &started);
+        Ok(Brain { session, last_error: None, store: Some(store), poisoned: false, meter })
     });
 
     match built {
@@ -314,6 +327,33 @@ pub unsafe extern "C" fn brain_last_error(handle: *mut Brain) -> *mut c_char {
     match &brain.last_error {
         Some(why) => hand_over(why.clone()),
         None => std::ptr::null_mut(),
+    }
+}
+
+/// What every call on this handle has cost since it was opened or last reset
+/// (ADR-0160): `[{"call","calls","total_us","max_us"}]`, costliest first.
+///
+/// `open` is the replay. Reading the table costs nothing it then reports.
+///
+/// # Safety
+/// `handle` must be null or a live pointer. The returned string is owned by
+/// the caller and must be freed with [`brain_string_free`].
+#[no_mangle]
+pub unsafe extern "C" fn brain_costs(handle: *mut Brain) -> *mut c_char {
+    match handle.as_ref() {
+        Some(brain) => hand_over(brain.meter.json()),
+        None => std::ptr::null_mut(),
+    }
+}
+
+/// Forgets what the meter measured, so the next table is of what follows.
+///
+/// # Safety
+/// `handle` must be null or a live pointer.
+#[no_mangle]
+pub unsafe extern "C" fn brain_costs_reset(handle: *mut Brain) {
+    if let Some(brain) = handle.as_mut() {
+        brain.meter.reset();
     }
 }
 
@@ -1167,7 +1207,7 @@ struct Answered {
 /// Who is in the party, in the order they must be drawn, and what they see.
 ///
 /// Carries no liveness: whether somebody showed up today comes from the server
-/// and is cached by the surface, never stored here. See ADR-0033.
+/// and is cached by the surface, never stored here. See ADR-0100 §7.
 ///
 /// # Safety
 /// `handle` must be live.
@@ -3261,6 +3301,28 @@ pub unsafe extern "C" fn brain_day_with(
     })
 }
 
+/// The week ahead (ADR-0159). See `brain_wire::signals::week_ahead`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_week_ahead(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "week_ahead", move |brain| {
+        brain_wire::signals::week_ahead(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Ward, from everything the phone read today (ADR-0141). See
 /// `brain_wire::butler::ward_with`.
 ///
@@ -3330,6 +3392,241 @@ pub unsafe extern "C" fn brain_calendar_with(
     })
 }
 
+/// Everything ready for the reader's go-ahead (ADR-0157). See
+/// `brain_wire::ready::ready_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ready_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "ready_with", move |brain| {
+        brain_wire::ready::ready_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The op a go-ahead writes, to append (ADR-0157); `other` non-zero for an
+/// offer's second answer. See `brain_wire::ready::ready_op`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_ready_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    key: *const c_char,
+    other: i32,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let phone = borrow(phone_json).map(str::to_owned);
+    let key = borrow(key).map(str::to_owned);
+    answering(handle, "ready_op", move |brain| {
+        brain_wire::ready::ready_op(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &key.ok_or("key was null or not valid UTF-8")?,
+            other != 0,
+        )
+    })
+}
+
+/// A job read from what was typed, or `null` (ADR-0157). Writes nothing.
+/// See `brain_wire::ready::job_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_job_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "job_with", move |brain| {
+        brain_wire::ready::job_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A question about the reader's own day, answered in a sentence, or `null`
+/// (ADR-0163): what is next, today, a day this week, the week, what is due,
+/// free time, classes, attendance, the list, practice, review. Writes
+/// nothing. See `brain_wire::ready::about_with`.
+///
+/// # Safety
+/// `handle` must be live, and both strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_about_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "about_with", move |brain| {
+        brain_wire::ready::about_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Something said to be done to the day, as an offer, or `null` (ADR-0165):
+/// a task done, dropped or moved in time, a class attended or missed, the
+/// session done or skipped, a skill practised. **Writes nothing**: the reply carries the op
+/// to append when the reader taps. See `brain_wire::ready::deed_with`.
+///
+/// # Safety
+/// `handle` must be live, and both strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_deed_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "deed_with", move |brain| {
+        brain_wire::ready::deed_with(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A task that could wait, brought back into today at the free time the
+/// day's `can_wait` named, as an op to append on the tap, or `null`
+/// (ADR-0169). **Writes nothing.** See `brain_wire::tasks::bring_back`.
+///
+/// # Safety
+/// `handle` must be live, and both strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_bring_back(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    task: *const c_char,
+    back_ms: f64,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task = borrow(task).map(str::to_owned);
+    answering(handle, "bring_back", move |brain| {
+        brain_wire::tasks::bring_back(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            &task.ok_or("task was null or not valid UTF-8")?,
+            back_ms,
+        )
+    })
+}
+
+/// The replies that fit a shared message, or `null` (ADR-0157). Reads the
+/// message, keeps nothing. See `brain_wire::ready::replies_for`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_replies(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    text: *const c_char,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "replies", move |_| {
+        brain_wire::ready::replies_for(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
+/// The scroll watch: `{on, minutes, apps, quiet_from, quiet_to}`
+/// (ADR-0157), the quiet hours from the sleep the reader said or the
+/// nights in `phone_json`. `now_ms` is taken for the shape every `_with`
+/// call shares and not read. See `brain_wire::ready::scroll_watch`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_scroll_watch(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let _ = now_ms;
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "scroll_watch", move |brain| {
+        brain_wire::ready::scroll_watch(
+            &brain.session,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Day one, answered (ADR-0156): whether the reader has said what they are
+/// working towards, which first questions they answered, and when they sleep
+/// as the core uses it. `now_ms` is taken for the shape every `_with` call
+/// shares and not read. See `brain_wire::life::start_with`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_start_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let _ = now_ms;
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "start_with", move |brain| {
+        brain_wire::life::start_with(
+            &brain.session,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// What moved in today's plan since this part of the day began (ADR-0146).
 /// See `brain_wire::life::moved_with`.
 ///
@@ -3352,6 +3649,120 @@ pub unsafe extern "C" fn brain_moved_with(
             utc_offset_minutes,
             &phone.ok_or("phone_json was null or not valid UTF-8")?,
             &kept.unwrap_or_default(),
+        )
+    })
+}
+
+/// Every skill the reader practises, with its hours, heat, level,
+/// achievements and calendar of days practised (ADR-0153). See
+/// `brain_wire::practice::practice_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_practice(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "practice", move |brain| {
+        brain_wire::practice::practice_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// The reader's goals this week, each measured from the log, with next
+/// week's size where the weeks behind it suggest one (ADR-0167). Read-only.
+/// See `brain_wire::practice::goals_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_goals(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "goals", move |brain| {
+        brain_wire::practice::goals_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// Food and water, today and this week (ADR-0171). Read-only. See
+/// `brain_wire::practice::health_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_health(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "health", move |brain| {
+        brain_wire::practice::health_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// A letter from Saekhi about a month of the reader's own record
+/// (ADR-0170): the last whole month, or with `this_month` the month so far.
+/// Read-only. See `brain_wire::practice::letter_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_letter(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    this_month: bool,
+) -> *mut c_char {
+    answering(handle, "letter", move |brain| {
+        brain_wire::practice::letter_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            this_month,
+        )
+    })
+}
+
+/// This week's spending: the total, by kind, the budget and what is left,
+/// and the week's spends, every amount written by the core (ADR-0168).
+/// Read-only. See `brain_wire::practice::spending_with`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_spending(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "spending", move |brain| {
+        brain_wire::practice::spending_with(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// The facts in a page the reader hands over - dates, links, phone numbers,
+/// emails, amounts, reference numbers, addresses and a title - with one-time
+/// codes and card numbers left out (ADR-0151). Writes nothing. See
+/// `brain_wire::facts::facts`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_facts(
+    handle: *mut Brain,
+    text: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "facts", move |_| {
+        brain_wire::facts::facts(
+            &text.ok_or("text was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
         )
     })
 }
@@ -3492,6 +3903,21 @@ pub unsafe extern "C" fn brain_week(
 ) -> *mut c_char {
     answering(handle, "week", move |brain| {
         brain_wire::butler::week(&brain.session, now_ms, utc_offset_minutes)
+    })
+}
+
+/// Your things (ADR-0159). See `brain_wire::found_dates::things`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_things(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    answering(handle, "things", move |brain| {
+        brain_wire::found_dates::things(&brain.session, now_ms, utc_offset_minutes)
     })
 }
 

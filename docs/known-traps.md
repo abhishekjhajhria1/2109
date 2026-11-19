@@ -2708,3 +2708,27 @@ phone.
 content and Horizon addresses every time and refuses a stale core. A bare
 `flutter build apk --release` is still a valid offline build, and still shows
 one roadmap.
+
+### Brevo's IP blocking is off, and codes come from saekhi.com, not gmail
+**Looks like:** a security setting someone forgot to turn back on, and a
+sender address that could just be the owner's gmail.
+**Actually:** the party host sends sign-in codes from a Cloudflare Worker,
+whose outgoing addresses change constantly. With Brevo's *Authorised IPs*
+blocking on, every send is refused (`brevo 401 unauthorized`) and nobody can
+sign in. A gmail sender is rewritten by Brevo to its own domain and filed as
+spam, and saekhi.com's DMARC quarantines mail not signed for saekhi.com, so
+saekhi.com is authenticated in Brevo and codes come from `codes@saekhi.com`.
+**If you change it:** study-group sign-in stops, silently except for the
+`mail` field of the party host's 502 answer.
+**See:** ADR-0148, `docs/runbooks/switch-on-the-servers.md` part 4.
+
+### The servers' `wrangler.jsonc` files still hold placeholder ids
+**Looks like:** `PASTE-THE-ID-...` in `horizon/`, `connect/` and `party/`
+config, as if nothing was ever deployed.
+**Actually:** `tools/deploy-hosts.cjs` finds each store by name on every
+deploy and writes the id into that checkout's copy only (ADR-0148). Whether
+the servers are live is the "Deploy the servers" workflow's last run, not
+these files.
+**If you change it:** committing an id is harmless; making a second store by
+hand is not: the script finds the first by name and the second sits unused.
+**See:** ADR-0148.

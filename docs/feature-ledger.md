@@ -168,6 +168,11 @@ same list as the first eight groups, in a reader's words.
 - A kept link's words, so it reads offline and is searched by what it says
   (ADR-0115)
 - *About the same thing*: what else you kept on it (ADR-0115)
+- **Found in this** (5 Nov 2026, ADR-0151, not yet on a device): a shared
+  screenshot, photo or PDF gives its deadlines, links (a form, a meeting
+  link, a document), phone numbers, emails, fees, roll and application
+  numbers, PNRs and addresses, each with Remind me, Add to calendar, open,
+  call, email, map or Copy; one-time codes and card numbers are left out
 
 **It plans the day** - around what's due and how you are
 - *Your day* on Today, planned by the core around the routine, tasks, what
@@ -231,6 +236,12 @@ same list as the first eight groups, in a reader's words.
 - Promises and what they came to, by weekday; a tone the reader picks,
   *Roast* included (ADR-0035)
 - Your own AI key explains a concept and drafts cards (ADR-0070)
+- **Practice towards a skill** (5 Nov 2026, ADR-0153, not yet on a device):
+  guitar, code, drawing - a goal in hours (10,000 unless you pick 100 or
+  1,000), a one-tap clock or time logged after, what you worked on and what
+  is next time; a level per skill from Beginner to Goated; a heat (cold to
+  glowing) in place of a streak, so nothing breaks; achievements; the last
+  26 weeks as a calendar of squares like GitHub's; "Your skills" on Path
 
 **It stays yours**
 - Works offline with no account; nothing kept without a tap; every
@@ -240,12 +251,107 @@ same list as the first eight groups, in a reader's words.
 - The assistant is called Saekhi, or a name the reader brings (ADR-0144)
 
 **Around it**
-- Today, Path, Atlas and You; Settings as a room with a search; light,
-  dark and Dusk; two panes on tablets and open folds (ADR-0098, 0101, 0139)
+- Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
+  Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
+  core on the phone - something to do offered for the list, a question
+  answered from what was kept, a concept opened, anything else searched -
+  and the Atlas opens as a room from a button on Path; Settings as a room
+  with a search; light, dark and Dusk; two panes on tablets and open folds
+  (ADR-0098, 0101, 0139)
+- **Day one for everyone** (9 Nov 2026, ADR-0156, not yet on a device):
+  four questions - what you study, what you would like to learn (one is
+  required), the gym, sleep - each skippable but the goal, a skipped
+  schedule learned from the phone; quiet hours from your own bedtime; the
+  bar is Today, Grow, You with the Ask box on Today; any place found by
+  typing it in Ask; paper and ink, glass only on the bar
+- **Ready for your go-ahead** (9 Nov 2026, ADR-0157, not yet on a device):
+  one list on Today of everything prepared and waiting on a tap - a line
+  in a written or recorded note that says you mean to do something, a
+  class to mark, a task in the way, a skill behind its week, the hours your
+  nights suggest - each signed by the Planner, Keeper, Coach or Writer,
+  with *Not now* that never asks again; every block of the day says where
+  it came from; **jobs** typed in Ask (*email my professor...*, *schedule
+  coffee with Max at 4*, *plan my week*) come back as a draft, an event or
+  a plan with what Saekhi did, handed to your own mail, share sheet or
+  calendar; **replies** and a line for the list for a message shared in;
+  **stop the scroll**, a word once a stretch in apps you name, never in
+  quiet hours
+- **Today, minimal and true** (9 Nov 2026, ADR-0158, walked with the real
+  core, not yet on a device): the hour's own light at the top with the date
+  and Saekhi's one sentence, a Now card with what is on or next and its one
+  action, the go-ahead list, the day as a timeline; learning moved to Grow
+  (the still landscape, the moon, *1 of 41 held*) and reading to You; a
+  student with courses and no exam is told nothing that is not theirs, and
+  sees their courses on Grow; the camera passes whole for the first time
+  since early November
+- **Frost over moving light, four tabs** (10 Nov 2026, ADR-0159, walked
+  with the real core, not yet on a device): soft orbs of colour drifting
+  under one frost, every screen on panes above it, *Moving light* in
+  Settings; the bar is Ask, Today, Path, You; Today has a Day / Week switch,
+  the day's arc from waking to bed, the Now card and the day as a dotted
+  timeline; **the week ahead** in a sentence and seven strips; **Your
+  things** first on You, with the dates found in what was kept; Path as a
+  plain horizon, review, skills, courses, Goals marked Coming
+- **From Goated** (ADR-0159): practice **placed in the day** ("25 minutes
+  fit at 7:30"), a kept lesson **counted as practice**, a **running clock**
+  in the shade while a session is timed, with a **Stop** button that keeps
+  the time without opening the app (ADR-0162), and each
+  session's words as the skill's **journal**
+- **Ask answers about your day** (10 Nov 2026, ADR-0163): "What's next?",
+  "Am I free at 5?", "When is my next class?", "Can I miss Physics?",
+  "What's due?" are answered in a sentence from the plan, the timetable and
+  the list - on the phone, with no AI model. English phrasings only; it
+  answers and does not yet act on what is said
+- **Goals with a weekly check-in** (11 Nov 2026, ADR-0167): on Path, a goal
+  counted by a skill's practice, the gym, study days or the reader's own
+  taps; this week in a sentence and a bar; next week's size suggested from
+  the last four real weeks, taken in one tap; changed or stopped from its
+  own sheet; the goal furthest behind in the morning brief, and every goal
+  with its check-in in the Sunday week
+- **Practice placed in the day** (12 Nov 2026, ADR-0172): a skill with
+  sessions a week gets a block on the days its week needs one, at the time
+  the reader usually practises; Start on Today starts its clock
+- **Food and water** (12 Nov 2026, ADR-0171): glasses of water and each
+  meal eaten or skipped, by one tap on You or said in Ask ("had 2 glasses
+  of water"); today and the week in plain facts; an optional goal the
+  reader sets; in the Sunday week and the monthly letter
+- **A letter from Saekhi** (12 Nov 2026, ADR-0170): last month, or this
+  month so far, written from the record in the reader's tone - practice,
+  exercise, study days, water, what was kept, tasks finished, spending,
+  classes; on You and in
+  Ask ("how was last month")
+- **What can wait** (12 Nov 2026, ADR-0169): when the day's tasks will
+  not fit the free time before bed, Today says what can wait and why -
+  never anything due today - with Bring back to a free time; Ask answers
+  "what can wait?"
+- **A spending log** (12 Nov 2026, ADR-0168): "spent 120 on lunch" in Ask
+  is offered for one tap; Money on You logs a spend, takes one back, sets
+  an optional weekly budget, and says the week, where it went and what a
+  day can hold; the Sunday week says what was spent. Nothing read from
+  messages or statements
+- **Ask acts on what you say** (11 Nov 2026, ADR-0165): "gym done", "I
+  attended Physics", "bunked Chemistry", "done with the fee", "45min of
+  guitar" are offered back as one question with one button; nothing is
+  written until the tap. Since ADR-0166 a task moves too: "move the lab
+  report to tomorrow at 6 pm". A class or the gym cannot be moved by saying so
+- **Speed on this phone** (10 Nov 2026, ADR-0160): Settings shows what
+  Saekhi's own work costs on the phone in hand; the work itself is six times
+  lighter on a year of use (347 ms to 57 ms for a refresh, on a development
+  machine - not yet measured on a phone); since ADR-0162 an answer that did
+  not change is not read again, a further third off
+- **Battery saver** (10 Nov 2026, ADR-0162): the moving light holds still
+  while the phone is saving battery
+- **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
+  a relay that holds the key and keeps nothing asked; any model by
+  configuration, Mistral Small on Cloudflare by default; *Report this
+  answer* under every AI answer (M06) - **not deployed**
 - *Studying with you*: a friend, a guardian or a group, sealed end to end
   (ADR-0096) - **host not deployed**
 - Connect Saekhi to AI apps such as Claude (ADR-0089) - **host not
   deployed**
+- Horizon, the connector host and the party host are deployed by one GitHub
+  workflow once the owner adds a Cloudflare token (ADR-0148,
+  `docs/runbooks/switch-on-the-servers.md`)
 - Accounts and sync on the server - **not deployed**
 - Doom-surfing notices in the extension (ADR-0099)
 - Store readiness: release signing, the Play forms answered, privacy policy
@@ -262,7 +368,8 @@ number says where it sits in the plan.
 1. Re-planning the day when one thing moves (M35) - *what moved* is said
    on Today (iteration 2); not yet: a notification, and holding suggestions
    still between parts of the day
-2. Saying what can wait when there is too much (M36)
+2. ~~Saying what can wait when there is too much (M36)~~ - built 12 Nov
+   2026 (ADR-0169); not yet: a must-do mark of the reader's own
 3. The timetable and dates from Google Classroom (M38; needs sign-in, M43) -
    a photo, typed text, a calendar file or link and a WhatsApp export are
    built (iteration 2)
@@ -270,14 +377,20 @@ number says where it sits in the plan.
    there (M39)
 5. The widget with what is next by name, ticked from the home screen (M21);
    more kinds of widget (the calendar widget, M46, is built in iteration 2)
-6. More read out of a kept screenshot: links, numbers, amounts, actions,
-   a title (M33)
+6. More read out of a screenshot (M33): facts in a shared one are built
+   (ADR-0151); not yet on a screenshot already kept, notes and labels on a
+   screenshot, the link it came from, Ask over kept facts
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
    answers (M34); downloading a model of our own is being researched
 8. The opt-in notification catch (M30)
-9. A spending log by voice or tap (M42)
+9. ~~A spending log by voice or tap (M42)~~ - built 12 Nov 2026
+   (ADR-0168) by tap and typed in Ask; spoken waits for speech to text
 10. A PDF link downloaded on a tap (the rest of M23)
-11. Speech to text that hears Hindi and Hinglish; call recording
+11. Speech to text that hears Hindi and Hinglish; call recording - parked
+    by the owner on 5 Nov 2026 (`dec-speech-later`)
+11a. Jobs done inside Gmail, Slack or Drive rather than handed to the
+    reader's apps (ADR-0157 §7) - waits on the Gmail decision and a model;
+    building small apps on the phone - left out by the owner
 
 **Doing your best and improving**
 12. Goals: pick one, get a plan the right size, a weekly check-in (M37)
@@ -285,28 +398,40 @@ number says where it sits in the plan.
     and a daily idea to learn (M41)
 14. Sending the reader to the right app to learn each thing, at the right
     time, and adding to what they did there (M40); a mock-interview tutor
-15. A letter from Saekhi, monthly or yearly, and the personality choice -
-    formal, warm or firm (M44)
-16. Habits and health in a hostel: food and water, movement, mood beyond
-    the one tap (M45)
+15. ~~A letter from Saekhi, monthly~~ - built 12 Nov 2026 (ADR-0170) in the
+    reader's existing tone; not yet: a yearly letter, a notification on the
+    first of the month (M44)
+16. ~~Habits and health in a hostel: food and water~~ - built 12 Nov 2026
+    (ADR-0171); a habit the reader picks is a goal of their own
+    (ADR-0167); not yet: stress beyond the mood tap, a water reminder (M45)
 17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;
     MBBS para-clinical and clinical
 18. Our own AI model; a hosted AI tier the reader can choose
+19. Practice, phase 2 (ADR-0153): ~~sessions placed in the day like
+    exercise~~ (built 12 Nov 2026, ADR-0172), a reminder and a live notification for the running clock, a journal
+    with photos and videos, a Reel or video shared into a skill, screen time
+    beside practice, a saved learning video counted as practice, skills on
+    the Atlas
 
 **Accounts, connectors, devices**
-19. Sign in with Google (optional), sync, and the name from Google (M43)
-20. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
+20. Sign in with Google (optional), sync, and the name from Google (M43)
+21. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
     Notion, Todoist, Obsidian, Fitbit, Strava, Samsung (M43)
-21. Deploying the three hosts: friends, AI apps, accounts and sync
-22. Files shared between your devices on one Wi-Fi, and photo backup
-23. Desktop and web apps; moving heavy work to a bigger machine
-24. iPhone (M28); a native read path for answers without opening the app
+22. Deploying the hosts: the workflow is built (ADR-0148) and waits on the
+    owner's Cloudflare token and Brevo; accounts and sync are not in it
+23. Files shared between your devices on one Wi-Fi, and photo backup
+24. Desktop and web apps; moving heavy work to a bigger machine
+25. iPhone (M28); a native read path for answers without opening the app
     (M29); Gemini asking Saekhi (M32)
 
 **Getting onto Play, and the look**
-25. A session on a real phone that proves everything since ADR-0110 (M07)
-26. The application id, the Play account and the upload key - the owner's
-    (M05); the store floor (M04); reporting an AI answer (M06)
-27. Closed testing (M08), then production (M31)
-28. The design language and glass through the app (M03, M09, M15, M16)
-29. The truth pass's last pieces (M01)
+26. A session on a real phone that proves everything since ADR-0110 (M07)
+27. The application id, the Play account and the upload key - the owner's
+    (M05); the store floor (M04). Reporting an AI answer (M06) is built
+    (ADR-0147)
+28. Closed testing (M08), then production (M31)
+29. The design language and glass through the app (M03, M09, M15, M16) -
+    the bar and the sheets are glass since ADR-0154, quieter since ADR-0155; still to
+    come: the bar shrinking on scroll, pure black, Dusk retinted, Today on
+    Now and Next
+30. The truth pass's last pieces (M01)

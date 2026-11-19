@@ -1,19 +1,26 @@
-/// The floating navigation bar, and the app's entire glass budget.
+/// The floating navigation bar: one pane of glass over the frost and a lens
+/// (ADR-0154, quieted by ADR-0155; four peers since ADR-0159).
 ///
-/// Glass belongs to the navigation layer that floats above content, and never to
-/// the content itself. In this app that layer is exactly two things: this bar,
-/// and a sheet. Both are already spent — a blurred row, a blurred card or a
-/// blurred sky is content wearing the navigation layer's clothes, and on a
-/// mid-range Android it is that plus a dropped frame.
+/// Glass belongs to the navigation layer that floats above content (Apple's
+/// Liquid Glass rule, and the `glass-and-depth` skill's). The four
+/// destinations sit on one pane, with a **lens** - a slightly brighter pane -
+/// under the one showing. It glides to a destination when one is tapped, and
+/// follows the finger 1:1 when the reader drags along the bar, switching as it
+/// passes each one, the way a lens slides under the tabs on saekhi.com.
 ///
-/// **One `BackdropFilter` for the whole bar**, never one per destination. Each
-/// backdrop filter is its own render pass on Impeller, and glass sampling glass
-/// is the muddy grey rectangle that reads as a rendering fault.
+/// **Quiet on purpose** (ADR-0155, the owner: the look was "very cartoonish"
+/// and the glass should "have touch of minimalism"): no All button, no drop
+/// shadow, a hairline rim, and the destination showing in ink rather than in
+/// colour - the lens is the mark. Every other place is found by typing it in
+/// Ask (`sheets/doors.dart`).
+///
+/// **One `BackdropFilter` for the whole bar**, never one per destination.
 library;
 
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
@@ -24,15 +31,22 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 
-/// One of the four peers.
+/// One of the four peers (ADR-0159).
+///
+/// **Ask, Today, Path, You**, the owner's order on the design canvas
+/// (9 Nov 2026). Ask is a tab again: the assistant that does the job or
+/// answers, one tap from anywhere. Today is the day. Path is where the reader
+/// is going - roadmaps, review, skills, courses, the gym (Grow until
+/// ADR-0159). You is the reader's things first, then their people and
+/// Settings. The app still opens on Today.
 ///
 /// **Library is deliberately not here.** An inbox tab with a zero on it is a
-/// chore you were given. What the reader kept lives on You, in the Desk
-/// (ADR-0117), and Today's *N to read* row is a door to it.
+/// chore you were given. What the reader kept lives on You, under Your
+/// things.
 enum Dest {
+  ask('Ask'),
   today('Today'),
   path('Path'),
-  atlas('Atlas'),
   you('You');
 
   const Dest(this.label);
@@ -43,9 +57,9 @@ enum Dest {
 
   /// The mark above the word.
   GlyphSpec get glyph => switch (this) {
+    Dest.ask => Glyphs.ask,
     Dest.today => Glyphs.today,
     Dest.path => Glyphs.path,
-    Dest.atlas => Glyphs.map,
     Dest.you => Glyphs.you,
   };
 }
@@ -62,17 +76,14 @@ enum Dest {
 /// correct whether there is a bar, a rail, or neither — which is what day one
 /// needs, since it has no bar at all.
 double navBarHeight(BuildContext context) {
-  final double k = drawScale(context);
-  final double labelLine = MediaQuery.textScalerOf(context).scale(13) * 1.2;
-  // The tab: 7pt of padding above and below, a 22pt glyph, a 3pt gap, the word.
-  final double tab = math.max(M.touch * k, 14 * k + 22 * k + 3 * k + labelLine);
+  final double tab = _tabHeight(context, drawScale(context));
   // The bar: 5pt of inset above and below the tabs, the rim, and the 10pt it
   // floats above the safe-area inset.
   return tab + 10 + M.hair * 2 + 10;
 }
 
 /// The bar itself. Floats over the content; never inside a scroll view.
-class GlassNav extends StatelessWidget {
+class GlassNav extends StatefulWidget {
   const GlassNav({
     super.key,
     required this.current,
@@ -94,14 +105,35 @@ class GlassNav extends StatelessWidget {
   final List<Dest> destinations;
 
   @override
+  State<GlassNav> createState() => _GlassNavState();
+}
+
+class _GlassNavState extends State<GlassNav> {
+  /// Where the finger is along the tabs while it drags the lens, or null.
+  double? _finger;
+
+  int get _index => math.max(0, widget.destinations.indexOf(widget.current));
+
+  void _scrub(double x, double tabWidth) {
+    final int n = widget.destinations.length;
+    setState(() => _finger = x);
+    final int under = (x / tabWidth).floor().clamp(0, n - 1);
+    final Dest d = widget.destinations[under];
+    if (d != widget.current) widget.onChanged(d);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     // Flutter exposes no Reduce Transparency flag on any platform, so the
     // closest honest signal is Increase Contrast: both ask for the blur to stop
     // carrying meaning. Stated rather than silently unhandled — a real Reduce
     // Transparency binding needs a platform channel, and does not exist yet.
     final bool solid = MediaQuery.highContrastOf(context);
     final double k = drawScale(context);
+    final double tab = _tabHeight(context, k);
+    // The bar's own height: 5pt of inset above and below the tabs, the rim.
+    final double tall = tab + 10 + M.hair * 2;
+    final List<Dest> dests = widget.destinations;
 
     return Padding(
       padding: EdgeInsets.only(
@@ -110,58 +142,183 @@ class GlassNav extends StatelessWidget {
         // The safe-area inset, read rather than hardcoded. 34 is one phone.
         bottom: MediaQuery.paddingOf(context).bottom + 10,
       ),
-      child: Squircle(
-        radius: R.navbar,
-        child: BackdropFilter(
-          // One filter, for the group. Skipped entirely when the glass is not
-          // doing a job, because a blur with nothing behind it is a grey box
-          // with a GPU bill.
-          filter: solid
-              ? ui.ImageFilter.blur()
-              : ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: solid ? p.surface : p.glass,
-              borderRadius: BorderRadius.circular(R.navbar),
-              // `--lift`: an outer drop, plus the light catching the top rim.
-              // Removing the rim is what makes glass look like a flat grey
-              // rectangle, and it is the detail nobody can name.
-              border: Border(
-                top: BorderSide(
-                  color: p.isDark ? p.glassEdge : const Color(0xF2FFFFFF),
-                  width: M.hair * 2,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: p.isDark
-                      ? const Color(0x9E000000)
-                      : const Color(0x24171A22),
-                  blurRadius: p.isDark ? 34 : 30,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Padding(
-              // 5 of inset inside a 24 corner is what makes the pill 19.
-              padding: const EdgeInsets.all(5),
-              child: Row(
-                children: [
-                  for (final Dest d in destinations)
-                    Expanded(
-                      child: _Tab(
-                        dest: d,
-                        selected: d == current,
-                        scale: k,
-                        onTap: () => onChanged(d),
-                      ),
+      child: SizedBox(
+        height: tall,
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final double barWidth = box.maxWidth;
+            final double tabWidth = (barWidth - 10) / dests.length;
+            final double lensAt = _finger == null
+                ? _index * tabWidth
+                : (_finger! - tabWidth / 2).clamp(
+                    0.0,
+                    (dests.length - 1) * tabWidth,
+                  );
+            final Widget bar = GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              dragStartBehavior: DragStartBehavior.down,
+              onHorizontalDragStart: (DragStartDetails d) =>
+                  _scrub(d.localPosition.dx - 5, tabWidth),
+              onHorizontalDragUpdate: (DragUpdateDetails d) =>
+                  _scrub(d.localPosition.dx - 5, tabWidth),
+              onHorizontalDragEnd: (_) => setState(() => _finger = null),
+              onHorizontalDragCancel: () => setState(() => _finger = null),
+              child: Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: _Pane(radius: R.navbar, solid: solid),
+                  ),
+                  AnimatedPositioned(
+                    // 1:1 under a finger; on the curve once let go or tapped.
+                    duration: _finger != null
+                        ? Duration.zero
+                        : travel(context, D.lens),
+                    curve: ease,
+                    left: 5 + lensAt,
+                    top: 5,
+                    bottom: 5,
+                    width: tabWidth,
+                    child: AnimatedScale(
+                      // Held, the lens swells a little, as glass under a
+                      // finger does on iOS 26.
+                      scale: _finger != null && !reduced(context) ? 1.06 : 1,
+                      duration: travel(context, D.pressOut),
+                      curve: ease,
+                      child: _Lens(solid: solid),
                     ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(5),
+                    child: Row(
+                      children: [
+                        for (final Dest d in dests)
+                          Expanded(
+                            child: _Tab(
+                              dest: d,
+                              selected: d == widget.current,
+                              scale: k,
+                              onTap: () => widget.onChanged(d),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ],
               ),
-            ),
-          ),
+            );
+            return Squircle(
+              radius: R.navbar,
+              child: solid
+                  ? bar
+                  : BackdropFilter(
+                      // One filter, for the whole bar. Skipped entirely when
+                      // more contrast was asked for: a blur behind a solid
+                      // fill is a GPU bill for nothing.
+                      filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                      child: bar,
+                    ),
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+/// The tab's height at this text size: 7pt of padding above and below, a
+/// 22pt glyph, a 3pt gap, the word - and never under the 44pt target.
+double _tabHeight(BuildContext context, double k) {
+  final double labelLine = MediaQuery.textScalerOf(context).scale(13) * 1.2;
+  return math.max(M.touch * k, 14 * k + 22 * k + 3 * k + labelLine);
+}
+
+/// The bar's glass: a tint over the blur, a rim all round and the light
+/// catching its top edge. **No drop shadow** - under translucency Flutter
+/// paints it through the pane as a darker box (ADR-0152).
+class _Pane extends StatelessWidget {
+  const _Pane({required this.radius, required this.solid});
+
+  final double radius;
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final BorderRadius corners = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: corners,
+        color: solid ? p.surface : null,
+        gradient: solid
+            ? null
+            : LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: p.isDark
+                    ? <Color>[p.glass.withAlpha(0xC4), p.glass.withAlpha(0xE0)]
+                    : const <Color>[Color(0xB8FFFFFF), Color(0xD1FFFFFF)],
+              ),
+        border: Border.all(
+          color: solid
+              ? p.rule
+              : (p.isDark ? const Color(0x2EFFFFFF) : const Color(0xF2FFFFFF)),
+          width: M.hair * 2,
+        ),
+      ),
+      child: solid
+          ? const SizedBox.expand()
+          : DecoratedBox(
+              // The light along the top rim: removing it is what makes glass
+              // look like a flat grey rectangle.
+              decoration: BoxDecoration(
+                borderRadius: corners,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.center,
+                  colors: <Color>[
+                    Color(p.isDark ? 0x1FFFFFFF : 0x80FFFFFF),
+                    const Color(0x00FFFFFF),
+                  ],
+                ),
+              ),
+              child: const SizedBox.expand(),
+            ),
+    );
+  }
+}
+
+/// The lens under the destination showing: a brighter, thicker pane of glass
+/// inside the bar, its corner concentric with the bar's (24 - 5 = 19).
+class _Lens extends StatelessWidget {
+  const _Lens({required this.solid});
+
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final bool dark = p.isDark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(R.navPill),
+        color: solid ? p.surfaceHover : null,
+        gradient: solid
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: dark
+                    ? const <Color>[Color(0x24FFFFFF), Color(0x0FFFFFFF)]
+                    : const <Color>[Color(0xF2FFFFFF), Color(0xA6FFFFFF)],
+              ),
+        border: Border.all(
+          color: solid
+              ? p.accent
+              : (dark ? const Color(0x33FFFFFF) : const Color(0x141F2A5C)),
+          width: M.hair,
+        ),
+      ),
+      child: const SizedBox.expand(),
     );
   }
 }
@@ -183,46 +340,43 @@ class _Tab extends StatelessWidget {
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
     // Vibrancy: text on translucency goes one step heavier and one step higher
-    // in contrast, never lighter. Ink for the selected peer, inkSoft for the
-    // rest — and never inkFaint, which disappears against a bright star field
-    // passing under the glass.
+    // in contrast, never lighter. The destination showing is ink and a step
+    // heavier, the lens under it says the rest (ADR-0155); the others inkSoft
+    // - never inkFaint, which disappears against a bright sky passing under.
     final Color tint = selected ? p.ink : p.inkSoft;
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: travel(context, D.destination),
-        curve: ease,
-        // The pill is a near-solid sub-layer, which is what lets the selected
-        // word sit legibly on a translucent bar at all.
-        decoration: BoxDecoration(
-          color: selected
-              ? (p.isDark ? p.surfaceHover : const Color(0x8FFFFFFF))
-              : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(R.navPill),
-        ),
-        // 44pt minimum, reached with padding inside the detector rather than by
-        // drawing something bigger.
-        constraints: BoxConstraints(minHeight: M.touch * scale),
-        padding: EdgeInsets.symmetric(vertical: 7 * scale),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Glyph(dest.glyph, size: 22 * scale, color: tint),
-            SizedBox(height: 3 * scale),
-            Text(
-              dest.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: weighted(
-                Typo.label,
-                selected ? 600 : 500,
-              ).copyWith(color: tint),
-            ),
-          ],
+    return Semantics(
+      // Its own node: under the bar's swipe it would otherwise merge into
+      // one node the width of the bar.
+      container: true,
+      selected: selected,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          // 44pt minimum, reached with padding inside the detector rather than
+          // by drawing something bigger.
+          constraints: BoxConstraints(minHeight: M.touch * scale),
+          padding: EdgeInsets.symmetric(vertical: 7 * scale),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Glyph(dest.glyph, size: 22 * scale, color: tint),
+              SizedBox(height: 3 * scale),
+              Text(
+                dest.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: weighted(
+                  Typo.label,
+                  selected ? 600 : 500,
+                ).copyWith(color: tint),
+              ),
+            ],
+          ),
         ),
       ),
     );

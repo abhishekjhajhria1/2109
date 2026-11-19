@@ -101,6 +101,17 @@ Glass is decoration when:
 something behind it worth seeing.** `sky.glass` / `sky.glassEdge` exist; use
 them rather than inventing a tint, so both themes stay honest.
 
+## Coloured doors (ADR-0154)
+
+Since 5 Nov 2026 a door - a place in the app - may wear a **hue tile**
+(`design/hue.dart`): one colour per door, the same everywhere it is drawn,
+always beside its name. Since ADR-0156 it is **ink on the app's well, no
+colour at all** - saturated tiles read as "very cartoonish" (ADR-0155) and
+the owner then asked for the calm, earlier look. The test is the one question above: a hue claims
+only *which door this is*. The moment a hue changes with the reader's state
+(redder as a deadline nears, warmer as a skill does) it is claiming a fact,
+and that belongs to a temperature, a kind or a heat - with its own word.
+
 ## Minimal is not empty
 
 "Minimal" is the most misused word in this brief. It does not mean fewer

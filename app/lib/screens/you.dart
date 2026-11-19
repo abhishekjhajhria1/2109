@@ -36,6 +36,8 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
+import '../design/atmosphere.dart';
+import '../design/hue.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -44,11 +46,19 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
-import '../sheets/life.dart' show Act, showLife;
+import '../sheets/health.dart';
+import '../sheets/letter.dart';
+import '../sheets/money.dart';
+import '../sheets/browser.dart';
+import '../sheets/note.dart' show showNote;
+import '../sheets/page.dart' show showKeptPage;
+import '../sheets/party.dart';
 import '../sheets/capture.dart';
 import '../sheets/settings.dart';
 import '../shell/shell.dart';
+import '../shell/target.dart';
 import 'desk.dart';
+import 'today_life.dart' show WeekRow;
 
 /// The fourth destination. Present from the first chosen path (ADR-0071).
 class You extends StatelessWidget {
@@ -127,15 +137,76 @@ class You extends StatelessWidget {
                           style: Typo.body.copyWith(color: p.ink, height: 1.45),
                         ),
                       ],
-                      const SizedBox(height: 18),
-                      // **Your week** (ADR-0145): exercise, classes and marks,
-                      // one tap from You as well as from Today.
-                      Act(
-                        label: 'Your week: exercise, classes, marks',
-                        onTap: () => showLife(context),
-                      ),
+                      // **Your things first** (ADR-0159): what was kept, by
+                      // kind, and the dates found in it that are still
+                      // ahead - then the Desk itself, where each opens.
+                      const SizedBox(height: M.sectionGap),
+                      const SectionLabel('Your things'),
+                      _Counts(things: view.things),
+                      if (view.things.found.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 10),
+                        _Found(found: view.things.found),
+                      ],
                       const SizedBox(height: 24),
                       Desk(view: view),
+                      const SizedBox(height: M.sectionGap),
+                      // **Your week** (ADR-0145): exercise, classes and marks,
+                      // one tap from You as well as from Today.
+                      WeekRow(started: view.life.started),
+                      const SizedBox(height: 10),
+                      // **Money** (ADR-0168): the week's spending, logged by
+                      // tap or by saying it.
+                      MoneyRow(spending: view.spending),
+                      const SizedBox(height: 10),
+                      // **Food and water** (ADR-0171): today, one tap each.
+                      HealthRow(health: view.health),
+                      const SizedBox(height: 10),
+                      // **A letter from Saekhi** (ADR-0170): the last month,
+                      // from the reader's own record, in their tone.
+                      LetterRow(letter: view.letter),
+                      const SizedBox(height: 10),
+                      // **Studying with you** (ADR-0096): a friend, a guardian
+                      // or a group, by the reader's choice and on their terms.
+                      Frost(
+                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+                        child: AppRow(
+                          flat: true,
+                          leading: HueTile(hue: Hue.teal, glyph: Glyphs.people),
+                          title: 'Studying with you',
+                          subtitle: 'A friend, a guardian or a group',
+                          onTap: () => showParty(context),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Frost(
+                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+                        child: Ledger(
+                          children: <Widget>[
+                            AppRow(
+                              flat: true,
+                              title: "Saekhi's voice and the look",
+                              onTap: () =>
+                                  showSettings(context, at: SettingsGroup.look),
+                            ),
+                            AppRow(
+                              flat: true,
+                              title: 'The browser extension',
+                              onTap: () => showBrowser(context),
+                            ),
+                            AppRow(
+                              flat: true,
+                              title: 'Your data and backup',
+                              onTap: () =>
+                                  showSettings(context, at: SettingsGroup.data),
+                            ),
+                            AppRow(
+                              flat: true,
+                              title: 'Every setting',
+                              onTap: () => showSettings(context),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -195,15 +266,132 @@ class _Disc extends StatelessWidget {
                 height: disc,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: p.surface,
+                  color: p.pane,
                   shape: BoxShape.circle,
-                  border: Border.all(color: p.rule, width: M.hair),
+                  border: Border.all(color: p.rim, width: M.hair * 2),
                 ),
                 child: Glyph(Glyphs.gear, size: 20 * k, color: p.ink),
               ),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What was kept, counted by kind (ADR-0159): four panes, each opening its
+/// part of the Desk below. The counts are the core's.
+class _Counts extends StatelessWidget {
+  const _Counts({required this.things});
+
+  final ThingsView things;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    Widget tile(GlyphSpec glyph, String label, int count, DeskPart part) =>
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: count == 0 ? '$label, none yet' : '$label, $count',
+            excludeSemantics: true,
+            child: Pressable(
+              onTap: () => openDesk(context, part),
+              builder: (BuildContext _, bool down, Duration follow) => Pressed(
+                down: down,
+                follow: follow,
+                child: Frost(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Glyph(glyph, size: 22 * k, color: p.ink),
+                      SizedBox(height: 14 * k),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Typo.row.copyWith(color: p.ink),
+                            ),
+                          ),
+                          // **Unknown is not zero, and absent beats empty**
+                          // (ADR-0164): four tiles each reading 0 said the
+                          // app was empty four times over.
+                          if (count > 0)
+                            Text(
+                              '$count',
+                              style: Typo.sub.copyWith(color: p.inkFaint),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    return Column(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            tile(Glyphs.note, 'Notes', things.notes, DeskPart.notes),
+            const SizedBox(width: 10),
+            tile(Glyphs.window, 'Screenshots', things.pictures, DeskPart.saved),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: <Widget>[
+            tile(
+              Glyphs.thread,
+              'Links and pages',
+              things.links,
+              DeskPart.saved,
+            ),
+            const SizedBox(width: 10),
+            tile(Glyphs.page, 'PDFs', things.documents, DeskPart.saved),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Dates still ahead, found in what was kept (ADR-0159): what, when, and
+/// where it was found, each opening the note or the page it came from.
+class _Found extends StatelessWidget {
+  const _Found({required this.found});
+
+  final List<FoundThing> found;
+
+  @override
+  Widget build(BuildContext context) {
+    return Frost(
+      strong: true,
+      padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
+      child: Ledger(
+        children: <Widget>[
+          for (final FoundThing f in found)
+            AppRow(
+              flat: true,
+              leading: HueTile(hue: Hue.orange, glyph: Glyphs.calendar),
+              title: '${f.title} · ${f.said}',
+              subtitle: f.from,
+              onTap: () {
+                if (f.note case final String note) {
+                  showNote(context, note);
+                } else if (f.capture case final String capture) {
+                  showKeptPage(context, capture: capture, title: f.title);
+                }
+              },
+            ),
+        ],
       ),
     );
   }

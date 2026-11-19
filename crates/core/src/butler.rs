@@ -63,7 +63,7 @@ pub const WEEK_AT: i64 = 18 * 60;
 const WEEKDAYS: [&str; 7] =
     ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-const MONTHS: [&str; 12] = [
+pub(crate) const MONTHS: [&str; 12] = [
     "January",
     "February",
     "March",
@@ -209,6 +209,7 @@ fn line_of(block: &Block) -> Option<Line> {
         BlockKind::Rest => "Away from the screen first".to_owned(),
         BlockKind::Task => block.title.clone(),
         BlockKind::Class | BlockKind::Exercise => block.title.clone(),
+        BlockKind::Practice => format!("Practise {}", block.title),
         BlockKind::Break | BlockKind::Busy => return None,
     };
     Some(Line { said, why: block.why.clone() })
@@ -705,6 +706,7 @@ mod tests {
                 task: None,
                 concept: None,
                 chosen: false,
+                skill: None,
             }],
             ..Plan::default()
         };

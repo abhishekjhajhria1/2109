@@ -37,7 +37,7 @@ other, and how what each lets the others see gets from one phone to another.
 | `schema.sql` | The seven tables, and what is stored about a person in full |
 | `wrangler.jsonc` | The Worker's config. The database id and sender are filled in by `stand-up.cjs` |
 | `stand-up.cjs` | Logs in, makes the database and tables, stores the mail key as a secret, deploys, checks. Run once |
-| `test/host.cjs` | Five readers on five phones, with the real core and SQLite: 44 checks |
+| `test/host.cjs` | Five readers on five phones, with the real core and SQLite: 47 checks |
 
 ## Checks
 
@@ -66,4 +66,7 @@ plain HTTP to that address and nothing else.
 - **Observability stays off** (`wrangler.jsonc`): requests carry sign-in tokens.
 - **The extension's WASM must be fresh** before a deploy, because this Worker
   runs it. `node tools/core-freshness.cjs` says so.
-- Runbook: `docs/runbooks/study-with-someone.md`.
+- Runbook: `docs/runbooks/study-with-someone.md`. GitHub deploys it with the
+  WASM it builds (ADR-0148, `docs/runbooks/switch-on-the-servers.md`).
+- **Brevo's IP blocking must be off**, or every code is refused
+  (`brevo 401 unauthorized` in the 502's `mail` field): `docs/known-traps.md`.

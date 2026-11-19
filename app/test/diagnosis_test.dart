@@ -17,6 +17,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/design/type.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
@@ -91,13 +92,19 @@ void main() {
     // else on the market can say.
     //
     // Asserting on the *face* rather than on a size, because a size is a number
-    // somebody will nudge and a second Fraunces block is the actual defect.
+    // somebody will nudge and a second serif block is the actual defect.
     await _pump(tester, _view(_missingFoundation));
 
     final Iterable<Text> serif = tester
         .widgetList<Text>(find.byType(Text))
-        .where((Text t) => t.style?.fontFamily == 'Fraunces');
+        .where(
+          (Text t) =>
+              t.style?.fontFamily == serifFamily &&
+              (t.style?.fontSize ?? 0) >= 30,
+        );
 
+    // Section headings are serif too since ADR-0159, at the title size; the
+    // display voice is the one set at the hero's size.
     expect(
       serif.map((Text t) => t.data).toList(),
       <String>['You keep missing Bayes theorem.'],
@@ -118,7 +125,11 @@ void main() {
 
     final Iterable<Text> serif = tester
         .widgetList<Text>(find.byType(Text))
-        .where((Text t) => t.style?.fontFamily == 'Fraunces');
+        .where(
+          (Text t) =>
+              t.style?.fontFamily == serifFamily &&
+              (t.style?.fontSize ?? 0) >= 30,
+        );
 
     expect(serif.map((Text t) => t.data).toList(), <String>['10 cards due.']);
     // The capsule does not repeat what the headline just said.
@@ -353,4 +364,11 @@ CoreView _view(
   diagnoses: Diagnosis.parseAll(diagnoses),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
+  // Off the default Today since ADR-0158; on here, as a reader would
+  // switch it on in What Today shows.
+  composition: const CompositionView(
+    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
+    isDefault: false,
+    offerable: <BandChoice>[],
+  ),
 );

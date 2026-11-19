@@ -1,4 +1,5 @@
-/// The landscape at the top of Today (ADR-0094).
+/// The landscape: the picture of the path at the top of Grow (ADR-0094; on
+/// Today until ADR-0158).
 ///
 /// What the camera cannot check: that the core's answer is read as it is sent
 /// and a malformed one is an empty scene rather than a grey screen; that every
@@ -17,7 +18,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/instrument.dart';
 import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/today.dart';
+import 'package:constellation/screens/picture.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
@@ -283,7 +284,7 @@ void main() {
     });
   });
 
-  group('on Today', () {
+  group('in the picture of the path', () {
     testWidgets('the landscape takes the ruler\'s place, and says the census', (
       WidgetTester tester,
     ) async {
@@ -398,11 +399,11 @@ Future<void> _pump(WidgetTester tester, CoreView view) async {
           child: SettingsHost(
             child: MapTarget(
               target: _channel,
-              child: Today(
-                view: view,
-                onOpenMap: () {},
-                onReview: () {},
-                now: DateTime(2026, 9, 26),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: PathPicture(view: view),
+                ),
               ),
             ),
           ),

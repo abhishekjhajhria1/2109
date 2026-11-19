@@ -27,6 +27,7 @@ import '../core/view.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
+import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -78,8 +79,8 @@ class Curious extends StatelessWidget {
     // drew a bare scroll view for a while, and the destination underneath - a
     // full screen of its own text - showed straight through it. Review, the
     // only other mode pushed this way, has always had its ground.
-    return ColoredBox(
-      color: p.ground,
+    return MovingLight(
+      seed: 3,
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

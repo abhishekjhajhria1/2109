@@ -1,7 +1,7 @@
 //! The party - who else is here, and what they may see.
 //!
 //! The smallest projection in the codebase, and deliberately so. It folds three
-//! ops into a roster and a grain, and it holds nothing else. See ADR-0033.
+//! ops into a roster and a grain, and it holds nothing else. See ADR-0100 §7.
 //!
 //! # What is not here, and why that is the design
 //!
@@ -15,7 +15,7 @@
 //! append-only and therefore permanent, and it travels in the archive export
 //! (ADR-0018) - so a reader's own backup would carry a running record of
 //! somebody else's study habits, with no way for that person to withdraw it.
-//! For a fact that is one request away from being refetched. ADR-0033 section 1
+//! For a fact that is one request away from being refetched. ADR-0100 §7
 //! is the argument in full; this paragraph is here because the roadmap said
 //! otherwise for a fortnight and somebody will find that note before they find
 //! the ADR.
@@ -74,7 +74,7 @@ impl Party {
     /// Everybody in the party, alphabetically by name.
     ///
     /// **Alphabetical is the whole of the ordering rule and it is load-bearing**
-    /// (ADR-0033 section 5). Sorting by most-recently-active would put the most
+    /// (ADR-0100 §7). Sorting by most-recently-active would put the most
     /// diligent person on top every morning, which is a rank with the numbers
     /// filed off. A row's position must never reflect behaviour.
     ///

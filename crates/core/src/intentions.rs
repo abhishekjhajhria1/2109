@@ -178,6 +178,16 @@ pub fn read(text: &str, written: Timestamp, utc_offset_minutes: i16) -> Option<I
         said = Some(hour_said.clone());
         removed.push(hour_said);
     }
+    // A day said with a bare hour beside it - *tomorrow at 2* - is that hour
+    // on that day (ADR-0157): the day reader takes the day and leaves the
+    // hour, which used to stay in the title as "Coffee with Max at 2".
+    if day.is_some() && minutes.is_none() {
+        if let Some((hour_said, at)) = bare_hour(rest) {
+            minutes = Some(at);
+            said = said.map(|s| format!("{s} {hour_said}"));
+            removed.push(hour_said);
+        }
+    }
 
     // A time with no day is the next one: today, or tomorrow once it has gone.
     if day.is_none() {
@@ -269,11 +279,19 @@ pub fn in_notes<'a>(
     utc_offset_minutes: i16,
     only: Option<&NoteId>,
 ) -> Vec<(&'a Page, Found, Standing)> {
+    let since = now.instant().as_millis() - RECENT_DAYS * DAY_MS;
     let pages: Vec<&Page> = match only {
         Some(note) => notes.page(note).into_iter().collect(),
-        None => notes.pages().into_iter().filter(|page| !page.archived).collect(),
+        // Only lines written since `since` are offered, and no line of a
+        // note was written after the note was last edited - so a note not
+        // touched since then has nothing to offer and is not read at all
+        // (ADR-0160). On a year of notes that is nearly every one of them.
+        None => notes
+            .pages()
+            .into_iter()
+            .filter(|page| !page.archived && page.edited.as_millis() >= since)
+            .collect(),
     };
-    let since = now.instant().as_millis() - RECENT_DAYS * DAY_MS;
     let mut out: Vec<(&Page, Found, Standing)> = pages
         .into_iter()
         .flat_map(|page| {

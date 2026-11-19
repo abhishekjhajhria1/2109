@@ -90,6 +90,67 @@ pub fn day_with(
     super::tasks::encode_day(&plan)
 }
 
+/// The week ahead (ADR-0159): today and the six days after it, each planned
+/// by the same planner as Today, with a strip of what each holds, what falls
+/// due, a line a day and a sentence for the week.
+pub fn week_ahead(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = phone_from(phone_json)?;
+    let week = session.week_ahead(at(now_ms), utc_offset_minutes, &phone);
+    encode(&WeekAheadDto {
+        said: week.said,
+        days: week
+            .days
+            .into_iter()
+            .map(|d| DayAheadDto {
+                weekday: &brain_core::butler::weekday_name(d.weekday)[..3],
+                date: d.date,
+                today: d.today,
+                line: d.line,
+                due: d.due,
+                load: d.load,
+                stretches: d
+                    .stretches
+                    .into_iter()
+                    .map(|s| StretchDto {
+                        kind: super::tasks::kind_word(s.kind),
+                        start: s.start,
+                        minutes: s.minutes,
+                    })
+                    .collect(),
+            })
+            .collect(),
+    })
+}
+
+#[derive(Serialize)]
+struct WeekAheadDto {
+    said: String,
+    days: Vec<DayAheadDto>,
+}
+
+#[derive(Serialize)]
+struct DayAheadDto {
+    weekday: &'static str,
+    date: u32,
+    today: bool,
+    line: String,
+    due: Vec<String>,
+    load: u32,
+    stretches: Vec<StretchDto>,
+}
+
+#[derive(Serialize)]
+struct StretchDto {
+    kind: &'static str,
+    start: i64,
+    minutes: u32,
+}
+
 /// At most this many apps are taken from a phone: the top few are the whole
 /// of what the core uses.
 const MOST_APPS: usize = 5;

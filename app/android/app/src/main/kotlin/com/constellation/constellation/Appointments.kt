@@ -159,6 +159,62 @@ class Appointments(private val activity: Activity) {
                 )
             }
 
+            "dial" -> {
+                // Only digits and a leading plus reach the dialler (ADR-0151):
+                // the core made the number, and nothing else rides in a tel:.
+                val number = call.argument<String>("number")
+                if (number.isNullOrBlank() || !Regex("^\\+?[0-9]{6,15}$").matches(number)) {
+                    result.error("bad-args", "a number to dial is digits", null)
+                    return
+                }
+                result.success(open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))))
+            }
+
+            "write" -> {
+                val address = call.argument<String>("address")
+                if (address.isNullOrBlank() || address.contains('?') || !address.contains('@')) {
+                    result.error("bad-args", "an email address is needed", null)
+                    return
+                }
+                result.success(
+                    open(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Uri.encode(address, "@.+-_")}"))),
+                )
+            }
+
+            // ADR-0157: a job's draft, handed to the reader's email app
+            // with its subject and words; nothing is sent until they press
+            // send there. The address is set only when the core had one.
+            "draft" -> {
+                val subject = call.argument<String>("subject").orEmpty()
+                val body = call.argument<String>("body").orEmpty()
+                if (body.isBlank()) {
+                    result.error("bad-args", "a draft needs words", null)
+                    return
+                }
+                val address = call.argument<String>("address")
+                    ?.takeIf { it.contains('@') && !it.contains('?') }
+                val to = address?.let { Uri.encode(it, "@.+-_") }.orEmpty()
+                val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$to"))
+                    .putExtra(Intent.EXTRA_SUBJECT, subject)
+                    .putExtra(Intent.EXTRA_TEXT, body)
+                result.success(open(mail))
+            }
+
+            // ADR-0157: words handed to the share sheet - a message's draft,
+            // a reply to something shared in. The reader picks where it goes
+            // and sends it there; Saekhi sends nothing itself.
+            "send" -> {
+                val text = call.argument<String>("text")
+                if (text.isNullOrBlank()) {
+                    result.error("bad-args", "nothing to send", null)
+                    return
+                }
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, text)
+                result.success(open(Intent.createChooser(send, null)))
+            }
+
             else -> result.notImplemented()
         }
     }

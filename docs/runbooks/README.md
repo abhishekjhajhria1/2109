@@ -39,7 +39,8 @@ The two or three common failures and their fixes.
 | [`publish-the-content.md`](publish-the-content.md) | Stand the content host up on Cloudflare Pages, then correct or add a roadmap without an app update | **Written** |
 | [`free-stack.md`](free-stack.md) | Serve real people for nothing: the free tier that carries the syllabus, one command that proves it, and what the free path deliberately leaves out | **Written** — the Supabase half is out of date since ADR-0082; see `publish-the-content.md` |
 | [`ship-it.md`](ship-it.md) | Get the app into somebody's hands, and eventually onto a store — including the one irreversible step | **Written** |
-| [`study-with-someone.md`](study-with-someone.md) | Stand the party host up on Cloudflare with a free Brevo key, build the app with it, and check two phones meet | **Written** — the owner runs step 2 once |
+| [`switch-on-the-servers.md`](switch-on-the-servers.md) | Put Horizon, the connector host and the party host on Cloudflare from GitHub with one token, add the two keys, set Brevo up for saekhi.com, and test all three | **Written** (ADR-0148) — the owner runs it once; not yet run on the account |
+| [`study-with-someone.md`](study-with-someone.md) | Stand the party host up on Cloudflare with a free Brevo key, build the app with it, and check two phones meet | **Written** — from a computer; `switch-on-the-servers.md` is the easier way |
 | [`pair-the-phone-and-the-browser.md`](pair-the-phone-and-the-browser.md) | Pair the phone and the extension on one network, compare six digits, and trade ops with no server between them | **Written** |
 | `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
 | `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |

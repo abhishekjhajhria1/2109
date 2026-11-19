@@ -87,7 +87,14 @@ async function main() {
   const { partyHost } = await import(pathToFileURL(path.join(root, "party", "src", "handler.mjs")).href);
   const db = d1(path.join(root, "party", "schema.sql"));
   const sent = [];
-  const mail = { send: async (m) => void sent.push(m) };
+  // What the mail service says; null while it is sending.
+  let mailDown = null;
+  const mail = {
+    send: async (m) => {
+      if (mailDown) throw new Error(mailDown);
+      sent.push(m);
+    },
+  };
   const host = partyHost({ brain: core, db, mail, origin: ORIGIN, now: () => clock });
   const content = fs.readFileSync(path.join(root, "content", "gmat-quant.json"), "utf8");
   const answers = [];
@@ -143,6 +150,26 @@ async function main() {
     clock += 11 * 60 * 1000;
     const late = await call(null, "POST", "/v1/sign-in/verify", { email: "late@example.test", code: lateCode });
     check("a code eleven minutes old has run out", late.status === 401);
+    mailDown = "brevo 401 unauthorized";
+    const down = await call(null, "POST", "/v1/sign-in", { email: "down@example.test" });
+    check(
+      "a code the mail service refused says so, with the service's status",
+      down.status === 502 && down.json.mail === "brevo 401 unauthorized" && /could not send/.test(down.json.error),
+      JSON.stringify(down.json),
+    );
+    mailDown = "fetch failed: api-key=xkeysib-secret";
+    const odd = await call(null, "POST", "/v1/sign-in", { email: "down@example.test" });
+    check(
+      "anything else a failed send says stays inside the host",
+      odd.status === 502 && odd.json.mail === "unreachable" && !JSON.stringify(odd.json).includes("secret"),
+      JSON.stringify(odd.json),
+    );
+    mailDown = null;
+    let delivered = 0;
+    for (let i = 0; i < 5; i++) {
+      if ((await call(null, "POST", "/v1/sign-in", { email: "down@example.test" })).status === 200) delivered++;
+    }
+    check("codes that never left do not count against the hour", delivered === 5);
     const noKey = await call(asha, "POST", "/v1/invites", { kind: "pair", name: "Asha" });
     check("no invitation before the phone has sent its key", noKey.status === 409);
     await call(asha, "PUT", "/v1/key", { public: asha.public });

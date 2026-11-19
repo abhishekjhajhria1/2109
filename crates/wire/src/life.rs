@@ -10,9 +10,11 @@
 //! fields, never the tagged op itself.
 
 use super::{at, encode, encode_op};
-use brain_core::ids::{CourseId, TaskId};
+use brain_core::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
-use brain_core::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, OpKind, Weekday};
+use brain_core::op::{
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, OpKind, SpendKind, Weekday,
+};
 use brain_core::session::Session;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -372,6 +374,16 @@ fn maybe_small<T: TryFrom<u64>>(
     }
 }
 
+/// A three-letter currency code, `INR` when left out.
+fn currency(fields: &Map<String, Value>) -> Result<String, String> {
+    let code = fields.get("currency").and_then(Value::as_str).unwrap_or("INR").trim();
+    if code.len() == 3 && code.bytes().all(|b| b.is_ascii_alphabetic()) {
+        Ok(code.to_ascii_uppercase())
+    } else {
+        Err(format!("{code:?} is not a currency code"))
+    }
+}
+
 fn flag(fields: &Map<String, Value>, key: &str) -> bool {
     fields.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
@@ -379,7 +391,8 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 /// Builds one of ADR-0145's ops from its kind and a JSON object of its
 /// fields, refusing anything malformed rather than guessing.
 ///
-/// Kinds and fields:
+/// Kinds and fields (`sleep`: `fixed`, `bed`, `wake` as local minutes,
+/// ADR-0156):
 /// - `exercise_plan`: `kind` (gym, run, sport, yoga, home, walk), `per_week`,
 ///   `minutes`, `from` and `until` (local minutes), `hard`.
 /// - `exercise_logged`: `minutes`. `exercise_skipped`: nothing.
@@ -391,6 +404,24 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 /// - `mark`: `course`, `label`, `got`, `out_of`, `weight`.
 /// - `obstacle`: `task`, `obstacle` (too_big, too_tired, no_start, other).
 /// - `light_day`: `day` (mon..sun), or none to clear it.
+/// - `skill` (ADR-0153): `skill` (an id the surface minted), `name`,
+///   `target_hours` (0 for ten thousand), `per_week`, `minutes`, `dropped`.
+/// - `practised`: `skill`, `minutes`, optional `focus`, `next` and `lesson`
+///   (a saved capture's id).
+/// - `weekly_goal` (ADR-0167): `goal` (an id the surface minted), `title`,
+///   `toward` (`skill`, `exercise`, `study` or `own`), `skill` when toward a
+///   skill, `per_week` (minutes for a skill, else a count), optional `by_ms`,
+///   `dropped`.
+/// - `weekly_goal_logged`: `goal` - only for a goal toward `own`.
+/// - `spent` (ADR-0168): `minor` (paise, cents), `currency` (three letters;
+///   left out, the reader's own), `on`, optional `kind` (food, travel,
+///   study, fun, shopping, bills, health, other) - left out, the core reads
+///   it from `on`.
+/// - `spend_dropped`: `spent`, the id of the `Spent` op taken back.
+/// - `spend_budget`: `minor` a week (0 for none), `currency`.
+/// - `water` (ADR-0171): `glasses`, negative to take back (-20..=20, not 0).
+/// - `meal`: `meal` (breakfast, lunch, dinner), `ate`.
+/// - `water_goal`: `glasses` a day, 0 for none.
 pub fn life_op(
     op_id: &str,
     at_ms: f64,
@@ -464,6 +495,152 @@ pub fn life_op(
                 Some(day) => Some(weekday_from(day)?),
                 None => None,
             },
+        },
+        "skill" => {
+            let name = text(&fields, "name")?;
+            if name.trim().is_empty() {
+                return Err("a skill needs a name".to_owned());
+            }
+            OpKind::SkillSet {
+                skill: SkillId::new(text(&fields, "skill")?),
+                name,
+                target_hours: fields
+                    .get("target_hours")
+                    .and_then(Value::as_u64)
+                    .map_or(Ok(0), |h| {
+                        u32::try_from(h).map_err(|_| "target_hours is too large".to_owned())
+                    })?,
+                per_week: small(&fields, "per_week")?,
+                minutes: small(&fields, "minutes")?,
+                dropped: flag(&fields, "dropped"),
+            }
+        }
+        "practised" => {
+            let minutes: u16 = small(&fields, "minutes")?;
+            if minutes == 0 {
+                return Err("a session needs some minutes".to_owned());
+            }
+            let words = |key: &str| {
+                fields
+                    .get(key)
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_owned)
+            };
+            OpKind::Practised {
+                skill: SkillId::new(text(&fields, "skill")?),
+                minutes,
+                focus: words("focus"),
+                next: words("next"),
+                lesson: words("lesson").map(CaptureId::new),
+            }
+        }
+        "weekly_goal" => {
+            let title = text(&fields, "title")?;
+            if title.trim().is_empty() {
+                return Err("a goal needs a title".to_owned());
+            }
+            let toward = match text(&fields, "toward")?.as_str() {
+                "skill" => GoalToward::Skill { skill: SkillId::new(text(&fields, "skill")?) },
+                "exercise" => GoalToward::Exercise,
+                "study" => GoalToward::Study,
+                "own" => GoalToward::Own,
+                other => return Err(format!("a goal cannot be toward {other:?}")),
+            };
+            let per_week: u16 = small(&fields, "per_week")?;
+            if per_week == 0 {
+                return Err("a goal needs something a week".to_owned());
+            }
+            OpKind::WeeklyGoalSet {
+                goal: GoalId::new(text(&fields, "goal")?),
+                title,
+                toward,
+                per_week,
+                by: fields
+                    .get("by_ms")
+                    .and_then(Value::as_f64)
+                    .filter(|ms| *ms > 0.0)
+                    .map(|ms| brain_core::time::Timestamp::from_millis(ms as i64)),
+                dropped: flag(&fields, "dropped"),
+            }
+        }
+        "weekly_goal_logged" => {
+            OpKind::WeeklyGoalLogged { goal: GoalId::new(text(&fields, "goal")?) }
+        }
+        "spent" => {
+            let minor: u32 = small(&fields, "minor")?;
+            if minor == 0 {
+                return Err("a spend needs an amount".to_owned());
+            }
+            let on = fields.get("on").and_then(Value::as_str).unwrap_or("").trim().to_owned();
+            let kind = match fields.get("kind").and_then(Value::as_str) {
+                None | Some("") => {
+                    let words: Vec<String> =
+                        on.to_lowercase().split_whitespace().map(str::to_owned).collect();
+                    let words: Vec<&str> = words.iter().map(String::as_str).collect();
+                    brain_core::money::kind_of(&words)
+                }
+                Some(word) => SpendKind::ALL
+                    .into_iter()
+                    .find(|k| k.word() == word)
+                    .ok_or_else(|| format!("{word:?} is not a kind of spending"))?,
+            };
+            OpKind::Spent { minor, currency: currency(&fields)?, on, kind }
+        }
+        "spend_dropped" => OpKind::SpendDropped { spent: OpId::new(text(&fields, "spent")?) },
+        "water" => {
+            let glasses = fields
+                .get("glasses")
+                .and_then(Value::as_i64)
+                .ok_or("glasses is missing or not a whole number")?;
+            if glasses == 0 || !(-20..=20).contains(&glasses) {
+                return Err(format!("{glasses} glasses is not a log"));
+            }
+            OpKind::WaterLogged { glasses: glasses as i8 }
+        }
+        "meal" => {
+            let meal = match text(&fields, "meal")?.as_str() {
+                "breakfast" => Meal::Breakfast,
+                "lunch" => Meal::Lunch,
+                "dinner" => Meal::Dinner,
+                other => return Err(format!("{other:?} is not a meal")),
+            };
+            OpKind::MealLogged { meal, ate: flag(&fields, "ate") }
+        }
+        "water_goal" => {
+            let glasses: u8 = small(&fields, "glasses")?;
+            if glasses > 30 {
+                return Err(format!("{glasses} glasses a day is not a goal"));
+            }
+            OpKind::WaterGoalSet { glasses }
+        }
+        "spend_budget" => OpKind::SpendBudgetSet {
+            minor: small(&fields, "minor")?,
+            currency: currency(&fields)?,
+        },
+        "sleep" => {
+            let bed: u16 = small(&fields, "bed")?;
+            let wake: u16 = small(&fields, "wake")?;
+            if bed >= 24 * 60 || wake >= 24 * 60 {
+                return Err("bed and wake are minutes past midnight".to_owned());
+            }
+            OpKind::SleepSet { fixed: flag(&fields, "fixed"), bed, wake }
+        }
+        "offer_declined" => {
+            let offer = text(&fields, "offer")?;
+            if offer.trim().is_empty() {
+                return Err("an offer needs its key".to_owned());
+            }
+            OpKind::OfferDeclined { offer }
+        }
+        "scroll_watch" => OpKind::ScrollWatchSet {
+            minutes: small(&fields, "minutes")?,
+            apps: fields
+                .get("apps")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+                .unwrap_or_default(),
         },
         other => return Err(format!("unknown life op {other:?}")),
     };
@@ -847,4 +1024,88 @@ mod tests {
             serde_json::from_str(&quarterly(photo, 0.0, 330).expect("answers")).expect("json");
         assert_eq!(read["weekly"][0]["name"], "Physics");
     }
+
+    #[test]
+    fn day_one_reads_started_from_a_goal_and_the_hours_from_the_answer() {
+        use brain_core::op::PendingOp;
+        let mut session = Session::new();
+        let v = |s: &Session| -> Value {
+            serde_json::from_str(&start_with(s, 330, "{}").unwrap()).unwrap()
+        };
+        let fresh = v(&session);
+        assert_eq!(fresh["started"], false);
+        assert_eq!(fresh["sleep"], Value::Null);
+        assert_eq!(fresh["hours_from"], "usual");
+        assert_eq!((fresh["bed"].as_i64(), fresh["wake"].as_i64()), (Some(1380), Some(420)));
+
+        for (n, (kind, fields)) in [
+            ("sleep", r#"{"fixed":true,"bed":60,"wake":540}"#),
+            (
+                "skill",
+                r#"{"skill":"g","name":"Guitar","target_hours":0,"per_week":3,"minutes":30}"#,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let json = life_op(&format!("op-{n}"), 1_000.0, kind, fields).unwrap();
+            session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        }
+        let after = v(&session);
+        assert_eq!(after["started"], true);
+        assert_eq!(after["skills"], 1);
+        assert_eq!(after["sleep"], "fixed");
+        assert_eq!(after["hours_from"], "said");
+        // Bed at one in the morning reads past midnight.
+        assert_eq!(after["bed"], 1500);
+        assert_eq!(after["wake"], 540);
+        assert!(op("sleep", r#"{"fixed":true,"bed":1440,"wake":420}"#).is_err());
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Day one (ADR-0156)
+
+/// What day one has been told, and when the reader sleeps, from the nights in
+/// `phone_json` (the same shape the day reads; `{}` will do): `{started,
+/// exams, courses, skills, topics, gym, sleep: "fixed" | "not_fixed" | null,
+/// bed, wake, hours_from: "said" | "nights" | "usual"}`. `bed` and `wake` are
+/// local minutes past midnight; `bed` may be past 1440 (after midnight).
+pub fn start_with(
+    session: &Session,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = super::signals::phone_from(phone_json)?;
+    let s = session.start(&phone.nights, utc_offset_minutes);
+    encode(&StartDto {
+        started: s.started,
+        exams: s.exams,
+        courses: s.courses,
+        skills: s.skills,
+        topics: s.topics,
+        gym: s.gym,
+        sleep: s.sleep.map(|said| if said.fixed { "fixed" } else { "not_fixed" }),
+        bed: s.hours.bed,
+        wake: s.hours.wake,
+        hours_from: match s.hours.from {
+            brain_core::rest::HoursFrom::Said => "said",
+            brain_core::rest::HoursFrom::Nights => "nights",
+            brain_core::rest::HoursFrom::Usual => "usual",
+        },
+    })
+}
+
+#[derive(Serialize)]
+struct StartDto {
+    started: bool,
+    exams: usize,
+    courses: usize,
+    skills: usize,
+    topics: usize,
+    gym: bool,
+    sleep: Option<&'static str>,
+    bed: i64,
+    wake: i64,
+    hours_from: &'static str,
 }

@@ -24,6 +24,7 @@ import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'note.dart';
+import 'practice.dart' show showCountAsPractice;
 import 'remind.dart';
 
 /// Opens a kept page. [passage] is the words a search matched, when it was a
@@ -120,6 +121,25 @@ class KeptPageSheet extends StatelessWidget {
                 title: 'Open the page',
                 subtitle: 'In your browser',
                 onTap: () => _open(context, address),
+              ),
+            // **A lesson counts as practice** (ADR-0159, from Goated): a
+            // video or a Reel kept for a skill becomes time towards it.
+            if ((CoreHost.maybeOf(context)?.practice.skills ??
+                    const <SkillStanding>[])
+                .isNotEmpty)
+              AppRow(
+                flat: true,
+                chevron: false,
+                title: 'Count as practice',
+                subtitle: 'Time towards one of your skills',
+                onTap: () {
+                  ShellScope.of(context).dismissTop();
+                  showCountAsPractice(
+                    context,
+                    capture: capture,
+                    title: title.isEmpty ? (address ?? '') : title,
+                  );
+                },
               ),
             AppRow(
               flat: true,

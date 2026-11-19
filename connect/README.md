@@ -45,4 +45,5 @@ The Worker bundles to about 1.2 MB (400 KB gzipped): `npx wrangler deploy
   the address an app calls, so request logs would be a list of keys.
 - **The extension's WASM must be fresh** before a deploy, because this Worker
   runs it. `node tools/core-freshness.cjs` says so.
-- Runbook: `docs/runbooks/connect-an-ai-app.md`.
+- Runbook: `docs/runbooks/connect-an-ai-app.md`. GitHub deploys it with the
+  WASM it builds (ADR-0148, `docs/runbooks/switch-on-the-servers.md`).

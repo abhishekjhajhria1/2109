@@ -37,14 +37,18 @@ import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
-import 'package:constellation/screens/arrival.dart';
+import 'package:constellation/screens/begin.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/screens/chat.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
+import 'package:constellation/sheets/settings.dart'
+    show SettingsGroup, SettingsGroupBody;
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/connect.dart';
+import 'package:constellation/sheets/doors.dart';
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
@@ -93,9 +97,25 @@ void main() {
   final Map<String, dynamic> dayOne = _fixture('day-one.json');
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
-  testWidgets('arrival', (WidgetTester tester) async {
-    final List<ExamStanding> exams = _shippedStandings();
-
+  testWidgets('begin', (WidgetTester tester) async {
+    // **Day one** (ADR-0156): the first of four questions, as a new reader
+    // meets it - nothing added yet, one button at the foot.
+    final CoreView fresh = CoreView(
+      today: TodayView.parse('{}'),
+      exams: const <ExamStanding>[],
+      nodes: const <MapNode>[],
+      roadmap: RoadmapView.parse('{}'),
+      ladder: const <LadderRung>[],
+      titles: const <String, String>{},
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      checkIn: null,
+      outlook: null,
+      opCount: 0,
+      library: LibraryView.parse('{}'),
+      examNames: _examNames,
+      examGroups: _examGroups,
+    );
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
         for (final double scale in scales) {
@@ -104,26 +124,12 @@ void main() {
             phone: phone,
             dark: dark,
             scale: scale,
-            name: 'arrival',
+            name: 'begin',
             child: Shell(
               // Day one has one destination and therefore no bar.
               destinations: const [Dest.today],
-              build: (BuildContext context, Dest dest) => Arrival(
-                exams: exams,
-                // The camera has no core, so it stands in for the lexicon the
-                // same way it stands in for the queue.
-                names: (String id) => _examNames[id] ?? id,
-                groups: (String id) => _examGroups[id] ?? 'More',
-                // **The real blurbs, off disk.** They are the line a reader
-                // chooses on, so a photograph of this screen with stand-in text
-                // would be a photograph of a different screen — and their
-                // lengths are exactly what decides whether the row wraps.
-                blurbs: (String id) => _shippedBlurbs()[id] ?? '',
-                // Each sigil from the roadmap's real concepts, off disk.
-                concepts: (String id) =>
-                    _shippedWorld().syllabi[id] ?? const <String>[],
-                onChoose: (_) {},
-              ),
+              build: (BuildContext context, Dest dest) =>
+                  Begin(view: fresh, arrive: (_) {}),
             ),
           );
         }
@@ -183,6 +189,80 @@ void main() {
       library: LibraryView.parse('{}'),
       examNames: _examNames,
       examGroups: _examGroups,
+      // **A student's day** (ADR-0158): a class on now, then study, the
+      // review, a task from a note and the gym - so the Now card, the review
+      // riding in it and the timeline under it are all photographed.
+      day: DayView(
+        said: null,
+        quiet: false,
+        minutes: 90,
+        nudges: const <Nudge>[],
+        blocks: <DayBlock>[
+          DayBlock(
+            kind: 'class',
+            starts: DateTime(2026, 9, 2, 10),
+            ends: DateTime(2026, 9, 2, 11),
+            minutes: 60,
+            title: 'Physics',
+            why: 'Room 204, with Dr Rao',
+            chosen: false,
+            from: 'Your timetable',
+          ),
+          DayBlock(
+            kind: 'learn',
+            starts: DateTime(2026, 9, 2, 11, 30),
+            ends: DateTime(2026, 9, 2, 12, 15),
+            minutes: 45,
+            title: 'Integers',
+            why: '38 concepts stand on it',
+            chosen: false,
+            concept: 'quant/arithmetic/integers',
+            from: 'Your path',
+          ),
+          DayBlock(
+            kind: 'review',
+            starts: DateTime(2026, 9, 2, 14),
+            ends: DateTime(2026, 9, 2, 14, 5),
+            minutes: 5,
+            title: 'Review 10 cards',
+            why: 'Before they fade',
+            chosen: false,
+            from: 'Cards due',
+          ),
+          DayBlock(
+            kind: 'task',
+            starts: DateTime(2026, 9, 2, 16),
+            ends: DateTime(2026, 9, 2, 16, 30),
+            minutes: 30,
+            title: 'Send Riya the lab notes',
+            why: 'Due today',
+            chosen: false,
+            task: 'task-notes',
+            from: 'From a note',
+          ),
+          DayBlock(
+            kind: 'exercise',
+            starts: DateTime(2026, 9, 2, 18),
+            ends: DateTime(2026, 9, 2, 19),
+            minutes: 60,
+            title: 'Gym',
+            why: 'Third of four this week',
+            chosen: false,
+            from: 'Your gym plan',
+          ),
+        ],
+      ),
+      // **Ready for your go-ahead** (ADR-0157): a class to mark and a note's
+      // line, in the shape `brain_ready_with` answers - the two answers and
+      // *Not now* are what grow tallest at 200%.
+      ready: Offer.parseAll(
+        '[{"key":"class:chem:20396","helper":"Planner","title":"Chemistry",'
+        '"said":"Ended at 9 am. Did you make it?","go":"I was there",'
+        '"other":"Missed it","kind":"class","task":null,"course":"chem"},'
+        '{"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",'
+        '"said":"From your note Lab partners","go":"Add to my list",'
+        '"other":null,"kind":"note","task":null,"course":null}]',
+      ),
       // The shipped content, so the hero draws the reader's whole path as it
       // does on a phone (ADR-0058) rather than only the three stars touched.
       territory: _shippedWorld(),
@@ -207,17 +287,42 @@ void main() {
                 view: view,
                 onOpenMap: () {},
                 onReview: () {},
+                // The Ask box at the foot, as the app draws it (ADR-0156).
+                onAsk: () {},
                 // Fixed, or the eyebrow's date makes a golden that fails
                 // every morning - and **the fixture's own day**, 2 Sep 2026:
                 // the season beside the date is the core's answer for that
                 // instant, and any other day would photograph a label that was
-                // never true (ADR-0092).
-                now: DateTime(2026, 9, 2),
+                // never true (ADR-0092). At 10:20, so the class is on now.
+                now: DateTime(2026, 9, 2, 10, 20),
               ),
             ),
           );
         }
       }
+    }
+    // **The whole page** (ADR-0158): a phone as tall as Today, so what is
+    // below the first screen - the go-ahead list, the timeline - is
+    // photographed too. Until now the camera had only ever seen the top.
+    const Phone whole = Phone('whole', Size(412, 2200), top: 48, bottom: 24);
+    for (final bool dark in [false, true]) {
+      await _shoot(
+        tester,
+        phone: whole,
+        dark: dark,
+        scale: 1.0,
+        name: 'today-whole',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => Today(
+            view: view,
+            onOpenMap: () {},
+            onReview: () {},
+            onAsk: () {},
+            now: DateTime(2026, 9, 2, 10, 20),
+          ),
+        ),
+      );
     }
   });
 
@@ -390,7 +495,7 @@ void main() {
         dark: dark,
         scale: scale,
         name: 'path-day-one',
-        child: PathScreen(view: view),
+        child: PathScreen(view: view, onOpenAtlas: () {}),
       );
       await _shoot(
         tester,
@@ -472,7 +577,10 @@ void main() {
             for (double x = 40; x < 380; x += 16) {
               await t.tapAt(Offset(x, y));
               await t.pump(const Duration(milliseconds: 500));
-              if (find.text('STANDS ON').evaluate().isNotEmpty ||
+              // Sentence case since ADR-0118: hunting for "STANDS ON" never
+              // found it, so the camera tapped on - until it tapped the
+              // chosen star again, which opens its sheet.
+              if (find.text('Stands on').evaluate().isNotEmpty ||
                   find.text('Opens up').evaluate().isNotEmpty) {
                 return;
               }
@@ -506,17 +614,59 @@ void main() {
       dark: false,
       scale: 2.0,
       name: 'you',
-      child: SettingsHost(child: You(view: view)),
-      // **Scrolled to it**, because the frame is a viewport and at 200% the
-      // mirror is a screen and a half below the fold. A golden of the part of
-      // the page that was already fine proves nothing.
+      // **In a shell**, as the app draws it: a drag that starts on a row
+      // must find the scope the row's tap reaches for.
+      child: SettingsHost(
+        child: Shell(
+          destinations: const <Dest>[Dest.you],
+          build: (BuildContext context, Dest dest) => You(view: view),
+        ),
+      ),
+      // **Scrolled to its foot**, because at 200% the Desk is a screen and a
+      // half below the fold. The mirror this scrolled to left You with
+      // ADR-0117; what ends the page now is the reader's own topic.
       drive: (WidgetTester t) async {
         await t.scrollUntilVisible(
-          find.text('kept, over the last four weeks'),
+          find.text('A topic of your own'),
           300,
+          scrollable: find.byType(Scrollable).first,
         );
       },
     );
+
+    // **You as the app draws it, in each of the four backgrounds**
+    // (ADR-0161): inside the shell, with the bar. Calm is the default; Soft
+    // light and Moving light put colour behind the frost (the camera holds
+    // it still, so they photograph alike and one frame stands for both);
+    // Paper is the earlier look's solid cards. The owner chose between them
+    // from these frames.
+    for (final Backdrop backdrop in <Backdrop>[
+      Backdrop.calm,
+      Backdrop.soft,
+      Backdrop.paper,
+    ]) {
+      for (final bool dark in [false, true]) {
+        await _shoot(
+          tester,
+          phone: phones.first,
+          dark: dark,
+          scale: 1.0,
+          name: 'you-${backdrop.name}',
+          child: SettingsHost(
+            initial: Settings(backdrop: backdrop),
+            child: Shell(
+              destinations: barFor(chosen: true, arriving: false),
+              build: (BuildContext context, Dest dest) =>
+                  dest == Dest.you ? You(view: view) : const SizedBox.shrink(),
+            ),
+          ),
+          drive: (WidgetTester t) async {
+            await t.tap(find.text('You'));
+            await t.pump(const Duration(milliseconds: 400));
+          },
+        );
+      }
+    }
   });
 
   testWidgets('notes', (WidgetTester tester) async {
@@ -935,7 +1085,7 @@ void main() {
             dark: dark,
             scale: scale,
             name: 'path',
-            child: PathScreen(view: view),
+            child: PathScreen(view: view, onOpenAtlas: () {}),
           );
         }
       }
@@ -956,10 +1106,10 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'path-horizon',
-        child: PathScreen(view: view),
+        child: PathScreen(view: view, onOpenAtlas: () {}),
         drive: (WidgetTester t) async {
           await t.scrollUntilVisible(
-            find.text('WAITING ON SOMETHING · 26'),
+            find.text('Waiting on something · 26'),
             300,
           );
         },
@@ -1124,7 +1274,14 @@ void main() {
       scale: 2.0,
       name: 'theme',
       palette: Palette.dusk,
-      child: SettingsHost(child: You(view: view)),
+      // In Settings, *Look and voice*, where the picker has lived since
+      // ADR-0139 - not on You, where this shot still looked for it.
+      child: SettingsHost(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 48, 20, 40),
+          child: SettingsGroupBody(group: SettingsGroup.look, view: view),
+        ),
+      ),
       drive: (WidgetTester t) async {
         await t.scrollUntilVisible(find.text('Automatic'), 300);
         await t.ensureVisible(find.text('Automatic'));
@@ -1235,16 +1392,11 @@ void main() {
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView two = _twoPaths(base, world, weekIn);
 
-    // The first-start question: one path followed, Start pressed.
-    final List<ExamStanding> chosen = <ExamStanding>[
-      for (final ExamStanding e in _shippedStandings())
-        ExamStanding(
-          id: e.id,
-          concepts: e.concepts,
-          chosen: e.id == 'gmat',
-          shares: e.shares,
-        ),
-    ];
+    // **Ask, in the Atlas's place in the bar** (ADR-0150): a first visit with
+    // its three tries, and a conversation the core answered - something for
+    // the list, an answer from what was kept, a concept, and a line the phone
+    // has nothing for. The answers are literal core answers, as in
+    // `chat_test.dart`.
     for (final (Phone phone, bool dark, double scale)
         in <(Phone, bool, double)>[
           (phones.first, false, 1.0),
@@ -1256,21 +1408,96 @@ void main() {
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'ask',
+        name: 'chat',
         child: Shell(
-          destinations: const [Dest.today],
-          build: (BuildContext context, Dest dest) => Arrival(
-            exams: chosen,
-            names: (String id) => _examNames[id] ?? id,
-            groups: (String id) => _examGroups[id] ?? 'More',
-            blurbs: (String id) => _shippedBlurbs()[id] ?? '',
-            concepts: (String id) => world.syllabi[id] ?? const <String>[],
-            inScope: 41,
-            onChoose: (_) {},
-            onStart: (_) {},
-          ),
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(view: base, answer: _chatAnswers)
+              : const SizedBox.shrink(),
         ),
-        drive: (WidgetTester t) => t.tap(find.text('Start with 1 path')),
+        // Reached as a thumb reaches it: the bar's first tab.
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+        },
+      );
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat-asked',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(view: base, answer: _chatAnswers)
+              : const SizedBox.shrink(),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+          for (final String said in <String>[
+            'Remind me to call Asha at 6 pm',
+            'What did I keep about interviews?',
+            'Explain ratios',
+          ]) {
+            await t.enterText(find.byType(EditableText), said);
+            await t.testTextInput.receiveAction(TextInputAction.send);
+            await t.pump(const Duration(milliseconds: 400));
+          }
+        },
+      );
+      // **About the day** (ADR-0163): three questions about the reader's
+      // own day, each answered in the core's sentence.
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat-day',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(view: base, answer: _chatAnswers)
+              : const SizedBox.shrink(),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+          for (final String said in <String>[
+            "What's next?",
+            'Can I miss Physics?',
+            'Gym done',
+          ]) {
+            await t.enterText(find.byType(EditableText), said);
+            await t.testTextInput.receiveAction(TextInputAction.send);
+            await t.pump(const Duration(milliseconds: 400));
+          }
+        },
+      );
+      // **Go to** (ADR-0155): a place named in Ask, offered above the box.
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'chat-go-to',
+        child: Shell(
+          destinations: barFor(chosen: true, arriving: false),
+          build: (BuildContext context, Dest dest) => dest == Dest.ask
+              ? AskScreen(
+                  view: base,
+                  answer: _chatAnswers,
+                  doors: RootDoors(atlas: (_) {}, review: (_) {}),
+                )
+              : const SizedBox.shrink(),
+        ),
+        drive: (WidgetTester t) async {
+          await t.tap(find.text('Ask'));
+          await t.pump(const Duration(milliseconds: 400));
+          await t.enterText(find.byType(EditableText), 'week');
+          await t.pump();
+        },
       );
     }
 
@@ -1282,7 +1509,7 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'path-two',
-        child: PathScreen(view: two),
+        child: PathScreen(view: two, onOpenAtlas: () {}),
       );
       // Today for the same reader: the lead path in the core's sentence, the
       // tag on each Next row, and a review offered as a run.
@@ -1302,9 +1529,8 @@ void main() {
             now: DateTime(2026, 9, 2),
           ),
         ),
-        drive: (WidgetTester t) async {
-          await t.scrollUntilVisible(find.text('NEXT'), 300);
-        },
+        // No scroll: which path leads is said under the lead since
+        // ADR-0158, in the first screen; Next is off the default Today.
       );
       // The pause at the end of a run of three, reached by grading three.
       await _shoot(
@@ -1336,32 +1562,34 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'you-learning',
+        // **How it learns lives in Settings** since ADR-0139, not on You,
+        // where this shot still scrolled for it.
         child: SettingsHost(
-          child: You(
-            view: _weekView(
-              weekIn,
-              territory: world,
-              usage: const UsageView(
-                observing: true,
-                adapting: true,
-                // In the core's own wording (`Session::noticed`), stood in
-                // because the fixture log was written before observing
-                // existed.
-                noticed: <String>[
-                  'You usually put a review down after about 14 cards, so '
-                      'reviews are offered in runs that size.',
-                  'You pause about 9 seconds before checking Factors and '
-                      'multiples, longer than on anything else.',
-                ],
-                sitting: 14,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 48, 20, 40),
+            child: SettingsGroupBody(
+              group: SettingsGroup.learns,
+              view: _weekView(
+                weekIn,
+                territory: world,
+                usage: const UsageView(
+                  observing: true,
+                  adapting: true,
+                  // In the core's own wording (`Session::noticed`), stood in
+                  // because the fixture log was written before observing
+                  // existed.
+                  noticed: <String>[
+                    'You usually put a review down after about 14 cards, so '
+                        'reviews are offered in runs that size.',
+                    'You pause about 9 seconds before checking Factors and '
+                        'multiples, longer than on anything else.',
+                  ],
+                  sitting: 14,
+                ),
               ),
             ),
           ),
         ),
-        drive: (WidgetTester t) async {
-          await t.scrollUntilVisible(find.text('HOW IT LEARNS'), 300);
-          await t.drag(find.byType(CustomScrollView), const Offset(0, -260));
-        },
       );
       // The roadmap sheet: sigils lit where the reader already holds concepts,
       // a ring on the one followed, overlaps as readouts.
@@ -1501,9 +1729,6 @@ Map<String, String> get _examGroups => _content.groups;
 /// screen is to show the map a reader gets — a fixture world would be a picture
 /// of a syllabus nobody has.
 Territory _shippedWorld() => _content.world;
-
-/// Exam id to the curator's one line about it, from the shipped bundles.
-Map<String, String> _shippedBlurbs() => _content.blurbs;
 
 /// Every roadmap the app ships, as the picker's own rows, none of them chosen.
 ///
@@ -1782,3 +2007,68 @@ String _tasksJson() {
       DateTime(2026, 9, 2, hour, minute).millisecondsSinceEpoch;
   return '{"open":[{"task":"task-essay","title":"Hand in the essay","due_ms":${at(19, 0)},"planned_ms":null,"minutes":30,"concept":null,"note":null,"note_title":null,"line":null,"done":false,"made_ms":${at(15, 45)}},{"task":"task-line","title":"Come back to: “This will be in the exam.”","due_ms":null,"planned_ms":${at(19, 5)},"minutes":null,"concept":null,"note":"note-1","note_title":"Lecture, 2 September","line":"This will be in the exam.","done":false,"made_ms":${at(15, 46)}}],"done":[{"task":"task-lab","title":"Booked the lab","due_ms":null,"planned_ms":null,"minutes":null,"concept":null,"note":null,"note_title":null,"line":null,"done":true,"made_ms":${at(9, 0)}}]}';
 }
+
+/// Literal core answers for the Ask frames (ADR-0150), in the shapes
+/// `brain_intention_read`, `brain_ask` and `brain_heard` send.
+Exchange _chatAnswers(String said, DateTime at) => switch (said) {
+  // `brain_about_with`'s own shapes (ADR-0163).
+  "What's next?" => Exchange(
+    said: said,
+    at: at,
+    told: Told.parse(
+      '{"topic":"next","said":"Physics until 11:00 am, then Review at '
+      '11:15 am.","lines":["11:15 am · Review · 5 min",'
+      '"2:00 pm · Chemistry · 1 h","5:30 pm · Gym · 45 min"],"door":"today"}',
+    ),
+  ),
+  'Am I free at 5?' => Exchange(
+    said: said,
+    at: at,
+    told: Told.parse(
+      '{"topic":"free","said":"Yes, 5:00 pm is free. Gym starts at 5:30 pm.",'
+      '"lines":[],"door":"today"}',
+    ),
+  ),
+  // `brain_deed_with`'s own shape (ADR-0165): offered, not yet tapped.
+  'Gym done' => Exchange(
+    said: said,
+    at: at,
+    deed: Deed.parse(
+      '{"said":"Log today\'s session, 45 min?","go":"Log it",'
+      '"done":"Logged.","op":"{}"}',
+    ),
+  ),
+  'Can I miss Physics?' => Exchange(
+    said: said,
+    at: at,
+    told: Told.parse(
+      '{"topic":"attendance","said":"Physics: 9 of 11 attended. You can miss '
+      '1 more class.","lines":[],"door":"courses"}',
+    ),
+  ),
+  'Remind me to call Asha at 6 pm' => Exchange(
+    said: said,
+    at: at,
+    intention: IntentionRead.parse(
+      '{"title":"Call Asha","said":"at 6 pm","due_ms":null,'
+      '"planned_ms":${DateTime(at.year, at.month, at.day, 18).millisecondsSinceEpoch},'
+      '"all_day":false,"deadline":false,"marked":true}',
+    ),
+  ),
+  'What did I keep about interviews?' => Exchange(
+    said: said,
+    at: at,
+    asked: Asked.parse(
+      '{"asking":true,"lend":false,"said":"One thing you kept says this.",'
+      '"cited":[{"kind":"note","id":"note-1","title":"Interview prep",'
+      '"passage":"Tell the story of the project first: what was broken, '
+      'what you changed, what it did.","url":null}]}',
+    ),
+  ),
+  'Explain ratios' => Exchange(
+    said: said,
+    at: at,
+    concepts: const <Touched>[Touched(concept: 'ratios', title: 'Ratios')],
+  ),
+  _ => Exchange(said: said, at: at),
+};

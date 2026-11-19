@@ -10,6 +10,10 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../core/life.dart';
+import '../design/atmosphere.dart';
+import '../design/glyph.dart';
+import '../design/hue.dart';
+import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
@@ -17,20 +21,32 @@ import '../design/type.dart';
 import '../sheets/life.dart';
 
 class TodayLife extends StatelessWidget {
-  const TodayLife({super.key, required this.life});
+  const TodayLife({
+    super.key,
+    required this.life,
+    this.ready = const <String>{},
+  });
 
   final LifeView life;
+
+  /// The tasks and courses already in *Ready for your go-ahead* (ADR-0157),
+  /// which this does not draw a second time.
+  final Set<String> ready;
 
   @override
   Widget build(BuildContext context) {
     final ExerciseWeek? exercise = life.exercise;
     final List<CourseLine> risk = life.atRisk;
     final List<Widget> parts = <Widget>[
-      if (life.stop != null) _Card(tone: _Tone.calm, title: 'Time to stop', body: life.stop!),
+      if (life.stop != null)
+        _Card(tone: _Tone.calm, title: 'Time to stop', body: life.stop!),
       if (life.cantMiss.isNotEmpty) _CantMiss(items: life.cantMiss),
       if (exercise != null) _ExerciseCard(week: exercise),
-      for (final CourseLine c in risk.take(2)) _ClassCard(course: c),
-      for (final AskLine a in life.ask.take(2))
+      for (final CourseLine c
+          in risk.where((CourseLine c) => !ready.contains(c.id)).take(2))
+        _ClassCard(course: c),
+      for (final AskLine a
+          in life.ask.where((AskLine a) => !ready.contains(a.task)).take(2))
         _Card(
           tone: _Tone.ask,
           title: "What's in the way?",
@@ -41,8 +57,7 @@ class TodayLife extends StatelessWidget {
         _Card(tone: _Tone.calm, title: f.title, body: f.said),
       for (final String c in life.crunch.take(1))
         _Card(tone: _Tone.warn, title: 'A heavy week ahead', body: c),
-      if (life.size.said != null)
-        _Line(text: life.size.said!),
+      if (life.size.said != null) _Line(text: life.size.said!),
       _Door(started: life.started),
     ];
     return Padding(
@@ -50,7 +65,10 @@ class TodayLife extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          for (final Widget part in parts) ...<Widget>[part, const SizedBox(height: 12)],
+          for (final Widget part in parts) ...<Widget>[
+            part,
+            const SizedBox(height: 12),
+          ],
         ],
       ),
     );
@@ -76,28 +94,46 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    final Color edge = switch (tone) {
-      _Tone.warn => p.cooling,
-      _Tone.ask => p.accent,
-      _Tone.calm => p.rule,
-    };
     final (String, VoidCallback)? a = action;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: edge, width: tone == _Tone.calm ? M.hair : 1.4),
-      ),
+    // **One calm pane, whatever the tone** (ADR-0158). The coloured borders
+    // said warn or ask with colour alone (I-35); the title already says it
+    // in words, and a warning now leads with the faded temperature's mark.
+    return Frost(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(title, style: weighted(Typo.row, 600).copyWith(color: p.ink)),
+          Row(
+            children: <Widget>[
+              if (tone == _Tone.warn) ...<Widget>[
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: p.cooling,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: Text(
+                  title,
+                  style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           Text(body, style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45)),
           if (a != null) ...<Widget>[
             const SizedBox(height: 10),
-            Act(label: a.$1, main: tone == _Tone.ask, onTap: a.$2),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IntrinsicWidth(
+                child: Act(label: a.$1, main: tone == _Tone.ask, onTap: a.$2),
+              ),
+            ),
           ],
         ],
       ),
@@ -127,7 +163,10 @@ class _CantMiss extends StatelessWidget {
         children: <Widget>[
           Text(
             "Can't miss this week",
-            style: weighted(Typo.label, 700).copyWith(color: p.accent, letterSpacing: 0.3),
+            style: weighted(
+              Typo.label,
+              700,
+            ).copyWith(color: p.accent, letterSpacing: 0.3),
           ),
           const SizedBox(height: 6),
           for (final CantMissLine c in shown)
@@ -146,9 +185,10 @@ class _CantMiss extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     c.when,
-                    style: weighted(Typo.label, 600).copyWith(
-                      color: c.overdue ? p.cooling : p.inkSoft,
-                    ),
+                    style: weighted(
+                      Typo.label,
+                      600,
+                    ).copyWith(color: c.overdue ? p.cooling : p.inkSoft),
                   ),
                 ],
               ),
@@ -182,7 +222,10 @@ class _ExerciseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: today != null ? p.accent : p.rule, width: today != null ? 1.4 : M.hair),
+        border: Border.all(
+          color: today != null ? p.accent : p.rule,
+          width: today != null ? 1.4 : M.hair,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -190,7 +233,10 @@ class _ExerciseCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('Exercise', style: weighted(Typo.row, 600).copyWith(color: p.ink)),
+                child: Text(
+                  'Exercise',
+                  style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                ),
               ),
               Text(
                 '${week.done} of ${week.target} this week',
@@ -199,7 +245,10 @@ class _ExerciseCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(week.said, style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45)),
+          Text(
+            week.said,
+            style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
+          ),
           if (today != null) ...<Widget>[
             const SizedBox(height: 10),
             Row(
@@ -208,12 +257,10 @@ class _ExerciseCard extends StatelessWidget {
                   child: Act(
                     label: 'Done',
                     main: true,
-                    onTap: () => lifeTap(
-                      context,
-                      'exercise_logged',
-                      <String, Object?>{'minutes': today.walkInstead ? 20 : today.minutes},
-                      said: 'Logged. Nice.',
-                    ),
+                    onTap: () =>
+                        lifeTap(context, 'exercise_logged', <String, Object?>{
+                          'minutes': today.walkInstead ? 20 : today.minutes,
+                        }, said: 'Logged. Nice.'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -256,9 +303,15 @@ class _ClassCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(course.name, style: weighted(Typo.row, 600).copyWith(color: p.ink)),
+          Text(
+            course.name,
+            style: weighted(Typo.row, 600).copyWith(color: p.ink),
+          ),
           const SizedBox(height: 4),
-          Text(course.attendance, style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45)),
+          Text(
+            course.attendance,
+            style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
+          ),
           const SizedBox(height: 10),
           Row(
             children: <Widget>[
@@ -302,7 +355,10 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Palette p = Skin.of(context);
-    return Text(text, style: Typo.sub.copyWith(color: p.inkFaint, height: 1.45));
+    return Text(
+      text,
+      style: Typo.sub.copyWith(color: p.inkFaint, height: 1.45),
+    );
   }
 }
 
@@ -313,34 +369,34 @@ class _Door extends StatelessWidget {
 
   final bool started;
 
+  /// One quiet row, the same before and after it is set up (ADR-0158): an
+  /// accent border and a full-width button made the invitation the loudest
+  /// thing on Today, louder than what was on now.
   @override
-  Widget build(BuildContext context) {
-    if (started) {
-      return Act(label: 'Your week: exercise, classes, marks', onTap: () => showLife(context));
-    }
-    final Palette p = Skin.of(context);
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: p.accent, width: 1.4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text('Set up your week', style: weighted(Typo.row, 600).copyWith(color: p.ink)),
-          const SizedBox(height: 4),
-          Text(
-            'Add your gym or workout plan and your courses. Saekhi places '
-            'the sessions, moves a missed one, and keeps your attendance and '
-            'marks in view.',
-            style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
-          ),
-          const SizedBox(height: 10),
-          Act(label: 'Set up', main: true, onTap: () => showLife(context)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => WeekRow(started: started);
+}
+
+/// The door to *Your week* - exercise, classes and marks - as a row: an
+/// invitation until something is set up, the way back in after. Today and
+/// You both draw it.
+class WeekRow extends StatelessWidget {
+  const WeekRow({super.key, required this.started});
+
+  /// Whether a gym plan or a course has been set up.
+  final bool started;
+
+  @override
+  Widget build(BuildContext context) => Frost(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    child: AppRow(
+      flat: true,
+      leading: HueTile(hue: Hue.teal, glyph: Glyphs.calendar),
+      title: started ? 'Your week' : 'Set up your week',
+      subtitle: started
+          ? 'Exercise, classes and marks'
+          : 'Your gym plan and courses: the sessions placed, attendance kept',
+      subtitleLines: 2,
+      onTap: () => showLife(context),
+    ),
+  );
 }

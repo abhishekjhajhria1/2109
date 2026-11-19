@@ -60,6 +60,11 @@ macro_rules! id_type {
 }
 
 id_type! {
+    /// Identifies a goal the reader set (ADR-0167).
+    GoalId
+}
+
+id_type! {
     /// Identifies one op. Client-generated, and the idempotency key for sync:
     /// the same `OpId` arriving twice is applied once.
     OpId
@@ -130,12 +135,18 @@ id_type! {
 }
 
 id_type! {
+    /// Identifies one skill the reader practises (ADR-0153). Minted by the
+    /// surface.
+    SkillId
+}
+
+id_type! {
     /// Identifies somebody else in the reader's party.
     ///
     /// The same shape as a [`UserId`] and deliberately a different type: a
     /// party is the one place the code holds two people's identifiers at once,
     /// and the compiler refusing to swap them is worth more here than anywhere
-    /// else in the codebase. See ADR-0033.
+    /// else in the codebase. See ADR-0100 §7.
     PartnerId
 }
 

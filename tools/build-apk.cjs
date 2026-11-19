@@ -12,10 +12,13 @@
 //
 // Addresses, each overridable from the environment:
 //   BRAIN_CONTENT_URL  the content host (default: the 11x Worker)
-//   BRAIN_HORIZON_URL  Saekhi Horizon's relay (default: the saekhi-horizon
-//                      Worker; until it is deployed, Horizon says it could
-//                      not be reached and everything else works)
-//   BRAIN_CONNECT_URL, BRAIN_PARTY_URL  only when those hosts are deployed
+//   BRAIN_HORIZON_URL  Saekhi Horizon's relay (the saekhi-horizon Worker)
+//   BRAIN_CONNECT_URL  the connector host (the 11x-connect Worker)
+//   BRAIN_PARTY_URL    the party host (the 11x-party Worker)
+//
+// The last three are deployed by the "Deploy the servers" workflow
+// (ADR-0148). Until one is, its feature says the server could not be reached
+// and everything else works. An empty value leaves that feature out.
 
 "use strict";
 
@@ -30,8 +33,9 @@ const defines = {
     process.env.BRAIN_CONTENT_URL ?? "https://11x.jhajhria2112.workers.dev/content",
   BRAIN_HORIZON_URL:
     process.env.BRAIN_HORIZON_URL ?? "https://saekhi-horizon.jhajhria2112.workers.dev",
-  BRAIN_CONNECT_URL: process.env.BRAIN_CONNECT_URL ?? "",
-  BRAIN_PARTY_URL: process.env.BRAIN_PARTY_URL ?? "",
+  BRAIN_CONNECT_URL:
+    process.env.BRAIN_CONNECT_URL ?? "https://11x-connect.jhajhria2112.workers.dev",
+  BRAIN_PARTY_URL: process.env.BRAIN_PARTY_URL ?? "https://11x-party.jhajhria2112.workers.dev",
 };
 
 for (const [name, value] of Object.entries(defines)) {

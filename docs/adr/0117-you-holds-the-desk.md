@@ -1,6 +1,6 @@
 # ADR-0117: You holds the Desk, and the switches move to Settings behind a gear
 
-- **Status:** Accepted - 20 Oct 2026; **§2's sky, ruler and caption and §3's sheet superseded by ADR-0139** (25 Oct 2026)
+- **Status:** Accepted - 20 Oct 2026; **§2's sky, ruler and caption and §3's sheet superseded by ADR-0139** (25 Oct 2026); **the bar's list superseded by [ADR-0150](0150-ask-in-the-bar-and-the-atlas-on-path.md)** (5 Nov 2026: Ask in the Atlas's place, the Atlas a room opened from Path)
 - **Date:** 2026-10-20
 - **Deciders:** the owner, with Claude. The owner's words:
   - 18 Oct 2026: *"add an tab for second brain it cant be set in today"*.

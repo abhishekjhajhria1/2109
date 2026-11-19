@@ -173,10 +173,17 @@ fn a_merged_review_actually_changes_what_is_due() {
     // The point of syncing at all. An op that arrives but does not reach the
     // projections is an op that was not synced, whatever the counter says.
     let bundle = r#"{"format":1,"concepts":[{"id":"c"}],
-        "cards":[{"id":"k-1","concept":"c","prompt":"q","answer":"a"}]}"#;
+        "cards":[{"id":"k-1","concept":"c","prompt":"q","answer":"a"}],
+        "exams":[{"id":"p","name":"P","concepts":[{"concept":"c","weight":"core"}]}]}"#;
+    // Both on the path: with none, nothing new is asked (ADR-0158).
+    let follow = |session: &mut Session, id: &str| {
+        let op = brain_wire::exam_chosen_op(id, AT, "p").expect("an op");
+        brain_wire::append(session, &op).expect("it records");
+    };
 
     let mut laptop = Session::new();
     brain_wire::load_content(&mut laptop, bundle).expect("content loads");
+    follow(&mut laptop, "op-path-laptop");
     let built = brain_wire::review_ops(&laptop, "op-r", AT, "k-1", 3, 4_000).expect("ops");
     for op in serde_json::from_str::<Vec<serde_json::Value>>(&built).expect("array") {
         record(&mut laptop, &op.to_string());
@@ -184,6 +191,7 @@ fn a_merged_review_actually_changes_what_is_due() {
 
     let mut phone = Session::new();
     brain_wire::load_content(&mut phone, bundle).expect("content loads");
+    follow(&mut phone, "op-path-phone");
     assert_eq!(phone.due_cards(now()).len(), 1, "the phone has not answered it yet");
 
     let ops = serde_json::to_string(&since(&laptop, 0, 0)["ops"]).expect("json");
