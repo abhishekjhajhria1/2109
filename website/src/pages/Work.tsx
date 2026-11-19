@@ -11,12 +11,14 @@ import { Status } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SHELVES, type Roadmap } from "@/content/roadmaps.gen";
+import { TwoWays } from "@/components/work/TwoWays";
 import {
+  ALSO,
   BUILT,
   BUILT_BUILDING,
   CARD_COUNT,
   CORE_TESTS,
-  DAY,
+  LOAD,
   FOR_ENGINEERS,
   FOR_MANAGERS,
   ROADMAP_COUNT,
@@ -28,8 +30,10 @@ const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
 /**
  * saekhi.com/work - for engineers and managers (the owner, 19 Nov 2026: "Make
  * the website looks as if it's gold mine for engineers and managers"). The
- * page is rich by being full of things that are real: the working day and
- * what Saekhi does at each turn of it, every roadmap for their field with its
+ * page is rich by being full of things that are real: why a working day
+ * needs help, from the research (Load); one Tuesday played without Saekhi and
+ * with it (TwoWays, asked for the same day: "explain more what we do and how
+ * important we are for our user"); the rest of the day; every roadmap for their field with its
  * steps and questions counted from content/, and how the thing is built.
  * Nothing on it is promised past the beta; what is not built says Next.
  */
@@ -51,7 +55,9 @@ export default function Work() {
         }
       >
         <Numbers />
-        <Workday />
+        <Load />
+        <TwoWays />
+        <Also />
         <Roadmaps />
         <Built />
         <Cta />
@@ -85,38 +91,69 @@ function Numbers() {
   );
 }
 
-function Workday() {
+function Load() {
   return (
-    <section id="day" className="section" aria-labelledby="day-title">
+    <section id="load" className="section" aria-labelledby="load-title">
       <div className="container">
         <SectionHead
-          eyebrow="Your working day"
-          title={<span id="day-title">Saekhi keeps up, so you can keep going.</span>}
-          lede="An ordinary working day, and what Saekhi does at each turn of it. Every card marked Works now is in the beta today."
+          eyebrow="Why it matters"
+          title={
+            <span id="load-title">
+              It isn't you. <span className="text-gradient">It's the load.</span>
+            </span>
+          }
+          lede="A working day asks a head to be a calendar, an inbox, a to-do list and a memory, all at once, while doing the actual work. Saekhi takes the first four."
         />
-        <ol className="mt-14 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {DAY.map((d, i) => (
+        <ul className="mt-12 grid gap-4 lg:grid-cols-3">
+          {LOAD.map((l, i) => (
+            <Reveal as="li" key={l.value} delay={i * 80} className="card flex flex-col p-6 md:p-7">
+              <p className="font-display text-[2.6rem] leading-none tabular-nums text-primary md:text-[3rem]">{l.value}</p>
+              <p className="mt-3 text-[1.02rem] leading-relaxed">{l.label}</p>
+              <p className="mt-5 flex gap-2.5 border-t pt-4 text-[0.97rem] font-medium leading-snug">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-live" aria-hidden="true" />
+                {l.answer}
+              </p>
+              <p className="mt-auto pt-5 text-xs leading-relaxed text-muted-foreground">
+                {l.source}{" "}
+                <a href={l.href} className="text-indigo underline decoration-indigo/40 underline-offset-2" rel="noopener">
+                  {l.site}
+                </a>
+              </p>
+            </Reveal>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Also() {
+  return (
+    <section id="also" className="section pt-0" aria-labelledby="also-title">
+      <div className="container">
+        <h2 id="also-title" className="text-[1.6rem] leading-tight">
+          And the rest of the day
+        </h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {ALSO.map((d, i) => (
             <Reveal
               as="li"
               key={d.id}
-              delay={(i % 3) * 60}
-              className={cn("card flex flex-col p-6 md:p-7", d.state === "next" && "border-dashed bg-transparent shadow-none")}
+              delay={(i % 4) * 60}
+              className={cn("card flex flex-col p-6", d.state === "next" && "border-dashed bg-transparent shadow-none")}
             >
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">{d.when}</p>
-                <Status state={d.state} />
-              </div>
-              <h3 className="mt-4 text-[1.35rem] font-semibold leading-snug">{d.title}</h3>
+              <Status state={d.state} className="self-start" />
+              <h3 className="mt-4 text-[1.15rem] font-semibold leading-snug">{d.title}</h3>
               {d.says && (
-                <p className="mt-4 flex gap-2.5 rounded-2xl bg-surface-2/70 px-4 py-3 text-[0.95rem] leading-snug">
+                <p className="mt-3 flex gap-2 rounded-2xl bg-surface-2/70 px-3 py-2 text-sm leading-snug">
                   <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span>&ldquo;{d.says}&rdquo;</span>
                 </p>
               )}
-              <p className="mt-4 text-[0.97rem] leading-relaxed text-muted-foreground">{d.body}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{d.body}</p>
             </Reveal>
           ))}
-        </ol>
+        </ul>
       </div>
     </section>
   );
