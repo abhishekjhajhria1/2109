@@ -5,6 +5,8 @@
 /// `brain_intention_read` and `brain_heard` send, never from mocks.
 library;
 
+import 'dart:async';
+
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
@@ -43,6 +45,14 @@ final Told _next = Told.parse(
   '"lines":["11:15 am · Review · 5 min","2:00 pm · Chemistry · 1 h"],'
   '"door":"today"}',
 )!;
+
+/// `brain_understood_with` for FunctionGemma's call on "finally wrapped up
+/// that chem lab thing" (ADR-0180): the shape `understood_with` sends.
+final Understood? _chemLab = Understood.parse(
+  '{"read_as":"done with chem lab","deed":{"said":"Mark \u201cLab report for '
+  'Chemistry\u201d as done?","go":"Mark done","done":"Done. It is off your '
+  'list.","op":"{\\"id\\":\\"op-m\\"}"},"told":null,"intention":null}',
+);
 
 Exchange _answers(String said, DateTime at) => switch (said) {
   'Remind me to call Asha at 6 pm' => Exchange(
@@ -146,6 +156,106 @@ void main() {
     expect(find.text('Marked as attended.'), findsOneWidget);
     expect(find.text('I was there'), findsNothing);
     expect(find.text('Mark Physics as attended today?'), findsNothing);
+  });
+
+  testWidgets(
+    "words the rules miss go to the phone's model, and the core's offer comes back (ADR-0180)",
+    (WidgetTester tester) async {
+      final List<String> asked = <String>[];
+      final List<String> written = <String>[];
+      final Completer<Understood?> reading = Completer<Understood?>();
+      await _pump(
+        tester,
+        AskScreen(
+          view: _view(),
+          answer: _answers,
+          doDeed: (Deed deed) => written.add(deed.op),
+          understand: (String said) {
+            asked.add(said);
+            return reading.future;
+          },
+        ),
+      );
+      await tester.enterText(
+        find.byType(EditableText),
+        'finally wrapped up that chem lab thing',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pump();
+      expect(asked, <String>['finally wrapped up that chem lab thing']);
+      // While it reads: said so, and not yet "nothing answers that".
+      expect(find.text('Reading it another way, on this phone…'), findsOneWidget);
+      expect(find.textContaining('Nothing on this phone answers'), findsNothing);
+
+      reading.complete(_chemLab);
+      await tester.pumpAndSettle();
+      expect(find.text('Mark \u201cLab report for Chemistry\u201d as done?'), findsOneWidget);
+      expect(
+        find.text('Read as \u201cdone with chem lab\u201d by the model on this phone.'),
+        findsOneWidget,
+      );
+      expect(written, isEmpty, reason: 'a reading writes nothing');
+      await tester.tap(find.text('Mark done'));
+      await tester.pumpAndSettle();
+      expect(written, <String>['{"id":"op-m"}']);
+    },
+  );
+
+  testWidgets("words the rules read are never handed to the phone's model", (
+    WidgetTester tester,
+  ) async {
+    final List<String> asked = <String>[];
+    await _pump(
+      tester,
+      AskScreen(
+        view: _view(),
+        answer: _answers,
+        understand: (String said) async {
+          asked.add(said);
+          return null;
+        },
+      ),
+    );
+    for (final String said in <String>['I attended Physics', "What's next?"]) {
+      await tester.enterText(find.byType(EditableText), said);
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+    }
+    expect(asked, isEmpty);
+    // A reading that names nothing leaves the rules' answer as it was.
+    await tester.enterText(find.byType(EditableText), 'hello there');
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(asked, <String>['hello there']);
+    expect(find.textContaining('Nothing on this phone answers'), findsOneWidget);
+    expect(find.textContaining('Read as'), findsNothing);
+  });
+
+  test("the core's answer to a reading parses, and nothing else does", () {
+    final Understood read = _chemLab!;
+    expect(read.readAs, 'done with chem lab');
+    expect(read.deed?.go, 'Mark done');
+    expect(read.told, isNull);
+    expect(Understood.parse('null'), isNull);
+    expect(
+      Understood.parse(
+        '{"read_as":"done with x","deed":null,"told":null,"intention":null}',
+      ),
+      isNull,
+      reason: 'a reading with no answer is none',
+    );
+    final Understood? told = Understood.parse(
+      '{"read_as":"what\'s next?","deed":null,'
+      '"told":{"topic":"next","said":"Physics until 11.","lines":[],"door":"today"},'
+      '"intention":null}',
+    );
+    expect(told?.told?.topic, 'next');
+    final Understood? remind = Understood.parse(
+      '{"read_as":"remind me to call mom tomorrow at 6 pm","deed":null,"told":null,'
+      '"intention":{"title":"Call mom","said":"tomorrow at 6 pm","due_ms":null,'
+      '"planned_ms":1793023200000,"all_day":false,"deadline":false,"marked":true}}',
+    );
+    expect(remind?.intention?.title, 'Call mom');
   });
 
   test('words that offer nothing read as no offer', () {

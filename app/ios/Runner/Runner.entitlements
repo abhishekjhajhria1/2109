@@ -18,7 +18,7 @@
 	-->
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.constellation.constellation</string>
+		<string>group.com.saekhi.app</string>
 	</array>
 	<!--
 	  HealthKit, read only (ADR-0073). There is no matching write entitlement

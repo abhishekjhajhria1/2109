@@ -214,8 +214,10 @@ class You extends StatelessWidget {
             ),
           ],
         ),
-        // **The same key in the same corner as on Today** (ADR-0074, ADR-0117):
-        // the way to write, say or record is never hunted for.
+        // **Add, with its word** (ADR-0178): every way in - say, record,
+        // write, photos, scan, a PDF, a thing to do - in the corner the round
+        // key held. A circle with a microphone read as voice only; Today's
+        // four labelled buttons said so first (ADR-0177).
         Positioned(
           left: 0,
           right: 0,
@@ -225,7 +227,7 @@ class You extends StatelessWidget {
               child: Row(
                 children: <Widget>[
                   const Spacer(),
-                  CaptureKey(onTap: () => showCapture(context)),
+                  _AddPill(onTap: () => showCapture(context)),
                 ],
               ),
             ),
@@ -392,6 +394,50 @@ class _Found extends StatelessWidget {
               },
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The labelled way in on You (ADR-0178): a plus and the word, as tall as
+/// the capsule it replaced, ink on the surface - not a second accent.
+class _AddPill extends StatelessWidget {
+  const _AddPill({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final double k = drawScale(context);
+    return Semantics(
+      button: true,
+      label: 'Add something: say, record, write, a photo, a scan or a PDF',
+      excludeSemantics: true,
+      child: Pressable(
+        onTap: onTap,
+        builder: (BuildContext context, bool down, Duration follow) =>
+            AnimatedContainer(
+              duration: follow,
+              height: Capsule.height * k,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              decoration: BoxDecoration(
+                color: down ? p.surfaceHover : p.surface,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: p.rule, width: M.hair * 2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Glyph(Glyphs.plus, size: 18 * k, color: p.ink),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Add',
+                    style: weighted(Typo.body, 600).copyWith(color: p.ink),
+                  ),
+                ],
+              ),
+            ),
       ),
     );
   }

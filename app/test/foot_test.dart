@@ -60,9 +60,7 @@ void main() {
       expect(verb, findsOneWidget, reason: 'no capsule at ${_pc(scale)}');
 
       final double word = tester.getSize(verb).width;
-      final double capsule = tester
-          .getSize(find.byType(Capsule).first)
-          .width;
+      final double capsule = tester.getSize(find.byType(Capsule).first).width;
       final double slack = (capsule - Capsule.pad * 2) - word;
 
       expect(
@@ -154,7 +152,7 @@ void _noop() {}
 /// A reader with ten cards due and one thing to learn next.
 final CoreView _view = CoreView(
   today: TodayView.parse(
-    '{"headline":"Integers next: 38 concepts stand on it.",'
+    '{"headline":"Integers next: 38 other topics build on it.",'
     '"headline_kind":"next","due_cards":10,"due_minutes":5,'
     '"inbox_count":0,"inbox_minutes":0,"slipping":0,'
     '"next_to_learn":["world/light/lenses"],'

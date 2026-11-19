@@ -31,13 +31,16 @@ void main() {
     (WidgetTester tester) async {
       final Walk walk = await Walk.begin(tester);
 
-      // Day one, page 1: two college courses, typed with a comma.
+      // Day one, page 1: what fills their days (ADR-0185).
+      await walk.tap('Studying');
+      await walk.tap('Continue');
+      // Page 2: two college courses, typed with a comma.
       await walk.tap('College courses');
       await walk.type('Physics, Chemistry');
       expect(find.text('Physics'), findsOneWidget);
       expect(find.text('Chemistry'), findsOneWidget);
       await walk.tap('Continue');
-      // Page 2: a skill.
+      // Page 3: a skill.
       await walk.tap('A skill');
       await walk.type('Guitar');
       await walk.tap('Continue');
@@ -50,6 +53,15 @@ void main() {
       // so nothing is due - the day is simply clear.
       expect(find.text('Your day is clear.'), findsOneWidget);
       expect(find.textContaining('cards due'), findsNothing);
+
+      // **And says where to start** (ADR-0176), from the real core: they
+      // named courses, so a timetable; nothing kept yet; and with a skill
+      // and no roadmap, the improving step is to practise it once.
+      expect(find.text('Start here'), findsOneWidget);
+      expect(find.text('0 of 3 done'), findsOneWidget);
+      expect(find.text('Add your timetable'), findsOneWidget);
+      expect(find.text('Keep one thing'), findsOneWidget);
+      expect(find.text('Practise Guitar once'), findsOneWidget);
 
       // Ask does a job. Ask is a tab since ADR-0159.
       await walk.tap('Ask');
@@ -81,6 +93,18 @@ void main() {
         findsOneWidget,
       );
 
+      // **A commitment weighed** (ADR-0173): the week planned twice by the
+      // real planner, said in the core's words, and nothing written.
+      await walk.ask('what if I take an internship, weekdays 10 to 6?');
+      expect(
+        find.text('The internship: weekdays, 10:00 am to 6:00 pm.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('It fits around everything you have planned.'),
+        findsOneWidget,
+      );
+
       // **Money, said** (ADR-0168): a spend offered from the words, written
       // on the tap, and the week answered from what the tap wrote.
       await walk.ask('spent 120 on lunch');
@@ -104,6 +128,28 @@ void main() {
         findsOneWidget,
       );
 
+      // **A rule of the reader's own** (ADR-0183): said once, offered,
+      // kept on the tap - and what was offered never wrote before it.
+      await walk.ask('never study after 11');
+      expect(
+        find.text('Make it a rule? No study after 11:00 pm.'),
+        findsOneWidget,
+      );
+      await walk.tap('Make it a rule');
+      expect(
+        find.text(
+          'Done. Your days follow it from now, until you take it away.',
+        ),
+        findsOneWidget,
+      );
+      // Read back where rules are kept, and taken away with a tap.
+      await walk.write('rules');
+      await walk.tap('Your rhythm');
+      await walk.waitFor('No study after 11:00 pm.');
+      await walk.tap('No study after 11:00 pm.');
+      expect(find.text('No study after 11:00 pm.'), findsNothing);
+      await walk.back();
+
       // **This month, in a letter** (ADR-0170): what was just practised and
       // spent, in the core's sentences, from the same log.
       await walk.ask('how is this month going');
@@ -126,6 +172,15 @@ void main() {
         reason: 'back to Today',
       );
       expect(find.text('Your day is clear.').hitTestable(), findsOneWidget);
+
+      // **The practice said in Ask ticked its step** (ADR-0176): the core
+      // read it from the log the tap wrote. Then *Not now* takes the card
+      // away for good - a decline in the log, as every offer's is.
+      await walk.waitFor('1 of 3 done');
+      expect(find.text('Done'), findsOneWidget);
+      await walk.tap('Not now');
+      await walk.settle();
+      expect(find.text('Start here'), findsNothing);
 
       // **Path shows what they said they study**, and offers an exam rather
       // than claiming one.

@@ -70,9 +70,43 @@ sheets it replaced are gone, so there is one way to each thing.
 The third destination, in the place the Atlas had: a box at the thumb and a
 conversation the core answers on the phone - something to do offered for the
 list (written only on *Add*), a question answered from what was kept, a
-concept opened, anything else searched. **Not a model chat**: no model is
-asked anything there without a tap, and the conversation is not kept. Not
-the `ask` query (ADR-0129), which is one of the answers it shows.
+concept opened, anything else searched. **Not a model chat**: no model off
+the phone is asked anything there without a tap, and the conversation is not
+kept. Since ADR-0180 the phone's own model, if the reader downloaded it,
+reads a sentence the rules found nothing in; it names an action and the core
+decides the rest (*Understood*). Not the `ask` query (ADR-0129), which is
+one of the answers it shows.
+
+**Busy stretch** *(ADR-0182)*
+A time the core says the reader cannot answer a message: a class, the
+exercise session or a calendar-busy block from today's plan, or the sleep
+hours they said - plus Study mode or a running practice clock, which only the
+phone knows. The only time message notifications are read, and the unit a
+busy reply is sent once in. **Not** every block of the day: a study block on
+the plan is not busy until the reader starts it.
+
+**ActingAllowed** *(ADR-0182)*
+Consent for Saekhi to do something on the reader's behalf, as
+`SignalAllowed` is consent to read: `busy_replies` (tell the people they
+picked that they are busy) and `send_sms` (send a text they asked for, only as
+the phone's assistant). What is sent, and to whom, is never an op.
+
+**Rule** *(ADR-0183)*
+How the reader said their days should go, kept until they take it away: no
+study after or before a time, a day kept free of study, or a watch - words
+whose matches in what they kept come to Today. Read by the core from a
+sentence, offered in Ask, written as `RuleSet` only on the tap. **Not** a
+routine (`RoutineSet` says when the reader wakes and works) and **not** a
+trigger: a rule binds only study, every day.
+
+**Understood** *(ADR-0180)*
+What the phone's own small model made of a sentence Ask's rules missed: one
+call from a short list (`task_done`, `class_missed`, `spent`, `remind`,
+`ask_day`, `none`...), read back by the core (`understood.rs`) into the same
+offer the rules would make - or nothing, when the call names something the
+reader did not say or the log does not hold. **Not a decision and not an
+op**: the model names, the core decides, the tap writes. Shown under the
+answer as *Read as "..." by the model on this phone*.
 
 **Settings** *(ADR-0117)*
 The full-height sheet behind You's gear: everything the reader can switch,
@@ -489,7 +523,15 @@ they sleep at a fixed time. Each answer is an op written on the tap
 (`CourseSet`, `ExamChosen`, `ConceptDeclared`, `SkillSet`,
 `ExercisePlanSet`, `SleepSet`). **Started** is the core's answer to whether
 the reader has said what they are working towards; until then day one
-stays up, and the bar appears with it.
+stays up, and the bar appears with it. Since ADR-0185 the first question is
+*what fills your days* (`DaysSaid`), and answering it is enough to start.
+
+**Days** / **`DaysSaid`** *(ADR-0185)*
+What fills a reader's days, in their own answer to day one: `studying`,
+`working`, `both` or `other`. Never inferred. It starts the app on its own
+and picks words - a reader who does not study is asked to *get better at*
+something, not to *learn*. Not the study routine's "days you mean to work"
+(`RoutineSet`), which are weekdays.
 
 **Sleeping hours** *(ADR-0156)*
 When the reader goes to bed and wakes, as the core uses it for quiet hours:

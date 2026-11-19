@@ -141,6 +141,12 @@ id_type! {
 }
 
 id_type! {
+    /// Identifies one rule the reader set for their days (ADR-0183). Minted
+    /// by the surface.
+    RuleId
+}
+
+id_type! {
     /// Identifies somebody else in the reader's party.
     ///
     /// The same shape as a [`UserId`] and deliberately a different type: a

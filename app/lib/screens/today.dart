@@ -52,7 +52,6 @@ import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
-import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/focus.dart';
 import '../sheets/look_back.dart';
@@ -70,9 +69,10 @@ import '../shell/target.dart';
 import 'curious.dart' show CuriousDest, showCurious;
 import 'desk.dart' show openDesk;
 import '../sheets/life.dart' show Act, showLife;
+import 'add_row.dart';
+import 'needs_you.dart';
 import 'ahead.dart';
-import 'can_wait.dart';
-import 'ready.dart';
+import 'first_steps.dart';
 import 'today_life.dart';
 
 /// The first destination.
@@ -131,7 +131,7 @@ class Today extends StatelessWidget {
     // foot never stacks into half the screen at a large text size.
     final bool asks = onAsk != null;
     final bool footFill = due && !asks;
-    final double foot = _Foot.room(context, footFill ? _verb : null) + 40;
+    final double foot = footFill ? _Foot.room(context, _verb) + 40 : 24;
 
     return Stack(
       children: [
@@ -158,16 +158,29 @@ class Today extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: week
                           ? <Widget>[
+                              // **The week's cards** (ADR-0184): today's
+                              // exercise, what keeps moving, a heavy week
+                              // ahead, how full the week is - about the
+                              // week, so on the Week side, above it.
+                              TodayLife(
+                                life: view.life,
+                                ready: readyKeys(view),
+                                part: LifePart.week,
+                              ),
                               AheadPane(ahead: view.ahead, day: view.day),
                             ]
                           : [
                               const _Safe(),
+                              // **Start here** (ADR-0176): a new reader's
+                              // three first steps, each done by what the log
+                              // holds, all gone once every one is.
+                              FirstSteps(steps: view.firstSteps),
                               // **What to do right now** (ADR-0158): the block of the
                               // day that is on, or next, with its one action. The
                               // review rides inside it as a quiet row when something
                               // else is on - one filled button on the screen, never
                               // two - and stands alone only on a day with no plan.
-                              if (first != null)
+                              if (first != null) ...<Widget>[
                                 // A block that ends hands over to the next by a
                                 // cross-fade: the system changed state, so the curve,
                                 // and no travel (`motion`).
@@ -183,61 +196,60 @@ class Today extends StatelessWidget {
                                     at: at,
                                     onReview: onReview,
                                     review:
-                                        due && asks && first.kind != 'review'
+                                        due &&
+                                            asks &&
+                                            first.kind != 'review' &&
+                                            _Now.acts(first)
                                         ? _begin(today)
                                         : null,
                                   ),
-                                )
-                              else if (due && asks)
+                                ),
+                                // **What to do next, when now is a class**
+                                // (ADR-0177): a class, the gym or a busy hour
+                                // has nothing to press, so the first thing
+                                // that has stands under it as its own card,
+                                // with the one filled button on the screen.
+                                if (!_Now.acts(first))
+                                  if (due && asks && first.kind != 'review')
+                                    _NextUp(review: _begin(today))
+                                  else if (_Now.nextActing(view.day, first)
+                                      case final DayBlock then)
+                                    _Now(
+                                      key: ValueKey<String>(
+                                        'next ${then.kind} ${then.starts} ${then.title}',
+                                      ),
+                                      block: then,
+                                      at: at,
+                                      onReview: onReview,
+                                    ),
+                              ] else if (due && asks)
                                 Padding(
                                   padding: const EdgeInsets.only(bottom: 8),
                                   child: _begin(today),
                                 ),
-                              // ---- the spine, which the reader cannot compose ----
-                              //
-                              // The census, the one display sentence, and — in the foot
-                              // below — the capture key. A reader who could hide the
-                              // lead would have an app that never says the thing it
-                              // exists to say, and one who could hide the key would
-                              // have an app with no door. ADR-0081 section 2.
-                              // Only on a launch that started safe (ADR-0084) —
-                              // absent every other day, which is nearly all of them:
-                              // drawn above, under the sky.
-                              // **Ward, when it has something to offer** (ADR-0138):
-                              // an introduction until the reader sets it up, the
-                              // look-back in the evening, and a word when a kind of
-                              // nudge stopped. Part of the spine, absent most of the
-                              // day.
-                              _Ward(
-                                ward: view.ward,
-                                back: view.resurfaced,
-                                week: view.week,
-                              ),
-                              // **Ready for your go-ahead** (ADR-0157): everything
-                              // prepared and waiting on one tap - a note's line, a
-                              // class to mark, a task in the way, a skill behind,
-                              // the hours the nights suggest. Absent when nothing
-                              // is ready.
-                              ReadyList(
-                                offers: view.ready,
-                                asks: view.life.ask,
-                              ),
-                              // **The week in view** (ADR-0145): the stop sign, what
-                              // cannot be missed, today's exercise, a class at risk,
-                              // what keeps moving, a heavy week ahead - first, so the
-                              // things that matter most are the easiest to see. What
-                              // the go-ahead list already holds is not drawn twice.
+                              // **Add** (ADR-0177): four labelled ways in,
+                              // where the unlabelled round key used to
+                              // float. Part of the spine: a reader cannot
+                              // compose away the door.
+                              const AddRow(),
+                              // **Needs you** (ADR-0184): while you were
+                              // busy, what you watch, the go-ahead list, a
+                              // class at risk, what's in the way, Saekhi's
+                              // offers and what can wait - everything that
+                              // waits on one tap - behind one row that says
+                              // how many and of what. Absent when nothing
+                              // waits, which is most of the day.
+                              NeedsYouRow(view: view),
+                              // **What is about right now** (ADR-0145): the
+                              // stop sign when the day ran long, what cannot
+                              // be missed, and the invitation to set up the
+                              // week until it is. The rest of the week's
+                              // cards are on the Week side (ADR-0184).
                               TodayLife(
                                 life: view.life,
-                                ready: <String>{
-                                  for (final Offer o in view.ready)
-                                    ?(o.task ?? o.course),
-                                },
+                                ready: readyKeys(view),
+                                part: LifePart.now,
                               ),
-                              // **What can wait** (ADR-0169): under what
-                              // cannot be missed, when the day holds more
-                              // than it has room for. Absent most days.
-                              CanWait(day: view.day),
 
                               // ---- the bands, in the reader's own order ----
                               //
@@ -277,11 +289,7 @@ class Today extends StatelessWidget {
           bottom: 0,
           child: ShellFoot(
             child: CapsuleFoot(
-              child: _Foot(
-                fill: footFill ? _begin(today) : null,
-                onCapture: () => showCapture(context),
-                onAsk: onAsk,
-              ),
+              child: _Foot(fill: footFill ? _begin(today) : null, onAsk: onAsk),
             ),
           ),
         ),
@@ -542,88 +550,24 @@ class Today extends StatelessWidget {
 /// about it — a control found without looking. It is the fill that gives way,
 /// because the fill is the thing that changes from day to day anyway.
 class _Foot extends StatelessWidget {
-  const _Foot({required this.fill, required this.onCapture, this.onAsk});
+  const _Foot({required this.fill, this.onAsk});
 
-  /// The reader's own queue, when there is one. Typed as a [Capsule] rather
-  /// than a `Widget` because the arrangement below turns on its verb, and a
-  /// foot that cannot read the word it has to fit is back to guessing.
+  /// The reader's own queue, when there is one and Ask is not a tab (a test
+  /// that draws Today alone). In the app the review rides in the page.
   final Capsule? fill;
 
-  final VoidCallback onCapture;
-
-  /// Opens Ask, from the box that leads the foot (ADR-0156).
+  /// Opens Ask (ADR-0156). Kept for the screens that still pass it.
   final VoidCallback? onAsk;
 
-  /// Between the two objects, and above them when they stack.
-  static const double _gap = 10;
-
-  /// Whether the verb still fits beside the key at this reader's size.
-  ///
-  /// **The word is measured, not the column.** A threshold on the type scale
-  /// would be a guess about a phone's width: the same 200% that overruns a
-  /// 360pt phone leaves room on a 430pt one, and stacking there would be the
-  /// layout giving up for nothing.
-  ///
-  /// [verb] is null on a day with nothing due, when there is no fill to fit.
-  static bool stacks(BuildContext context, String? verb) {
-    if (verb == null) return false;
-    final TextPainter word = TextPainter(
-      text: TextSpan(text: verb, style: weighted(Typo.row, 600)),
-      textDirection: TextDirection.ltr,
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final double wanted = word.width + Capsule.pad * 2;
-    word.dispose();
-
-    // The room the foot is laid out in: the measured column, less the margins
-    // `CapsuleFoot` insets it by, less the key and the gap beside it.
-    final double beside =
-        measuredWidth(context) -
-        M.margin * 2 -
-        Capsule.height * drawScale(context) -
-        _gap;
-    return wanted > beside;
-  }
-
   /// How tall the foot stands, so the list above can scroll clear of it.
-  ///
-  /// Read by [Today.build] for its bottom padding and by [build] for the
-  /// arrangement itself — one answer, because a list that reserves a row less
-  /// than the foot draws buries its own last line.
-  static double room(BuildContext context, String? verb) {
-    final double side = Capsule.height * drawScale(context);
-    return stacks(context, verb) ? side * 2 + _gap : side;
-  }
+  static double room(BuildContext context, String? verb) =>
+      Capsule.height * drawScale(context);
 
+  /// **No floating key any more** (ADR-0177): the way in is the labelled
+  /// *Add* row in the page. The foot is the review capsule, when there is
+  /// one, or nothing.
   @override
-  Widget build(BuildContext context) {
-    final Widget key = CaptureKey(onTap: onCapture);
-    final Capsule? fill = this.fill;
-    // Ask is a tab since ADR-0159, so the foot is the capture key alone on a
-    // day with nothing to begin.
-    if (fill == null) {
-      return Row(children: <Widget>[const Spacer(), key]);
-    }
-
-    if (!stacks(context, fill.label)) {
-      return Row(
-        children: <Widget>[
-          Expanded(child: fill),
-          const SizedBox(width: _gap),
-          key,
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        fill,
-        const SizedBox(height: _gap),
-        Align(alignment: Alignment.centerRight, child: key),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => fill ?? const SizedBox.shrink();
 }
 
 /// The one line a safe start owes the reader (ADR-0084).
@@ -1001,6 +945,13 @@ class _Top extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(mix.said, style: Typo.body.copyWith(color: p.inkSoft)),
               ],
+              // **A rule of the reader's own** (ADR-0183), when it is why
+              // study is thinner today - under the sentence it explains
+              // (ADR-0184) rather than down among the cards.
+              if (view.day.ruleSaid case final String said) ...<Widget>[
+                const SizedBox(height: 10),
+                Text(said, style: Typo.sub.copyWith(color: p.inkSoft)),
+              ],
               // **The day as an arc** from the reader's own waking to their
               // bed (ADR-0159), now on it and the day's blocks as points.
               if (!week) DayArc(day: view.day, at: day),
@@ -1079,6 +1030,21 @@ class _Now extends StatelessWidget {
 
   static DateTime _ends(DayBlock block) =>
       block.ends ?? block.starts.add(Duration(minutes: block.minutes));
+
+  /// Whether [block] has something to press: the review, a topic to learn, a
+  /// task to open, a practice to start. A class, the gym, a rest and a busy
+  /// hour are gone to, not pressed. The same cases [_action] answers.
+  static bool acts(DayBlock block) => block.acts;
+
+  /// The first block after [after] that has something to press, or null.
+  static DayBlock? nextActing(DayView day, DayBlock after) {
+    bool past = false;
+    for (final DayBlock block in day.blocks) {
+      if (past && acts(block)) return block;
+      if (identical(block, after)) past = true;
+    }
+    return null;
+  }
 
   /// `in 25 min`, `in 2 h`, `in 1 h 10 min`.
   static String _inTime(DateTime from, DateTime to) {
@@ -1225,14 +1191,11 @@ class _Now extends StatelessWidget {
                   ),
                 ),
               ],
+              // The card's one action, the width of the card (ADR-0177):
+              // the answer to *what do I do now?* is the biggest thing on it.
               if (act != null) ...<Widget>[
                 const SizedBox(height: 14),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IntrinsicWidth(
-                    child: Act(label: act.$1, main: true, onTap: act.$2),
-                  ),
-                ),
+                Act(label: act.$1, main: true, onTap: act.$2),
               ],
               // Study mode on a study block (ADR-0128), once allowed.
               if (block.focus) FocusStartRow(block: block),
@@ -1282,6 +1245,38 @@ class _Now extends StatelessWidget {
       ),
       _ => null,
     };
+  }
+}
+
+/// **Next, when now is a class** (ADR-0177): the review the reader can begin
+/// while nothing on the day asks them to press anything, as its own card under
+/// the one that says what is on, with the filled capsule.
+class _NextUp extends StatelessWidget {
+  const _NextUp({required this.review});
+
+  final Capsule review;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(
+        container: true,
+        child: Frost(
+          strong: true,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text('Next', style: Typo.section.copyWith(color: p.inkSoft)),
+              const SizedBox(height: 12),
+              review,
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -1816,12 +1811,28 @@ class _MissingRow extends StatelessWidget {
   }
 }
 
-/// Ward on Today (ADR-0138): only what it has to offer now.
+/// Ward (ADR-0138): only what it has to offer now. In *Needs you* since
+/// ADR-0184.
 ///
 /// **Absent beats empty.** Set up, in the morning and the afternoon, with
 /// nothing paused, this draws nothing - the day below is the brief.
-class _Ward extends StatelessWidget {
-  const _Ward({required this.ward, this.back, this.week = WeekView.none});
+class WardCard extends StatelessWidget {
+  const WardCard({
+    super.key,
+    required this.ward,
+    this.back,
+    this.week = WeekView.none,
+  });
+
+  /// How many things this card offers - the rows *Needs you* counts
+  /// (ADR-0184). The week's offer and its *Not now* are one thing.
+  static int count(WardView ward, {Resurfaced? back, WeekView week = WeekView.none}) =>
+      (back != null ? 1 : 0) +
+      (ward.setting == null && ward.hello.isNotEmpty ? 1 : 0) +
+      (week.offer ? 1 : 0) +
+      (week.due ? 1 : 0) +
+      (ward.part == 'evening' && ward.setting != null ? 1 : 0) +
+      ward.paused.length;
 
   final WardView ward;
 
@@ -2047,37 +2058,32 @@ class _RailRow extends StatelessWidget {
       ?block.from,
     ].join(' · ');
     final VoidCallback? onTap = this.onTap;
-    final Widget pane = Frost(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      radius: R.card - 4,
-      child: Row(
+    // **A schedule, not a stack of cards** (ADR-0178): the time, the kind's
+    // dot on the rail, and the words - no box and no arrow round each
+    // block. The rail already says these belong together; a box each said
+    // it again, five times.
+    final Widget pane = Padding(
+      padding: EdgeInsets.fromLTRB(4, 11 * k, 0, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  block.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.row.copyWith(color: p.ink),
-                ),
-                const SizedBox(height: 3),
-                Text(meta, style: Typo.sub.copyWith(color: p.inkFaint)),
-                if (block.why.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 2),
-                  Text(
-                    block.why,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Typo.sub.copyWith(color: p.inkFaint),
-                  ),
-                ],
-              ],
-            ),
+          Text(
+            block.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Typo.row.copyWith(color: p.ink),
           ),
-          if (onTap != null)
-            Glyph(Glyphs.chevron, size: 16 * k, color: p.inkFaint),
+          const SizedBox(height: 3),
+          Text(meta, style: Typo.sub.copyWith(color: p.inkSoft)),
+          if (block.why.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 2),
+            Text(
+              block.why,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Typo.sub.copyWith(color: p.inkFaint),
+            ),
+          ],
         ],
       ),
     );
@@ -2123,7 +2129,7 @@ class _RailRow extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.zero,
               child: onTap == null
                   ? pane
                   : Semantics(

@@ -140,7 +140,7 @@ fn millis(instant: Option<Timestamp>) -> f64 {
 }
 
 #[derive(Serialize)]
-struct IntentionDto {
+pub(crate) struct IntentionDto {
     /// What it is: the task's title.
     title: String,
     /// The words that said when, as written.
@@ -157,7 +157,7 @@ struct IntentionDto {
 }
 
 impl IntentionDto {
-    fn of(intention: &Intention, now: Now) -> Self {
+    pub(crate) fn of(intention: &Intention, now: Now) -> Self {
         Self {
             title: intention.title.clone(),
             said: intention.said.clone(),

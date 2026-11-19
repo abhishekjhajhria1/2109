@@ -2,7 +2,9 @@
 
 - **Status:** Accepted — built: the foot, the sheet, the regrouping, the
   foreground service and the pre-gate. The service has **never run on a real
-  phone**
+  phone**. **The capture key in Today's foot superseded by
+  [ADR-0177](0177-today-says-what-to-do-next-and-names-the-ways-in.md)**
+  (13 Nov 2026): four labelled *Add* buttons in the page; the sheet stays.
 - **Date:** 2026-09-18
 - **Deciders:** the user — *"design how these features should look, where the
   placement for these features should be, how they can be optimised for better

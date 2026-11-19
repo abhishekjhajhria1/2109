@@ -98,8 +98,9 @@ void main() {
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
   testWidgets('begin', (WidgetTester tester) async {
-    // **Day one** (ADR-0156): the first of four questions, as a new reader
-    // meets it - nothing added yet, one button at the foot.
+    // **Day one** (ADR-0156, ADR-0185): the first question - what fills your
+    // days - as a new reader meets it, nothing chosen yet, so the foot says
+    // to pick one rather than offering Continue.
     final CoreView fresh = CoreView(
       today: TodayView.parse('{}'),
       exams: const <ExamStanding>[],
@@ -214,7 +215,7 @@ void main() {
             ends: DateTime(2026, 9, 2, 12, 15),
             minutes: 45,
             title: 'Integers',
-            why: '38 concepts stand on it',
+            why: '38 other topics build on it',
             chosen: false,
             concept: 'quant/arithmetic/integers',
             from: 'Your path',
@@ -429,7 +430,7 @@ void main() {
     //
     // ADR-0058 built the gateway headline for exactly this morning and the
     // camera could not see it. The core's own answer here is *"Integers next:
-    // 38 concepts stand on it."*
+    // 38 other topics build on it."*
     final Territory world = _shippedWorld();
     final CoreView view = CoreView(
       today: TodayView.parse(jsonEncode(dayOne['today'])),

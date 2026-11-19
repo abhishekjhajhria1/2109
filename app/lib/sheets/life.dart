@@ -126,11 +126,17 @@ class Act extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.main = false,
+    this.soft = false,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool main;
+
+  /// The yes of a card that is not the screen's one action (ADR-0178): the
+  /// accent's word on a wash of it, so it reads as the answer without being
+  /// a second filled button.
+  final bool soft;
 
   @override
   Widget build(BuildContext context) {
@@ -149,17 +155,31 @@ class Act extends StatelessWidget {
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: main ? p.accent : p.surface,
+              color: main
+                  ? p.accent
+                  : soft
+                  ? p.accent.withValues(alpha: p.isDark ? 0.22 : 0.10)
+                  : p.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: main ? p.accent : p.rule, width: M.hair),
+              border: Border.all(
+                color: main
+                    ? p.accent
+                    : soft
+                    ? const Color(0x00000000)
+                    : p.rule,
+                width: M.hair,
+              ),
             ),
             child: Text(
               label,
               textAlign: TextAlign.center,
-              style: weighted(
-                Typo.body,
-                600,
-              ).copyWith(color: main ? p.onAccent : p.ink),
+              style: weighted(Typo.body, 600).copyWith(
+                color: main
+                    ? p.onAccent
+                    : soft
+                    ? (p.isDark ? p.ink : p.accent)
+                    : p.ink,
+              ),
             ),
           ),
         ),
@@ -221,7 +241,9 @@ class _ExerciseState extends State<_Exercise> {
       children: <Widget>[
         SectionLabel(
           'Exercise',
-          trailing: week == null ? null : '${week.done} of ${week.target} this week',
+          trailing: week == null
+              ? null
+              : '${week.done} of ${week.target} this week',
         ),
         if (week != null && !_editing) ...<Widget>[
           _WeekStrip(days: week.days),
@@ -237,12 +259,10 @@ class _ExerciseState extends State<_Exercise> {
                 child: Act(
                   label: 'Done today',
                   main: true,
-                  onTap: () => lifeTap(
-                    context,
-                    'exercise_logged',
-                    <String, Object?>{'minutes': week.today?.minutes ?? week.minutes},
-                    said: 'Logged. Nice.',
-                  ),
+                  onTap: () =>
+                      lifeTap(context, 'exercise_logged', <String, Object?>{
+                        'minutes': week.today?.minutes ?? week.minutes,
+                      }, said: 'Logged. Nice.'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -311,26 +331,40 @@ class _ExerciseState extends State<_Exercise> {
           const SizedBox(height: 8),
           _wrap(<Widget>[
             for (int n = 1; n <= 6; n++)
-              Choice(label: '$n', on: _perWeek == n, onTap: () => setState(() => _perWeek = n)),
+              Choice(
+                label: '$n',
+                on: _perWeek == n,
+                onTap: () => setState(() => _perWeek = n),
+              ),
           ]),
           const SizedBox(height: 14),
           Text('Minutes each', style: Typo.sub.copyWith(color: p.inkSoft)),
           const SizedBox(height: 8),
           _wrap(<Widget>[
             for (final int m in <int>[20, 30, 45, 60, 90])
-              Choice(label: '$m', on: _minutes == m, onTap: () => setState(() => _minutes = m)),
+              Choice(
+                label: '$m',
+                on: _minutes == m,
+                onTap: () => setState(() => _minutes = m),
+              ),
           ]),
           const SizedBox(height: 14),
           Text('When', style: Typo.sub.copyWith(color: p.inkSoft)),
           const SizedBox(height: 8),
           _wrap(<Widget>[
             for (int i = 0; i < _windows.length; i++)
-              Choice(label: _windows[i].$1, on: _window == i, onTap: () => setState(() => _window = i)),
+              Choice(
+                label: _windows[i].$1,
+                on: _window == i,
+                onTap: () => setState(() => _window = i),
+              ),
           ]),
           const SizedBox(height: 14),
           _wrap(<Widget>[
             Choice(
-              label: _hard ? 'Hard: strength or intense' : 'Easy: light or moderate',
+              label: _hard
+                  ? 'Hard: strength or intense'
+                  : 'Easy: light or moderate',
               on: _hard,
               onTap: () => setState(() => _hard = !_hard),
             ),
@@ -367,19 +401,14 @@ class _ExerciseState extends State<_Exercise> {
             Act(
               label: 'Stop the plan',
               onTap: () {
-                lifeTap(
-                  context,
-                  'exercise_plan',
-                  <String, Object?>{
-                    'kind': _kind,
-                    'per_week': 0,
-                    'minutes': _minutes,
-                    'from': _windows[_window].$2,
-                    'until': _windows[_window].$3,
-                    'hard': _hard,
-                  },
-                  said: 'Plan stopped.',
-                );
+                lifeTap(context, 'exercise_plan', <String, Object?>{
+                  'kind': _kind,
+                  'per_week': 0,
+                  'minutes': _minutes,
+                  'from': _windows[_window].$2,
+                  'until': _windows[_window].$3,
+                  'hard': _hard,
+                }, said: 'Plan stopped.');
                 setState(() => _editing = false);
               },
             ),
@@ -404,7 +433,8 @@ class _WeekStrip extends StatelessWidget {
         for (final ExerciseDay d in days) ...<Widget>[
           Expanded(
             child: Semantics(
-              label: '${d.day}: ${d.state}${d.start == null ? '' : ' at ${d.start}'}',
+              label:
+                  '${d.day}: ${d.state}${d.start == null ? '' : ' at ${d.start}'}',
               excludeSemantics: true,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -416,7 +446,9 @@ class _WeekStrip extends StatelessWidget {
                   },
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: d.today ? p.ink : (d.state == 'planned' ? p.accent : p.rule),
+                    color: d.today
+                        ? p.ink
+                        : (d.state == 'planned' ? p.accent : p.rule),
                     width: d.today ? 1.6 : M.hair,
                   ),
                 ),
@@ -503,24 +535,38 @@ class _CoursesState extends State<_Courses> {
         for (final CourseLine c in widget.courses) ...<Widget>[
           _CourseCard(
             course: c,
-            onMark: () => setState(() => _marking = _marking == c.id ? null : c.id),
-            onEdit: () => setState(() => _editing = _editing == c.id ? null : c.id),
+            onMark: () =>
+                setState(() => _marking = _marking == c.id ? null : c.id),
+            onEdit: () =>
+                setState(() => _editing = _editing == c.id ? null : c.id),
           ),
-          if (_marking == c.id) _MarkForm(course: c, onDone: () => setState(() => _marking = null)),
-          if (_editing == c.id) _CourseForm(course: c, onDone: () => setState(() => _editing = null)),
+          if (_marking == c.id)
+            _MarkForm(course: c, onDone: () => setState(() => _marking = null)),
+          if (_editing == c.id)
+            _CourseForm(
+              course: c,
+              onDone: () => setState(() => _editing = null),
+            ),
           const SizedBox(height: 12),
         ],
         if (_adding)
           _CourseForm(onDone: () => setState(() => _adding = false))
         else
-          Act(label: 'Add a class or weekly thing', onTap: () => setState(() => _adding = true)),
+          Act(
+            label: 'Add a class or weekly thing',
+            onTap: () => setState(() => _adding = true),
+          ),
       ],
     );
   }
 }
 
 class _CourseCard extends StatelessWidget {
-  const _CourseCard({required this.course, required this.onMark, required this.onEdit});
+  const _CourseCard({
+    required this.course,
+    required this.onMark,
+    required this.onEdit,
+  });
 
   final CourseLine course;
   final VoidCallback onMark;
@@ -535,7 +581,10 @@ class _CourseCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.atRisk ? p.cooling : p.rule, width: c.atRisk ? 1.4 : M.hair),
+        border: Border.all(
+          color: c.atRisk ? p.cooling : p.rule,
+          width: c.atRisk ? 1.4 : M.hair,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -553,9 +602,10 @@ class _CourseCard extends StatelessWidget {
               if (c.percent != null)
                 Text(
                   '${c.percent}%',
-                  style: weighted(Typo.numeral, 700).copyWith(
-                    color: c.atRisk ? p.cooling : p.ink,
-                  ),
+                  style: weighted(
+                    Typo.numeral,
+                    700,
+                  ).copyWith(color: c.atRisk ? p.cooling : p.ink),
                 ),
             ],
           ),
@@ -567,50 +617,63 @@ class _CourseCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 6),
-          Text(c.attendance, style: Typo.sub.copyWith(color: c.atRisk ? p.ink : p.inkSoft, height: 1.4)),
+          Text(
+            c.attendance,
+            style: Typo.sub.copyWith(
+              color: c.atRisk ? p.ink : p.inkSoft,
+              height: 1.4,
+            ),
+          ),
           if (c.marks != null) ...<Widget>[
             const SizedBox(height: 4),
-            Text(c.marks!, style: Typo.sub.copyWith(color: p.inkSoft, height: 1.4)),
+            Text(
+              c.marks!,
+              style: Typo.sub.copyWith(color: p.inkSoft, height: 1.4),
+            ),
           ],
           const SizedBox(height: 12),
           if (c.isClass) ...<Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Act(
-                  label: 'Attended',
-                  main: true,
-                  onTap: () => lifeTap(
-                    context,
-                    'class_marked',
-                    <String, Object?>{'course': c.id, 'attended': true},
-                    said: '${c.name}: attended.',
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Act(
+                    label: 'Attended',
+                    main: true,
+                    onTap: () => lifeTap(
+                      context,
+                      'class_marked',
+                      <String, Object?>{'course': c.id, 'attended': true},
+                      said: '${c.name}: attended.',
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Act(
-                  label: 'Missed',
-                  onTap: () => lifeTap(
-                    context,
-                    'class_marked',
-                    <String, Object?>{'course': c.id, 'attended': false},
-                    said: '${c.name}: missed.',
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Act(
+                    label: 'Missed',
+                    onTap: () => lifeTap(
+                      context,
+                      'class_marked',
+                      <String, Object?>{'course': c.id, 'attended': false},
+                      said: '${c.name}: missed.',
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+              ],
+            ),
+            const SizedBox(height: 8),
           ],
           Row(
             children: <Widget>[
               if (c.isClass) ...<Widget>[
-                Expanded(child: Act(label: 'Add a mark', onTap: onMark)),
+                Expanded(
+                  child: Act(label: 'Add a mark', onTap: onMark),
+                ),
                 const SizedBox(width: 8),
               ],
-              Expanded(child: Act(label: 'Edit', onTap: onEdit)),
+              Expanded(
+                child: Act(label: 'Edit', onTap: onEdit),
+              ),
             ],
           ),
         ],
@@ -630,7 +693,9 @@ class _CourseForm extends StatefulWidget {
 }
 
 class _CourseFormState extends State<_CourseForm> {
-  late final TextEditingController _name = TextEditingController(text: widget.course?.name ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.course?.name ?? '',
+  );
   late int _credits = widget.course?.credits ?? 3;
   late int _min = widget.course?.minAttendance ?? 75;
   late int? _target = widget.course?.target;
@@ -671,7 +736,9 @@ class _CourseFormState extends State<_CourseForm> {
     }
     setState(() {
       for (final ClassSlot s in found) {
-        if (!_slots.any((ClassSlot o) => o.day == s.day && o.start == s.start)) {
+        if (!_slots.any(
+          (ClassSlot o) => o.day == s.day && o.start == s.start,
+        )) {
           _slots.add(s);
         }
       }
@@ -679,8 +746,9 @@ class _CourseFormState extends State<_CourseForm> {
     });
   }
 
-  List<Object?> get _slotsJson =>
-      <Object?>[for (final ClassSlot s in _slots) s.toJson()];
+  List<Object?> get _slotsJson => <Object?>[
+    for (final ClassSlot s in _slots) s.toJson(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -692,7 +760,11 @@ class _CourseFormState extends State<_CourseForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           _wrap(<Widget>[
-            Choice(label: 'A class', on: _class, onTap: () => setState(() => _class = true)),
+            Choice(
+              label: 'A class',
+              on: _class,
+              onTap: () => setState(() => _class = true),
+            ),
             Choice(
               label: 'Something every week',
               on: !_class,
@@ -702,31 +774,55 @@ class _CourseFormState extends State<_CourseForm> {
           const SizedBox(height: 12),
           Writing(
             controller: _name,
-            hint: _class ? 'Course name, e.g. Physics' : 'What it is, e.g. Team standup',
+            hint: _class
+                ? 'Course name, e.g. Physics'
+                : 'What it is, e.g. Team standup',
           ),
           if (_class) ...<Widget>[
-          const SizedBox(height: 12),
-          Text('Credits', style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 8),
-          _wrap(<Widget>[
-            for (final int n in <int>[1, 2, 3, 4, 5, 6])
-              Choice(label: '$n', on: _credits == n, onTap: () => setState(() => _credits = n)),
-          ]),
-          const SizedBox(height: 12),
-          Text('Attendance needed', style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 8),
-          _wrap(<Widget>[
-            for (final int n in <int>[0, 65, 75, 80, 85])
-              Choice(label: n == 0 ? 'No rule' : '$n%', on: _min == n, onTap: () => setState(() => _min = n)),
-          ]),
-          const SizedBox(height: 12),
-          Text('Final percent you aim for', style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 8),
-          _wrap(<Widget>[
-            Choice(label: 'None', on: _target == null, onTap: () => setState(() => _target = null)),
-            for (final int n in <int>[50, 60, 70, 80, 90])
-              Choice(label: '$n%', on: _target == n, onTap: () => setState(() => _target = n)),
-          ]),
+            const SizedBox(height: 12),
+            Text('Credits', style: Typo.sub.copyWith(color: p.inkSoft)),
+            const SizedBox(height: 8),
+            _wrap(<Widget>[
+              for (final int n in <int>[1, 2, 3, 4, 5, 6])
+                Choice(
+                  label: '$n',
+                  on: _credits == n,
+                  onTap: () => setState(() => _credits = n),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            Text(
+              'Attendance needed',
+              style: Typo.sub.copyWith(color: p.inkSoft),
+            ),
+            const SizedBox(height: 8),
+            _wrap(<Widget>[
+              for (final int n in <int>[0, 65, 75, 80, 85])
+                Choice(
+                  label: n == 0 ? 'No rule' : '$n%',
+                  on: _min == n,
+                  onTap: () => setState(() => _min = n),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            Text(
+              'Final percent you aim for',
+              style: Typo.sub.copyWith(color: p.inkSoft),
+            ),
+            const SizedBox(height: 8),
+            _wrap(<Widget>[
+              Choice(
+                label: 'None',
+                on: _target == null,
+                onTap: () => setState(() => _target = null),
+              ),
+              for (final int n in <int>[50, 60, 70, 80, 90])
+                Choice(
+                  label: '$n%',
+                  on: _target == n,
+                  onTap: () => setState(() => _target = n),
+                ),
+            ]),
           ],
           const SizedBox(height: 12),
           Text(
@@ -738,7 +834,8 @@ class _CourseFormState extends State<_CourseForm> {
             _wrap(<Widget>[
               for (final ClassSlot s in _slots)
                 Choice(
-                  label: '${s.said.isEmpty ? '${s.day} ${s.start ~/ 60}:${(s.start % 60).toString().padLeft(2, '0')}' : s.said}  ×',
+                  label:
+                      '${s.said.isEmpty ? '${s.day} ${s.start ~/ 60}:${(s.start % 60).toString().padLeft(2, '0')}' : s.said}  ×',
                   on: true,
                   onTap: () => setState(() => _slots.remove(s)),
                 ),
@@ -761,17 +858,30 @@ class _CourseFormState extends State<_CourseForm> {
           ),
           if (editing != null && _class) ...<Widget>[
             const SizedBox(height: 12),
-            Text('Grade point, once you have it', style: Typo.sub.copyWith(color: p.inkSoft)),
+            Text(
+              'Grade point, once you have it',
+              style: Typo.sub.copyWith(color: p.inkSoft),
+            ),
             const SizedBox(height: 8),
             _wrap(<Widget>[
-              Choice(label: 'Not yet', on: _points == null, onTap: () => setState(() => _points = null)),
+              Choice(
+                label: 'Not yet',
+                on: _points == null,
+                onTap: () => setState(() => _points = null),
+              ),
               for (int n = 4; n <= 10; n++)
-                Choice(label: '$n', on: _points == n, onTap: () => setState(() => _points = n)),
+                Choice(
+                  label: '$n',
+                  on: _points == n,
+                  onTap: () => setState(() => _points = n),
+                ),
             ]),
           ],
           const SizedBox(height: 14),
           Act(
-            label: editing == null ? (_class ? 'Add the class' : 'Add it') : 'Save',
+            label: editing == null
+                ? (_class ? 'Add the class' : 'Add it')
+                : 'Save',
             main: true,
             onTap: () {
               final String name = _name.text.trim();
@@ -865,17 +975,36 @@ class _MarkFormState extends State<_MarkForm> {
           const SizedBox(height: 8),
           Row(
             children: <Widget>[
-              Expanded(child: Writing(controller: _got, hint: 'Got, e.g. 21', capitalization: TextCapitalization.none)),
+              Expanded(
+                child: Writing(
+                  controller: _got,
+                  hint: 'Got, e.g. 21',
+                  capitalization: TextCapitalization.none,
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: Writing(controller: _outOf, hint: 'Out of, e.g. 30', capitalization: TextCapitalization.none)),
+              Expanded(
+                child: Writing(
+                  controller: _outOf,
+                  hint: 'Out of, e.g. 30',
+                  capitalization: TextCapitalization.none,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          Text('Its weight in the final percent', style: Typo.sub.copyWith(color: p.inkSoft)),
+          Text(
+            'Its weight in the final percent',
+            style: Typo.sub.copyWith(color: p.inkSoft),
+          ),
           const SizedBox(height: 8),
           _wrap(<Widget>[
             for (final int n in <int>[5, 10, 20, 25, 30, 40, 50])
-              Choice(label: '$n%', on: _weight == n, onTap: () => setState(() => _weight = n)),
+              Choice(
+                label: '$n%',
+                on: _weight == n,
+                onTap: () => setState(() => _weight = n),
+              ),
           ]),
           const SizedBox(height: 12),
           Act(
@@ -885,21 +1014,20 @@ class _MarkFormState extends State<_MarkForm> {
               final int? got = _number(_got.text);
               final int? outOf = _number(_outOf.text);
               if (got == null || outOf == null || outOf <= 0) {
-                ShellScope.of(context).say?.call('Type the mark as two numbers.');
+                ShellScope.of(
+                  context,
+                ).say?.call('Type the mark as two numbers.');
                 return;
               }
-              lifeTap(
-                context,
-                'mark',
-                <String, Object?>{
-                  'course': widget.course.id,
-                  'label': _label.text.trim().isEmpty ? 'A mark' : _label.text.trim(),
-                  'got': got,
-                  'out_of': outOf,
-                  'weight': _weight,
-                },
-                said: 'Mark saved.',
-              );
+              lifeTap(context, 'mark', <String, Object?>{
+                'course': widget.course.id,
+                'label': _label.text.trim().isEmpty
+                    ? 'A mark'
+                    : _label.text.trim(),
+                'got': got,
+                'out_of': outOf,
+                'weight': _weight,
+              }, said: 'Mark saved.');
               widget.onDone();
             },
           ),
@@ -943,18 +1071,20 @@ class _LightDay extends StatelessWidget {
           Choice(
             label: 'None',
             on: day == null,
-            onTap: () => lifeTap(context, 'light_day', const <String, Object?>{}, said: 'No light day.'),
+            onTap: () => lifeTap(
+              context,
+              'light_day',
+              const <String, Object?>{},
+              said: 'No light day.',
+            ),
           ),
           for (final (String wire, String word) in _weekdays)
             Choice(
               label: word,
               on: day == wire,
-              onTap: () => lifeTap(
-                context,
-                'light_day',
-                <String, Object?>{'day': wire},
-                said: '$word is your light day.',
-              ),
+              onTap: () => lifeTap(context, 'light_day', <String, Object?>{
+                'day': wire,
+              }, said: '$word is your light day.'),
             ),
         ]),
       ],
@@ -995,12 +1125,10 @@ class _InTheWay extends StatelessWidget {
           Act(
             label: word,
             onTap: () {
-              lifeTap(
-                context,
-                'obstacle',
-                <String, Object?>{'task': ask.task, 'obstacle': wire},
-                said: 'Got it. The plan changes to fit.',
-              );
+              lifeTap(context, 'obstacle', <String, Object?>{
+                'task': ask.task,
+                'obstacle': wire,
+              }, said: 'Got it. The plan changes to fit.');
               ShellScope.of(context).dismissTop();
             },
           ),

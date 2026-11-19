@@ -438,10 +438,64 @@ class CatchingView {
 
 /// Which connectors an AI app the reader connected may read (ADR-0089), as
 /// `brain_connectors` answers it.
-class ConnectorsView {
-  const ConnectorsView({required this.studied, required this.notes});
+/// One of a new reader's first steps on Today (ADR-0176). Every word is the
+/// core's.
+class FirstStep {
+  const FirstStep({
+    required this.key,
+    required this.title,
+    required this.said,
+    required this.done,
+    this.concept,
+    this.skill,
+  });
 
-  /// A reader who has opened neither, which is what a log with no
+  /// `timetable`, `keep`, `learn`, `practise` or `path`: what a tap opens.
+  final String key;
+
+  /// What to do, as a button says it.
+  final String title;
+
+  /// Why, in a line.
+  final String said;
+
+  /// Whether the log already holds it.
+  final bool done;
+
+  /// For `learn`: the topic it starts.
+  final String? concept;
+
+  /// For `practise`: the skill whose sheet it opens.
+  final String? skill;
+
+  /// The steps, or none - once all are done, after *Not now*, or from an
+  /// older core.
+  static List<FirstStep> parseAll(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! List) return const <FirstStep>[];
+    return <FirstStep>[
+      for (final Object? row in decoded)
+        if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
+          FirstStep(
+            key: _str(row, 'key'),
+            title: _str(row, 'title'),
+            said: _str(row, 'said'),
+            done: row['done'] == true,
+            concept: row['concept'] as String?,
+            skill: row['skill'] as String?,
+          ),
+    ];
+  }
+}
+
+class ConnectorsView {
+  const ConnectorsView({
+    required this.studied,
+    required this.notes,
+    this.day = false,
+  });
+
+  /// A reader who has opened none, which is what a log with no
   /// `ConnectorAllowed` op answers.
   static const ConnectorsView none = ConnectorsView(
     studied: false,
@@ -454,6 +508,7 @@ class ConnectorsView {
     return ConnectorsView(
       studied: m['studied'] == true,
       notes: m['notes'] == true,
+      day: m['day'] == true,
     );
   }
 
@@ -463,8 +518,16 @@ class ConnectorsView {
   /// Whether notes and saved pages may be read.
   final bool notes;
 
-  /// Whether this connector is open: `studied` or `notes`.
-  bool open(String connector) => connector == 'studied' ? studied : notes;
+  /// Whether the day may be read (ADR-0175).
+  final bool day;
+
+  /// Whether this connector is open: `studied`, `notes` or `day`.
+  bool open(String connector) => switch (connector) {
+    'studied' => studied,
+    'notes' => notes,
+    'day' => day,
+    _ => false,
+  };
 }
 
 /// One band the composer can offer.
@@ -3292,6 +3355,7 @@ class DayView {
     this.bed = 23 * 60,
     this.canWait = const <Waiting>[],
     this.canWaitSaid,
+    this.ruleSaid,
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3332,6 +3396,7 @@ class DayView {
             ),
       ],
       canWaitSaid: _maybe(m, 'can_wait_said'),
+      ruleSaid: _maybe(m, 'rule_said'),
     );
   }
 
@@ -3341,6 +3406,10 @@ class DayView {
 
   /// What can wait, in a sentence, or null.
   final String? canWaitSaid;
+
+  /// A rule of the reader's own that held study back today, as the core
+  /// says it (ADR-0183), or null.
+  final String? ruleSaid;
 
   /// One sentence for the day, or null.
   final String? said;
@@ -3462,6 +3531,18 @@ class DayBlock {
 
   /// The concept, for `learn` and a task about one.
   final String? concept;
+
+  /// Whether this block has something to press: the review, a topic to
+  /// learn, a task to open, a practice to start. A class, the gym, a rest and
+  /// a busy hour are gone to, not pressed. One answer, read by Today's Now
+  /// and Next cards and by the home-screen widget (ADR-0177, M21).
+  bool get acts => switch (kind) {
+    'review' => true,
+    'learn' => concept != null,
+    'task' => task != null,
+    'practice' => skill != null,
+    _ => false,
+  };
 }
 
 /// An instant worth a notification, with its two lines.
@@ -4706,14 +4787,27 @@ class Achievement {
   final DateTime? at;
 }
 
+/// What fills a reader's days (ADR-0185), as the core's `DaysSaid` words
+/// them.
+abstract final class Days {
+  static const String studying = 'studying';
+  static const String working = 'working';
+  static const String both = 'both';
+  static const String other = 'other';
+
+  /// Every answer, in the order day one offers them.
+  static const List<String> words = <String>[studying, working, both, other];
+}
+
 /// Day one, answered (ADR-0156). From `brain_start_with`.
 ///
 /// [started] is the one thing the shell reads: until the reader has said
-/// what they are working towards - a roadmap, a course, a skill or a topic of
-/// their own - the app asks; from then on it shows everything.
+/// what fills their days (ADR-0185) - or, from before it, what they are
+/// working towards - the app asks; from then on it shows everything.
 class StartView {
   const StartView({
     required this.started,
+    this.days,
     required this.exams,
     required this.courses,
     required this.skills,
@@ -4746,6 +4840,10 @@ class StartView {
     final Map<String, dynamic> m = decoded;
     return StartView(
       started: m['started'] == true,
+      days: switch (m['days']) {
+        final String d when Days.words.contains(d) => d,
+        _ => null,
+      },
       exams: _int(m, 'exams'),
       courses: _int(m, 'courses'),
       skills: _int(m, 'skills'),
@@ -4759,6 +4857,15 @@ class StartView {
   }
 
   final bool started;
+
+  /// What fills the reader's days (ADR-0185): one of [Days.words], or null
+  /// when they did not say - a reader from before the question, too.
+  final String? days;
+
+  /// Whether study fills none of their days: they said working or something
+  /// else. Words that assume study give way to "get better at" (ADR-0185).
+  bool get notStudying => days == Days.working || days == Days.other;
+
   final int exams;
   final int courses;
   final int skills;
@@ -4874,6 +4981,48 @@ class Deed {
   final String op;
 }
 
+/// One of the reader's own rules for their days (ADR-0183): their words,
+/// the core's plain sentence, and a watch rule's words to look for.
+class RuleSaid {
+  const RuleSaid({
+    required this.id,
+    required this.said,
+    required this.plain,
+    required this.kind,
+    this.words,
+  });
+
+  static List<RuleSaid> parseAll(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! List) return const <RuleSaid>[];
+    return <RuleSaid>[
+      for (final Object? r in decoded)
+        if (r is Map<String, dynamic> && _str(r, 'id').isNotEmpty)
+          RuleSaid(
+            id: _str(r, 'id'),
+            said: _str(r, 'said'),
+            plain: _str(r, 'plain'),
+            kind: _str(r, 'kind'),
+            words: r['words'] as String?,
+          ),
+    ];
+  }
+
+  final String id;
+
+  /// What the reader typed.
+  final String said;
+
+  /// The rule as the core keeps it: "No study after 11:00 pm."
+  final String plain;
+
+  /// `no_study_after`, `no_study_before`, `day_off` or `watch`.
+  final String kind;
+
+  /// What a watch rule looks for in what the reader kept.
+  final String? words;
+}
+
 /// A question about the reader's own day, answered by the core (ADR-0163):
 /// what is next, today, a day this week, what is due, free time, classes,
 /// attendance, the list, practice or review. Every word is the core's.
@@ -4904,7 +5053,8 @@ class Told {
   }
 
   /// `next`, `today`, `day`, `week`, `due`, `free`, `classes`,
-  /// `attendance`, `list`, `practice` or `review`.
+  /// `attendance`, `list`, `practice`, `review`, `goals`, `money`, `wait`,
+  /// `health`, `month` or `what_if` (ADR-0173).
   final String topic;
 
   /// The answer, in a sentence or two.
@@ -4916,6 +5066,56 @@ class Told {
   /// Where the whole of it is: `today`, `week`, `list`, `courses`,
   /// `practice` or `review`.
   final String door;
+}
+
+/// What the phone's own small model understood of a sentence the rules did
+/// not, answered as the rules answer it (ADR-0180). The model only named
+/// which kind of thing was said; every word here, and the op, is the core's.
+class Understood {
+  const Understood({
+    required this.readAs,
+    this.deed,
+    this.told,
+    this.intention,
+  });
+
+  /// `null` when the model wrote no call Saekhi knows, or one that names
+  /// nothing the log holds. Exactly one of [deed], [told] and [intention] is
+  /// set otherwise.
+  static Understood? parse(String json) {
+    final Object? decoded = jsonDecode(json);
+    if (decoded is! Map<String, dynamic>) return null;
+    final String readAs = _str(decoded, 'read_as');
+    final Object? deed = decoded['deed'];
+    final Object? told = decoded['told'];
+    final Object? intention = decoded['intention'];
+    final Understood read = Understood(
+      readAs: readAs,
+      deed: deed is Map<String, dynamic> ? Deed.parse(jsonEncode(deed)) : null,
+      told: told is Map<String, dynamic> ? Told.parse(jsonEncode(told)) : null,
+      intention: intention is Map<String, dynamic>
+          ? IntentionRead.from(intention)
+          : null,
+    );
+    if (readAs.isEmpty ||
+        (read.deed == null && read.told == null && read.intention == null)) {
+      return null;
+    }
+    return read;
+  }
+
+  /// The model's reading in plain words - *done with chem lab* - shown under
+  /// the answer, so the reader sees what was understood.
+  final String readAs;
+
+  /// A change to the day, offered for one tap.
+  final Deed? deed;
+
+  /// An answer about the day.
+  final Told? told;
+
+  /// Something to remember, offered for the list.
+  final IntentionRead? intention;
 }
 
 /// A job read from typed words (ADR-0157). From `brain_job_with`.

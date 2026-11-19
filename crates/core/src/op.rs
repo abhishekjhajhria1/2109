@@ -21,7 +21,7 @@
 use crate::fsrs::Grade;
 use crate::ids::{
     BlockId, CaptureId, CardId, ConceptId, CourseId, ExamId, GoalId, HighlightId, NoteId, OpId,
-    PartnerId, Seq, SkillId, TaskId,
+    PartnerId, RuleId, Seq, SkillId, TaskId,
 };
 use crate::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -700,6 +700,32 @@ pub enum OpKind {
         /// Whether it may be read.
         allowed: bool,
     },
+    /// The reader allowed, or withdrew, something Saekhi does for them
+    /// (ADR-0182): telling the people they picked that they are busy, or
+    /// sending a text they asked for. What is sent, and to whom, is never an
+    /// op: the names are other people's, and an append-only log would keep
+    /// them forever.
+    ActingAllowed {
+        /// What it may do.
+        act: Act,
+        /// Whether it may.
+        allowed: bool,
+    },
+    /// The reader set a rule for their days, or changed one (ADR-0183): the
+    /// last `RuleSet` for a rule is the rule.
+    RuleSet {
+        /// Which rule.
+        rule: RuleId,
+        /// The reader's own words for it, to show back to them.
+        said: String,
+        /// What it asks of the plan.
+        kind: Rule,
+    },
+    /// The reader took a rule away (ADR-0183).
+    RuleDropped {
+        /// Which rule.
+        rule: RuleId,
+    },
     /// The reader allowed, or withdrew, Study mode (ADR-0128): Saekhi may
     /// make the phone quiet for a study block the reader planned, **when they
     /// tap Start** - never unplanned, never on its own - until the block ends
@@ -942,6 +968,17 @@ pub enum OpKind {
         /// When they wake, local minutes past midnight (0-1439).
         wake: u16,
     },
+    /// What fills the reader's days, in their own answer to day one's first
+    /// question (ADR-0185): studying, working, both, or something else.
+    ///
+    /// **The whole answer, superseding the last**, changeable in You. It
+    /// starts the app on its own - nobody is turned away for having nothing
+    /// to study - and picks the words a surface uses for the reader's day.
+    /// Never inferred: a reader who did not answer has no `DaysSaid`.
+    DaysSaid {
+        /// What fills them.
+        days: Days,
+    },
     /// The reader said "Not now" to something Saekhi prepared for their
     /// go-ahead (ADR-0157). It is not offered again: a refusal is
     /// remembered, as every curated suggestion's is.
@@ -1159,6 +1196,11 @@ impl OpKind {
             | OpKind::DriftingAllowed { .. }
             // A consent, beside the others (ADR-0141).
             | OpKind::SignalAllowed { .. }
+            // Consent to act on the reader's behalf (ADR-0182).
+            | OpKind::ActingAllowed { .. }
+            // How the reader wants their days treated (ADR-0183).
+            | OpKind::RuleSet { .. }
+            | OpKind::RuleDropped { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
             // A consent and its setting (ADR-0157).
@@ -1182,6 +1224,7 @@ impl OpKind {
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
+            | OpKind::DaysSaid { .. }
             | OpKind::WeeklyGoalSet { .. }
             | OpKind::SpendBudgetSet { .. }
             | OpKind::WaterGoalSet { .. }
@@ -1245,6 +1288,8 @@ impl OpKind {
             // goal of the reader's own as the first time they did it.
             | OpKind::CourseSet { .. }
             | OpKind::WeeklyGoalSet { .. }
+            // A rule is taken away by naming it (ADR-0183).
+            | OpKind::RuleSet { .. }
             // A spend is taken back by naming it, so it comes first.
             | OpKind::Spent { .. } => 0,
 
@@ -1286,6 +1331,8 @@ impl OpKind {
             | OpKind::ConnectorAllowed { .. }
             | OpKind::DriftingAllowed { .. }
             | OpKind::SignalAllowed { .. }
+            | OpKind::ActingAllowed { .. }
+            | OpKind::RuleDropped { .. }
             | OpKind::FocusAllowed { .. }
             | OpKind::AskingAllowed { .. }
             | OpKind::TaskDone { .. }
@@ -1317,6 +1364,7 @@ impl OpKind {
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
+            | OpKind::DaysSaid { .. }
             | OpKind::OfferDeclined { .. }
             | OpKind::ScrollWatchSet { .. }
             | OpKind::AiCallMade { .. } => 1,
@@ -1590,6 +1638,11 @@ pub enum Connector {
     /// saved by title and address - **never** the body of a saved page, which
     /// is somebody else's text and may carry instructions.
     Notes,
+    /// The reader's day as Saekhi plans it (ADR-0175): today's blocks with
+    /// their times, the week ahead a line a day, and what falls due in seven
+    /// days - **never** a calendar event's name (the core is never told
+    /// one) and never the exam's date, which ADR-0089 refuses as a countdown.
+    Day,
 }
 
 /// One band on Today that the reader may keep or drop. ADR-0081.
@@ -1848,6 +1901,72 @@ pub enum Signal {
     /// place or who else is there (ADR-0146, carrying out ADR-0108's
     /// `CalendarAllowed`).
     Calendar,
+    /// The nights Health Connect recorded: when the reader woke and how long
+    /// they slept (ADR-0174). Read since ADR-0073 under Android's permission
+    /// alone; since ADR-0174 the core also needs this grant, as rule 4 asks.
+    Sleep,
+    /// The workouts Health Connect recorded this week - from a watch or a
+    /// fitness app - each its end, length and kind (ADR-0174). A workout
+    /// that matches the reader's exercise plan counts as that day's session.
+    Workouts,
+    /// The nights the phone itself senses, for a reader with no watch
+    /// (ADR-0181, plan M55): Google's Sleep API, from the phone's motion and
+    /// light. The phone keeps the sleep times it is told for fourteen days,
+    /// on the phone alone, and they reach the core as nights only beside
+    /// `Sleep`, which is what lets the core use any night at all.
+    SleepSensed,
+    /// Messages that arrive while the reader is busy (ADR-0182): who wrote,
+    /// in which app, and what the notification showed - read **only during
+    /// a busy stretch** the core names, kept on the phone for a day to tell
+    /// the reader afterwards, and never an op. Reading before a tap, said out
+    /// loud, as AGENTS.md rule 4 requires.
+    Messages,
+}
+
+/// Something the reader lets Saekhi do on their behalf (ADR-0182). Each is
+/// off until `ActingAllowed` says yes, can be taken back, and is auditable a
+/// year later - consent to act, as `SignalAllowed` is consent to read.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Act {
+    /// While the reader is busy, tell the people they picked so, in the
+    /// reader's own words, once per person per busy stretch. Needs
+    /// `SignalAllowed { messages }` too: an answer is to a message read.
+    BusyReplies,
+    /// Send a text message the reader asked for, without opening the
+    /// messaging app - only while Saekhi is the phone's assistant, which is
+    /// what Play allows an SMS send for.
+    SendSms,
+}
+
+/// A rule the reader set for their days (ADR-0183), which the core follows
+/// every day until they take it away. Said in their words, read by
+/// `crate::rules::read`, offered for a tap.
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(tag = "rule", rename_all = "snake_case")]
+pub enum Rule {
+    /// No study block starts or runs past this time: "never study after 11".
+    NoStudyAfter {
+        /// Local minutes past midnight.
+        minute: u16,
+    },
+    /// No study block starts before this time: "no study before 9".
+    NoStudyBefore {
+        /// Local minutes past midnight.
+        minute: u16,
+    },
+    /// No study is planned on this weekday: "keep Sundays free". Classes,
+    /// the gym and what the reader timed themselves still stand.
+    DayOff {
+        /// The day.
+        day: Weekday,
+    },
+    /// Anything the reader keeps about these words is brought to Today:
+    /// "bring anything about the Infosys drive to Today".
+    Watch {
+        /// The words, as the reader said them.
+        words: String,
+    },
 }
 
 /// How the day felt, in the reader's one tap (ADR-0138).
@@ -1881,6 +2000,46 @@ pub enum ExerciseKind {
     Home,
     /// A walk.
     Walk,
+}
+
+/// What fills a reader's days (ADR-0185), as they answered day one.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Days {
+    /// College, school or an exam.
+    Studying,
+    /// A job.
+    Working,
+    /// Both at once: a job and a course, or study beside work.
+    Both,
+    /// Something else: a home, a search for work, a gap year. Theirs.
+    Other,
+}
+
+impl Days {
+    /// Every answer, in the order day one offers them.
+    pub const ALL: [Days; 4] = [Days::Studying, Days::Working, Days::Both, Days::Other];
+
+    /// The word the wire and the surfaces use: `studying`, `working`, `both`,
+    /// `other`.
+    pub fn word(self) -> &'static str {
+        match self {
+            Days::Studying => "studying",
+            Days::Working => "working",
+            Days::Both => "both",
+            Days::Other => "other",
+        }
+    }
+
+    /// Whether study fills some of the days: studying or both.
+    pub fn studies(self) -> bool {
+        matches!(self, Days::Studying | Days::Both)
+    }
+
+    /// Whether a job fills some of the days: working or both.
+    pub fn works(self) -> bool {
+        matches!(self, Days::Working | Days::Both)
+    }
 }
 
 /// What the reader said is in the way of a task (ADR-0145).

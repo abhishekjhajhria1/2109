@@ -300,6 +300,19 @@ Build order:
 When the free tier runs out the app keeps working. Scheduling, the map, the
 roadmap and review are local and always will be.
 
+**13 Nov 2026 - a correction to ADR-0114's context, not its decision (plan
+M04).** ADR-0114 says an accessibility service built as ADR-0109 describes
+*"does not reach Play"* and that Play *"does not accept"* it. That overstates
+Play's rule. Play's Accessibility API policy
+(support.google.com/googleplay/android-developer/answer/16585319) keeps the API
+first for tools that help people with disabilities; other uses are possible
+with a declaration and a prominent disclosure, reviewed case by case; and the
+January 2026 update prohibits using it to let an app initiate, plan and execute
+actions on its own. So ADR-0109's reader would have needed a declaration and
+might have been refused - not certainly refused. **ADR-0114 stands**: the
+assistant role reaches the screen only on a press the reader makes, needs no
+declaration, and is the gesture they already know from Gemini.
+
 ---
 
 ## OPEN

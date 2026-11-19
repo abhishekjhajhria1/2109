@@ -30,6 +30,9 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:flutter/services.dart' show HapticFeedback;
+
+import '../design/glyph.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -416,10 +419,12 @@ class BackdropPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<Backdrop>(
+    final Palette p = Skin.of(context);
+    return Swatches<Backdrop>(
       options: Backdrop.values,
       selected: settings.backdrop,
       label: (Backdrop b) => b.label,
+      preview: (Backdrop b) => _BackdropPreview(backdrop: b, palette: p),
       onChanged: (Backdrop b) =>
           SettingsHost.set(context, settings.copyWith(backdrop: b)),
     );
@@ -433,10 +438,22 @@ class ThemePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<ThemeChoice>(
+    return Swatches<ThemeChoice>(
       options: ThemeChoice.values,
       selected: settings.theme,
       label: (ThemeChoice t) => t.label,
+      preview: (ThemeChoice t) => switch (t) {
+        ThemeChoice.light => const _ThemePreview(palette: Palette.light),
+        ThemeChoice.dusk => const _ThemePreview(palette: Palette.dusk),
+        ThemeChoice.dark => const _ThemePreview(palette: Palette.dark),
+        // Half the morning, half the night: it follows the phone.
+        ThemeChoice.system => const Row(
+          children: <Widget>[
+            Expanded(child: _ThemePreview(palette: Palette.light, half: true)),
+            Expanded(child: _ThemePreview(palette: Palette.dark, half: true)),
+          ],
+        ),
+      },
       onChanged: (ThemeChoice t) =>
           SettingsHost.set(context, settings.copyWith(theme: t)),
     );
@@ -496,6 +513,266 @@ class _Segment extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// **A choice you can see** (ADR-0179): each option drawn as a small picture
+/// of itself, its name under it, the chosen one ringed in the action blue.
+/// A theme is a look; reading four words and imagining each was the hard
+/// way to choose one.
+///
+/// Four across while the longest name fits its quarter at the reader's text
+/// size, two by two when it does not, so no name is ever cut.
+class Swatches<T> extends StatelessWidget {
+  const Swatches({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.label,
+    required this.preview,
+    required this.onChanged,
+  });
+
+  final List<T> options;
+  final T selected;
+  final String Function(T) label;
+  final Widget Function(T) preview;
+  final ValueChanged<T> onChanged;
+
+  static const double _gap = 10;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints box) {
+      final TextScaler scaler = MediaQuery.textScalerOf(context);
+      final TextStyle style = weighted(Typo.label, 600);
+      double longest = 0;
+      for (final T o in options) {
+        final TextPainter tp = TextPainter(
+          text: TextSpan(text: label(o), style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+          maxLines: 1,
+        )..layout();
+        if (tp.width > longest) longest = tp.width;
+        tp.dispose();
+      }
+      final int n = options.length;
+      final double quarter = (box.maxWidth - _gap * (n - 1)) / n;
+      final int across = longest + 4 <= quarter ? n : 2;
+      final double width = (box.maxWidth - _gap * (across - 1)) / across;
+      return Wrap(
+        spacing: _gap,
+        runSpacing: 14,
+        children: <Widget>[
+          for (final T o in options)
+            SizedBox(
+              width: width,
+              child: _Swatch(
+                label: label(o),
+                selected: o == selected,
+                onTap: () {
+                  if (o == selected) return;
+                  HapticFeedback.selectionClick();
+                  onChanged(o);
+                },
+                child: preview(o),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = Skin.of(context);
+    final Duration d = travel(context, const Duration(milliseconds: 220));
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // The ring stands outside the picture, so choosing never shrinks
+            // what is chosen: concentric, 3pt off the picture's corners.
+            AnimatedContainer(
+              duration: d,
+              curve: ease,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                  color: selected ? p.accent : const Color(0x00000000),
+                  width: 2,
+                ),
+              ),
+              child: AnimatedScale(
+                duration: d,
+                curve: ease,
+                scale: selected ? 1 : 0.96,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: DecoratedBox(
+                    position: DecorationPosition.foreground,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: p.rule, width: M.hair * 2),
+                    ),
+                    child: SizedBox(height: 64, child: child),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: weighted(
+                Typo.label,
+                selected ? 600 : 500,
+              ).copyWith(color: selected ? p.ink : p.inkSoft),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A theme in miniature: its ground, a card on it with two lines of its
+/// ink, and its action blue - the three things a reader sees most.
+class _ThemePreview extends StatelessWidget {
+  const _ThemePreview({required this.palette, this.half = false});
+
+  final Palette palette;
+
+  /// One side of *Automatic*: the card runs off the edge.
+  final bool half;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: palette.ground,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(half ? 6 : 9, 10, half ? 0 : 9, 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+          border: Border.all(color: palette.ruleSoft, width: 0.6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(7, 8, 7, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              _bar(palette.ink, 0.72, 4),
+              const SizedBox(height: 5),
+              _bar(palette.inkFaint, 0.48, 3),
+              const SizedBox(height: 8),
+              _bar(palette.accent, 0.56, 9, round: 5),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  static Widget _bar(Color c, double w, double h, {double round = 2}) =>
+      FractionallySizedBox(
+        widthFactor: w,
+        child: Container(
+          height: h,
+          decoration: BoxDecoration(
+            color: c,
+            borderRadius: BorderRadius.circular(round),
+          ),
+        ),
+      );
+}
+
+/// A backdrop in miniature, in the reader's own theme: what stands behind
+/// the page, with one pane on it.
+class _BackdropPreview extends StatelessWidget {
+  const _BackdropPreview({required this.backdrop, required this.palette});
+
+  final Backdrop backdrop;
+  final Palette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final Palette p = palette;
+    final bool paper = backdrop == Backdrop.paper;
+    final Widget ground = backdrop.lit
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.base,
+              gradient: LinearGradient(
+                begin: backdrop == Backdrop.moving
+                    ? Alignment.topRight
+                    : Alignment.topLeft,
+                end: backdrop == Backdrop.moving
+                    ? Alignment.bottomLeft
+                    : Alignment.bottomRight,
+                colors: <Color>[
+                  for (final Color c in p.orbs.take(3))
+                    c.withValues(alpha: c.a * 0.55),
+                ],
+              ),
+            ),
+            child: const SizedBox.expand(),
+          )
+        : ColoredBox(color: p.ground, child: const SizedBox.expand());
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        ground,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(9, 12, 9, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: paper ? p.surface : p.pane,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(7),
+              ),
+              border: Border.all(
+                color: paper ? p.rule : p.rim,
+                width: paper ? 0.8 : 1,
+              ),
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+        // Moving light says so: the one swatch with a mark of motion.
+        if (backdrop == Backdrop.moving)
+          Positioned(
+            right: 8,
+            top: 6,
+            child: Glyph(Glyphs.wave, size: 14, color: p.inkSoft),
+          ),
+      ],
     );
   }
 }

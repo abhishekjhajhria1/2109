@@ -46,9 +46,9 @@ fake.
    into another app's private directory and `run-as` cannot read your machine:
 
    ```bash
-   adb shell am force-stop com.constellation.constellation
+   adb shell am force-stop com.saekhi.app
    adb push seeded.jsonl /data/local/tmp/seeded.jsonl
-   adb shell "run-as com.constellation.constellation \
+   adb shell "run-as com.saekhi.app \
      sh -c 'cat /data/local/tmp/seeded.jsonl > files/ops.jsonl'"
    ```
 
@@ -59,7 +59,7 @@ fake.
 3. **Launch it.**
 
    ```bash
-   adb shell monkey -p com.constellation.constellation \
+   adb shell monkey -p com.saekhi.app \
      -c android.intent.category.LAUNCHER 1
    ```
 
@@ -97,7 +97,7 @@ will write over yours on the way out.
 ## To get back to a clean install
 
 ```bash
-adb shell pm clear com.constellation.constellation          # Android
+adb shell pm clear com.saekhi.app          # Android
 xcrun simctl uninstall <udid> com.constellation.constellation   # iOS
 ```
 

@@ -342,7 +342,7 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         name: 'Your rhythm',
         glyph: SettingsGroup.rhythm.glyph,
         hue: SettingsGroup.rhythm.hue,
-        also: 'routine wake sleep hours',
+        also: 'routine wake sleep hours rules',
         open: (BuildContext c) => showSettings(c, at: SettingsGroup.rhythm),
       ),
       Door(

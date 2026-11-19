@@ -76,7 +76,7 @@ final class Shot {
   /// mismatch is silent, and the inbox is simply never there.
   static var inbox: URL? {
     FileManager.default
-      .containerURL(forSecurityApplicationGroupIdentifier: "group.com.constellation.constellation")?
+      .containerURL(forSecurityApplicationGroupIdentifier: "group.com.saekhi.app")?
       .appendingPathComponent("Inbox", isDirectory: true)
   }
 

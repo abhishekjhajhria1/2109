@@ -201,7 +201,7 @@ class ShareCard extends StatelessWidget {
                   Text(
                     total <= 0
                         ? 'A map with nothing on it yet'
-                        : '$held of $total held',
+                        : '$held of $total learned',
                     style: Typo.title(context).copyWith(color: p.ink),
                   ),
                   const SizedBox(height: 2),

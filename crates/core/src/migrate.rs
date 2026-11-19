@@ -401,6 +401,50 @@ pub const STEPS: &[Step] = &[
         reason: "WaterLogged, MealLogged and WaterGoalSet: food and water, logged by \
                  the reader's own tap or words (ADR-0171)",
     },
+    Step {
+        from: 31,
+        to: 32,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::Sleep and Signal::Workouts: the nights and the watch's \
+                 workouts from Health Connect, each behind its own grant (ADR-0174); \
+                 Connector::Day: the reader's day lent to their own AI app (ADR-0175)",
+    },
+    Step {
+        from: 32,
+        to: 33,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::SleepSensed: the nights the phone itself senses, for a reader \
+                 with no watch, behind its own grant (ADR-0181)",
+    },
+    Step {
+        from: 33,
+        to: 34,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Signal::Messages and ActingAllowed { busy_replies, send_sms }: messages \
+                 read while the reader is busy, a busy reply to the people they picked, \
+                 and a text sent when they ask, each behind its own yes (ADR-0182)",
+    },
+    Step {
+        from: 34,
+        to: 35,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "RuleSet and RuleDropped: the reader's own rules for their days - no \
+                 study after a time or before one, a day kept free, words to bring to \
+                 Today - followed by the core every day (ADR-0183)",
+    },
+    Step {
+        from: 35,
+        to: 36,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DaysSaid: what fills the reader's days - studying, working, both or \
+                 something else - day one's first question, which starts the app \
+                 without a goal (ADR-0185)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

@@ -1,7 +1,6 @@
-/// Day one: a few questions, and then everything (ADR-0156).
+/// Day one: a few questions, and then everything (ADR-0156, ADR-0185).
 ///
-/// The one sentence: **what are you working towards, and what is your week
-/// like?**
+/// The one sentence: **what fills your days, and what is your week like?**
 ///
 /// The owner, 9 Nov 2026: *"Ask them all certain questions what they are
 /// studying what they'd like to study when they'd like to gym do they sleep
@@ -10,21 +9,27 @@
 /// things, one to a page, and every answer is written the moment it is given
 /// - an op the core already knows, nothing held on the screen to be lost:
 ///
-/// 1. **What are you studying?** College courses (`CourseSet`), an exam or a
-///    roadmap (`ExamChosen`, through the roadmaps sheet), or something of
-///    their own (`ConceptDeclared`).
-/// 2. **What would you like to learn?** A skill to practise (`SkillSet`), a
-///    roadmap, or a topic of their own.
-/// 3. **When do you go to the gym?** Days a week and a part of the day
+/// 1. **What fills your days?** Studying, working, both, or something else
+///    (`DaysSaid`, ADR-0185). The owner, 16 Nov 2026: *"let's not only keep
+///    this for students let's build it for managers working in any
+///    industry"*.
+/// 2. **What are you studying?** Only when study fills some of them: college
+///    courses (`CourseSet`), an exam or a roadmap (`ExamChosen`, through the
+///    roadmaps sheet), or something of their own (`ConceptDeclared`).
+/// 3. **What would you like to learn?** - or, for someone who does not
+///    study, *anything you want to get better at?* A skill to practise
+///    (`SkillSet`), a roadmap, or a topic of their own.
+/// 4. **When do you go to the gym?** Days a week and a part of the day
 ///    (`ExercisePlanSet`).
-/// 4. **Do you sleep around the same time?** Bed and waking (`SleepSet`), or
+/// 5. **Do you sleep around the same time?** Bed and waking (`SleepSet`), or
 ///    "not really", which asks the core to work it out from the nights.
 ///
-/// **Only the goal is required**: one of the first two must hold something
-/// before day one can end - the core's `started`. Everything else can be
-/// skipped, and a skipped schedule is offered to be learned from the phone
-/// (Health Connect's sleep, the calendar's busy times), each behind its own
-/// consent as ever (rule 4).
+/// **Only the first answer is required** - one tap, and "Something else" is
+/// always there, so nobody is turned away (the core's `started`). Until
+/// ADR-0185 a goal was required, and a working person with nothing to study
+/// could not get in. Everything else can be skipped, and a skipped schedule
+/// is offered to be learned from the phone (Health Connect's sleep, the
+/// calendar's busy times), each behind its own consent as ever (rule 4).
 ///
 /// Calm on purpose: one question, a few words under it, the choices as type
 /// on the ground, one button at the foot.
@@ -35,6 +40,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/services.dart' show TextCapitalization, TextInputAction;
 import 'package:flutter/widgets.dart';
 
+import '../core/answers.dart' show Days;
 import '../core/brain.dart';
 import '../core/calendar.dart' show askToReadCalendar, calendarReadable;
 import '../core/rest.dart';
@@ -49,10 +55,10 @@ import '../design/zone.dart';
 import '../sheets/life.dart' show Choice;
 import '../sheets/roadmaps.dart';
 
-/// The four questions, and the offer that follows a skipped schedule.
-enum BeginStep { studying, learning, gym, sleep, rhythm }
+/// The questions, and the offer that follows a skipped schedule.
+enum BeginStep { days, studying, learning, gym, sleep, rhythm }
 
-/// Writes one life op (`course`, `skill`, `exercise_plan`, `sleep`).
+/// Writes one life op (`days`, `course`, `skill`, `exercise_plan`, `sleep`).
 typedef LifeWrite = void Function(String kind, Map<String, Object?> fields);
 
 /// The first launch.
@@ -95,8 +101,12 @@ class Begin extends StatefulWidget {
 enum _Kind { courses, roadmap, own, skill }
 
 class _BeginState extends State<Begin> {
-  BeginStep _step = BeginStep.studying;
+  BeginStep _step = BeginStep.days;
   _Kind? _adding;
+
+  /// What fills the reader's days, as tapped here: the core's answer arrives
+  /// a moment later in the view, and a test has no core.
+  String? _days;
   final TextEditingController _words = TextEditingController();
 
   // The gym page.
@@ -202,11 +212,34 @@ class _BeginState extends State<Begin> {
     setState(() => _adding = _adding == kind ? null : kind);
   }
 
+  /// What fills the days: tapped here, else what the core holds.
+  String? get _daysSaid => _days ?? widget.view.start.days;
+
+  /// Whether the studying page is asked: study fills some of the days, or
+  /// nothing was said.
+  bool get _studies => _daysSaid != Days.working && _daysSaid != Days.other;
+
+  /// The questions this reader is asked, in order: the studying page only
+  /// when they study.
+  List<BeginStep> get _asked => <BeginStep>[
+    BeginStep.days,
+    if (_studies) BeginStep.studying,
+    BeginStep.learning,
+    BeginStep.gym,
+    BeginStep.sleep,
+  ];
+
+  void _pickDays(String days) {
+    setState(() => _days = days);
+    _write('days', <String, Object?>{'days': days});
+  }
+
   void _next() {
     setState(() {
       _adding = null;
       _words.clear();
       _step = switch (_step) {
+        BeginStep.days => _studies ? BeginStep.studying : BeginStep.learning,
         BeginStep.studying => BeginStep.learning,
         BeginStep.learning => BeginStep.gym,
         BeginStep.gym => BeginStep.sleep,
@@ -221,7 +254,8 @@ class _BeginState extends State<Begin> {
   void _back() => setState(() {
     _adding = null;
     _step = switch (_step) {
-      BeginStep.studying || BeginStep.learning => BeginStep.studying,
+      BeginStep.days || BeginStep.studying => BeginStep.days,
+      BeginStep.learning => _studies ? BeginStep.studying : BeginStep.days,
       BeginStep.gym => BeginStep.learning,
       BeginStep.sleep => BeginStep.gym,
       BeginStep.rhythm => BeginStep.sleep,
@@ -274,6 +308,9 @@ class _BeginState extends State<Begin> {
       final CoreHostState? core = CoreHost.maybeActOn(context);
       core?.act((Brain brain) => brain.allowSignal('calendar', true));
       if (!await calendarReadable()) await askToReadCalendar();
+      // The nights, for the sleeping hours: the reader's yes first
+      // (ADR-0174), then Health Connect's prompt.
+      core?.act((Brain brain) => brain.allowSignal('sleep', true));
       final Rest rest = Rest();
       await rest.look();
       if (rest.store == HealthStore.available && !rest.allowed) {
@@ -290,18 +327,29 @@ class _BeginState extends State<Begin> {
     final Palette p = Skin.of(context);
     final double top = MediaQuery.paddingOf(context).top;
     final double bottom = MediaQuery.paddingOf(context).bottom;
-    final bool started = widget.view.start.started;
-    final int number = _step.index + 1;
+    final List<BeginStep> asked = _asked;
+    final int number = asked.indexOf(_step) + 1;
+    final bool studies = _studies;
 
     final (String question, String note) = switch (_step) {
+      BeginStep.days => (
+        'What fills your days?',
+        'Saekhi plans around it and speaks of your day in its words. '
+            'Change it later in Settings.',
+      ),
       BeginStep.studying => (
         'What are you studying?',
         'Your courses, an exam you are preparing for, or something of your '
             'own. Add as many as you like.',
       ),
-      BeginStep.learning => (
+      BeginStep.learning when studies => (
         'What would you like to learn?',
         'A skill to practise, a roadmap to follow, or a topic of your own.',
+      ),
+      BeginStep.learning => (
+        'Anything you want to get better at?',
+        'A skill to practise, a roadmap to follow, or a topic of your own. '
+            'Skip it and add one later.',
       ),
       BeginStep.gym => (
         'When do you go to the gym?',
@@ -321,8 +369,9 @@ class _BeginState extends State<Begin> {
     };
 
     final (String primary, VoidCallback? onPrimary) = switch (_step) {
+      BeginStep.days => ('Continue', _daysSaid == null ? null : _next),
       BeginStep.studying => ('Continue', _next),
-      BeginStep.learning => ('Continue', started ? _next : null),
+      BeginStep.learning => ('Continue', _next),
       BeginStep.gym => ('Continue', _keepGym),
       BeginStep.sleep => ('Continue', _keepSleep),
       BeginStep.rhythm => ('Learn it from my phone', () => unawaited(_learn())),
@@ -343,7 +392,7 @@ class _BeginState extends State<Begin> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        if (_step != BeginStep.studying)
+                        if (_step != BeginStep.days)
                           _Quiet(label: 'Back', onTap: _back)
                         else
                           Text(
@@ -355,7 +404,9 @@ class _BeginState extends State<Begin> {
                           ),
                         const Spacer(),
                         Text(
-                          _step == BeginStep.rhythm ? '' : '$number of 4',
+                          _step == BeginStep.rhythm
+                              ? ''
+                              : '$number of ${asked.length}',
                           style: Typo.caption.copyWith(color: p.inkSoft),
                         ),
                       ],
@@ -391,13 +442,12 @@ class _BeginState extends State<Begin> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
-                      'Add one thing to work towards first - here or on '
-                      'the page before.',
+                      'Pick the one closest - "Something else" is fine.',
                       textAlign: TextAlign.center,
                       style: Typo.sub.copyWith(color: p.inkSoft),
                     ),
                   ),
-                if (_step != BeginStep.learning)
+                if (_step != BeginStep.days)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Center(
@@ -429,11 +479,35 @@ class _BeginState extends State<Begin> {
         widget.arrive(false);
       case BeginStep.studying || BeginStep.learning:
         _next();
+      case BeginStep.days:
+        // Never offered: the one required answer.
+        return;
     }
   }
 
   List<Widget> _body(BuildContext context, Palette p) {
     switch (_step) {
+      case BeginStep.days:
+        return <Widget>[
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final (String days, String label)
+                  in const <(String, String)>[
+                    (Days.studying, 'Studying'),
+                    (Days.working, 'Working'),
+                    (Days.both, 'Both'),
+                    (Days.other, 'Something else'),
+                  ])
+                Choice(
+                  label: label,
+                  on: _daysSaid == days,
+                  onTap: () => _pickDays(days),
+                ),
+            ],
+          ),
+        ];
       case BeginStep.studying:
       case BeginStep.learning:
         final bool studying = _step == BeginStep.studying;

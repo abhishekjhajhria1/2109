@@ -242,3 +242,138 @@ pub fn written(session: &Session) -> Option<Written> {
 
     Some(Written { notes, saved })
 }
+
+// ---------------------------------------------------------------------------
+// The day (ADR-0175)
+
+/// One block of today, as [`Connector::Day`] lends it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DayBlock {
+    /// When it starts, on the reader's clock: "9:00 am".
+    pub start: String,
+    /// How long it is.
+    pub minutes: u32,
+    /// What kind: `task`, `review`, `learn`, `class`, `exercise`, `busy` or
+    /// `practice`.
+    pub kind: &'static str,
+    /// Its title: a task's or a class's name, the concept, "Busy" for a time
+    /// the calendar holds.
+    pub title: String,
+}
+
+/// One day of the week ahead.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DayAheadLent {
+    /// The day: "Tuesday 14 November".
+    pub day: String,
+    /// The day in a line, as the week on Today says it.
+    pub line: String,
+    /// What falls due that day, by title.
+    pub due: Vec<String>,
+}
+
+/// Something due in the next seven days.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DueLent {
+    /// Its title.
+    pub title: String,
+    /// The day it is due: "Friday 15 November", or "overdue".
+    pub due: String,
+}
+
+/// Everything [`Connector::Day`] lends.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Day {
+    /// Today, in words: "Thursday 12 November".
+    pub today: String,
+    /// The day's sentence, when the plan has one.
+    pub said: Option<String>,
+    /// What is left of today, in time order. Rests and breaks are left out.
+    pub blocks: Vec<DayBlock>,
+    /// The week in a sentence.
+    pub week_said: String,
+    /// The seven days from today.
+    pub week: Vec<DayAheadLent>,
+    /// What falls due in the next seven days, soonest first, and anything
+    /// overdue.
+    pub due: Vec<DueLent>,
+    /// This week's exercise, in a line, when there is a plan.
+    pub exercise: Option<String>,
+}
+
+/// What [`Connector::Day`] lends at `now`, or `None` while it is not
+/// granted (ADR-0175).
+///
+/// Every line is one Today already shows: the same planner, the same week,
+/// the same list. Never the exam's date (ADR-0089: a deadline an assistant
+/// recites becomes a countdown), and never a calendar event's name, which the
+/// core is not told.
+pub fn day(
+    session: &Session,
+    now: Now,
+    utc_offset_minutes: i16,
+    phone: &crate::session::Phone,
+) -> Option<Day> {
+    use crate::butler::{date_words, local_day};
+    use crate::day::BlockKind;
+    if !session.shape().may_connect(Connector::Day) {
+        return None;
+    }
+    let offset = utc_offset_minutes;
+    let today = local_day(now.instant(), offset);
+    let plan = session.planned_with(now, offset, phone);
+    let blocks = plan
+        .blocks
+        .iter()
+        .filter(|b| !matches!(b.kind, BlockKind::Rest | BlockKind::Break))
+        .filter(|b| b.ends() > now.instant())
+        .map(|b| DayBlock {
+            start: crate::life::clock(crate::life::local_minute_of(b.starts, offset)),
+            minutes: b.minutes,
+            kind: match b.kind {
+                BlockKind::Task => "task",
+                BlockKind::Review => "review",
+                BlockKind::Learn => "learn",
+                BlockKind::Class => "class",
+                BlockKind::Exercise => "exercise",
+                BlockKind::Busy => "busy",
+                BlockKind::Practice => "practice",
+                BlockKind::Rest | BlockKind::Break => "rest",
+            },
+            title: b.title.clone(),
+        })
+        .collect();
+    let week = session.week_ahead_with(now, offset, phone, false);
+    let horizon = today + 7;
+    let mut due: Vec<(i64, String)> = session
+        .tasks()
+        .open()
+        .iter()
+        .filter_map(|t| t.due.map(|at| (local_day(at, offset), t.title.clone())))
+        .filter(|(day, _)| *day < horizon)
+        .collect();
+    due.sort();
+    Some(Day {
+        today: date_words(today),
+        said: plan.said.clone(),
+        blocks,
+        week_said: week.said.clone(),
+        week: week
+            .days
+            .iter()
+            .map(|d| DayAheadLent {
+                day: date_words(d.day),
+                line: d.line.clone(),
+                due: d.due.clone(),
+            })
+            .collect(),
+        due: due
+            .into_iter()
+            .map(|(day, title)| DueLent {
+                title,
+                due: if day < today { "overdue".to_owned() } else { date_words(day) },
+            })
+            .collect(),
+        exercise: session.life_today(now, offset, phone).exercise.map(|w| w.said),
+    })
+}

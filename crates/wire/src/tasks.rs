@@ -298,6 +298,7 @@ fn day_dto(plan: &Plan) -> DayDto {
             })
             .collect(),
         can_wait_said: plan.can_wait_said(),
+        rule_said: plan.rule_said.clone(),
         blocks: plan
             .blocks
             .iter()
@@ -399,6 +400,9 @@ struct DayDto {
     can_wait: Vec<WaitingDto>,
     /// What can wait, in a sentence, or null.
     can_wait_said: Option<String>,
+    /// A rule of the reader's own that held study back today, said plainly,
+    /// or null (ADR-0183).
+    rule_said: Option<String>,
 }
 
 /// A task the day has no room for, and why (ADR-0169).

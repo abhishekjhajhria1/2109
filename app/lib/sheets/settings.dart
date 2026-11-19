@@ -45,6 +45,10 @@ import '../core/calendar.dart';
 import '../core/catching.dart';
 import '../core/link.dart';
 import '../core/party.dart';
+import '../core/glance.dart';
+import '../core/messages.dart';
+import '../core/sleep_sensing.dart';
+import '../core/understanding.dart';
 import '../core/view.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
@@ -57,7 +61,7 @@ import '../design/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
 import 'focus.dart';
-import 'life.dart' show Choice;
+import 'life.dart' show Act, Choice;
 import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
@@ -200,6 +204,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Speaks first', SettingsGroup.butler, 'quiet nudges notifications'),
       ('Roadmaps', SettingsGroup.path, 'exam path gmat gre cat upsc'),
       ('Exam day', SettingsGroup.path, 'date exam when'),
+      (
+        'What fills your days',
+        SettingsGroup.rhythm,
+        'studying working job both student work',
+      ),
       ('Days you mean to work', SettingsGroup.rhythm, 'routine week days'),
       ('How long you can give it', SettingsGroup.rhythm, 'minutes length'),
       ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
@@ -224,6 +233,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Share your map', SettingsGroup.connectors, 'picture card share'),
       ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
       ('Your own AI', SettingsGroup.ai, 'key claude openai gemini model'),
+      (
+        'Understand more ways of saying things',
+        SettingsGroup.ai,
+        'model download hinglish understand offline gemma',
+      ),
       (
         'Word answers from your notes',
         SettingsGroup.ai,
@@ -368,6 +382,10 @@ class SettingsGroupBody extends StatelessWidget {
         // Everything the reader has told the app about their own life: a
         // thing they state, which the app then has to be honest about.
         SettingsGroup.rhythm => <Widget>[
+          // Day one's first answer (ADR-0185), changeable here as day one
+          // promises.
+          DaysRow(days: view.start.days),
+          const SizedBox(height: 16),
           _Routine(routine: view.routine),
           // The promise, joined to the record - ADR-0035. Directly under the
           // control it measures, because a mirror somewhere else on the
@@ -376,11 +394,42 @@ class SettingsGroupBody extends StatelessWidget {
           // A quiet phone for a planned block (ADR-0128).
           const SizedBox(height: 16),
           StudyModeRow(allowed: view.day.focus),
+          // **The reader's own rules** (ADR-0183): said once in Ask, kept
+          // here to read and take away.
+          const SizedBox(height: 16),
+          _Rules(opCount: view.opCount),
         ],
         // **Every signal the app may read, beside its switch** (rule 4): the
         // night, the screen, and what the reader copies.
         SettingsGroup.signals => <Widget>[
-          _Sleep(opCount: view.opCount),
+          _Signal(
+            signal: 'sleep',
+            label: 'Sleep',
+            on: view.signals['sleep'] ?? false,
+            note:
+                'After a short night the day is lighter and a hard gym '
+                'session becomes a walk. When you woke and how long you slept '
+                'are read from Health Connect - from a watch or the phone - '
+                'and never kept.',
+          ),
+          if (view.signals['sleep'] ?? false) ...<Widget>[
+            // **No watch?** (ADR-0181, M55): most students wear none, and
+            // the phone itself can tell when it was put down for the night.
+            // Its own yes, under Sleep, because sensing is not reading.
+            if (Platform.isAndroid)
+              _Signal(
+                signal: 'sleep_sensed',
+                label: 'No watch? Let the phone tell',
+                on: view.signals['sleep_sensed'] ?? false,
+                note:
+                    'For the nights Health Connect has none, the phone senses '
+                    'when you slept from its own movement and light, through '
+                    'Google\'s Sleep API. Android asks for Physical activity. '
+                    'The times are kept on this phone for fourteen days, never '
+                    'sent, and deleted when you turn this off.',
+              ),
+            _Sleep(opCount: view.opCount),
+          ],
           _ScreenTime(watching: view.watching),
           if (view.watching)
             _Signal(
@@ -403,6 +452,17 @@ class SettingsGroupBody extends StatelessWidget {
                 'never kept.',
           ),
           _Signal(
+            signal: 'workouts',
+            label: 'Workouts from your watch',
+            on: view.signals['workouts'] ?? false,
+            note:
+                'A workout your watch or fitness app records - Samsung Health, '
+                'Garmin, Google Health and others that share with Health '
+                'Connect - counts as that day’s session when it matches your '
+                'plan: a gym session for the gym, never a walk to class. Read '
+                'from Health Connect and never kept.',
+          ),
+          _Signal(
             signal: 'calendar',
             label: 'Plan around your calendar',
             on: view.signals['calendar'] ?? false,
@@ -414,6 +474,9 @@ class SettingsGroupBody extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const _Catching(),
+          // **Messages while you're busy** (ADR-0182): reading before a tap,
+          // said out loud, its own switch; replies its own yes on top.
+          if (Platform.isAndroid) _BusyMessages(view: view),
         ],
         // **What the app has noticed, beside the switches that stop it**
         // (ADR-0057).
@@ -432,11 +495,11 @@ class SettingsGroupBody extends StatelessWidget {
           const SizedBox(height: 16),
           const _Field(
             label: 'Background',
+            // The pictures say what each is (ADR-0179); the note keeps only
+            // what a picture cannot.
             note:
-                'Calm is a quiet page. Soft light puts a faint colour '
-                'behind it, and Moving light lets that colour drift slowly '
-                '(it holds still when your phone asks for less motion). '
-                'Paper is the earlier look: solid cards, no glass.',
+                'Moving light drifts slowly, and holds still when your phone '
+                'asks for less motion.',
             child: BackdropPicker(),
           ),
           const SizedBox(height: 16),
@@ -498,6 +561,7 @@ class SettingsGroupBody extends StatelessWidget {
           ),
           const _QuickTile(),
           const _PhoneAssistant(),
+          const _TodayWidget(),
         ],
         // **Everything outside the phone it talks to**: the browser, the
         // reader's AI apps (ADR-0089), and the people they study with.
@@ -522,6 +586,9 @@ class SettingsGroupBody extends StatelessWidget {
         ],
         // Until there is a model of our own, it asks the reader's.
         SettingsGroup.ai => <Widget>[
+          // The phone's own model first (ADR-0180): it is this app's, and it
+          // asks nobody.
+          const _SmallModel(),
           const _Assistant(),
           // **Its own switch** (ADR-0143): lending the passages a question
           // cites to the reader's own AI is a separate disclosure from asking
@@ -916,6 +983,44 @@ class _Learning extends StatelessWidget {
 /// reader would still have to pick one and watch what happened. It says what
 /// the choice *does*, in one line, and it is absent where the label already
 /// answers that.
+/// What fills the reader's days (ADR-0185): day one's first answer, the
+/// whole answer written again on a tap. Nothing selected for a reader from
+/// before the question, until they pick.
+class DaysRow extends StatelessWidget {
+  const DaysRow({super.key, required this.days});
+
+  /// The core's answer, or null.
+  final String? days;
+
+  static const Map<String, String> _labels = <String, String>{
+    Days.studying: 'Studying',
+    Days.working: 'Working',
+    Days.both: 'Both',
+    Days.other: 'Other',
+  };
+
+  @override
+  Widget build(BuildContext context) => _Field(
+    label: 'What fills your days',
+    note: 'Saekhi plans around it and speaks of your day in its words.',
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: <Widget>[
+        for (final String d in Days.words)
+          Choice(
+            label: _labels[d]!,
+            on: days == d,
+            onTap: () => CoreHost.actOn(context).act(
+              (Brain brain) =>
+                  brain.lifeOp('days', <String, Object?>{'days': d}),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 class _Field extends StatelessWidget {
   const _Field({required this.label, required this.child, this.note});
 
@@ -1738,17 +1843,22 @@ class _Connectors extends StatelessWidget {
                 title: connectorTitle(which),
                 subtitle: connectors.open(which)
                     ? 'On · an AI app you connected can read it'
-                    : which == 'studied'
-                    ? 'Paths and how you stand · never the course itself'
-                    : 'Your notes, and saved pages by title',
+                    : switch (which) {
+                        'studied' =>
+                          'Paths and how you stand · never the course itself',
+                        'day' =>
+                          'Today, the week and what is due · never event names',
+                        _ => 'Your notes, and saved pages by title',
+                      },
                 onTap: () => showConnector(context, which),
               ),
           ],
         ),
         const SizedBox(height: 10),
         Text(
-          'Ask Claude, ChatGPT or another AI app about your studying. Nothing '
-          'is shared until you turn one on, and each is its own switch.',
+          'Ask Claude, ChatGPT or another AI app about your day and your '
+          'studying. Nothing is shared until you turn one on, and each is its '
+          'own switch.',
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
       ],
@@ -1784,6 +1894,383 @@ String _wholeModelWait(WeightFitView fit) {
   }
   return 'The rest of your model is fitted after ${fit.moreReviews} more '
       '${fit.moreReviews == 1 ? "review" : "reviews"}.$tail';
+}
+
+/// Messages while the reader is busy (ADR-0182): read only during a busy
+/// stretch, a busy reply only to the people they pick, in their own words,
+/// and a text sent by Saekhi only as the phone's assistant. Every part says
+/// what it reads and what it sends.
+/// The reader's own rules for their days (ADR-0183), each in their words
+/// and the core's, a tap away from gone. Rules are made in Ask, the way they
+/// are said; this is where they are read back.
+class _Rules extends StatelessWidget {
+  const _Rules({required this.opCount});
+
+  /// The log's length, so a rule made or taken away redraws the list.
+  final int opCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return const SizedBox.shrink();
+    final List<RuleSaid> rules = host.rules();
+    return _Field(
+      label: 'Your rules',
+      note: rules.isEmpty
+          ? 'Tell Ask how your days should go - "never study after 11", '
+                '"keep Sundays free", "bring anything about the Infosys drive '
+                'to Today" - and every plan follows it until you take it away.'
+          : 'Made in Ask. Every plan follows them, on this phone, until you '
+                'take one away.',
+      child: rules.isEmpty
+          ? const SizedBox.shrink()
+          : Ledger(
+              children: <Widget>[
+                for (final RuleSaid rule in rules)
+                  AppRow(
+                    flat: true,
+                    chevron: false,
+                    title: rule.plain,
+                    subtitle: '\u201c${rule.said}\u201d · tap to take it away',
+                    onTap: () =>
+                        host.act((Brain brain) => brain.dropRule(rule.id)),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _BusyMessages extends StatefulWidget {
+  const _BusyMessages({required this.view});
+
+  final CoreView view;
+
+  @override
+  State<_BusyMessages> createState() => _BusyMessagesState();
+}
+
+class _BusyMessagesState extends State<_BusyMessages>
+    with WidgetsBindingObserver {
+  final TextEditingController _words = TextEditingController();
+  Messaging? _messaging;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final Messaging? m = CoreHost.maybeActOn(context)?.messaging;
+    if (m != null && !identical(m, _messaging)) {
+      _messaging = m;
+      _words.text = m.words;
+      unawaited(
+        m.look().then((_) {
+          if (mounted) _words.text = m.words;
+        }),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _words.dispose();
+    super.dispose();
+  }
+
+  // Android's settings are another app: look again on the way back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_messaging?.look());
+  }
+
+  void _act(void Function(Brain) change) {
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    core?.act(change);
+    unawaited(core?.sense());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Messaging? m = _messaging;
+    if (m == null) return const SizedBox.shrink();
+    final Map<String, bool> on = widget.view.signals;
+    final bool reading = on['messages'] ?? false;
+    final bool replying = on['busy_replies'] ?? false;
+    final bool texting = on['send_sms'] ?? false;
+    return ListenableBuilder(
+      listenable: m,
+      builder: (BuildContext context, _) {
+        final Palette p = Skin.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(top: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _Field(
+                label: 'Messages while you\'re busy',
+                note:
+                    'During a class, the gym, a busy hour in your calendar, '
+                    'Study mode, a practice session or your sleep hours, '
+                    'Saekhi reads who wrote and what the message says, from '
+                    'WhatsApp, Messages, Telegram, Instagram, Messenger, '
+                    'Signal and Discord - never at any other time. Today '
+                    'tells you afterwards. Kept on this phone for a day, '
+                    'never sent anywhere; login codes are hidden by Android.',
+                child: Segmented<bool>(
+                  options: const <bool>[true, false],
+                  selected: reading,
+                  label: (bool v) => v ? 'On' : 'Off',
+                  onChanged: (bool v) {
+                    _act((Brain brain) => brain.allowSignal('messages', v));
+                    if (v && !m.access) unawaited(m.openAccess());
+                  },
+                ),
+              ),
+              if (reading && !m.access) ...<Widget>[
+                const SizedBox(height: 10),
+                Ledger(
+                  children: <Widget>[
+                    AppRow(
+                      flat: true,
+                      title: 'Turn on notification access',
+                      subtitle:
+                          'Android\'s own switch for Saekhi. On an app you '
+                          'installed yourself, first allow restricted '
+                          'settings in Saekhi\'s app info',
+                      subtitleLines: 3,
+                      onTap: m.openAccess,
+                    ),
+                  ],
+                ),
+              ],
+              if (reading) ...<Widget>[
+                const SizedBox(height: 20),
+                _Field(
+                  label: 'Tell them you\'re busy',
+                  note:
+                      'Only the people below, never a group, an unknown '
+                      'number or a business - once each while you are busy, '
+                      'through the app they wrote from. Only your words go, '
+                      'with the time you are free; never where you are, and '
+                      'never anything from their message.',
+                  child: Segmented<bool>(
+                    options: const <bool>[true, false],
+                    selected: replying,
+                    label: (bool v) => v ? 'On' : 'Off',
+                    onChanged: (bool v) => _act(
+                      (Brain brain) => brain.allowActing('busy_replies', v),
+                    ),
+                  ),
+                ),
+                if (replying) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Ledger(
+                    children: <Widget>[
+                      for (final Picked person in m.people)
+                        AppRow(
+                          flat: true,
+                          chevron: false,
+                          title: person.name,
+                          subtitle: person.number.isEmpty
+                              ? 'Tap to take off the list'
+                              : '${person.number} · tap to take off the list',
+                          onTap: () => unawaited(m.forget(person.name)),
+                        ),
+                      AppRow(
+                        flat: true,
+                        title: 'Add someone',
+                        subtitle: m.people.isEmpty
+                            ? 'Nobody gets a reply until you add them'
+                            : 'From your contacts, one at a time',
+                        onTap: () => unawaited(m.pick()),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _Field(
+                    label: 'Your words',
+                    note:
+                        'Write {until} where the time you are free goes. '
+                        'Empty is: Can\'t reply right now - I\'m busy till '
+                        '{until}. I\'ll get back to you.',
+                    child: Writing(
+                      controller: _words,
+                      hint: 'Can\'t reply right now - I\'m busy till {until}.',
+                      rows: 2,
+                      onSubmitted: (String v) {
+                        unawaited(m.setWords(v.trim()));
+                        unawaited(CoreHost.maybeActOn(context)?.sense());
+                      },
+                      onChanged: (String v) => unawaited(m.setWords(v.trim())),
+                    ),
+                  ),
+                ],
+              ],
+              // **A text sent by Saekhi itself**: only as the phone's
+              // assistant, which is the one case Play allows.
+              const SizedBox(height: 20),
+              _Field(
+                label: 'Send texts for me',
+                note: m.assistant
+                    ? 'When you ask Saekhi to message someone on your list '
+                          'with a number, it sends the text itself - with a '
+                          'few seconds to undo. Android asks for SMS once.'
+                    : 'Saekhi can send a text you ask for only while it is '
+                          'your phone\'s assistant (Settings > Ways in). '
+                          'Until then a message opens written, in WhatsApp '
+                          'or Messages, for you to send.',
+                child: m.assistant
+                    ? Segmented<bool>(
+                        options: const <bool>[true, false],
+                        selected: texting && m.smsReady,
+                        label: (bool v) => v ? 'On' : 'Off',
+                        onChanged: (bool v) async {
+                          if (v && !m.smsReady) await m.askSms();
+                          if (!context.mounted) return;
+                          if (!v || m.smsReady) {
+                            _act(
+                              (Brain brain) => brain.allowActing('send_sms', v),
+                            );
+                          }
+                        },
+                      )
+                    : Text(
+                        'Off: Saekhi is not your phone\'s assistant',
+                        style: Typo.body.copyWith(color: p.inkSoft),
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The Today widget, put on the home screen from here (ADR-0125, M21): what
+/// is next by name, ticked without opening the app. **Android only**, and
+/// absent where the launcher cannot be asked.
+class _TodayWidget extends StatefulWidget {
+  const _TodayWidget();
+
+  @override
+  State<_TodayWidget> createState() => _TodayWidgetState();
+}
+
+class _TodayWidgetState extends State<_TodayWidget>
+    with WidgetsBindingObserver {
+  bool? _placed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The launcher's dialog is another app: look again on the way back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    if (!Platform.isAndroid) return;
+    final bool placed = await Glance.placed();
+    if (mounted) setState(() => _placed = placed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool? placed = _placed;
+    if (placed == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Ledger(
+        children: <Widget>[
+          AppRow(
+            flat: true,
+            chevron: !placed,
+            title: 'Today on your home screen',
+            subtitle: placed
+                ? 'On your home screen: what is next, and Done for a task'
+                : 'What is next by name, and Done for a task without '
+                      'opening Saekhi',
+            subtitleLines: 2,
+            onTap: placed
+                ? null
+                : () async {
+                    final bool asked = await Glance.pin();
+                    if (!asked && context.mounted) {
+                      setState(() => _placed = null);
+                    }
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The phone's own small model (ADR-0180): turn it on, see it arrive, take it
+/// away. **Absent from a build that names no model to fetch**, as every row
+/// here that cannot work is.
+class _SmallModel extends StatelessWidget {
+  const _SmallModel();
+
+  @override
+  Widget build(BuildContext context) {
+    final Understanding? model = CoreHost.maybeActOn(context)?.understanding;
+    if (model == null || !model.offered) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: model,
+      builder: (BuildContext context, _) {
+        final Palette p = Skin.of(context);
+        final ModelState state = model.state;
+        final (String, VoidCallback) action = switch (state) {
+          ModelState.none || ModelState.failed => ('Download', model.fetch),
+          ModelState.ready => ('Remove', model.forget),
+          _ => ('Stop', model.cancel),
+        };
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _Field(
+            label: 'Understand more ways of saying things',
+            note:
+                'A small model on this phone reads what Ask would otherwise '
+                'miss - "finally wrapped up the chem lab thing", "aaj physics '
+                'nahi gaya" - and Saekhi offers the change for one tap, as '
+                'it does now. It never writes anything itself, and nothing '
+                'you type leaves the phone. Everything works without it.',
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    model.line,
+                    style: Typo.body.copyWith(color: p.ink),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Act(label: action.$1, onTap: action.$2, soft: true),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _Assistant extends StatelessWidget {
@@ -2319,7 +2806,8 @@ class _Signal extends StatelessWidget {
     required this.note,
   });
 
-  /// The core's word: `apps`, `steps` or `calendar`.
+  /// The core's word: `apps`, `steps`, `calendar`, `sleep`, `workouts` or
+  /// `sleep_sensed`.
   final String signal;
   final String label;
   final bool on;
@@ -2328,10 +2816,21 @@ class _Signal extends StatelessWidget {
   Future<void> _set(BuildContext context, bool allowed) async {
     final CoreHostState? core = CoreHost.maybeActOn(context);
     if (core == null) return;
+    // Sensing sleep needs Android's permission before it can mean anything:
+    // asked first, and a no records nothing (ADR-0181).
+    if (allowed && signal == 'sleep_sensed' && !await SleepSensing.ask()) {
+      return;
+    }
     core.act((Brain brain) => brain.allowSignal(signal, allowed));
     if (allowed && signal == 'apps') await core.screen.ask();
     if (allowed && signal == 'steps' && !await Rest.stepsGranted()) {
       await Rest.askForSteps();
+    }
+    if (allowed && signal == 'sleep' && !await Rest.sleepGranted()) {
+      await Rest.askForSleep();
+    }
+    if (allowed && signal == 'workouts' && !await Rest.workoutsGranted()) {
+      await Rest.askForWorkouts();
     }
     if (allowed && signal == 'calendar' && !await calendarReadable()) {
       await askToReadCalendar();

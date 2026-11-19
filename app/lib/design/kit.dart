@@ -129,10 +129,10 @@ class Panel extends StatelessWidget {
         ),
       );
     }
-    // A pane of glass (ADR-0164). Painted outside the clip, so its shadow
-    // is not cut off with the rows.
+    // A pane of glass (ADR-0164), flat in the frost: a list casts no
+    // shadow (ADR-0178), only the pane that leads a screen does.
     return CustomPaint(
-      painter: GlassPaint(dark: p.isDark, radius: R.panel),
+      painter: GlassPaint(dark: p.isDark, radius: R.panel, lift: false),
       child: Squircle(radius: R.panel, child: rows),
     );
   }

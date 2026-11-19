@@ -520,12 +520,13 @@ char *brain_catching_allowed_op(BrainHandle *handle, const char *op_id, double a
 /* Builds FocusAllowed (ADR-0128): whether Study mode may be offered. */
 char *brain_focus_allowed_op(BrainHandle *handle, const char *op_id, double at_ms, bool granted);
 
-/* Which connectors are open (ADR-0089), as JSON: {studied, notes}. */
+/* Which connectors are open (ADR-0089, ADR-0175), as JSON: {studied, notes,
+ * day}. */
 char *brain_connectors(BrainHandle *handle);
 
-/* Builds the ConnectorAllowed op (ADR-0089). `connector` is "studied" or
- * "notes", and they are separate grants: saying yes to one must never say yes
- * to the other. */
+/* Builds the ConnectorAllowed op (ADR-0089). `connector` is "studied",
+ * "notes" or "day" (ADR-0175), and they are separate grants: saying yes to one
+ * must never say yes to another. */
 char *brain_connector_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                                  const char *connector, bool granted);
 
@@ -533,6 +534,17 @@ char *brain_connector_allowed_op(BrainHandle *handle, const char *op_id, double 
  * JSON, or "null" while that connector is closed. Names and states only -
  * never an explanation, a card or any other syllabus prose. */
 char *brain_studied(BrainHandle *handle, double now_ms);
+
+/* A new reader's first steps on Today (ADR-0176), as JSON: [{key, title, said,
+ * done, concept}], empty once all three are done. */
+char *brain_first_steps(BrainHandle *handle, double now_ms);
+
+/* What an AI app the reader connected may read about their day (ADR-0175), as
+ * JSON, or "null" while that connector is closed: today's blocks, the week
+ * ahead a line a day, what falls due. Never a calendar event's name, never the
+ * exam's date. `phone_json` is what the phone read today. */
+char *brain_day_copy(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                     const char *phone_json);
 
 /* What an AI app the reader connected may read of what they wrote and saved,
  * as JSON, or "null" while that connector is closed. Notes as typed; saved
@@ -997,6 +1009,36 @@ char *brain_tasks(BrainHandle *handle);
 char *brain_day(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                 const char *nights_json, int32_t screen_minutes);
 
+/* Builds ActingAllowed for "busy_replies" or "send_sms" (ADR-0182). */
+char *brain_acting_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
+                              const char *act, bool allowed);
+
+/* When the reader is busy from now, and the reply for each stretch
+   (ADR-0182): {windows: [{starts_ms, ends_ms, why, words}], open}. */
+char *brain_busy_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                      const char *phone_json, const char *template_words);
+
+/* What the reader is told about messages caught while busy, or null
+   (ADR-0182): {said, rows}. Keeps nothing. */
+char *brain_messages_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
+                          const char *caught_json);
+
+/* A WhatsApp chat with a number and words in its box, as a JSON string, or
+   null (ADR-0182). */
+char *brain_chat_link(BrainHandle *handle, const char *number, const char *words);
+
+/* A rule for the reader's days read from text, offered for a tap:
+   {said, go, done, op}, or null (ADR-0183). Writes nothing. */
+char *brain_rule_with(BrainHandle *handle, const char *op_id, double at_ms, const char *rule_id,
+                      const char *text);
+
+/* Builds RuleDropped for rule_id (ADR-0183). */
+char *brain_rule_dropped_op(BrainHandle *handle, const char *op_id, double at_ms,
+                            const char *rule_id);
+
+/* The reader's rules: [{id, said, plain, kind, words}] (ADR-0183). */
+char *brain_rules(BrainHandle *handle);
+
 /* Builds SignalAllowed for "apps" or "steps" (ADR-0141). */
 char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                               const char *signal, bool allowed);
@@ -1065,6 +1107,19 @@ char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_mi
    when the reader taps `go`. Writes nothing. */
 char *brain_deed_with(BrainHandle *handle, const char *op_id, double now_ms,
                       int16_t utc_offset_minutes, const char *text);
+
+/* What the phone's own model understood of what the reader said (ADR-0180),
+   answered as the rules answer it, or null: {read_as, deed, told, intention},
+   one of the last three set. `output` is the model's call as written; a name
+   the reader did not say is refused. Writes nothing. */
+char *brain_understood_with(BrainHandle *handle, const char *op_id,
+                            double now_ms, int16_t utc_offset_minutes,
+                            const char *phone_json, const char *said,
+                            const char *output);
+
+/* The prompt the phone's own model is asked under for what the reader said
+   (ADR-0180), as a JSON string. */
+char *brain_understood_prompt(BrainHandle *handle, const char *said);
 
 /* A task that could wait, brought back into today (ADR-0169): the task's
    own task_set op with `planned` at back_ms - the back_ms a day's can_wait

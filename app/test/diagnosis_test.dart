@@ -188,7 +188,7 @@ void main() {
   ) async {
     // **The first morning, and no camera had ever seen it.** Day one has no
     // diagnosis to lead with, so Today leads with the gateway - "Integers next:
-    // 38 concepts stand on it" - and the first row of `Next` was "Integers,
+    // 38 other topics build on it" - and the first row of `Next` was "Integers,
     // opens 38". The same fact, in the two most expensive places on the screen,
     // for every reader on the day they arrive.
     await _pump(
@@ -201,7 +201,7 @@ void main() {
     );
 
     expect(
-      find.text('Bayes theorem next: 38 concepts stand on it.'),
+      find.text('Bayes theorem next: 38 other topics build on it.'),
       findsOneWidget,
     );
     expect(
@@ -338,7 +338,7 @@ CoreView _view(
               '"next_to_learn":${jsonEncode(next)}}'
         // The gateway headline, in the shape the core sends it: the sentence,
         // its kind, and the concept it is about.
-        : '{"headline":"Bayes theorem next: 38 concepts stand on it.",'
+        : '{"headline":"Bayes theorem next: 38 other topics build on it.",'
               '"headline_kind":"next",'
               '"headline_concept":${jsonEncode(headlineConcept)},'
               '"due_cards":10,"census":{"cooling":1,"unlit":40},'

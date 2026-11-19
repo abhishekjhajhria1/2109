@@ -96,7 +96,7 @@ void main() {
     expect(find.bySemanticsLabel('While you are here'), findsOneWidget);
   });
 
-  testWidgets('the empty composition still leaves the lead and the key', (
+  testWidgets('the empty composition still leaves the lead and the door', (
     WidgetTester tester,
   ) async {
     // Legal, and different from never having chosen. What it must not do is
@@ -109,9 +109,11 @@ void main() {
       reason: 'the lead is the spine — this product exists to say it',
     );
     expect(
-      find.bySemanticsLabel('Capture something'),
+      find.bySemanticsLabel('Write a note'),
       findsOneWidget,
-      reason: 'a reader who could hide the key would have an app with no door',
+      reason:
+          'a reader who could hide the Add row would have an app with no '
+          'door (ADR-0177: the four labelled ways in replaced the key)',
     );
     expect(find.text('3 to read'), findsNothing);
     expect(find.bySemanticsLabel('While you are here'), findsNothing);

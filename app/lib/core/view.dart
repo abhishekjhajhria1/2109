@@ -31,14 +31,17 @@ import 'life.dart';
 import 'lending.dart';
 import 'link.dart';
 import 'inbox.dart';
+import 'messages.dart';
 import 'nudges.dart';
 import 'party.dart';
 import 'practice_clock.dart';
 import 'read_once.dart';
 import 'rest.dart';
 import 'screen.dart';
+import 'sleep_sensing.dart';
 import 'scroll.dart';
 import 'territory.dart';
+import 'understanding.dart';
 import 'updates.dart';
 
 /// Every content bundle the app ships, as one.
@@ -268,6 +271,7 @@ class CoreView {
     this.letterSoFar = Letter.none,
     this.start = StartView.none,
     this.ready = const <Offer>[],
+    this.firstSteps = const <FirstStep>[],
     this.scrollWatch = ScrollWatch.off,
     this.keywords = const <String>[],
     this.watching = false,
@@ -339,6 +343,9 @@ class CoreView {
 
   /// Everything ready for the reader's go-ahead (ADR-0157).
   final List<Offer> ready;
+
+  /// A new reader's three first steps (ADR-0176); none once all are done.
+  final List<FirstStep> firstSteps;
 
   /// The nudge after a stretch in one app, when it is on (ADR-0157).
   final ScrollWatch scrollWatch;
@@ -687,6 +694,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// the core, never kept.
   List<Map<String, Object?>> _busy = const <Map<String, Object?>>[];
 
+  /// This week's workouts from a watch or a fitness app - read only with
+  /// `SignalAllowed { workouts }` in the log (ADR-0174), handed to the core,
+  /// never kept.
+  List<Map<String, Object?>> _workouts = const <Map<String, Object?>>[];
+
   /// The plan as it stood when this part of the day began, as the core said
   /// to keep it (ADR-0146). Held in memory only: it is what the core compares
   /// against, and a fresh start simply begins a fresh comparison.
@@ -706,6 +718,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     'apps': _apps,
     'steps': _steps,
     'busy': _busy,
+    'workouts': _workouts,
   });
 
   /// Today's screen time, asked only with both consents (ADR-0103 §4).
@@ -728,6 +741,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // core is open, and nothing waits on it: a screen drawn first offers
     // nothing rather than offering something it may have to take away.
     unawaited(catching.look());
+    // Whether the phone's own model is here, asked once (ADR-0180).
+    unawaited(understanding.refresh());
+    // Where messages while busy stand on this phone (ADR-0182).
+    unawaited(messaging.look());
     _boot();
   }
 
@@ -770,6 +787,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // What Ward sent while the app was away, and whether it was opened -
     // written back so the limit can learn (ADR-0138).
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_heard());
+
+    // **Coming back is opening it** for the connectors too: *Your day*
+    // (ADR-0175) read in the evening should be the evening's plan. At most
+    // once an hour, and nothing for a reader with no connector.
+    if (state == AppLifecycleState.resumed && !_safe) unawaited(_lendAgain());
 
     final LinkListener? link = _link;
     if (link == null) return;
@@ -892,6 +914,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _survival?.cancel();
     unawaited(_link?.stop() ?? Future<void>.value());
     _brain?.close();
+    understanding.dispose();
+    messaging.dispose();
     super.dispose();
   }
 
@@ -1004,7 +1028,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
           if (!mounted) return;
           setState(() => _lender = ready);
           if (!_safe) {
-            unawaited(ready.publish(BrainLending(brain), DateTime.now()));
+            unawaited(
+              ready.publish(BrainLending(brain, phone: _phone), DateTime.now()),
+            );
           }
         }),
       );
@@ -1168,10 +1194,37 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     (Brain brain) => Told.parse(brain.aboutWith(DateTime.now(), _phone, text)),
   );
 
+  /// A rule for the reader's days read from [text] (ADR-0183), offered as
+  /// a deed is, or null. Writes nothing: the tap appends [Deed.op].
+  Deed? rule(String text) => query<Deed?>(
+    (Brain brain) => Deed.parse(brain.ruleWith(text, DateTime.now())),
+  );
+
+  /// The reader's rules, as the core says them.
+  List<RuleSaid> rules() =>
+      query<List<RuleSaid>>(
+        (Brain brain) => RuleSaid.parseAll(brain.rules()),
+      ) ??
+      const <RuleSaid>[];
+
   /// Something said to be done to the day, as an offer (ADR-0165), or null.
   /// Writes nothing: the reader's tap appends [Deed.op] through [act].
   Deed? deed(String text) => query<Deed?>(
     (Brain brain) => Deed.parse(brain.deedWith(text, DateTime.now())),
+  );
+
+  /// What the phone's own model wrote for what the reader [said], answered
+  /// by the core as the rules would answer it (ADR-0180), or null. Writes
+  /// nothing.
+  Understood? understood(String said, String output) => query<Understood?>(
+    (Brain brain) => Understood.parse(
+      brain.understoodWith(said, output, DateTime.now(), _phone),
+    ),
+  );
+
+  /// The prompt the phone's own model is asked under for [said] (ADR-0180).
+  String? understoodPrompt(String said) => query<String?>(
+    (Brain brain) => jsonDecode(brain.understoodPrompt(said)) as String?,
   );
 
   /// Asks the core a question that writes nothing, and rereads nothing
@@ -1427,6 +1480,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       ),
       start: _keep('startWith', brain.startWith(now, _phone), StartView.parse),
       ready: _keep('readyWith', brain.readyWith(now, _phone), Offer.parseAll),
+      firstSteps: _keep(
+        'firstSteps',
+        brain.firstSteps(now),
+        FirstStep.parseAll,
+      ),
       scrollWatch: _keep(
         'scrollWatch',
         brain.scrollWatch(now, _phone),
@@ -1491,12 +1549,35 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   Future<void> sense() async {
     final Brain? brain = _brain;
     if (brain == null || _safe) return;
-    final String nights = Rest.encode(await Rest.read());
     final int? minutes = brain.mayWatch ? await screen.today() : null;
     // Each only with its own grant in the log (ADR-0141): the core ignores
     // them otherwise anyway, and asking the phone would still be reading.
     final Map<String, Object?> allowed =
         jsonDecode(brain.signals()) as Map<String, Object?>;
+    // Sleep too, since ADR-0174: Android's permission alone is not the
+    // reader's yes.
+    // And the phone's own sensing, for a reader with no watch (ADR-0181):
+    // subscribed again on every open while both grants stand, and stopped -
+    // its nights deleted - the moment either does not.
+    final bool sensing = allowed['sleep_sensed'] == true;
+    if (sensing) {
+      unawaited(SleepSensing.start());
+    } else {
+      unawaited(SleepSensing.stop());
+    }
+    final String nights = allowed['sleep'] == true
+        ? Rest.encode(
+            sensing
+                ? SleepSensing.merged(
+                    await Rest.read(),
+                    await SleepSensing.nights(),
+                  )
+                : await Rest.read(),
+          )
+        : '[]';
+    final List<Map<String, Object?>> workouts = allowed['workouts'] == true
+        ? await Rest.workouts()
+        : const <Map<String, Object?>>[];
     final List<Map<String, Object?>> apps = allowed['apps'] == true
         ? await screen.apps()
         : const <Map<String, Object?>>[];
@@ -1507,11 +1588,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (!mounted) return;
     final bool sameApps = jsonEncode(apps) == jsonEncode(_apps);
     final bool sameBusy = jsonEncode(busy) == jsonEncode(_busy);
+    final bool sameWorkouts = jsonEncode(workouts) == jsonEncode(_workouts);
     if (nights == _nights &&
         minutes == _screenMinutes &&
         sameApps &&
         sameBusy &&
+        sameWorkouts &&
         steps == _steps) {
+      unawaited(_tellTheListener(allowed));
       return;
     }
     _nights = nights;
@@ -1519,7 +1603,53 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _apps = apps;
     _steps = steps;
     _busy = busy;
+    _workouts = workouts;
     _reread();
+    unawaited(_tellTheListener(allowed));
+  }
+
+  /// [words] to [number] in WhatsApp, written for the reader to send
+  /// (ADR-0182): the core builds the chat's address, and the phone opens it
+  /// as it opens any page - no messaging code of our own. A number the core
+  /// cannot use goes to the share sheet instead.
+  Future<bool> openChat(String number, String words) async {
+    final Brain? brain = _brain;
+    final String? link = brain == null
+        ? null
+        : jsonDecode(brain.chatLink(number, words)) as String?;
+    return link != null ? openPage(link) : shareText(words);
+  }
+
+  /// Messages while the reader is busy (ADR-0182): the core's busy stretches
+  /// and replies handed to the phone's listener, which follows them while the
+  /// app is closed - or, without the reader's yes, told to read nothing and
+  /// delete what it kept. Then what it caught, as the core tells it.
+  Future<void> _tellTheListener(Map<String, Object?> allowed) async {
+    final Brain? brain = _brain;
+    if (brain == null || !Platform.isAndroid) return;
+    final bool read = allowed['messages'] == true;
+    if (!read) {
+      await messaging.configure(read: false, reply: false);
+      messaging.digest = null;
+      return;
+    }
+    final Map<String, Object?> busy =
+        jsonDecode(brain.busyWith(DateTime.now(), _phone, messaging.words))
+            as Map<String, Object?>;
+    await messaging.configure(
+      read: true,
+      reply: allowed['busy_replies'] == true,
+      windows: jsonEncode(busy['windows'] ?? const <Object?>[]),
+      open: busy['open'] as String?,
+    );
+    final String caught = await messaging.caught();
+    final Brain? still = _brain;
+    if (!mounted || still == null) return;
+    messaging.digest = BusyDigest.parse(
+      still.messagesWith(DateTime.now(), caught),
+    );
+    // On Today until the reader clears it; deleted on the phone after a day.
+    messaging.notify();
   }
 
   /// Writes `NudgeHeard` for each nudge the phone says has fired and been
@@ -1566,8 +1696,28 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// The reader's own AI, or null before it has been opened.
   Assistant? get assistant => _assistant;
 
+  /// The phone's own small model (ADR-0180): whether it is here, and the one
+  /// thing it is asked. It writes a call; the core decides the rest.
+  final Understanding understanding = Understanding();
+
+  /// Messages while the reader is busy, and texts they ask for (ADR-0182).
+  final Messaging messaging = Messaging();
+
   /// This phone's connectors, or null before the keyring has been opened.
   Lender? get lender => _lender;
+
+  /// Publishes the connectors again after [sense], so the day lent is the
+  /// day Today shows (ADR-0175). See [Lender.publishIfStale].
+  Future<void> _lendAgain() async {
+    await sense();
+    final Brain? brain = _brain;
+    final Lender? lender = _lender;
+    if (!mounted || brain == null || lender == null) return;
+    await lender.publishIfStale(
+      BrainLending(brain, phone: _phone),
+      DateTime.now(),
+    );
+  }
 
   /// Turns a connector on, answering its address - or null when the host could
   /// not be reached, in which case nothing changed. ADR-0089.
@@ -1576,7 +1726,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final Lender? lender = _lender;
     if (brain == null || lender == null) return null;
     final String? address = await lender.turnOn(
-      BrainLending(brain),
+      BrainLending(brain, phone: _phone),
       connector,
       DateTime.now(),
     );
@@ -1590,7 +1740,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final Brain? brain = _brain;
     final Lender? lender = _lender;
     if (brain == null || lender == null) return;
-    await lender.turnOff(BrainLending(brain), connector, DateTime.now());
+    await lender.turnOff(
+      BrainLending(brain, phone: _phone),
+      connector,
+      DateTime.now(),
+    );
     if (mounted) _reread();
   }
 

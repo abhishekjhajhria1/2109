@@ -40,6 +40,12 @@
     <string name="glance_say">Say</string>
     <string name="glance_room">Room</string>
     <string name="glance_write">Write</string>
+    <!-- The widget's next thing to press (M21). -->
+    <string name="glance_next">Next · %1$s · %2$s</string>
+    <string name="glance_now">Now</string>
+    <string name="glance_ticked">Done: %1$s</string>
+    <string name="glance_done">Done</string>
+    <string name="glance_done_long">Mark it done</string>
 
     <!-- What the widget picker shows underneath the preview. One sentence, and
          it promises only what the widget actually does. -->
