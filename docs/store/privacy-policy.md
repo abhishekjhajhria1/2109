@@ -148,8 +148,10 @@ day or what you have learned.
 
 ## What we never do
 
-We do not sell data, show ads, use analytics or tracking SDKs of our own,
-or read other apps' notifications or screens without you asking each time.
+We do not sell data, show ads, or use analytics or tracking SDKs of our own.
+We do not read other apps' screens without you asking each time, or their
+notifications except as *Messages while you're busy* says above, after you
+turned it on.
 
 ## Children
 

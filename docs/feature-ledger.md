@@ -136,7 +136,8 @@ Rewritten 30 Oct 2026. **Built** here means in the code, passing its tests
 and in the release APK the owner installs. **Everything from ADR-0110
 (17 Oct) on has not yet been walked through on a phone by us** - plan step
 M07 does that - and three hosts are written but not deployed (marked). The
-website's count of 52 (`website/src/content/home.ts`, `EVERYTHING`) is the
+website's count (`website/src/content/home.ts`, `EVERYTHING`; 52 on 30 Oct, 73 in nine groups on
+19 Nov 2026, Horizon, the connectors and the small model left out as not switched on) is the
 same list as the first eight groups, in a reader's words.
 
 **It catches anything** - from any app, in one tap

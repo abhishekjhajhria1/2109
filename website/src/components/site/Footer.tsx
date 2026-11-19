@@ -9,6 +9,7 @@ const PRODUCT = [
   { href: "/#join", label: "Join the waitlist" },
 ];
 const MORE = [
+  { href: "/work", label: "For engineers and managers" },
   { href: "/guide", label: "Guide" },
   { href: "/privacy", label: "Privacy" },
   { href: "/contact", label: "Contact" },

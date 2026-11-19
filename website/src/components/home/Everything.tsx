@@ -1,4 +1,4 @@
-import { BellRing, Brain, CalendarClock, Check, CircleDashed, Inbox, RefreshCw, ScanText, ShieldCheck, Sprout } from "lucide-react";
+import { BellRing, Brain, CalendarClock, Check, CircleDashed, Inbox, Leaf, RefreshCw, ScanText, ShieldCheck, Sprout } from "lucide-react";
 import { Status } from "@/components/ui/badge";
 import { HorizonMark } from "@/components/site/HorizonMark";
 import { Reveal } from "@/components/site/Reveal";
@@ -14,6 +14,7 @@ const ICONS = {
   keep: RefreshCw,
   remember: Brain,
   grow: Sprout,
+  life: Leaf,
   yours: ShieldCheck,
 } as const;
 
@@ -47,12 +48,12 @@ export function Everything() {
           lede="Every one of them works in the beta now. Below them: what we're building now, and what comes next."
         />
 
-        <ul className="mt-14 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="mt-14 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {EVERYTHING.map((g, i) => {
             const Icon = ICONS[g.id as keyof typeof ICONS];
             const rest = g.items.slice(FIRST);
             return (
-              <Reveal as="li" key={g.id} delay={(i % 4) * 60} className="card flex flex-col p-6">
+              <Reveal as="li" key={g.id} delay={(i % 3) * 60} className="card flex flex-col p-6">
                 <div className="flex items-center justify-between gap-3">
                   <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/10 text-primary">
                     <Icon className="h-5 w-5" aria-hidden="true" />

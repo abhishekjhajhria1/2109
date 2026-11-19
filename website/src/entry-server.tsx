@@ -4,6 +4,7 @@ import { Writable } from "node:stream";
 import Home from "@/pages/Home";
 import Investors from "@/pages/Investors";
 import Guide from "@/pages/Guide";
+import Work from "@/pages/Work";
 import Privacy from "@/pages/Privacy";
 import Contact from "@/pages/Contact";
 import NotFound from "@/pages/NotFound";
@@ -13,6 +14,7 @@ export const PAGES: Record<string, ComponentType> = {
   "index.html": Home,
   "investors/index.html": Investors,
   "guide.html": Guide,
+  "work.html": Work,
   "privacy.html": Privacy,
   "contact.html": Contact,
   "404.html": NotFound,

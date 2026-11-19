@@ -10,7 +10,7 @@ import { SOURCES } from "@/content/home";
 // over a cool first light; the app to try, and the ways in under it; the
 // product in one framed panel of tabs; the gap nothing else fills; how it
 // works in three numbered panels; inside the AI, on a night-blue panel; the
-// founder's note; questions; and the waitlist. Everything else Saekhi does is
+// door for engineers and managers to /work (19 Nov 2026); the founder's note; questions; and the waitlist. Everything else Saekhi does is
 // on the guide. Below the first screen each section arrives as its own small
 // file; the prerendered HTML already holds all of it.
 const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
@@ -40,6 +40,7 @@ const Showcase = section(() => import("@/components/home/Showcase").then((m) => 
 const Gap = section(() => import("@/components/home/Gap").then((m) => ({ default: m.Gap })));
 const HowSteps = section(() => import("@/components/home/HowSteps").then((m) => ({ default: m.HowSteps })));
 const Engine = section(() => import("@/components/home/Engine").then((m) => ({ default: m.Engine })));
+const AtWork = section(() => import("@/components/home/AtWork").then((m) => ({ default: m.AtWork })));
 const Founder = section(() => import("@/components/home/Founder").then((m) => ({ default: m.Founder })));
 const Faq = section(() => import("@/components/home/Faq").then((m) => ({ default: m.Faq })));
 const Join = section(() => import("@/components/home/Join").then((m) => ({ default: m.Join })));
@@ -89,6 +90,7 @@ export const HOME_LINKS = [
   { href: "#see", label: "See it work" },
   { href: "#how", label: "How it works" },
   { href: "#ai", label: "Inside the AI" },
+  { href: "/work", label: "For work" },
   { href: "#faq", label: "Questions" },
 ];
 
@@ -114,6 +116,9 @@ export default function Home() {
         </Suspense>
         <Suspense>
           <Engine />
+        </Suspense>
+        <Suspense>
+          <AtWork />
         </Suspense>
         <Suspense>
           <Founder />
