@@ -115,12 +115,17 @@ graduate, so a graduating batch moves with Saekhi instead of churning.
 *"let's build it for managers working in any industry"*; 19 Nov 2026:
 *"Make the website looks as if it's gold mine for engineers and
 managers"*). `saekhi.com/work` (`src/pages/Work.tsx`, words in
-`src/content/work.ts`) shows them three things, each true today: their
-day and what Saekhi does about it (busy replies during a calendar-busy
-hour, what if, what can wait, the morning brief, Ask your notes), the
-roadmaps for their field counted from `content/` and never typed by hand,
-and how Saekhi is built (the Rust core, the append-only log, FSRS-6,
-offline, no analytics). **Gold mine** is the owner's picture of how rich
+`src/content/work.ts`) is a long editorial read in five chapters: the
+reader ticks what slipped in their own week and sees what Saekhi does
+about each (the urgency is theirs, not a story we tell); the research on
+the load; everything the beta does, group by group, then Building now and
+Next; the roadmaps for their field counted from `content/` and never typed
+by hand; and how Saekhi is built. **Its look is the site's ink and paper
+only - no glass, frost, glows or drawn phones - because the app's own look
+is going to change** (the owner, 19 Nov 2026: *"Something that explains
+everything and make viewer think how urgently they need it don't make it
+frost or app like we will change apps theme and styles too"*). Never a
+claim of hours saved: no study of Saekhi exists. **Gold mine** is the owner's picture of how rich
 the page should feel, never a word on it. What a working day still lacks -
 work hours and meetings as their own blocks, a meeting's title - is said
 as **Next**. Students stay the first group tested with and pitched to the

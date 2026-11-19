@@ -49,129 +49,107 @@ export const LOAD: { value: string; label: string; source: string; href: string;
   },
 ];
 
-export type Turn = {
-  id: string;
-  time: string;
-  happens: string;
-  without: string;
-  /** How many more things this leaves you holding, without Saekhi. */
-  held: number;
-  with: string;
-  feature: string;
-};
-
 /**
- * One Tuesday, played two ways. Every "with" line is a feature in the beta
- * today (docs/feature-ledger.md §2); the "without" lines are the same day
- * carried in your head. An example day, and said so on the page.
+ * Things that slip in a working week, for the reader to tick (the owner,
+ * 19 Nov 2026: "make viewer think how urgently they need it"). The urgency
+ * comes from their own week, not from a story we tell; each slip names what
+ * Saekhi does about it today, and every answer is in the beta.
  */
-export const TUESDAY: Turn[] = [
+export const SLIPS: { id: string; slip: string; answer: string; feature: string }[] = [
   {
-    id: "morning",
-    time: "08:45",
-    happens: "Before the first meeting.",
-    without: "Five apps open to work out what today even is.",
-    held: 2,
-    with: "The morning brief: what's due, what's waiting on you, and the one thing to do first.",
-    feature: "Morning brief",
+    id: "followup",
+    slip: "A follow-up you meant to send didn't go.",
+    answer: "Say \u201cremind me to send Priya the deck at 6\u201d. It becomes a task, rings at six, and takes Done or Later from the notification.",
+    feature: "Reminders",
   },
   {
-    id: "meeting",
-    time: "10:00",
-    happens: "The review runs until 11:30. Three people message.",
-    without: "They wait, wonder, and write again. You owe three replies.",
-    held: 3,
-    with: "The people you picked hear \u201cIn a meeting till 11:30\u201d, once. Afterwards: who wrote, about what, and replies one tap away.",
+    id: "waited",
+    slip: "Someone waited on you while you were stuck in a meeting.",
+    answer: "During a busy hour on your calendar, the people you picked hear your own \u201cin a meeting till 3:30\u201d, once. Afterwards: who wrote, about what, and replies one tap away.",
     feature: "Messages while you're busy",
   },
   {
     id: "screenshot",
-    time: "12:20",
-    happens: "A screenshot of the release plan lands in the team group.",
-    without: "It sits in your gallery. The date lives in your head, for now.",
-    held: 1,
-    with: "Shared to Saekhi: the deadline, the meeting link and the form pulled out, each one tap from a reminder.",
+    slip: "A deadline lived in a screenshot, and you remembered it late.",
+    answer: "Share the screenshot or PDF. Saekhi pulls out the dates, links, forms and numbers, each one tap from a reminder or your calendar.",
     feature: "Found in this",
   },
   {
-    id: "ask",
-    time: "14:05",
-    happens: "\u201cCould you also take the vendor review? Two hours a day.\u201d",
-    without: "You say yes, and find out on Thursday what it cost.",
-    held: 1,
-    with: "\u201cWhat if I start the vendor review, weekdays 2 hours a day?\u201d Your week, planned twice, and what changes, before you answer.",
+    id: "yes",
+    slip: "You said yes to something, then found out what it cost your week.",
+    answer: "Ask \u201cwhat if I start the vendor review, weekdays 2 hours a day?\u201d. Saekhi plans your week twice and says what changes, before you answer.",
     feature: "What if",
   },
   {
-    id: "remind",
-    time: "16:30",
-    happens: "\u201cI'll send Priya the deck at six.\u201d",
-    without: "You'll remember. Probably.",
-    held: 1,
-    with: "\u201cRemind me to send Priya the deck at 6\u201d becomes a task that rings at six. Done or Later, from the notification.",
-    feature: "Reminders",
-  },
-  {
-    id: "full",
-    time: "18:10",
-    happens: "Seven things left, and an evening that holds three.",
-    without: "Everything feels urgent, so everything stays.",
-    held: 2,
-    with: "Today says what can wait, never what's due today, and offers a free time to bring each back.",
+    id: "toomuch",
+    slip: "The day had more in it than the hours.",
+    answer: "Today says what can wait, never what's due today, and offers a free time to bring each one back.",
     feature: "What can wait",
   },
   {
-    id: "learn",
-    time: "21:00",
-    happens: "The system design piece you read at lunch.",
-    without: "Gone by Friday.",
-    held: 1,
-    with: "Kept in one tap, turned into cards, and brought back just before you'd forget it.",
+    id: "forgot",
+    slip: "You read something worth keeping, and it was gone within days.",
+    answer: "Keep it in one tap, turn it into cards, and Saekhi brings it back just before you'd forget it.",
     feature: "Spaced recall",
   },
   {
-    id: "night",
-    time: "22:30",
-    happens: "The day ends.",
-    without: "Tomorrow starts with whatever today dropped.",
-    held: 0,
-    with: "The evening look-back: what got done, what moves to tomorrow, one tap for how it felt.",
-    feature: "Evening look-back",
+    id: "fiveapps",
+    slip: "You opened five apps just to work out what today was.",
+    answer: "A morning brief at the time you choose: what's due, what's waiting on you, and the one thing to do first.",
+    feature: "Morning brief",
+  },
+  {
+    id: "where",
+    slip: "You knew you'd written it down somewhere.",
+    answer: "Ask what you kept. One search over notes, pages and highlights, answered on your phone with where each part came from.",
+    feature: "Ask your notes",
+  },
+  {
+    id: "week",
+    slip: "The week ended, and you couldn't say where it went.",
+    answer: "A Sunday look back at your week, and a letter each month written from your own record.",
+    feature: "Your week, your month",
   },
 ];
 
-export const TUESDAY_HELD = TUESDAY.reduce((n, t) => n + t.held, 0);
-
-/** The rest of a working day that the Tuesday does not show. */
-export type Moment = { id: string; title: string; says?: string; body: string; state: "live" | "building" | "next" };
-export const ALSO: Moment[] = [
-  {
-    id: "jobs",
-    title: "Say it once, get a draft back.",
-    says: "Schedule coffee with Max at 4",
-    body: "Typed in Ask, it comes back as an event, or an email as a draft, for your own calendar or mail.",
-    state: "live",
+/**
+ * Each group of EVERYTHING (content/home.ts, the one inventory of what the
+ * beta does), explained for a working person. The items under each come from
+ * EVERYTHING itself, so the page and the count never disagree.
+ */
+export const EXPLAIN: Record<string, { lead: string; example?: string }> = {
+  catch: {
+    lead: "Things reach you from every app at once. Saekhi takes them in wherever they land, with one tap, so nothing depends on you remembering where you saw it.",
+    example: "The release plan in the team group, the address in an email, the slide someone photographed.",
   },
-  {
-    id: "ask",
-    title: "\u201cWhere did I write that?\u201d",
-    body: "One search over your notes, kept pages and highlights, answered on your phone with the source of each part.",
-    state: "live",
+  read: {
+    lead: "Kept is not the same as handled. Saekhi reads what you hand it, on your phone, and finds what you would otherwise have to copy out by hand.",
+    example: "\u201cReview moved to Thursday 4 pm, Room 2\u201d becomes a time and a place, one tap from your calendar.",
   },
-  {
-    id: "rules",
-    title: "Your evenings, kept.",
-    says: "Keep Sundays free",
-    body: "Said once and kept with a tap: every plan after it places learning inside the rule, and Today says when a rule is why.",
-    state: "live",
+  plan: {
+    lead: "A list is not a day. Saekhi turns what's due, your calendar's busy hours and your own rules into a plan for today, with the reason for each thing in it.",
+    example: "Before you take on more, it weighs the new thing against your week.",
   },
-  {
-    id: "hours",
-    title: "Work hours and meetings as blocks.",
-    body: "Saekhi plans around your calendar's busy hours today. Working hours and meetings as their own blocks come next.",
-    state: "next",
+  remind: {
+    lead: "A few notifications, each one useful, at the moment it matters. A kind you ignore stops coming.",
+    example: "While you're in a meeting, the people you picked are told when you'll be free.",
   },
-];
+  keep: {
+    lead: "Days go sideways. Saekhi moves what didn't get done, takes changes said in a sentence, and keeps everything waiting on you in one place.",
+  },
+  remember: {
+    lead: "A second brain you can ask. Your notes, kept pages and highlights in one search, answered with where each part came from.",
+  },
+  grow: {
+    lead: "The other half of the job: getting better at it. Roadmaps for your field, cards from your own notes, and recall timed to just before you'd forget.",
+  },
+  life: {
+    lead: "The things a full week pushes out first, kept in view without becoming another chore.",
+  },
+  yours: {
+    lead: "It works offline, without an account, and nothing is read until you say so.",
+  },
+};
 
 /** How Saekhi is built, for an engineer reading the page. Each line is the code today. */
 export const BUILT: { title: string; body: string }[] = [
