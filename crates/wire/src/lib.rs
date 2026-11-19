@@ -917,6 +917,7 @@ pub fn append(session: &mut Session, pending_json: &str) -> Result<String, Strin
 }
 
 pub mod ai;
+pub mod busy;
 pub mod butler;
 pub mod facts;
 pub mod finding;
@@ -927,6 +928,7 @@ pub mod link;
 pub mod party;
 pub mod practice;
 pub mod ready;
+pub mod rules;
 pub mod signals;
 pub mod sources;
 pub mod tasks;
@@ -3531,7 +3533,8 @@ fn connector_from(word: &str) -> Result<Connector, String> {
     match word {
         "studied" => Ok(Connector::Studied),
         "notes" => Ok(Connector::Notes),
-        other => Err(format!("unknown connector {other}; expected studied or notes")),
+        "day" => Ok(Connector::Day),
+        other => Err(format!("unknown connector {other}; expected studied, notes or day")),
     }
 }
 
@@ -3670,12 +3673,13 @@ struct CatchingDto {
     folder_answered: bool,
 }
 
-/// Which connectors are open: `{studied, notes}`. ADR-0089.
+/// Which connectors are open: `{studied, notes, day}`. ADR-0089, ADR-0175.
 pub fn connectors(session: &Session) -> Result<String, String> {
     let shape = session.shape();
     encode(&ConnectorsDto {
         studied: shape.may_connect(Connector::Studied),
         notes: shape.may_connect(Connector::Notes),
+        day: shape.may_connect(Connector::Day),
     })
 }
 
@@ -3684,6 +3688,117 @@ pub fn connectors(session: &Session) -> Result<String, String> {
 struct ConnectorsDto {
     studied: bool,
     notes: bool,
+    day: bool,
+}
+
+/// A new reader's first steps on Today (ADR-0176): `[{key, title, said,
+/// done, concept, skill}]`, `key` one of `timetable`, `keep`, `learn`,
+/// `practise`, `path` - what a tap opens - with `concept` the topic `learn`
+/// starts and `skill` the skill `practise` opens. An empty list once all
+/// are done or the reader said *Not now* (`offer_declined` with the key
+/// `first-steps`), and the card is gone.
+pub fn first_steps(session: &Session, now_ms: f64) -> Result<String, String> {
+    encode(
+        &session
+            .first_steps(at(now_ms))
+            .into_iter()
+            .map(|s| FirstStepDto {
+                key: s.key,
+                title: s.title,
+                said: s.said,
+                done: s.done,
+                concept: s.concept.as_ref().map(id_of),
+                skill: s.skill.as_ref().map(|id| id.as_str().to_owned()),
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+#[derive(Serialize)]
+struct FirstStepDto {
+    key: &'static str,
+    title: String,
+    said: String,
+    done: bool,
+    concept: Option<String>,
+    skill: Option<String>,
+}
+
+/// What an AI app the reader connected may read about their day, or `null`
+/// while that connector is closed (ADR-0175): `{as_of_ms, today, said,
+/// blocks: [{start, minutes, kind, title}], week_said, week: [{day, line,
+/// due}], due: [{title, due}], exercise}`.
+///
+/// **Built by `connect::day` and only there**: this shapes it and adds
+/// nothing. `phone_json` is what the phone read today, as the day takes it,
+/// so the copy is the day Today shows.
+pub fn day_copy(
+    session: &Session,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+) -> Result<String, String> {
+    let phone = signals::phone_from(phone_json)?;
+    let Some(day) = brain_core::connect::day(session, at(now_ms), utc_offset_minutes, &phone)
+    else {
+        return Ok("null".to_owned());
+    };
+    encode(&DayCopyDto {
+        as_of_ms: now_ms,
+        today: day.today,
+        said: day.said,
+        blocks: day
+            .blocks
+            .into_iter()
+            .map(|b| DayBlockDto {
+                start: b.start,
+                minutes: b.minutes,
+                kind: b.kind,
+                title: b.title,
+            })
+            .collect(),
+        week_said: day.week_said,
+        week: day
+            .week
+            .into_iter()
+            .map(|d| DayAheadDto { day: d.day, line: d.line, due: d.due })
+            .collect(),
+        due: day.due.into_iter().map(|d| DueDto { title: d.title, due: d.due }).collect(),
+        exercise: day.exercise,
+    })
+}
+
+#[derive(Serialize)]
+struct DayCopyDto {
+    as_of_ms: f64,
+    today: String,
+    said: Option<String>,
+    blocks: Vec<DayBlockDto>,
+    week_said: String,
+    week: Vec<DayAheadDto>,
+    due: Vec<DueDto>,
+    exercise: Option<String>,
+}
+
+#[derive(Serialize)]
+struct DayBlockDto {
+    start: String,
+    minutes: u32,
+    kind: &'static str,
+    title: String,
+}
+
+#[derive(Serialize)]
+struct DayAheadDto {
+    day: String,
+    line: String,
+    due: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct DueDto {
+    title: String,
+    due: String,
 }
 
 /// Builds the op that allows, changes or withdraws noticing a drift - ADR-0099.

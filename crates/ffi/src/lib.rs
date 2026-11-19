@@ -2752,6 +2752,41 @@ pub unsafe extern "C" fn brain_studied(handle: *mut Brain, now_ms: f64) -> *mut 
     answering(handle, "studied", move |brain| brain_wire::studied(&brain.session, now_ms))
 }
 
+/// A new reader's first steps on Today (ADR-0176). See
+/// `brain_wire::first_steps`.
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_first_steps(handle: *mut Brain, now_ms: f64) -> *mut c_char {
+    answering(handle, "first_steps", move |brain| {
+        brain_wire::first_steps(&brain.session, now_ms)
+    })
+}
+
+/// What a connected AI app may read about the reader's day, or `null`
+/// (ADR-0175). See `brain_wire::day_copy`.
+///
+/// # Safety
+/// `handle` must be live, and the string NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_day_copy(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    answering(handle, "day_copy", move |brain| {
+        brain_wire::day_copy(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// What a connected AI app may read of what was written and saved, or `null`.
 /// See `brain_wire::written`.
 ///
@@ -3245,6 +3280,159 @@ pub unsafe extern "C" fn brain_day(
     })
 }
 
+/// Builds `ActingAllowed` for `busy_replies` or `send_sms` (ADR-0182).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_acting_allowed_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    act: *const c_char,
+    allowed: bool,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let act = borrow(act).map(str::to_owned);
+    answering(handle, "acting_allowed_op", move |_| {
+        brain_wire::busy::acting_allowed_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &act.ok_or("act was null or not valid UTF-8")?,
+            allowed,
+        )
+    })
+}
+
+/// When the reader is busy from now, and the reply for each stretch, in the
+/// reader's own words (ADR-0182). Writes nothing. See
+/// `brain_wire::busy::busy_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_busy_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    template: *const c_char,
+) -> *mut c_char {
+    let phone = borrow(phone_json).map(str::to_owned);
+    let template = borrow(template).map(str::to_owned);
+    answering(handle, "busy_with", move |brain| {
+        brain_wire::busy::busy_with(
+            &brain.session,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &template.ok_or("template was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// What the reader is told about the messages caught while they were busy,
+/// or `null` (ADR-0182). Writes nothing and keeps nothing. See
+/// `brain_wire::busy::messages_with`.
+///
+/// # Safety
+/// `handle` must be live, and `caught_json` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_messages_with(
+    handle: *mut Brain,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    caught_json: *const c_char,
+) -> *mut c_char {
+    let caught = borrow(caught_json).map(str::to_owned);
+    answering(handle, "messages_with", move |_| {
+        brain_wire::busy::messages_with(
+            now_ms,
+            utc_offset_minutes,
+            &caught.ok_or("caught_json was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A WhatsApp chat with a number and words in its box, as a JSON string, or
+/// `null` (ADR-0182). See `brain_wire::busy::chat_link`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_chat_link(
+    handle: *mut Brain,
+    number: *const c_char,
+    words: *const c_char,
+) -> *mut c_char {
+    let number = borrow(number).map(str::to_owned);
+    let words = borrow(words).map(str::to_owned);
+    answering(handle, "chat_link", move |_| {
+        brain_wire::busy::chat_link(
+            &number.ok_or("number was null or not valid UTF-8")?,
+            &words.ok_or("words was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A rule for the reader's days read from `text`, offered for a tap:
+/// `{said, go, done, op}`, or `null` when the words are not a rule
+/// (ADR-0183). Writes nothing. See `brain_wire::rules::rule_with`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rule_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    rule_id: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let rule_id = borrow(rule_id).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "rule_with", move |_| {
+        brain_wire::rules::rule_with(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &rule_id.ok_or("rule_id was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// Builds `RuleDropped` for `rule_id` (ADR-0183).
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rule_dropped_op(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    at_ms: f64,
+    rule_id: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let rule_id = borrow(rule_id).map(str::to_owned);
+    answering(handle, "rule_dropped_op", move |_| {
+        brain_wire::rules::rule_dropped_op(
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            at_ms,
+            &rule_id.ok_or("rule_id was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The reader's rules: `[{id, said, plain, kind, words}]` (ADR-0183).
+///
+/// # Safety
+/// `handle` must be live.
+#[no_mangle]
+pub unsafe extern "C" fn brain_rules(handle: *mut Brain) -> *mut c_char {
+    answering(handle, "rules", |brain| brain_wire::rules::rules(&brain.session))
+}
+
 /// Builds `SignalAllowed` for `apps` or `steps` (ADR-0141).
 ///
 /// # Safety
@@ -3525,6 +3713,58 @@ pub unsafe extern "C" fn brain_deed_with(
             utc_offset_minutes,
             &text.ok_or("text was null or not valid UTF-8")?,
         )
+    })
+}
+
+/// What the phone's own model understood of what the reader `said`, answered
+/// as the rules answer it, or `null` (ADR-0180): `{read_as, deed, told,
+/// intention}`, one of the last three set. `output` is the model's call as it
+/// wrote it; a name in it the reader did not say is refused. **Writes
+/// nothing**: a `deed`'s op is appended only when the reader taps. See
+/// `brain_wire::ready::understood_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_understood_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    said: *const c_char,
+    output: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let phone = borrow(phone_json).map(str::to_owned);
+    let said = borrow(said).map(str::to_owned);
+    let output = borrow(output).map(str::to_owned);
+    answering(handle, "understood_with", move |brain| {
+        brain_wire::ready::understood_with(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &said.ok_or("said was null or not valid UTF-8")?,
+            &output.ok_or("output was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// The prompt the phone's own model is asked under for what the reader
+/// said, as a JSON string (ADR-0180). The phone hands it to the model as is.
+///
+/// # Safety
+/// `handle` must be live, and `said` NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_understood_prompt(
+    handle: *mut Brain,
+    said: *const c_char,
+) -> *mut c_char {
+    let said = borrow(said).map(str::to_owned);
+    answering(handle, "understood_prompt", move |_| {
+        brain_wire::ready::understood_prompt(&said.ok_or("said was null or not valid UTF-8")?)
     })
 }
 
@@ -5208,7 +5448,7 @@ mod tests {
                     true,
                 )),
             );
-            for (id, which) in [("op-cs", "studied"), ("op-cn", "notes")] {
+            for (id, which) in [("op-cs", "studied"), ("op-cn", "notes"), ("op-cd", "day")] {
                 let op = brain_wasm::connector_allowed_op(id, now, which, true).expect("op");
                 wasm.append(&op).expect("appends");
                 take(brain_append(ffi, c(&op).as_ptr())).expect("appends");
@@ -5221,6 +5461,16 @@ mod tests {
                 take(brain_studied(ffi, now)),
             );
             same("what was written", written, take(brain_written(ffi, now)));
+            // ADR-0176: a new reader's first steps.
+            same(
+                "the first steps",
+                wasm.first_steps(now).expect("f"),
+                take(brain_first_steps(ffi, now)),
+            );
+            // ADR-0175: the day lent to the reader's own AI app.
+            let day = wasm.day_copy(now, 330, "{}").expect("d");
+            assert_ne!(day, "null", "the grant must have opened it");
+            same("the day lent", day, take(brain_day_copy(ffi, now, 330, c("{}").as_ptr())));
 
             // ADR-0090. A save filed against a concept on the phone and not in
             // the browser is a page that lights a star on one screen only, and

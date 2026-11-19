@@ -79,7 +79,7 @@ function phone(content) {
     }),
   );
   record(core.captureSavedOp("op-save", 1_700_000_400_000, "cap-1", "https://example.test/primes", "A page about primes I kept", "article", "hash-1", 900, undefined));
-  for (const which of ["studied", "notes"]) record(core.connectorAllowedOp(`op-${which}`, 1_700_000_500_000, which, true));
+  for (const which of ["studied", "notes", "day"]) record(core.connectorAllowedOp(`op-${which}`, 1_700_000_500_000, which, true));
   return brain;
 }
 
@@ -108,6 +108,7 @@ async function main() {
   const secrets = {
     studied: { read: hex(32), write: hex(32) },
     notes: { read: hex(32), write: hex(32) },
+    day: { read: hex(32), write: hex(32) },
   };
   const slot = (which) => JSON.parse(core.lendSlot(secrets[which].read)).slot;
 
@@ -187,6 +188,26 @@ async function main() {
   check("saved pages by title and address", saved.body.result.content[0].text.includes('"A page about primes I kept" <https://example.test/primes>'));
   const crossed = await rpc("notes", "tools/call", { name: "what_i_studied", arguments: {} });
   check("the notes address cannot reach the study tools", crossed.body.error?.code === -32602);
+
+  console.log("the day (ADR-0175)");
+  const dayCopy = brain.dayCopy(NOW, 330, "{}");
+  check("the core lends the day, the reader having opened it", dayCopy !== "null");
+  check("the day is published", (await publish("day", dayCopy)).status === 204);
+  const dayTools = await rpc("day", "tools/list", {});
+  check(
+    "the day address lists the three day tools",
+    JSON.stringify(dayTools.body.result.tools.map((t) => t.name)) === JSON.stringify(["my_day", "my_week", "whats_due"]),
+  );
+  const dayInit = await rpc("day", "initialize", { protocolVersion: "2025-06-18" });
+  check("it calls itself Saekhi — my day", dayInit.body.result.serverInfo.title === "Saekhi — my day");
+  const today = await rpc("day", "tools/call", { name: "my_day", arguments: {} });
+  check("my_day says today and how old the copy is", /^As of .*\n\nToday is /.test(today.body.result.content[0].text), today.body.result.content[0].text);
+  const week = await rpc("day", "tools/call", { name: "my_week", arguments: {} });
+  check("my_week has a line for each of seven days", (week.body.result.content[0].text.match(/^- /gm) ?? []).length === 7, week.body.result.content[0].text);
+  const due = await rpc("day", "tools/call", { name: "whats_due", arguments: {} });
+  check("whats_due answers", typeof due.body.result.content[0].text === "string" && !due.body.result.isError);
+  const dayCrossed = await rpc("day", "tools/call", { name: "my_notes", arguments: {} });
+  check("the day address cannot reach the notes tools", dayCrossed.body.error?.code === -32602);
 
   console.log("addresses that are not the reader's");
   const stranger = await rpc("studied", "tools/call", { name: "what_i_studied", arguments: {} }, hex(32));

@@ -9,7 +9,7 @@
   it rather than trust it.
 
   - **User defaults, 1C8F.1** - read and written only through the App Group
-    `group.com.constellation.constellation`, which the widget and the Keep
+    `group.com.saekhi.app`, which the widget and the Keep
     share extension also belong to: `Glance.swift` leaves the widget its copy,
     `Opening.swift` reads what a widget key asked for, and the extension leaves
     screenshots in the group's `Inbox/` (ADR-0078, ADR-0083). Nothing uses

@@ -184,46 +184,92 @@ class Palette {
     rim: Color(0x24FFFFFF),
   );
 
-  /// Warm dusk (ADR-0118, after ADR-0098): the in-between, a ground lifted
-  /// further off night with the contrast range narrowed at both ends - ink is
-  /// never white - and the stars half glowing.
+  /// Dusk, the hour between (ADR-0179, after ADR-0118's warm graphite and
+  /// ADR-0098): a slate lifted off Night, of the same cool family as Dawn
+  /// and Night, so the action blue belongs on it. The warm brown it replaced
+  /// was the last of the paper look, and the cool accent sat on it like a
+  /// sticker. The contrast range is still narrowed at both ends - the ground
+  /// is well above Night's, ink is never white - and the stars half glow.
   static const Palette dusk = Palette(
-    ground: Color(0xFF24221F),
-    surface: Color(0xFF2E2C28),
-    surfaceSunk: Color(0xFF1C1B18),
-    surfaceHover: Color(0xFF35332E),
-    rule: Color(0xFF55504A),
-    ruleSoft: Color(0xFF3A3733),
-    ink: Color(0xFFE6E2DB),
-    inkSoft: Color(0xFFBDB7AD),
-    inkFaint: Color(0xFF9F998F),
-    unlit: Color(0xFF7A746B),
+    ground: Color(0xFF1E2231),
+    surface: Color(0xFF282D3F),
+    surfaceSunk: Color(0xFF171A27),
+    surfaceHover: Color(0xFF2F3448),
+    rule: Color(0xFF4A506A),
+    ruleSoft: Color(0xFF343950),
+    ink: Color(0xFFE4E6F0),
+    inkSoft: Color(0xFFBBBFD2),
+    inkFaint: Color(0xFF9FA4BA),
+    unlit: Color(0xFF787D95),
     seen: Color(0xFFC9784A),
     encoded: Color(0xFFD2A955),
     mastered: Color(0xFF7BD3A2),
     cooling: Color(0xFFC98AAA),
     accent: Color(0xFFA8B9F7),
     onAccent: Color(0xFF14214F),
-    link: Color(0x24E6E2DB),
-    land: Color(0xFF2A2825),
-    landRise: Color(0xFF33302C),
-    glass: Color(0xD9282623),
+    link: Color(0x24E4E6F0),
+    land: Color(0xFF232738),
+    landRise: Color(0xFF2C3145),
+    glass: Color(0xD9222636),
     glassEdge: Color(0x1FFFFFFF),
     glow: 0.5,
     isDark: true,
-    base: Color(0xFF1E1C1A),
+    base: Color(0xFF191C29),
     orbs: <Color>[
-      Color(0x80C98A5A),
-      Color(0x80B07FB8),
-      Color(0x806FA8B0),
-      Color(0x80D9A15B),
-      Color(0x8077B38A),
+      Color(0x806E7BE0),
+      Color(0x80A07FD0),
+      Color(0x805FA8C0),
+      Color(0x80D98AA8),
+      Color(0x8070B8A0),
     ],
-    frost: Color(0x5C24221F),
+    frost: Color(0x5C1E2231),
     pane: Color(0x14FFFFFF),
     paneStrong: Color(0x1FFFFFFF),
     rim: Color(0x24FFFFFF),
   );
+
+  /// The palette [t] of the way from [a] to [b] (ADR-0179): what a change
+  /// of theme is drawn through, so the app turns from one to the other
+  /// rather than snapping. Dark flips at the middle; the orbs go one by one.
+  static Palette lerp(Palette a, Palette b, double t) {
+    if (t <= 0) return a;
+    if (t >= 1) return b;
+    Color c(Color x, Color y) => Color.lerp(x, y, t)!;
+    return Palette(
+      ground: c(a.ground, b.ground),
+      surface: c(a.surface, b.surface),
+      surfaceSunk: c(a.surfaceSunk, b.surfaceSunk),
+      surfaceHover: c(a.surfaceHover, b.surfaceHover),
+      rule: c(a.rule, b.rule),
+      ruleSoft: c(a.ruleSoft, b.ruleSoft),
+      ink: c(a.ink, b.ink),
+      inkSoft: c(a.inkSoft, b.inkSoft),
+      inkFaint: c(a.inkFaint, b.inkFaint),
+      unlit: c(a.unlit, b.unlit),
+      seen: c(a.seen, b.seen),
+      encoded: c(a.encoded, b.encoded),
+      mastered: c(a.mastered, b.mastered),
+      cooling: c(a.cooling, b.cooling),
+      accent: c(a.accent, b.accent),
+      onAccent: c(a.onAccent, b.onAccent),
+      link: c(a.link, b.link),
+      land: c(a.land, b.land),
+      landRise: c(a.landRise, b.landRise),
+      glass: c(a.glass, b.glass),
+      glassEdge: c(a.glassEdge, b.glassEdge),
+      glow: a.glow + (b.glow - a.glow) * t,
+      isDark: t < 0.5 ? a.isDark : b.isDark,
+      base: c(a.base, b.base),
+      orbs: <Color>[
+        for (int i = 0; i < b.orbs.length; i++)
+          i < a.orbs.length ? c(a.orbs[i], b.orbs[i]) : b.orbs[i],
+      ],
+      frost: c(a.frost, b.frost),
+      pane: c(a.pane, b.pane),
+      paneStrong: c(a.paneStrong, b.paneStrong),
+      rim: c(a.rim, b.rim),
+    );
+  }
 
   /// The page. Everything sits on this.
   final Color ground;

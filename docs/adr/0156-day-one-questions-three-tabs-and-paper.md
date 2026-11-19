@@ -1,6 +1,8 @@
 # ADR-0156: Day one asks, three tabs, and paper with glass only on the bar
 
-- **Status:** Accepted - 9 Nov 2026. Built the same day: `SleepSet`
+- **Status:** Accepted - 9 Nov 2026. §1 superseded in part by
+  [ADR-0185](0185-what-fills-your-days.md) (18 Nov 2026): the goal is no
+  longer required; *what fills your days* is. Built the same day: `SleepSet`
   (schema 27) and the reader's sleeping hours in the core
   (`crates/core/src/rest.rs`, `start.rs`), `brain_start_with`, the day-one
   questions (`app/lib/screens/begin.dart`), the bar as Today, Grow and You

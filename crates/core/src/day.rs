@@ -260,6 +260,9 @@ pub struct Plan {
     /// that is fuller than it holds, each with why, most waitable first.
     /// Nothing due today or overdue is ever here.
     pub can_wait: Vec<Waiting>,
+    /// Why study was left out or cut short, when one of the reader's own
+    /// rules is why (ADR-0183): *"Study stops at 11:00 pm, as you asked."*
+    pub rule_said: Option<String>,
 }
 
 /// A task the day has no room for today, and why (ADR-0169).
@@ -321,6 +324,46 @@ pub struct Known<'a> {
     /// Skills whose week needs a session today (ADR-0172), most behind
     /// first.
     pub practice: Vec<crate::practice::Due>,
+    /// The reader's own limits on study (ADR-0183): none after a time, none
+    /// before one, none on certain days. Classes, the gym and what the
+    /// reader timed themselves are not study, and stand.
+    pub limits: Limits,
+}
+
+/// The reader's own limits on study (ADR-0183), from their rules.
+#[derive(Clone, Default, PartialEq, Eq, Debug)]
+pub struct Limits {
+    /// No study block runs past this local minute.
+    pub until: Option<u16>,
+    /// No study block starts before this local minute.
+    pub from: Option<u16>,
+    /// No study on these days.
+    pub off: Vec<crate::op::Weekday>,
+}
+
+impl Limits {
+    /// The limits the reader's rules set: the earliest *after* and the latest
+    /// *before* win when there are two.
+    pub fn of<'a>(rules: impl Iterator<Item = &'a crate::op::Rule>) -> Limits {
+        let mut limits = Limits::default();
+        for rule in rules {
+            match rule {
+                crate::op::Rule::NoStudyAfter { minute } => {
+                    limits.until = Some(limits.until.map_or(*minute, |m| m.min(*minute)));
+                }
+                crate::op::Rule::NoStudyBefore { minute } => {
+                    limits.from = Some(limits.from.map_or(*minute, |m| m.max(*minute)));
+                }
+                crate::op::Rule::DayOff { day } => {
+                    if !limits.off.contains(day) {
+                        limits.off.push(*day);
+                    }
+                }
+                crate::op::Rule::Watch { .. } => {}
+            }
+        }
+        limits
+    }
 }
 
 /// What the phone knows that the log never holds (ADR-0073).
@@ -448,7 +491,17 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     });
 
     let starts = mark(now_ms).max(wakes);
-    let mut day = Day { blocks: Vec::new(), quiet_from, worked: 0, last_end: None };
+    let mut day = Day {
+        blocks: Vec::new(),
+        quiet_from,
+        worked: 0,
+        last_end: None,
+        // The reader's rules (ADR-0183): study placed only inside them.
+        study_from: known.limits.from.map(|m| local(i64::from(m))),
+        study_until: known.limits.until.map(|m| local(i64::from(m))),
+        study_off: known.limits.off.contains(&weekday_of(today)),
+        held: None,
+    };
 
     // ---- what the reader put at a time: placed first, where they put it ----
     let mut chosen: Vec<(&Task, i64)> = known
@@ -802,6 +855,17 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         })
         .collect();
 
+    // A rule of the reader's own that held study back is said, so a thinner
+    // day is never a mystery (ADR-0183).
+    let rule_said = day.held.map(|held| match (held, known.limits.until) {
+        (Held::After, Some(minute)) => {
+            format!("Study stops at {}, as you asked.", crate::life::clock(i64::from(minute)))
+        }
+        _ => format!(
+            "No study today: you keep {}s free.",
+            crate::butler::weekday_name(crate::rules::weekday_index(weekday_of(today)))
+        ),
+    });
     let mut blocks = day.blocks;
     blocks.sort_by_key(|block| block.starts);
 
@@ -861,6 +925,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         wake: known.sleep.wake,
         bed: known.sleep.bed,
         can_wait,
+        rule_said,
     }
 }
 
@@ -1006,10 +1071,27 @@ pub fn moved(
     Some(said)
 }
 
+/// Which of the reader's rules held study back today (ADR-0183).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Held {
+    /// The day is kept free.
+    Off,
+    /// Study ran into the time it stops.
+    After,
+}
+
 /// The timeline as it is built.
 struct Day {
     blocks: Vec<Block>,
     quiet_from: i64,
+    /// No study block starts before this (ADR-0183).
+    study_from: Option<i64>,
+    /// No study block runs past this (ADR-0183).
+    study_until: Option<i64>,
+    /// No study today at all (ADR-0183).
+    study_off: bool,
+    /// The rule that kept study out or cut it short, if one did.
+    held: Option<Held>,
     /// Minutes of work since the last break or gap.
     worked: u32,
     /// Where the last flowing block ended.
@@ -1021,6 +1103,20 @@ impl Day {
     /// block the reader chose, with a break first when fifty minutes of work
     /// have run together, and cut at quiet hours.
     fn place(&mut self, from: i64, fixed: &[(i64, i64)], mut block: Block) {
+        // The reader's own limits bind study, and only study (ADR-0183).
+        let studies = block.studies();
+        if studies && self.study_off {
+            self.held = Some(Held::Off);
+            return;
+        }
+        let from = match self.study_from {
+            Some(earliest) if studies => from.max(earliest),
+            _ => from,
+        };
+        let until = match self.study_until {
+            Some(latest) if studies => self.quiet_from.min(latest),
+            _ => self.quiet_from,
+        };
         if self.last_end.is_some_and(|end| from >= end + i64::from(BREAK_MINUTES) * MINUTE) {
             // A gap as long as a break is one.
             self.worked = 0;
@@ -1029,7 +1125,15 @@ impl Day {
             .then(|| clear(from, BREAK_MINUTES, fixed));
         let at = pause.map_or(from, |pause| pause + i64::from(BREAK_MINUTES) * MINUTE);
         let start = clear(at, block.minutes, fixed);
-        let minutes = block.minutes.min(minutes_between(start, self.quiet_from));
+        let minutes = block.minutes.min(minutes_between(start, until));
+        // Said only when the rule, not quiet hours, is what cut it.
+        if studies
+            && minutes < block.minutes
+            && until < self.quiet_from
+            && minutes_between(start, self.quiet_from) > minutes
+        {
+            self.held.get_or_insert(Held::After);
+        }
         // Nothing is placed that quiet hours would cut to nothing - and so no
         // break is left standing at the end of the evening with nothing after
         // it.
@@ -1353,6 +1457,7 @@ mod tests {
             fixed: Vec::new(),
             sleep: crate::rest::Hours::USUAL,
             practice: Vec::new(),
+            limits: Limits::default(),
         }
     }
 
@@ -1531,6 +1636,82 @@ mod tests {
         assert!(late.quiet && late.blocks.is_empty() && late.nudges.is_empty());
         let not_yet = plan(&known(None, &[]), Signals::default(), now(WEDNESDAY, 22, 40), IST);
         assert!(!not_yet.quiet);
+    }
+
+    #[test]
+    fn the_readers_rules_bind_study_and_only_study() {
+        // ADR-0183. Wednesday 20:00: with no rules, study is placed tonight.
+        // A task the reader timed for 9 pm: theirs, not study.
+        let open_task = task("t-call", None, Some(local(WEDNESDAY, 21, 0)), Some(20));
+        let tasks = [&open_task];
+        let free = plan(&known(None, &tasks), Signals::default(), now(WEDNESDAY, 20, 0), IST);
+        assert!(free.blocks.iter().any(Block::studies), "{:?}", kinds(&free));
+        assert_eq!(free.rule_said, None, "no rule, nothing to say");
+
+        // "Never study after 8:30": study stops there; the task still stands.
+        let mut ruled = known(None, &tasks);
+        ruled.limits =
+            Limits::of([crate::op::Rule::NoStudyAfter { minute: 20 * 60 + 30 }].iter());
+        let cut = plan(&ruled, Signals::default(), now(WEDNESDAY, 20, 0), IST);
+        let bound = local(WEDNESDAY, 20, 30);
+        for block in cut.blocks.iter().filter(|b| b.studies()) {
+            assert!(
+                block.starts.as_millis() + i64::from(block.minutes) * MINUTE <= bound,
+                "{block:?} runs past the rule"
+            );
+        }
+        assert!(cut.blocks.iter().any(|b| b.kind == BlockKind::Task), "{:?}", kinds(&cut));
+        // Said only when the rule is what cut study short.
+        let mut tight = known(None, &tasks);
+        tight.limits =
+            Limits::of([crate::op::Rule::NoStudyAfter { minute: 20 * 60 + 5 }].iter());
+        let short = plan(&tight, Signals::default(), now(WEDNESDAY, 20, 0), IST);
+        assert_eq!(
+            short.rule_said.as_deref(),
+            Some("Study stops at 8:05 pm, as you asked."),
+            "{:?} / {:?}",
+            kinds(&cut),
+            kinds(&short)
+        );
+
+        // "No study before 9" at 8 in the morning: none starts before nine.
+        let mut early = known(None, &tasks);
+        early.limits = Limits::of([crate::op::Rule::NoStudyBefore { minute: 9 * 60 }].iter());
+        let morning = plan(&early, Signals::default(), now(WEDNESDAY, 8, 0), IST);
+        assert!(morning
+            .blocks
+            .iter()
+            .filter(|b| b.studies())
+            .all(|b| b.starts.as_millis() >= local(WEDNESDAY, 9, 0)));
+
+        // "Keep Wednesdays free": no study today, and the task still stands.
+        let mut off = known(None, &tasks);
+        off.limits = Limits::of([crate::op::Rule::DayOff { day: Weekday::Wed }].iter());
+        let rest = plan(&off, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert!(!rest.blocks.iter().any(Block::studies), "{:?}", kinds(&rest));
+        assert!(rest.blocks.iter().any(|b| b.kind == BlockKind::Task));
+        assert_eq!(
+            rest.rule_said.as_deref(),
+            Some("No study today: you keep Wednesdays free.")
+        );
+    }
+
+    #[test]
+    fn two_rules_of_a_kind_keep_the_stricter() {
+        let limits = Limits::of(
+            [
+                crate::op::Rule::NoStudyAfter { minute: 23 * 60 },
+                crate::op::Rule::NoStudyAfter { minute: 22 * 60 },
+                crate::op::Rule::NoStudyBefore { minute: 8 * 60 },
+                crate::op::Rule::NoStudyBefore { minute: 9 * 60 },
+                crate::op::Rule::DayOff { day: Weekday::Sun },
+                crate::op::Rule::DayOff { day: Weekday::Sun },
+            ]
+            .iter(),
+        );
+        assert_eq!(limits.until, Some(22 * 60));
+        assert_eq!(limits.from, Some(9 * 60));
+        assert_eq!(limits.off, vec![Weekday::Sun]);
     }
 
     #[test]

@@ -92,7 +92,7 @@ final class Opening {
   /// happened once, and one left lying around would reopen the recorder every
   /// time the app came back to the foreground.
   private func fromTheWidget() -> String? {
-    guard let store = UserDefaults(suiteName: "group.com.constellation.constellation"),
+    guard let store = UserDefaults(suiteName: "group.com.saekhi.app"),
           let what = store.string(forKey: "glance.opening")
     else { return nil }
     store.removeObject(forKey: "glance.opening")

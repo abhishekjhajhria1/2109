@@ -30,8 +30,13 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.constellation.constellation"
+        // **The app's permanent name on Play** (ADR-0119, 12 Nov 2026): the
+        // reverse of saekhi.com, which the owner holds. Once one build is
+        // uploaded this can never change. `namespace` above stays
+        // `com.constellation.constellation`: that is only where the Kotlin
+        // lives, nobody outside sees it, and moving twenty-five files would
+        // change nothing a reader or Play can tell.
+        applicationId = "com.saekhi.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // **33, not Flutter's default 24** (ADR-0075, and ADR-0073 before it).
@@ -164,4 +169,16 @@ dependencies {
     // permission, sleep only, and what comes back is handed to the core as an
     // argument rather than written anywhere.
     implementation("androidx.health.connect:connect-client:1.1.0")
+
+    // **Sleep sensed by the phone, for a reader with no watch** (ADR-0181):
+    // Google's Sleep API, in Play services' location library. Absent on a
+    // phone without Play services, where the switch says the phone cannot.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    // **The phone's own small model, run here** (ADR-0180): Google's LiteRT-LM
+    // runtime, about 23 MB of native code per ABI. The model itself is not in
+    // the app - it is about 290 MB, chosen in Settings and fetched on Wi-Fi.
+    // Kept behind `Understanding`, our own channel, which hands back text and
+    // decides nothing.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
 }

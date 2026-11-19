@@ -6,8 +6,8 @@
 > app and the content.
 >
 > `crates/core`, `wire`, `link`, `store`, `wasm`, `ffi` and `server` are **built
-> and tested** — **1166 Rust tests, green on 25 Oct 2026**
-> (1141 on 20 Oct, 1120 on 18 Oct, 1104 on 17 Oct, 1047 on 4 Oct), with clippy silent at `-D warnings` and
+> and tested** — **1409 Rust tests, green on 19 Nov 2026**
+> (1166 on 25 Oct, 1141 on 20 Oct, 1120 on 18 Oct, 1104 on 17 Oct, 1047 on 4 Oct), with clippy silent at `-D warnings` and
 > every compiled core fresh. ADR-0110's notes (pinned, archived, labelled,
 > ticked, a band on Today), ADR-0111's found dates (*Coming up*, *Add to
 > calendar*, reminders), ADR-0115's kept pages, one search and related

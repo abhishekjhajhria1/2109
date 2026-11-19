@@ -41,12 +41,13 @@ node tools/build-content-site.cjs
 # The app
 cd app && flutter analyze && flutter test && cd ..
 
-# ... and the real app on the real core (ADR-0158): two students walk day one,
+# ... and the real app on the real core (ADR-0158): two students and a working
+# person (ADR-0185) walk day one,
 # Today, Ask, a review and Grow. `flutter test` SKIPS these loudly without a
 # host core; this is the run that does not. It found a courses-only student
 # told "10 cards due" that every hand-built view had missed.
 cargo build -p brain-ffi
-(cd app && LD_LIBRARY_PATH=../target/debug flutter test test/walk_test.dart test/walk_exam_test.dart)
+(cd app && LD_LIBRARY_PATH=../target/debug flutter test test/walk_test.dart test/walk_exam_test.dart test/walk_work_test.dart)
 
 # The extension: ten harnesses that need nothing built ...
 for t in palette page duration when ulid todo fading highlight popup scene; do
@@ -82,7 +83,7 @@ node extension/test/worker.cjs
 node extension/test/pairing.cjs           # a real Chrome and a real socket
 
 # The connector host (ADR-0089), end to end with the same nodejs core: the
-# phone's sealing, the host, and MCP as Claude sends it. 32 checks.
+# phone's sealing, the host, and MCP as Claude sends it. 40 checks.
 node connect/test/host.cjs
 
 # The party host (ADR-0096): five readers on five phones, the real core,

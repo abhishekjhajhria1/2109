@@ -227,7 +227,9 @@ class _ThemedState extends State<_Themed> {
       ),
     );
 
-    return Chrome(
+    // **The room changes light** (ADR-0179): a new theme is eased in over
+    // 420ms rather than swapped in one frame.
+    return AnimatedChrome(
       palette: palette,
       child: MapTarget(
         target: _mapTarget,

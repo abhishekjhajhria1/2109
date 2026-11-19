@@ -62,8 +62,16 @@ class MainActivity : FlutterActivity() {
         /** The most of a shared file read as text (ADR-0146): 3 MB. */
         private const val MOST_TEXT = 3 * 1024 * 1024
 
-        /** The steps permission's answer (ADR-0141). */
-        private const val STEPS_PERMISSION = 4812
+        /**
+         * The steps permission's answer (ADR-0141). It was 4812 until 12 Nov
+         * 2026, the same as [PICK_PHOTOS]: both answers came back to
+         * `onActivityResult` under one code, so picking photos also reported
+         * a steps answer and the other way round.
+         */
+        private const val STEPS_PERMISSION = 4818
+
+        /** The workouts permission's answer (ADR-0174). */
+        private const val WORKOUTS_PERMISSION = 4817
 
         /**
          * The four ways something outside the app can ask it to capture
@@ -149,6 +157,15 @@ class MainActivity : FlutterActivity() {
 
     /** A room into words. See [Ears]. */
     private var ears: Ears? = null
+
+    /** The phone's own small model (ADR-0180). See [Understanding]. */
+    private var understanding: Understanding? = null
+
+    /** Sleep sensed by the phone, for a reader with no watch (ADR-0181). */
+    private var sleepSensing: SleepSensing? = null
+
+    /** Messages while the reader is busy, and texts they ask for (ADR-0182). */
+    private var messages: Messages? = null
 
     /** The phone's health store. See [Rest]. */
     private var rest: Rest? = null
@@ -717,6 +734,38 @@ class MainActivity : FlutterActivity() {
         this.ears = listening
         ears.setMethodCallHandler(guarded("ears") { call, result -> listening.handle(call, result) })
 
+        // The phone's own small model, which understands what Ask's rules
+        // did not (ADR-0180). It writes a call; the core decides the rest.
+        val understood = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/understanding",
+        )
+        val understanding = Understanding(this)
+        this.understanding = understanding
+        understood.setMethodCallHandler(
+            guarded("understanding") { call, result -> understanding.handle(call, result) },
+        )
+
+        // Sleep sensed by the phone itself (ADR-0181): subscribed only with
+        // both grants in the log, kept on the phone for fourteen days.
+        val sensing = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/sleep",
+        )
+        val sleeping = SleepSensing(this, sensing)
+        this.sleepSensing = sleeping
+        sensing.setMethodCallHandler(guarded("sleep") { call, result -> sleeping.handle(call, result) })
+
+        // Messages while the reader is busy, and texts they ask Saekhi to
+        // send (ADR-0182): the core says when and what; this follows it.
+        val messaging = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "constellation/messages",
+        )
+        val talking = Messages(this, messaging)
+        this.messages = talking
+        messaging.setMethodCallHandler(guarded("messages") { call, result -> talking.handle(call, result) })
+
         // The nights behind the reviews (ADR-0073). Read, never stored.
         val nights = MethodChannel(
             engine.dartExecutor.binaryMessenger,
@@ -733,6 +782,12 @@ class MainActivity : FlutterActivity() {
             startActivityForResult(
                 sleepContract.createIntent(this, setOf(Rest.READ_STEPS)),
                 STEPS_PERMISSION,
+            )
+        }
+        sleep.askWorkouts = {
+            startActivityForResult(
+                sleepContract.createIntent(this, setOf(Rest.READ_EXERCISE)),
+                WORKOUTS_PERMISSION,
             )
         }
         this.rest = sleep
@@ -984,16 +1039,22 @@ class MainActivity : FlutterActivity() {
         // The recorder reads the grants back off the activity rather than out
         // of this array: its request carries one permission or two.
         ears?.onPermission(requestCode)
+        sleepSensing?.onPermission(requestCode)
+        messages?.onPermission(requestCode)
     }
 
     /** The health permission's answer, whatever it was. */
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        messages?.onResult(requestCode, resultCode, data)
         if (requestCode == SLEEP_PERMISSION) {
             rest?.onAnswer(sleepContract.parseResult(resultCode, data))
         }
         if (requestCode == STEPS_PERMISSION) {
             rest?.onStepsAnswer(sleepContract.parseResult(resultCode, data))
+        }
+        if (requestCode == WORKOUTS_PERMISSION) {
+            rest?.onWorkoutsAnswer(sleepContract.parseResult(resultCode, data))
         }
         if (requestCode == SCAN_PAGES) {
             val answer = scanning ?: return
@@ -1069,6 +1130,8 @@ class MainActivity : FlutterActivity() {
         speech = null
         ears?.close()
         ears = null
+        understanding?.close()
+        understanding = null
         rest?.close()
         rest = null
         catching?.close()

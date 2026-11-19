@@ -88,7 +88,7 @@
   /* Warm paper (ADR-0118, which replaced ADR-0054's graphite). The same
      values as the phone's `Palette.light` - the browser and the phone draw one
      learner in one set of colours. */
-  --ground: #f5f6fb;
+  --ground: #f0f1f8;
   --surface: #ffffff;
   --surface-sunk: #e8eaf4;
   --surface-hover: #eef0f8;
@@ -100,7 +100,7 @@
 
   /* The stellar sequence, as ink on paper — a step deeper than before, so each
      reads as ink against a ground that no longer tints it. */
-  --t-unlit: #8a8d94;
+  --t-unlit: #83868e;
   --t-seen: #c8641f;
   --t-encoded: #896600;
   --t-mastered: #05542e;
@@ -131,7 +131,7 @@
     /* Warm charcoal (ADR-0118), the phone's `Palette.dark`: never pure
        black, which smears light text for readers with astigmatism. The panel
        separates from the ground by value, #25231f on #1a1917. */
-    --ground: #0b0d1c;
+    --ground: #0a0c18;
     --surface: #151830;
     --surface-sunk: #070815;
     --surface-hover: #1c2038;

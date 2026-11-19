@@ -27,10 +27,23 @@ import android.service.quicksettings.TileService
  */
 class Keeping : TileService() {
 
-    @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {
         super.onClick()
 
+        // **Never from a locked phone** (plan step M04, Quick Settings
+        // guidance of 16 Oct 2026): a tile is reachable over the keyguard,
+        // and keeping what is on a screen is not something a stranger holding
+        // the phone may start. Locked, Android asks for the unlock first and
+        // runs this only after it.
+        if (isLocked) {
+            unlockAndRun { open() }
+        } else {
+            open()
+        }
+    }
+
+    @SuppressLint("StartActivityAndCollapseDeprecated")
+    private fun open() {
         val ask = Intent(this, KeepingScreen::class.java)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
 

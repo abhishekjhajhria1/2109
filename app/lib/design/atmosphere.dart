@@ -63,8 +63,16 @@ class Frost extends StatelessWidget {
         child: Padding(padding: padding, child: child),
       );
     }
+    // **Only the pane that leads the screen casts a shadow** (ADR-0178).
+    // A shadow under every card was depth spent on texture: nothing was
+    // above anything. The rest sit in the frost, flat, with their lit rim.
     return CustomPaint(
-      painter: GlassPaint(dark: p.isDark, radius: radius, strong: strong),
+      painter: GlassPaint(
+        dark: p.isDark,
+        radius: radius,
+        strong: strong,
+        lift: strong,
+      ),
       child: Padding(padding: padding, child: child),
     );
   }

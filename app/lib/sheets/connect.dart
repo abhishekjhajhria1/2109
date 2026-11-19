@@ -18,14 +18,42 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
 
-/// Opens the sheet for [connector]: `studied` or `notes`.
+/// Opens the sheet for [connector]: `day`, `studied` or `notes`.
 void showConnector(BuildContext context, String connector) {
   showSheet(context, (BuildContext c) => ConnectorSheet(connector: connector));
 }
 
 /// What the reader calls each connector.
-String connectorTitle(String connector) =>
-    connector == 'studied' ? 'What you studied' : 'Your notes';
+String connectorTitle(String connector) => switch (connector) {
+  'studied' => 'What you studied',
+  'day' => 'Your day',
+  _ => 'Your notes',
+};
+
+/// What each connector lends, and what it never does.
+(String, String) _connectorSays(String connector) => switch (connector) {
+  'studied' => (
+    'Lets an AI app you use — Claude, ChatGPT, Gemini and others — '
+        'see the paths you follow, which concepts you hold and how '
+        'well, and what is due, slipping and next.',
+    'Never the course itself: no explanations and no cards. It knows '
+        'the subject; this tells it where you are.',
+  ),
+  'day' => (
+    'Lets an AI app you use — Claude, ChatGPT, Gemini and others — '
+        'see your day as Saekhi plans it: what is left of today, the '
+        'week ahead, and what is due.',
+    'Never the name of anything in your calendar, only when you are '
+        'busy, and never your exam date. Separate from the others — '
+        'each can be on without the rest.',
+  ),
+  _ => (
+    'Lets an AI app you use read the notes you wrote here, and '
+        'what you saved by its title and address.',
+    'Never the pages you saved, only where they are. Separate from '
+        'what you studied — either can be on without the other.',
+  ),
+};
 
 /// The sheet. Every optional field is a seam for a test or the camera; the
 /// app passes none of them and reads the host instead.
@@ -39,7 +67,7 @@ class ConnectorSheet extends StatefulWidget {
     this.onDisconnect,
   });
 
-  /// `studied` or `notes`.
+  /// `day`, `studied` or `notes`.
   final String connector;
 
   /// Whether the grant is on. Null reads the core.
@@ -63,8 +91,6 @@ class _ConnectorSheetState extends State<ConnectorSheet> {
   bool _busy = false;
   bool _copied = false;
   bool _unreached = false;
-
-  bool get _studied => widget.connector == 'studied';
 
   Future<void> _connect() async {
     if (_busy) return;
@@ -121,21 +147,12 @@ class _ConnectorSheetState extends State<ConnectorSheet> {
       children: <Widget>[
         Heading(connectorTitle(widget.connector)),
         Text(
-          _studied
-              ? 'Lets an AI app you use — Claude, ChatGPT, Gemini and others — '
-                    'see the paths you follow, which concepts you hold and how '
-                    'well, and what is due, slipping and next.'
-              : 'Lets an AI app you use read the notes you wrote here, and '
-                    'what you saved by its title and address.',
+          _connectorSays(widget.connector).$1,
           style: Typo.body.copyWith(color: p.ink),
         ),
         const SizedBox(height: 8),
         Text(
-          _studied
-              ? 'Never the course itself: no explanations and no cards. It knows '
-                    'the subject; this tells it where you are.'
-              : 'Never the pages you saved, only where they are. Separate from '
-                    'what you studied — either can be on without the other.',
+          _connectorSays(widget.connector).$2,
           style: Typo.body.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 22),

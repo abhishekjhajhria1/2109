@@ -414,8 +414,9 @@ void main() {
     expect(find.text('Theme'), findsNothing);
     expect(find.text('YOUR RHYTHM'), findsNothing);
     expect(find.text('Share your map'), findsNothing);
-    // And the way to write is the same key in the same corner as on Today.
-    expect(find.bySemanticsLabel('Capture something'), findsOneWidget);
+    // The way in, with its word (ADR-0178).
+    expect(find.text('Add'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Add something')), findsOneWidget);
   });
 
   testWidgets('Today carries notes, once its band is on, through one door', (

@@ -199,7 +199,7 @@ Then Today: the constellation, `41 UNLIT`, a lead line
 Open *Review*, reveal an answer, grade it - then check the log actually grew:
 
 ```bash
-adb shell run-as com.constellation.constellation cat files/ops.jsonl
+adb shell run-as com.saekhi.app cat files/ops.jsonl
 ```
 
 One review writes **two** ops: a `card_created` for a card that existed only in
@@ -245,10 +245,40 @@ of it will get**:
 4. **Nothing left behind.** After the review:
 
    ```bash
-   adb shell run-as com.constellation.constellation ls cache/kept
+   adb shell run-as com.saekhi.app ls cache/kept
    ```
 
    is empty. A file there means a frame outlived its reading (ADR-0112 §6).
+
+### Before the first Play upload (plan M04 and M07)
+
+Each of these has passed every test in the repository and **none has run on
+a phone**. Do them on the release build (`node tools/build-apk.cjs`), not a
+debug one - R8 and the signing key are what differ.
+
+1. **It is signed with your key.** `apksigner verify --print-certs
+   app/build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` names your
+   upload key, not `Android Debug`.
+2. **It installs as `com.saekhi.app`** (ADR-0119) and launches. Long-press the
+   icon: the three shortcuts open Say it, Record and Write.
+3. **The tile from the lock screen.** Lock the phone, swipe down, tap *Keep
+   the screen* (and *Capture*): the phone asks to unlock **first**, then
+   Android's own prompt. Nothing may start over the keyguard.
+4. **A shared link (ADR-0115).** Share a real article to Saekhi. Search a word
+   from its body, not its title: the link is found. *Open the page* opens it.
+5. **A reminder with a time (ADR-0116, ADR-0122).** Ask *remind me at 6 to
+   call home*: a task appears, and at 6 the phone rings with it, the minute it
+   was set for (or within ten minutes if *Alarms & reminders* is off).
+6. **Backup and restore (ADR-0113).** `adb shell bmgr backupnow com.saekhi.app`,
+   uninstall, reinstall, `adb shell bmgr restore com.saekhi.app`: the notes
+   are back and the AI key is not.
+7. **Health Connect (ADR-0174).** Settings → *Sleep*, *Steps* and *Workouts
+   from your watch*: each asks Android only when turned on. With a watch
+   that writes to Health Connect, a gym session of 30 minutes ticks the day
+   in *Your week*; a walk does not.
+8. **The assistant vs Circle to Search.** With Saekhi as the assistant, a long
+   press of the power button opens Saekhi's review; on a phone with Circle to
+   Search, a long press of the navigation handle still opens Google's.
 
 ## If it goes wrong
 
@@ -262,7 +292,7 @@ of it will get**:
 - **`Error connecting to the service protocol` after the APK installs.** The
   previous `flutter run` did not release its port. The app is installed and
   running - only the debugger failed to attach. Relaunch it with
-  `adb shell am start -n com.constellation.constellation/.MainActivity`, or kill
+  `adb shell am start -n com.saekhi.app/com.constellation.constellation.MainActivity`, or kill
   the stale Dart VM and run again.
 - **A dialog saying some system app "keeps stopping".** That is the emulator's
   own service (Bluetooth, usually), not this app. Dismiss it;

@@ -46,7 +46,7 @@ class Walk {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final Walk walk = Walk(tester);
     await tester.pumpWidget(const ConstellationApp());
-    await walk.waitFor('What are you studying?');
+    await walk.waitFor('What fills your days?');
     // The shipped roadmaps load after the first frame; give them their time.
     await walk.settle(40);
     return walk;
@@ -91,6 +91,13 @@ class Walk {
     await tester.enterText(find.byType(EditableText).last, words);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(6);
+  }
+
+  /// Writes [words] in Ask's box without sending, as a reader does while
+  /// the doors under it narrow to what they typed.
+  Future<void> write(String words) async {
+    await tester.enterText(find.byType(EditableText).last, words);
+    await settle(4);
   }
 
   Future<void> ask(String words) async {

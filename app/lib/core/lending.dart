@@ -13,8 +13,8 @@
 ///
 /// ## What is sent, and what is never sent
 ///
-/// - **Sent:** the core's own answer for an open connector (`brain_studied` or
-///   `brain_written`), sealed on this phone with a key only the address holds
+/// - **Sent:** the core's own answer for an open connector (`brain_studied`,
+///   `brain_written` or `brain_day_copy`), sealed on this phone with a key only the address holds
 ///   (`crates/link/src/lend.rs`), filed under a slot derived from that key.
 ///   The host cannot open it. What the answer contains is decided in one place,
 ///   `crates/core/src/connect.rs`, and never includes the syllabus text.
@@ -50,13 +50,13 @@ import 'brain.dart';
 /// the build has none, which switches the whole feature off.
 const String connectHostUrl = String.fromEnvironment('BRAIN_CONNECT_URL');
 
-/// The two connectors, in the order You lists them.
-const List<String> connectorNames = <String>['studied', 'notes'];
+/// The three connectors, in the order You lists them (ADR-0089, ADR-0175).
+const List<String> connectorNames = <String>['day', 'studied', 'notes'];
 
 /// The calls a publish needs from the core. [Brain] provides them over FFI; a
 /// test provides a literal.
 abstract interface class LendingCore {
-  /// `{studied, notes}`: which connectors are open.
+  /// `{studied, notes, day}`: which connectors are open.
   String connectors();
 
   /// The answer for [connector] at [now], or `null` while it is closed.
@@ -74,16 +74,22 @@ abstract interface class LendingCore {
 
 /// [LendingCore] over the real core.
 class BrainLending implements LendingCore {
-  const BrainLending(this.brain);
+  const BrainLending(this.brain, {this.phone = '{}'});
 
   final Brain brain;
+
+  /// What the phone read today, for the day's copy (ADR-0175).
+  final String phone;
 
   @override
   String connectors() => brain.connectors();
 
   @override
-  String copyOf(String connector, DateTime now) =>
-      connector == 'studied' ? brain.studied(now) : brain.written(now);
+  String copyOf(String connector, DateTime now) => switch (connector) {
+    'studied' => brain.studied(now),
+    'day' => brain.dayCopy(now, phone),
+    _ => brain.written(now),
+  };
 
   @override
   String seal(String secretHex, String nonceHex, String copy) =>
@@ -211,6 +217,29 @@ class Lender {
     await publish(core, at, client: client);
   }
 
+  /// When this run last published, for [publishIfStale]. In memory only: a
+  /// fresh launch publishes anyway.
+  DateTime? _publishedAt;
+
+  /// The least time between two refreshes on coming back to the app. The
+  /// host's free store takes about a thousand writes a day for everybody
+  /// (ADR-0162), and a copy says how old it is, so once an hour is enough
+  /// for *Your day* (ADR-0175) to read today rather than this morning.
+  static const Duration refreshEvery = Duration(hours: 1);
+
+  /// [publish], unless this run published within [refreshEvery]. Called when
+  /// the reader comes back to the app; nothing at all for a reader who set
+  /// up no connector.
+  Future<int> publishIfStale(
+    LendingCore core,
+    DateTime now, {
+    HttpClient? client,
+  }) async {
+    final DateTime? last = _publishedAt;
+    if (last != null && now.difference(last) < refreshEvery) return 0;
+    return publish(core, now, client: client);
+  }
+
   /// Brings the host up to date with the log: a fresh copy for every open
   /// connector this phone holds secrets for, and a delete for every one that
   /// was closed. Answers how many requests the host accepted. Never throws.
@@ -220,6 +249,7 @@ class Lender {
     HttpClient? client,
   }) async {
     if (!configured || _held.isEmpty) return 0;
+    _publishedAt = now;
     try {
       final Map<String, dynamic> open = _decode(core.connectors());
       return await _using(client, (HttpClient http) async {

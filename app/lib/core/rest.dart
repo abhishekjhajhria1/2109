@@ -195,6 +195,76 @@ class Rest extends ChangeNotifier {
     }
   }
 
+  /// Whether Health Connect will answer about sleep, asked without taking
+  /// the channel's answers away from a [Rest] a screen is holding.
+  static Future<bool> sleepGranted([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      return await channel.invokeMethod<bool>('granted') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Asks for sleep, likewise - only after `SignalAllowed { sleep }` says
+  /// yes (ADR-0174).
+  static Future<void> askForSleep([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      await channel.invokeMethod<void>('ask');
+    } on Object {
+      // No screen to ask from.
+    }
+  }
+
+  /// Whether Health Connect will answer about workouts (ADR-0174).
+  static Future<bool> workoutsGranted([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      return await channel.invokeMethod<bool>('workoutsGranted') ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  /// Asks for workouts, only after `SignalAllowed { workouts }` says yes.
+  static Future<void> askForWorkouts([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      await channel.invokeMethod<void>('askWorkouts');
+    } on Object {
+      // No screen to ask from.
+    }
+  }
+
+  /// This week's workouts from a watch or a fitness app, as
+  /// `{ended_ms, minutes, kind}`, or none without the grant. Read, handed to
+  /// the core, dropped (ADR-0174): whether one counts is the core's answer.
+  static Future<List<Map<String, Object?>>> workouts([
+    MethodChannel channel = const MethodChannel('constellation/rest'),
+  ]) async {
+    try {
+      final List<Object?>? rows = await channel.invokeListMethod<Object?>(
+        'workouts',
+      );
+      return <Map<String, Object?>>[
+        for (final Object? row in rows ?? const <Object?>[])
+          if (row is Map<Object?, Object?>)
+            <String, Object?>{
+              'ended_ms': (row['ended_ms'] as num?)?.toInt() ?? 0,
+              'minutes': (row['minutes'] as num?)?.toInt() ?? 0,
+              'kind': row['kind'] is String ? row['kind'] : '',
+            },
+      ];
+    } on Object {
+      return const <Map<String, Object?>>[];
+    }
+  }
+
   /// Today's steps, or null without the grant. Read, handed to the core,
   /// dropped (ADR-0141).
   static Future<int?> steps([

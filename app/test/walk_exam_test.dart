@@ -17,8 +17,12 @@ void main() {
   ) async {
     final Walk walk = await Walk.begin(tester);
 
-    // Day one: the roadmap sheet closes on a pick, so the page behind says
-    // what was added - and the next tap cannot choose a second exam.
+    // Day one, page 1: what fills their days (ADR-0185).
+    await walk.tap('Studying');
+    await walk.tap('Continue');
+
+    // The roadmap sheet closes on a pick, so the page behind says what was
+    // added - and the next tap cannot choose a second exam.
     await walk.tap('An exam or roadmap');
     await walk.tap('GMAT Focus');
     expect(find.text('Added'), findsOneWidget);

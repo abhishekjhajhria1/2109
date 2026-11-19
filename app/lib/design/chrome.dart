@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter/widgets.dart';
 
+import 'motion.dart';
 import 'skin.dart';
 import 'tokens.dart';
 import 'type.dart';
@@ -43,4 +44,38 @@ class Chrome extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [Chrome] that turns from one palette to the next (ADR-0179) instead of
+/// snapping, so choosing a theme is felt as the room changing light. The
+/// app's root only: the camera and the tests draw [Chrome] with a fixed
+/// palette and nothing to turn.
+///
+/// A cross-fade of colour, not travel, so it stays under Reduce Motion -
+/// shorter, because the state change is what must stay legible.
+class AnimatedChrome extends StatelessWidget {
+  const AnimatedChrome({super.key, required this.palette, required this.child});
+
+  final Palette palette;
+  final Widget child;
+
+  /// How long the room takes to change light.
+  static const Duration turn = Duration(milliseconds: 420);
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<Palette>(
+    tween: _PaletteTween(end: palette),
+    duration: reduced(context) ? const Duration(milliseconds: 160) : turn,
+    curve: ease,
+    builder: (BuildContext context, Palette p, Widget? child) =>
+        Chrome(palette: p, child: child!),
+    child: child,
+  );
+}
+
+class _PaletteTween extends Tween<Palette> {
+  _PaletteTween({super.end});
+
+  @override
+  Palette lerp(double t) => Palette.lerp(begin ?? end!, end!, t);
 }

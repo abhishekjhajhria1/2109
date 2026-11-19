@@ -205,7 +205,7 @@ void main() {
 }
 
 String _today({double? recall, String? season}) =>
-    '{"headline":"Integers next: 38 concepts stand on it.",'
+    '{"headline":"Integers next: 38 other topics build on it.",'
     '"headline_kind":"next","due_cards":0,"due_minutes":0,'
     '"inbox_count":0,"inbox_minutes":0,"slipping":0,'
     '"next_to_learn":[],"census":{"unlit":41},"exams":["gmat"],'

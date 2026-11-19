@@ -1,12 +1,12 @@
 /// What can wait, when the day holds more than it has room for (ADR-0169,
 /// plan step M36).
 ///
-/// Under what cannot be missed on Today: the core's sentence (*"2 things can
-/// wait, so today fits."*), then each task with why - *"Due Friday, and
-/// today is full"* - and **Bring back** where today still has a free time
-/// for it. The tap writes the task again with that time, so it is placed
-/// there and the rest of the day flows around it. Nothing due today or
-/// overdue is ever here: the core never says those can wait.
+/// In *Needs you* (ADR-0184), under what else waits: the core's sentence (*"2
+/// things can wait, so today fits."*), then each task with why - *"Due Friday,
+/// and today is full"* - and **Bring back** where today still has a free time
+/// for it. The tap writes the task again with that time, so it is placed there
+/// and the rest of the day flows around it. Nothing due today or overdue is
+/// ever here: the core never says those can wait.
 ///
 /// Every word and every time is the core's; this draws them. Absent on a
 /// day that fits, which is most days.

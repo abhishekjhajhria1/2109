@@ -177,7 +177,7 @@ Four steps, about two minutes:
    *Say it* (one key, home screen and Lock Screen), and the iOS 18 capture
    control.
 3. **Signing & Capabilities → + Capability → App Groups**, on **both** targets,
-   and tick `group.com.constellation.constellation` on each. Xcode will offer
+   and tick `group.com.saekhi.app` on each. Xcode will offer
    to create it on your account.
 4. Set the widget target's **Minimum Deployment** to **iOS 17.0** - *not*
    Runner's, which is 15.0 and will not compile this file. An extension may
@@ -221,7 +221,7 @@ widget, the target is not in `project.pbxproj`, for the same reason.
    `KeepViewController` as the principal class, so no storyboard is wanted -
    remove `NSExtensionMainStoryboard` if Xcode added one.
 3. **Signing & Capabilities → + Capability → App Groups** on the new target,
-   ticking `group.com.constellation.constellation` — the one Runner and the
+   ticking `group.com.saekhi.app` — the one Runner and the
    widget already use.
 4. **Minimum Deployment: iOS 15.0**, the same as Runner. Nothing in it is newer.
 5. **Then take the old claim out of `Runner/Info.plist`**: `CFBundleDocumentTypes`

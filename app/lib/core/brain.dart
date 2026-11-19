@@ -40,7 +40,7 @@ import 'package:ffi/ffi.dart';
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 31;
+const int expectedSchema = 36;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -631,6 +631,29 @@ typedef _WithC =
     Pointer<Utf8> Function(Pointer<Void>, Double, Int16, Pointer<Utf8>);
 typedef _WithD =
     Pointer<Utf8> Function(Pointer<Void>, double, int, Pointer<Utf8>);
+
+/// `brain_understood_with`: handle, an op id, now, offset, the phone, what
+/// the reader said, and what the phone's own model wrote (ADR-0180).
+typedef _UnderstoodC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _UnderstoodD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
 
 /// `brain_moved_with`: handle, now, offset, the phone, what was kept.
 /// `brain_deed_with`: an op id, a moment and the words said.
@@ -1713,6 +1736,10 @@ class Brain {
   /// Which connectors are open (ADR-0089), as JSON: `{studied, notes}`.
   String connectors() => _plain('brain_connectors');
 
+  /// A new reader's first steps on Today (ADR-0176): `[{key, title, said,
+  /// done, concept}]`, empty once all three are done.
+  String firstSteps(DateTime now) => _at('brain_first_steps', now);
+
   /// Opens, or closes, one connector: `studied` or `notes`.
   ///
   /// **Per connector, and never both at once.** What somebody studied and what
@@ -1746,6 +1773,12 @@ class Brain {
   /// literal `null` while that connector is closed. Built by the core and
   /// nowhere else (`connect.rs`): names and standings, never the syllabus.
   String studied(DateTime now) => _at('brain_studied', now);
+
+  /// What a connected AI app may read about the reader's day, or `null`
+  /// while that connector is closed (ADR-0175). [phoneJson] is what the
+  /// phone read today, so the copy is the day Today shows.
+  String dayCopy(DateTime now, String phoneJson) =>
+      _with('brain_day_copy', now, phoneJson);
 
   /// What a connected AI app may read of what was written and saved, as JSON,
   /// or `null` while that connector is closed.
@@ -1934,6 +1967,92 @@ class Brain {
     } finally {
       calloc.free(opId);
       calloc.free(which);
+    }
+  }
+
+  /// Records the reader allowing, or withdrawing, something Saekhi does for
+  /// them (ADR-0182): `busy_replies` or `send_sms`.
+  void allowActing(String act, bool allowed, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> which = act.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_acting_allowed_op',
+          _lib.lookupFunction<_SignalC, _SignalD>('brain_acting_allowed_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            which,
+            allowed,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(which);
+    }
+  }
+
+  /// A WhatsApp chat with [number], [words] in its box, as a JSON string the
+  /// phone opens like any page, or `null` (ADR-0182).
+  String chatLink(String number, String words) {
+    final Pointer<Utf8> n = number.toNativeUtf8();
+    final Pointer<Utf8> w = words.toNativeUtf8();
+    try {
+      return _take(
+        'brain_chat_link',
+        _lib.lookupFunction<_TwoTextC, _TwoTextD>('brain_chat_link')(
+          _handle,
+          n,
+          w,
+        ),
+      );
+    } finally {
+      calloc.free(n);
+      calloc.free(w);
+    }
+  }
+
+  /// When the reader is busy from now, and the reply for each stretch in
+  /// their own words [template] (ADR-0182): `{windows, open}`. Writes
+  /// nothing.
+  String busyWith(DateTime now, String phoneJson, String template) {
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = template.toNativeUtf8();
+    try {
+      return _take(
+        'brain_busy_with',
+        _lib.lookupFunction<_MovedC, _MovedD>('brain_busy_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
+  /// What the reader is told about the messages the phone caught while they
+  /// were busy, or `null` (ADR-0182): `{said, rows}`. Keeps nothing.
+  String messagesWith(DateTime now, String caughtJson) {
+    final Pointer<Utf8> caught = caughtJson.toNativeUtf8();
+    try {
+      return _take(
+        'brain_messages_with',
+        _lib.lookupFunction<_WithC, _WithD>('brain_messages_with')(
+          _handle,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          caught,
+        ),
+      );
+    } finally {
+      calloc.free(caught);
     }
   }
 
@@ -2151,6 +2270,58 @@ class Brain {
     }
   }
 
+  // ---- The reader's own rules (ADR-0183) ----
+
+  /// A rule for the reader's days read from [text], offered as a deed is:
+  /// `{said, go, done, op}`, or `null`. **Writes nothing** - [append] the
+  /// `op` only when the reader taps.
+  String ruleWith(String text, DateTime now) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> rule = 'rule-${mintOpId()}'.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_rule_with',
+        _lib.lookupFunction<_TwoTextOpC, _TwoTextOpD>('brain_rule_with')(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          rule,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(rule);
+      calloc.free(words);
+    }
+  }
+
+  /// The reader's rules: `[{id, said, plain, kind, words}]`.
+  String rules() => _plain('brain_rules');
+
+  /// Takes the rule [id] away.
+  void dropRule(String id, {DateTime? at}) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> rule = id.toNativeUtf8();
+    try {
+      append(
+        _take(
+          'brain_rule_dropped_op',
+          _lib.lookupFunction<_OpC, _OpD>('brain_rule_dropped_op')(
+            _handle,
+            opId,
+            (at ?? DateTime.now()).millisecondsSinceEpoch.toDouble(),
+            rule,
+          ),
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(rule);
+    }
+  }
+
   /// Something said to be done to the day, as an offer, or `null`
   /// (ADR-0165): `{said, go, done, op}`. **Writes nothing** - [append] the
   /// `op` it carries only when the reader taps.
@@ -2173,6 +2344,49 @@ class Brain {
       calloc.free(words);
     }
   }
+
+  /// What the phone's own model wrote for what the reader [said], answered as
+  /// the rules answer it, or `null` (ADR-0180): `{read_as, deed, told,
+  /// intention}`, one of the last three set. A name in it the reader did not
+  /// say is refused. **Writes nothing** - a `deed`'s op is [append]ed only
+  /// when the reader taps.
+  String understoodWith(
+    String said,
+    String output,
+    DateTime now,
+    String phoneJson,
+  ) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = said.toNativeUtf8();
+    final Pointer<Utf8> written = output.toNativeUtf8();
+    try {
+      return _take(
+        'brain_understood_with',
+        _lib.lookupFunction<_UnderstoodC, _UnderstoodD>(
+          'brain_understood_with',
+        )(
+          _handle,
+          opId,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+          written,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(phone);
+      calloc.free(words);
+      calloc.free(written);
+    }
+  }
+
+  /// The prompt the phone's own model is asked under for [said], as a JSON
+  /// string (ADR-0180): the one it was trained on.
+  String understoodPrompt(String said) =>
+      _withText('brain_understood_prompt', said);
 
   /// A task that could wait, brought back to [back] (ADR-0169): the op to
   /// append on the tap, or `null`. Writes nothing.

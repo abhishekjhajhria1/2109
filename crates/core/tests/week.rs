@@ -10,6 +10,7 @@
 
 use brain_core::day::BlockKind;
 use brain_core::ids::{CourseId, ExamId, OpId, TaskId};
+use brain_core::life::Workout;
 use brain_core::op::{
     ClassSlot, CourseKind, ExerciseKind, NudgeKind, Op, OpKind, PendingOp, Signal, Weekday,
 };
@@ -112,7 +113,11 @@ fn task(id: &str, due: Option<Timestamp>, planned: Option<Timestamp>, minutes: u
 }
 
 fn calendar(allowed: bool) -> OpKind {
-    OpKind::SignalAllowed { signal: Signal::Calendar, allowed }
+    signal(Signal::Calendar, allowed)
+}
+
+fn signal(signal: Signal, allowed: bool) -> OpKind {
+    OpKind::SignalAllowed { signal, allowed }
 }
 
 /// The days this week's sessions are planned on, Monday as 0.
@@ -265,7 +270,9 @@ fn a_missed_day_is_never_made_up_twice_over() {
 
 #[test]
 fn after_a_short_night_a_walk_is_offered_instead_of_a_hard_session() {
-    let week = Week::new().on(at(MONDAY, 7, 0), plan(3, 60, (17, 0), (21, 30), true));
+    let week = Week::new()
+        .on(at(MONDAY, 6, 59), signal(Signal::Sleep, true))
+        .on(at(MONDAY, 7, 0), plan(3, 60, (17, 0), (21, 30), true));
     let phone = Phone {
         nights: vec![Night { woke: at(MONDAY, 6, 30), minutes: 4 * 60 }],
         ..Phone::default()
@@ -273,6 +280,72 @@ fn after_a_short_night_a_walk_is_offered_instead_of_a_hard_session() {
     let today = week.session.life_today(now(MONDAY, 8, 0), IST, &phone);
     let session = today.exercise.expect("plan").today.expect("today");
     assert!(session.walk_instead);
+}
+
+#[test]
+fn a_short_night_is_not_read_without_the_sleep_grant() {
+    // ADR-0174: the same night, sent by the phone, changes nothing until the
+    // reader turns sleep on.
+    let week = Week::new().on(at(MONDAY, 7, 0), plan(3, 60, (17, 0), (21, 30), true));
+    let phone = Phone {
+        nights: vec![Night { woke: at(MONDAY, 6, 30), minutes: 4 * 60 }],
+        ..Phone::default()
+    };
+    let today = week.session.life_today(now(MONDAY, 8, 0), IST, &phone);
+    let session = today.exercise.expect("plan").today.expect("today");
+    assert!(!session.walk_instead);
+    assert!(week.session.slept(&phone.nights).is_empty());
+}
+
+fn workout(day: i64, hour: i64, minutes: u32, kind: Option<ExerciseKind>) -> Workout {
+    Workout { ended: at(day, hour, 0), minutes, kind }
+}
+
+#[test]
+fn a_gym_workout_from_the_watch_counts_as_that_days_session() {
+    let week = Week::new()
+        .on(at(MONDAY - 1, 9, 0), signal(Signal::Workouts, true))
+        .on(at(MONDAY - 1, 9, 1), plan(3, 60, (17, 0), (21, 30), false));
+    // Monday evening at the gym, recorded by the watch: 50 minutes.
+    let phone = Phone {
+        workouts: vec![workout(MONDAY, 18, 50, Some(ExerciseKind::Gym))],
+        ..Phone::default()
+    };
+    let exercise =
+        week.session.life_today(now(MONDAY, 21, 0), IST, &phone).exercise.expect("a plan");
+    assert_eq!(exercise.done, 1);
+    assert_eq!(exercise.days[0].state, brain_core::life::DayState::Done);
+}
+
+#[test]
+fn a_walk_or_a_short_workout_never_ticks_a_gym_plan() {
+    let week = Week::new()
+        .on(at(MONDAY - 1, 9, 0), signal(Signal::Workouts, true))
+        .on(at(MONDAY - 1, 9, 1), plan(3, 60, (17, 0), (21, 30), false));
+    // A walk to class the watch recorded on its own, and ten minutes of
+    // weights: neither is a session of an hour at the gym.
+    let phone = Phone {
+        workouts: vec![
+            workout(MONDAY, 9, 40, Some(ExerciseKind::Walk)),
+            workout(MONDAY, 18, 10, Some(ExerciseKind::Gym)),
+        ],
+        ..Phone::default()
+    };
+    let exercise =
+        week.session.life_today(now(MONDAY, 21, 0), IST, &phone).exercise.expect("a plan");
+    assert_eq!(exercise.done, 0);
+}
+
+#[test]
+fn workouts_are_not_read_without_their_grant() {
+    let week = Week::new().on(at(MONDAY - 1, 9, 1), plan(3, 60, (17, 0), (21, 30), false));
+    let phone = Phone {
+        workouts: vec![workout(MONDAY, 18, 50, Some(ExerciseKind::Gym))],
+        ..Phone::default()
+    };
+    let exercise =
+        week.session.life_today(now(MONDAY, 21, 0), IST, &phone).exercise.expect("a plan");
+    assert_eq!(exercise.done, 0);
 }
 
 #[test]

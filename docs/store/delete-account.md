@@ -26,5 +26,13 @@ it is done.
 - **Not on our host at all:** your notes, saves and study history. They are on
   your phone. Deleting the app deletes them; Android may keep an encrypted
   backup in your Google account, which you control in your phone's settings.
-- **Connectors:** turning a connector off in the app stops it being offered;
-  [state what happens to the stored copy and when].
+- **Connectors:** turning a connector off in the app (*What you studied*,
+  *Your notes* or *Your day*) deletes its copy from our connector host at once,
+  and the address you gave your AI app stops working. If the phone is offline,
+  it deletes the copy the next time Saekhi opens with a connection. A copy
+  you never turn off is replaced when Saekhi opens (at most once an hour), and
+  you can ask us to delete it at [contact address].
+- **Saekhi Horizon:** the relay keeps nothing you asked or were answered. A
+  count of today's answers, under a random number made on your phone, is
+  deleted after two days. An answer you reported, with its reason, is kept for
+  90 days without that number, then deleted.

@@ -1,5 +1,6 @@
-/// Day one (ADR-0156): four questions, the goal required, every answer an
-/// op the moment it is given, a skipped schedule offered to the phone.
+/// Day one (ADR-0156, ADR-0185): what fills your days first and required,
+/// the studying page only for those who study, every answer an op the moment
+/// it is given, a skipped schedule offered to the phone.
 library;
 
 import 'package:constellation/core/answers.dart';
@@ -13,7 +14,7 @@ import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CoreView _view({bool started = false}) => CoreView(
+CoreView _view({bool started = false, String? days}) => CoreView(
   today: TodayView.parse('{}'),
   exams: const <ExamStanding>[],
   nodes: const <MapNode>[],
@@ -28,7 +29,9 @@ CoreView _view({bool started = false}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
-  start: StartView.parse('{"started":$started}'),
+  start: StartView.parse(
+    '{"started":$started,"days":${days == null ? 'null' : '"$days"'}}',
+  ),
 );
 
 typedef _Op = (String, Map<String, Object?>);
@@ -41,7 +44,11 @@ class _Harness {
   int learned = 0;
 }
 
-Future<_Harness> _begin(WidgetTester tester, {bool started = false}) async {
+Future<_Harness> _begin(
+  WidgetTester tester, {
+  bool started = false,
+  String? days,
+}) async {
   final _Harness h = _Harness();
   await tester.binding.setSurfaceSize(const Size(412, 915));
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -56,7 +63,7 @@ Future<_Harness> _begin(WidgetTester tester, {bool started = false}) async {
             child: Shell(
               destinations: const <Dest>[Dest.today],
               build: (BuildContext c, Dest d) => Begin(
-                view: _view(started: started),
+                view: _view(started: started, days: days),
                 arrive: h.arrived.add,
                 write: (String k, Map<String, Object?> f) =>
                     h.written.add((k, f)),
@@ -74,30 +81,93 @@ Future<_Harness> _begin(WidgetTester tester, {bool started = false}) async {
   return h;
 }
 
+/// Answers the first question and goes on.
+Future<void> _fills(WidgetTester tester, String label) async {
+  await tester.tap(find.text(label));
+  await tester.pump();
+  await tester.tap(find.text('Continue'));
+  await tester.pump();
+}
+
 void main() {
+  testWidgets('the first question is required, one tap, and written at once', (
+    WidgetTester tester,
+  ) async {
+    final _Harness h = await _begin(tester);
+    expect(find.text('What fills your days?'), findsOneWidget);
+    expect(find.text('1 of 5'), findsOneWidget);
+    expect(find.text('Continue'), findsNothing);
+    expect(find.text('Skip this question'), findsNothing);
+    expect(find.textContaining('"Something else" is fine'), findsOneWidget);
+    await tester.tap(find.text('Both'));
+    await tester.pump();
+    expect(h.written.single.$1, 'days');
+    expect(h.written.single.$2, <String, Object?>{'days': 'both'});
+    expect(h.arrived.first, isTrue, reason: 'the screen stays up meanwhile');
+    expect(find.text('Continue'), findsOneWidget);
+  });
+
+  testWidgets(
+    'a working person is not asked what they study, and may skip the goal',
+    (WidgetTester tester) async {
+      final _Harness h = await _begin(tester);
+      await tester.tap(find.text('Working'));
+      await tester.pump();
+      expect(find.text('1 of 4'), findsOneWidget, reason: 'one page fewer');
+      await tester.tap(find.text('Continue'));
+      await tester.pump();
+      expect(find.text('What are you studying?'), findsNothing);
+      expect(find.text('Anything you want to get better at?'), findsOneWidget);
+      expect(find.text('2 of 4'), findsOneWidget);
+      await tester.tap(find.text('Skip this question'));
+      await tester.pump();
+      expect(find.text('When do you go to the gym?'), findsOneWidget);
+      await tester.tap(find.text('Back'));
+      await tester.pump();
+      await tester.tap(find.text('Back'));
+      await tester.pump();
+      expect(find.text('What fills your days?'), findsOneWidget);
+      expect(h.written.map((_Op o) => o.$1), <String>['days']);
+    },
+  );
+
+  testWidgets('an answer the core already holds is chosen when day one opens', (
+    WidgetTester tester,
+  ) async {
+    await _begin(tester, started: true, days: 'other');
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
+    expect(find.text('Anything you want to get better at?'), findsOneWidget);
+  });
+
   testWidgets('courses typed with commas become one course each', (
     WidgetTester tester,
   ) async {
     final _Harness h = await _begin(tester);
+    await _fills(tester, 'Studying');
     expect(find.text('What are you studying?'), findsOneWidget);
-    expect(find.text('1 of 4'), findsOneWidget);
+    expect(find.text('2 of 5'), findsOneWidget);
     await tester.tap(find.text('College courses'));
     await tester.pump();
     await tester.enterText(find.byType(EditableText), 'Physics, Maths');
     await tester.tap(find.text('Add'));
     await tester.pump();
-    expect(h.written.map((_Op o) => o.$1), <String>['course', 'course']);
-    expect(h.written.map((_Op o) => o.$2['name']), <String>[
+    expect(h.written.map((_Op o) => o.$1), <String>[
+      'days',
+      'course',
+      'course',
+    ]);
+    expect(h.written.skip(1).map((_Op o) => o.$2['name']), <String>[
       'Physics',
       'Maths',
     ]);
-    expect(h.arrived.first, isTrue, reason: 'the screen stays up meanwhile');
   });
 
   testWidgets('an exam opens the roadmaps; something else is a topic', (
     WidgetTester tester,
   ) async {
     final _Harness h = await _begin(tester);
+    await _fills(tester, 'Studying');
     await tester.tap(find.text('An exam or roadmap'));
     expect(h.roadmaps, 1);
     await tester.tap(find.text('Something else'));
@@ -108,27 +178,14 @@ void main() {
     expect(h.declared, <String>['Indian history']);
   });
 
-  testWidgets('the goal is required: no way past learning without one', (
-    WidgetTester tester,
-  ) async {
-    await _begin(tester);
-    await tester.tap(find.text('Skip this question'));
-    await tester.pump();
-    expect(find.text('What would you like to learn?'), findsOneWidget);
-    expect(find.text('Continue'), findsNothing);
-    expect(find.text('Skip this question'), findsNothing);
-    expect(
-      find.textContaining('Add one thing to work towards'),
-      findsOneWidget,
-    );
-  });
-
   testWidgets(
     'a skill is written, then the gym and a fixed night end day one',
     (WidgetTester tester) async {
       final _Harness h = await _begin(tester, started: true);
+      await _fills(tester, 'Studying');
       await tester.tap(find.text('Continue'));
       await tester.pump();
+      expect(find.text('What would you like to learn?'), findsOneWidget);
       await tester.tap(find.text('A skill'));
       await tester.pump();
       await tester.enterText(find.byType(EditableText), 'Guitar');
@@ -177,6 +234,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final _Harness h = await _begin(tester, started: true);
+    await _fills(tester, 'Studying');
     await tester.tap(find.text('Continue'));
     await tester.pump();
     await tester.tap(find.text('Continue'));
@@ -187,7 +245,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Continue'));
     await tester.pump();
-    expect(h.written.single.$2, <String, Object?>{
+    expect(h.written.last.$2, <String, Object?>{
       'fixed': false,
       'bed': 1380,
       'wake': 420,

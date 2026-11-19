@@ -1128,6 +1128,13 @@ covers **buries its own last row with nowhere left to scroll**, and a camera
 cannot see that either, because a photograph does not scroll. The reservation
 and the arrangement now read one function, `_Foot.room`.
 
+**Since 13 Nov 2026 (ADR-0177) Today's foot has no key**: the way in is the
+labelled *Add* row in the page, so the capsule has the whole width and
+`_Foot.room` is one capsule tall. The *Add* row meets the same trap its own
+way - it measures its longest word at the reader's scale and goes two by two
+rather than cut *Reminder* (`app/test/capture_test.dart`). If a key ever comes
+back beside the capsule, so does the stacking above.
+
 **See:** `app/lib/screens/review.dart`, `_GradeRow`;
 `app/lib/screens/today.dart`, `_Foot`; `app/test/review_test.dart` and
 `app/test/foot_test.dart` (both halves, each checked by breaking it).

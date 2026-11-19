@@ -190,7 +190,34 @@ same list as the first eight groups, in a reader's words.
 - A morning brief at the reader's time (ADR-0138)
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until
-  turned on (ADR-0073, 0103, 0141)
+  turned on (ADR-0073, 0103, 0141; sleep its own switch since ADR-0174)
+- **Your own rules** (15 Nov 2026, ADR-0183): "never study after 11",
+  "no study before 9", "keep Sundays free" said once in Ask, kept on a tap,
+  and every plan after places study inside them; "bring anything about the
+  Infosys drive to Today" shows the best matches in what was kept on Today;
+  read back and taken away in *Your rhythm*; when a rule is why study is
+  thinner, Today says so ("Study stops at 11:00 pm, as you asked."). Not on
+  a device
+- **Messages while you're busy** (15 Nov 2026, ADR-0182): during a class,
+  the gym, a busy calendar hour, Study mode, practice or sleep, the people
+  the reader picked get the reader's own "busy till 11:00" through the app
+  they wrote from, once each; *While you were busy* on Today says who wrote,
+  about what, what Saekhi did, and offers replies to tap; Ask's "tell Riya
+  I'll be late" goes to Riya - as a text Saekhi sends (with undo) when it is
+  the phone's assistant, else her chat opened, written. Not on a device
+- **Sleep with no watch** (15 Nov 2026, ADR-0181, M55): the phone senses
+  when you slept through Google's Sleep API, behind its own switch under
+  Sleep; the times kept on the phone for fourteen days and deleted when it
+  is turned off; a watch's night wins its morning. Not on a device
+- **Workouts from your watch** (12 Nov 2026, ADR-0174): a workout any
+  watch or fitness app shares with Health Connect - Samsung, Garmin, Google
+  Health and others - counts as that day's gym-plan session when it is the
+  plan's kind and long enough; a walk to class never does. Its own switch,
+  read on the phone, never kept. Noise and boAt watches unconfirmed
+- **Your day in your own AI app** (12 Nov 2026, ADR-0175): a third
+  connector beside *What you studied* and *Your notes* - Claude, ChatGPT or
+  any MCP app can read what is left of today, the week and what is due,
+  never a calendar event's name or the exam's date. Built, not deployed
 - Study mode: a quiet phone for a block the reader planned (ADR-0128)
 
 **It speaks up** - a few notifications, each one useful
@@ -203,7 +230,10 @@ same list as the first eight groups, in a reader's words.
 - Nudges that learn: they start rare, and a kind that is ignored stops
   (ADR-0138)
 - A home-screen widget with today's line from the core and how much is
-  waiting (ADR-0076, 0095) - **not what is next by name**; that is M21
+  waiting (ADR-0076, 0095), and since 15 Nov 2026 **what is next by name,
+  with Done for a task** - the tap waits in the inbox for the core
+  (ADR-0125, M21); put on the home screen from Settings > Ways in. Not on a
+  device
 
 **It keeps up** - when the day goes sideways
 - What didn't get done moves to tomorrow in the evening look-back
@@ -276,6 +306,17 @@ same list as the first eight groups, in a reader's words.
   calendar; **replies** and a line for the list for a message shared in;
   **stop the scroll**, a word once a stretch in apps you name, never in
   quiet hours
+- **What fills your days** (18 Nov 2026, ADR-0185, walked with the real
+  core, not yet on a device): day one opens on studying, working, both or
+  something else - one tap, the only required answer - so a working person
+  with nothing to study gets in; *What are you studying?* only for those who
+  study; first steps and Path in a working person's words; changeable in
+  Settings > Your rhythm. Work hours and meetings are not here yet
+- **Needs you** (18 Nov 2026, ADR-0184, not yet on a device): Today shows
+  the day; everything that waits on a tap - while you were busy, what you
+  watch, the go-ahead list, a class at risk, what's in the way, Saekhi's
+  offers, what can wait - is in one sheet behind one row that counts them
+  and is absent when nothing waits; the week's cards are on the Week side
 - **Today, minimal and true** (9 Nov 2026, ADR-0158, walked with the real
   core, not yet on a device): the hour's own light at the top with the date
   and Saekhi's one sentence, a Now card with what is on or next and its one
@@ -302,12 +343,24 @@ same list as the first eight groups, in a reader's words.
   "What's due?" are answered in a sentence from the plan, the timetable and
   the list - on the phone, with no AI model. English phrasings only; it
   answers and does not yet act on what is said
+- **A small model on the phone understands what the rules miss** (15 Nov
+  2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
+  nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names
+  the action; the core finds the task, course or skill and offers what the
+  rules would, for one tap. English and Hinglish, offline, an optional
+  ~290 MB Wi-Fi download. **Not offered in any build yet**: the file needs
+  a home (`BRAIN_MODEL_URL`)
 - **Goals with a weekly check-in** (11 Nov 2026, ADR-0167): on Path, a goal
   counted by a skill's practice, the gym, study days or the reader's own
   taps; this week in a sentence and a bar; next week's size suggested from
   the last four real weeks, taken in one tap; changed or stopped from its
   own sheet; the goal furthest behind in the morning brief, and every goal
   with its check-in in the Sunday week
+- **What if** (12 Nov 2026, ADR-0173): "what if I take the internship,
+  weekdays 10 to 6, from 1 Dec?" in Ask - the week planned twice, and what
+  changes said plainly: the study a week, the free time left (tight under
+  an hour), the gym, the classes it clashes with against what attendance
+  can absorb, and the study left before the exam. Nothing is written
 - **Practice placed in the day** (12 Nov 2026, ADR-0172): a skill with
   sessions a week gets a block on the days its week needs one, at the time
   the reader usually practises; Start on Today starts its clock
@@ -375,14 +428,17 @@ number says where it sits in the plan.
    built (iteration 2)
 4. Reminders by place - the campus market and what you said you'd get
    there (M39)
-5. The widget with what is next by name, ticked from the home screen (M21);
-   more kinds of widget (the calendar widget, M46, is built in iteration 2)
+5. ~~The widget with what is next by name, ticked from the home screen
+   (M21)~~ - built 15 Nov 2026 (ADR-0125); not yet: the re-plan
+   notification, which needs the core to run with the app closed (M29)
 6. More read out of a screenshot (M33): facts in a shared one are built
    (ADR-0151); not yet on a screenshot already kept, notes and labels on a
    screenshot, the link it came from, Ask over kept facts
 7. The phone's own AI where it has one (Gemini Nano): titles, summaries,
-   answers (M34); downloading a model of our own is being researched
-8. The opt-in notification catch (M30)
+   answers (M34). A small model of our own that understands loose
+   sentences is built (ADR-0180) and waits on a home for its file
+8. The opt-in notification catch (M30) - for messages during busy
+   stretches, built 15 Nov 2026 (ADR-0182); not for anything else
 9. ~~A spending log by voice or tap (M42)~~ - built 12 Nov 2026
    (ADR-0168) by tap and typed in Ask; spoken waits for speech to text
 10. A PDF link downloaded on a tap (the rest of M23)
@@ -393,7 +449,8 @@ number says where it sits in the plan.
     building small apps on the phone - left out by the owner
 
 **Doing your best and improving**
-12. Goals: pick one, get a plan the right size, a weekly check-in (M37)
+12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -
+    built 11 Nov 2026 (ADR-0167); not yet: goals in the monthly letter
 13. The areas beyond exams and roles - knowledge, skills and languages -
     and a daily idea to learn (M41)
 14. Sending the reader to the right app to learn each thing, at the right
@@ -416,7 +473,9 @@ number says where it sits in the plan.
 **Accounts, connectors, devices**
 20. Sign in with Google (optional), sync, and the name from Google (M43)
 21. Connectors: Google Calendar, Tasks, Gmail and Drive, YouTube, Spotify,
-    Notion, Todoist, Obsidian, Fitbit, Strava, Samsung (M43)
+    Notion, Todoist, Obsidian, Strava (M43). Fitbit, Samsung and Garmin
+    reach Saekhi through Health Connect: sleep, steps and workouts are built
+    (ADR-0174); heart rate is not read
 22. Deploying the hosts: the workflow is built (ADR-0148) and waits on the
     owner's Cloudflare token and Brevo; accounts and sync are not in it
 23. Files shared between your devices on one Wi-Fi, and photo backup
@@ -426,12 +485,21 @@ number says where it sits in the plan.
 
 **Getting onto Play, and the look**
 26. A session on a real phone that proves everything since ADR-0110 (M07)
-27. The application id, the Play account and the upload key - the owner's
-    (M05); the store floor (M04). Reporting an AI answer (M06) is built
-    (ADR-0147)
+27. ~~The application id (M05) and the store floor (M04)~~ - built 13 Nov
+    2026: `com.saekhi.app` (ADR-0119), the store bundle command, the 16 KB
+    check, the policy and Play forms from the code
+    (`docs/store/play-checklist.md`). Still the owner's: the Play account,
+    the upload key, the policy's blanks, the store listing. Reporting an AI
+    answer (M06) is built (ADR-0147)
 28. Closed testing (M08), then production (M31)
 29. The design language and glass through the app (M03, M09, M15, M16) -
     the bar and the sheets are glass since ADR-0154, quieter since ADR-0155; still to
-    come: the bar shrinking on scroll, pure black, Dusk retinted, Today on
-    Now and Next
+    come: the bar shrinking on scroll, pure black. Today's Now and Next
+    is built (ADR-0177); Dusk retinted and the themes chosen from
+    pictures, easing from one to the next (ADR-0179)
 30. The truth pass's last pieces (M01)
+31. Plain words and the first day (`q-plain-words`): ~~three first steps on
+    Today, "learned" for "held", "other topics build on it"~~ - built 12 Nov
+    2026 (ADR-0176); ~~Today's Next card and four labelled Add buttons~~ -
+    built 13 Nov 2026 (ADR-0177). Not yet: the arc as a thin line, and
+    Atlas, go-ahead and the season label, which wait on the owner

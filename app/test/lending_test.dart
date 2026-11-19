@@ -188,6 +188,23 @@ void main() {
     expect(host.seen.map((s) => jsonDecode(s.body)['kind']), <String>['notes']);
   });
 
+  test('coming back refreshes at most once an hour (ADR-0175)', () async {
+    final Lender lending = await lender();
+    await lending.turnOn(core, 'notes', now);
+    host.seen.clear();
+    await lending.publish(core, now);
+    expect(host.seen, hasLength(1));
+    // Back within the hour: nothing goes.
+    expect(
+      await lending.publishIfStale(core, now.add(const Duration(minutes: 40))),
+      0,
+    );
+    expect(host.seen, hasLength(1));
+    // Back after it: a fresh copy.
+    await lending.publishIfStale(core, now.add(const Duration(minutes: 61)));
+    expect(host.seen, hasLength(2));
+  });
+
   test('the secrets outlive the app, in the keyring and not the log', () async {
     final String? before = await (await lender()).turnOn(core, 'studied', now);
     final Lender reopened = await lender();

@@ -742,7 +742,7 @@ class FoundList extends StatelessWidget {
           Heading('Found · ${found.hits.length}'),
           Ledger(
             children: <Widget>[
-              for (final FoundHit hit in found.hits) _HitRow(hit: hit),
+              for (final FoundHit hit in found.hits) FoundRow(hit: hit),
             ],
           ),
         ],
@@ -754,9 +754,10 @@ class FoundList extends StatelessWidget {
 /// One thing found: what it is, and the passage that matched.
 ///
 /// **The passage is the content, so it may take two lines** - it is what the
-/// reader recognises the right one by, as a roadmap's blurb is.
-class _HitRow extends StatelessWidget {
-  const _HitRow({required this.hit});
+/// reader recognises the right one by, as a roadmap's blurb is. Also what a
+/// watch rule brings to Today (ADR-0183).
+class FoundRow extends StatelessWidget {
+  const FoundRow({super.key, required this.hit});
 
   final FoundHit hit;
 

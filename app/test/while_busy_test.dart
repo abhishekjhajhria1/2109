@@ -1,0 +1,91 @@
+/// *While you were busy* (ADR-0182): the core's digest drawn on Today, a
+/// reply sent only on a tap, and Done deleting what was caught. Built from
+/// the shape `brain_messages_with` sends.
+library;
+
+import 'package:constellation/core/messages.dart';
+import 'package:constellation/design/skin.dart';
+import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/while_busy.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const String _digest =
+    '{"said":"2 people wrote while you were busy. Mom was told you\'d reply later.",'
+    '"rows":[{"who":"Riya","app":"WhatsApp","said":"Can you send me the lab report by Friday?",'
+    '"at_ms":1793775600000,"kind":"request","done":"waiting",'
+    '"replies":["Sure, I\'ll send it."],"task":"Send the lab report"},'
+    '{"who":"Mom","app":"WhatsApp","said":"Call me when free","at_ms":1793775000000,'
+    '"kind":"note","done":"replied","replies":["Will call soon."],"task":null}]}';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const MethodChannel channel = MethodChannel('constellation/messages');
+  late List<MethodCall> calls;
+
+  setUp(() {
+    calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall call) async {
+          calls.add(call);
+          return switch (call.method) {
+            'reply' => true,
+            'clear' => true,
+            _ => null,
+          };
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
+  test("the core's digest parses, and anything else is none", () {
+    final BusyDigest d = BusyDigest.parse(_digest)!;
+    expect(d.rows.first.kind, 'request');
+    expect(d.rows.first.task, 'Send the lab report');
+    expect(d.rows.last.done, 'replied');
+    expect(BusyDigest.parse('null'), isNull);
+    expect(BusyDigest.parse('{"said":"","rows":[]}'), isNull);
+  });
+
+  test('a person on the list is found by their name as written, not a part of it', () {
+    final Messaging m = Messaging(channel: channel)
+      ..people = Picked.parseAll('[{"name":"Riya Sharma","number":"98765 43210"}]');
+    expect(m.named('riya sharma')?.number, '98765 43210');
+    expect(m.named('Riya'), isNull);
+    expect(m.named(''), isNull);
+    expect(Picked.parseAll('[]'), isEmpty);
+  });
+
+  testWidgets('the digest shows who wrote and what was done; a reply goes only on a tap', (
+    WidgetTester tester,
+  ) async {
+    final Messaging m = Messaging(channel: channel)..digest = BusyDigest.parse(_digest);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Skin(
+          palette: Palette.light,
+          child: SingleChildScrollView(child: WhileBusy(messaging: m)),
+        ),
+      ),
+    );
+    expect(find.text('While you were busy'), findsOneWidget);
+    expect(find.text("2 people wrote while you were busy. Mom was told you'd reply later."), findsOneWidget);
+    expect(find.text("Told you'd reply later."), findsOneWidget);
+    expect(calls.where((MethodCall c) => c.method == 'reply'), isEmpty, reason: 'nothing without a tap');
+
+    await tester.tap(find.text("Sure, I'll send it."));
+    await tester.pump();
+    final MethodCall reply = calls.firstWhere((MethodCall c) => c.method == 'reply');
+    expect(reply.arguments, <String, Object?>{'who': 'Riya', 'words': "Sure, I'll send it."});
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    expect(calls.any((MethodCall c) => c.method == 'clear'), isTrue);
+    expect(find.text('While you were busy'), findsNothing);
+  });
+}

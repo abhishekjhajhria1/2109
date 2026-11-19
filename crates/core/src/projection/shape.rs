@@ -91,6 +91,9 @@ pub struct Shape {
 
     /// The last answer for each signal (ADR-0141). Absent is not allowed.
     signals: BTreeMap<crate::op::Signal, bool>,
+    /// What the reader lets Saekhi do for them (ADR-0182), the last word on
+    /// each.
+    acts: BTreeMap<crate::op::Act, bool>,
 
     /// The last answer about Study mode (ADR-0128). Absent is not allowed.
     focus: Option<bool>,
@@ -167,6 +170,9 @@ impl Projection for Shape {
             OpKind::SignalAllowed { signal, allowed } => {
                 self.signals.insert(*signal, *allowed);
             }
+            OpKind::ActingAllowed { act, allowed } => {
+                self.acts.insert(*act, *allowed);
+            }
             OpKind::FocusAllowed { granted } => self.focus = Some(*granted),
             OpKind::AskingAllowed { granted } => self.asking = Some(*granted),
             OpKind::DriftingAllowed { granted, places, minutes } => {
@@ -225,6 +231,12 @@ impl Shape {
     /// assumed: absent is no.
     pub fn may_read(&self, signal: crate::op::Signal) -> bool {
         self.signals.get(&signal).copied().unwrap_or(false)
+    }
+
+    /// Whether the reader lets Saekhi do `act` for them (ADR-0182). Never
+    /// assumed.
+    pub fn may_act(&self, act: crate::op::Act) -> bool {
+        self.acts.get(&act).copied().unwrap_or(false)
     }
 
     /// Whether Study mode may be offered (ADR-0128). Never assumed.

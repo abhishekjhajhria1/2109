@@ -89,7 +89,7 @@ function skin() {
         seen: "#c57444",
         cooling: "#d187aa",
         mastered: "#9defba",
-        ground: "#0b0d1c",
+        ground: "#0a0c18",
       }
     : {
         // Warm paper (ADR-0118).
@@ -102,7 +102,7 @@ function skin() {
         seen: "#c8641f",
         cooling: "#a24174",
         mastered: "#05542e",
-        ground: "#f5f6fb",
+        ground: "#f0f1f8",
       };
 }
 

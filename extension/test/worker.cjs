@@ -802,6 +802,10 @@ async function main() {
   // graded in the popup vanished: the ladder advanced (it counts the op) while
   // no star lit and nothing was scheduled - the exact trap `brain.dart`
   // documents for the phone, which calls `brain_review` for this reason.
+  //
+  // Since ADR-0158 nothing new is introduced to a reader with no path, and
+  // this reader took theirs back out above - so they choose one again first.
+  await send(chrome, { cmd: "chooseExams", wanted: ["cat"] });
   const dueBefore = await send(chrome, { cmd: "dueCards" });
   const queue = dueBefore.cards ?? dueBefore;
   const first = queue[0];
@@ -817,6 +821,7 @@ async function main() {
   check("and it is scheduled, so it is no longer due today",
     !(dueAfter.cards ?? dueAfter).some((c) => c.card === first.card),
     `${first.card} is still in the queue`);
+  await send(chrome, { cmd: "chooseExams", wanted: [] });
 
   // ---- the popup's parity with the phone (24 Sep 2026) ----
   const sky = await send(chrome, { cmd: "sky" });
