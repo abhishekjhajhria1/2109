@@ -23,7 +23,19 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Saekhi","url":"https://saekhi.com/","logo":"https://saekhi.com/apple-touch-icon.png","email":"hello@saekhi.com","founder":{"@type":"Person","name":"Abhishek Jhajhria"}},{"@type":"SoftwareApplication","name":"Saekhi","operatingSystem":"Android 13 or newer","applicationCategory":"LifestyleApplication","description":"A personal assistant on your phone: it catches what comes at you from every app, plans your day, keeps up when things move, and helps you keep getting better.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}]}</script>
 </head>
 <body>
-<div class="bar wrap"><div class="inner"><span class="logo">Saekhi<i></i></span><button type="button" class="chip" id="whoChip" hidden>For you</button></div></div>
+<div class="bar wrap"><i class="prog" id="prog" aria-hidden="true"></i><div class="inner"><a class="logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
+  <div class="who">
+    <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">Showing: </span><b id="whoName">Everyone</b> ▾</button>
+    <div class="whomenu" id="whoMenu" role="group" aria-label="Show the page for" hidden>
+      <p>Make this page about</p>
+      <button type="button" data-who="student">A college student</button>
+      <button type="button" data-who="engineer">An engineer</button>
+      <button type="button" data-who="manager">A manager</button>
+      <button type="button" data-who="general">Everyone</button>
+    </div>
+  </div>
+</div></div>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
 
 <section class="storm" id="storm">
   <div class="pin">
@@ -31,8 +43,8 @@
     <div class="heads">
       <div class="head head-a" id="headA">
         <p class="label kick" id="kicker">A personal assistant on your phone</p>
-        <h1 id="headline"><span class="split">Your week is</span> <span class="split c">too much</span><br><span class="split">to carry.</span></h1>
-        <p class="pain" id="pain">Messages, deadlines and promises, from a dozen apps.</p>
+        <h1 id="headline"><span class="split">Your day is</span> <span class="split c">too much</span><br><span class="split">to carry.</span></h1>
+        <p class="pain" id="pain">Classes, meetings, messages and promises, from a dozen apps.</p>
       </div>
       <div class="head head-b" id="headB">
         <h1><span class="k">Saekhi</span> carries it.</h1>
@@ -40,18 +52,9 @@
         <a class="btn" href="#join">Join the waitlist <i>→</i></a>
       </div>
     </div>
-    <div class="picker" id="picker" role="group" aria-label="Show the week of">
-      <p>Whose week is it?</p>
-      <div>
-        <button type="button" data-who="student" aria-pressed="false">College student</button>
-        <button type="button" data-who="engineer" aria-pressed="false">Engineer</button>
-        <button type="button" data-who="manager" aria-pressed="false">Manager</button>
-        <button type="button" data-who="general" aria-pressed="false">Something else</button>
-      </div>
-    </div>
     <div class="nextcard" id="nextcard"><small>Next · 18:00</small><b id="nextText">Send the deck</b></div>
     <div class="meter"><span class="label" id="meterLabel">On your mind</span><b id="mind">12</b></div>
-    <div class="scrollcue">Scroll<i></i></div>
+    <button type="button" class="scrollcue" id="skip">Scroll, or skip ahead<i></i></button>
   </div>
 </section>
 
@@ -69,16 +72,26 @@
 </section>
 
 <section class="week" id="week">
-  <div class="head2 wrap"><div class="inner"><p class="label">The week, caught</p><h2>Every slip, taken care of.</h2></div></div>
-  <div class="htrack" id="htrack">
-    <article class="day"><div class="dn">Monday</div><span class="strike"></span><p class="what"><small>Team group · 8:40</small>Review moved. The plan is in a screenshot.</p><span class="stamp">Date found, reminder set</span><p class="did">Shared to Saekhi in one tap. The new time and the meeting link came out of the picture.</p></article>
-    <article class="day"><div class="dn">Tuesday</div><span class="strike"></span><p class="what"><small>During the 2 pm review</small>Three people write. You can't answer.</p><span class="stamp">Told you're busy</span><p class="did">The people you picked heard “in a meeting till 3:30”, once. Afterwards: who wrote, about what.</p></article>
-    <article class="day"><div class="dn">Wednesday</div><span class="strike"></span><p class="what"><small>Email · 14:05</small>“Could you also take the vendor review?”</p><span class="stamp">Weighed against your week</span><p class="did">“What if I start it, weekdays 2 hours a day?” Your week, planned twice. You saw what it costs before saying yes.</p></article>
-    <article class="day"><div class="dn">Thursday</div><span class="strike"></span><p class="what"><small>You said · 16:30</small>“I'll send the deck at six.”</p><span class="stamp">Rings at six</span><p class="did">It became a task with a time. Done or Later, right from the notification.</p></article>
-    <article class="day"><div class="dn">Friday</div><span class="strike"></span><p class="what"><small>Evening</small>Seven things left. The evening holds three.</p><span class="stamp">What can wait, waits</span><p class="did">Nothing due today was moved. The rest got a free time next week.</p></article>
+  <div class="head2 wrap"><div class="inner"><p class="label">A college student, an engineer and a manager</p><h2>Three weeks. One Saekhi.</h2></div></div>
+  <div class="htrack" id="htrack"></div>
+  <ol class="wdots" id="wdots" aria-hidden="true"><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li></ol>
+</section>
+<section class="yours wrap" id="yours">
+  <div class="inner">
+    <p class="label">Optional</p>
+    <h2>Want to see your own week?</h2>
+    <p class="yl">Pick one and the rest of the page becomes yours: your day, your problems, your roadmaps, your colours.</p>
+    <div class="picker" id="picker" role="group" aria-label="Show the week of">
+      <div>
+        <button type="button" data-who="student" aria-pressed="false">College student</button>
+        <button type="button" data-who="engineer" aria-pressed="false">Engineer</button>
+        <button type="button" data-who="manager" aria-pressed="false">Manager</button>
+        <button type="button" data-who="general" aria-pressed="true">Keep it general</button>
+      </div>
+    </div>
+    <a class="btn" href="#join" style="margin-top:26px">Or just join the waitlist <i>→</i></a>
   </div>
 </section>
-<div class="after-week wrap"><div class="inner"><p id="afterWeek">Recognised your week in there? Saekhi is free in the beta.</p><a class="btn" href="#join">Join the waitlist <i>→</i></a></div></div>
 
 <section class="corp wrap">
   <div class="inner">
@@ -135,6 +148,21 @@
   </div>
 </section>
 
+<section class="faq wrap" aria-labelledby="faqTitle">
+  <div class="inner">
+    <p class="label">Before you join</p>
+    <h2 id="faqTitle">Fair questions.</h2>
+    <div class="qs">
+      <details><summary>Is it free?</summary><p>Yes, during the beta. Anything that changes later will be said clearly, before it changes.</p></details>
+      <details><summary>Which phones?</summary><p>The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist, pick your phone, and we'll write once when it's there.</p></details>
+      <details><summary>Does it read my messages or my screen?</summary><p>Your screen, only when you hand it over, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting, the gym, Study mode or your sleep hours and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere.</p></details>
+      <details><summary>Is it a chatbot?</summary><p>No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can type what you need in Ask, and it offers the change for one tap.</p></details>
+      <details><summary>Why not a calendar or a to-do app?</summary><p>Use them too. But they only hold what you type in. Saekhi takes things in as they arrive from any app, finds their dates and times, plans the day around your classes or meetings, and keeps today's plan in front of you.</p></details>
+      <details><summary>Who is it for?</summary><p>Anyone with a full day. It started with college students, and on the first day it asks whether you study, work or both, and plans around the answer.</p></details>
+    </div>
+  </div>
+</section>
+
 <section class="close wrap" id="join">
   <div class="inner">
     <h2 id="closeLine">Less on your mind.<br><span>More in it.</span></h2>
@@ -142,7 +170,7 @@
     <form class="wl" id="wl" action="/api/waitlist" method="post">
       <span class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></span>
       <div class="row">
-        <label class="sr" for="wlEmail" style="position:absolute;left:-9999px">Your email</label>
+        <label class="sr" for="wlEmail">Your email</label>
         <input type="email" id="wlEmail" name="email" required placeholder="you@example.com" autocomplete="email">
         <button type="submit" id="magnet">Join the waitlist <i>→</i></button>
       </div>
@@ -152,7 +180,7 @@
         <label><input type="radio" name="platform" value="iphone"> iPhone</label>
         <label><input type="checkbox" name="beta" value="1"> I'd like the Android beta now</label>
       </div>
-      <p class="note" id="wlNote" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
+      <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
     </form>
   </div>
 </section>
@@ -164,6 +192,27 @@
   </div>
 </footer>
 
+
+<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
+  <button type="button" class="x" id="sheetClose" aria-label="Close">×</button>
+  <h2 id="sheetTitle">Get Saekhi first.</h2>
+  <p class="sub">Free in the beta. Android 13 or newer. No account needed.</p>
+  <form class="wl" action="/api/waitlist" method="post">
+    <span class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></span>
+    <div class="row">
+      <label class="sr" for="wlEmail2">Your email</label>
+      <input type="email" id="wlEmail2" name="email" required placeholder="you@example.com" autocomplete="email">
+      <button type="submit">Join the waitlist <i>→</i></button>
+    </div>
+    <div class="opts">
+      <span>My phone:</span>
+      <label><input type="radio" name="platform" value="android" checked> Android</label>
+      <label><input type="radio" name="platform" value="iphone"> iPhone</label>
+      <label><input type="checkbox" name="beta" value="1"> I'd like the Android beta now</label>
+    </div>
+    <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
+  </form>
+</dialog>
 
 <script type="module" src="/src/entries/cinema.js"></script>
 </body>

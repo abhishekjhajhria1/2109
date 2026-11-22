@@ -32,8 +32,8 @@ window.Lenis = Lenis;
       slips: ["Follow-up never sent", "Deadline in a screenshot", "Three people waiting", "Said yes too fast", "Read it, lost it", "Where did I write that", "The week vanished", "Reply owed since Monday"],
       days: null,
       afterWeek: "Recognised your week in there? Saekhi is free in the beta.",
-      corpLabel: "For everyone in back-to-back meetings", corpTitle: "Back-to-back?<br><span>Built for that.</span>",
-      corpLead: "Your calendar runs the day. Saekhi plans what's left around it, speaks for you while you're in a room, and weighs every new ask before you take it on.",
+      corpLabel: "Classes, meetings or both", corpTitle: "Whatever fills your day.<br><span>Built for that.</span>",
+      corpLead: "Your classes or your calendar run the day. Saekhi plans what's left around them, speaks for you while you're in class or a meeting, and weighs every new ask before you take it on.",
       mtgs: [[9.5, 10, "Stand-up", "15 min · team"], [10.5, 11.5, "Design review", "Room 4"], [12, 12.5, "1:1 with Arjun", ""], [14, 15.5, "Quarterly review", "You're presenting", 1], [16, 16.5, "Vendor call", ""], [17, 17.5, "Hiring sync", ""]],
       pingsTitle: "While you're in the 2 pm",
       pings: [["WhatsApp · Riya", "Call me when you're out?"], ["Messages · Dev", "Need your numbers before EOD"], ["Telegram · Finance", "Invoice 4471 to approve"], ["WhatsApp · Mum", "Dinner Sunday?"]],
@@ -42,10 +42,10 @@ window.Lenis = Lenis;
       rolesLine: "65 roadmaps for engineers and managers. What you learn comes back just before you'd forget it.",
       solveLabel: "The problems, and what Saekhi does", solveTitle: "What it takes off your plate.",
       solve: [
-        ["Things arrive in a dozen apps", "It catches.", "Share from any app, keep a screenshot, say it out loud. Dates, links and numbers are pulled out for you."],
-        ["A list isn't a day", "It plans.", "Today around your calendar's busy hours, with one thing to do next and the reason why."],
-        ["The day goes sideways", "It keeps up.", "Reminders ring when you said. What can wait, waits. Nothing is lost after a quiet week."],
-        ["No time to get better", "It grows you.", "Roadmaps for your field, and what you learn comes back just before you'd forget it."]]
+        ["Things arrive in a dozen apps", "It catches.", "Share from any app, keep a screenshot, say it out loud. Dates, links and numbers are pulled out for you.", ["A notice photo in the class group", "A release plan screenshot", "A budget date in an email"]],
+        ["A list isn't a day", "It plans.", "Today around your classes or your calendar's busy hours, with one thing to do next and the reason why.", ["Study around lectures and labs", "PR reviews between meetings", "The deck before the QBR"]],
+        ["The day goes sideways", "It keeps up.", "Reminders ring when you said. While you're busy, the people you pick hear when you're free. What can wait, waits.", ["Five messages during lab", "Pinged mid-incident", "Three people waiting on a reply"]],
+        ["No time to get better", "It grows you.", "Roadmaps for your field, and what you learn comes back just before you'd forget it.", ["SDE-1 and CAT Quant", "System design and Rust", "Product management and the Ledger"]]]
     },
     student: {
       chip: "College", kicker: "A college student's week", next: "Finish the lab record",
@@ -151,8 +151,18 @@ window.Lenis = Lenis;
   var mtgEls = [0, 1, 2, 3, 4, 5].map(function () { var e = document.createElement("div"); e.className = "mtg"; cal.appendChild(e); return e; });
   var pings = document.getElementById("pings");
   var pingEls = [0, 1, 2, 3].map(function (i) { var e = document.createElement("div"); e.className = "ping"; e.style.top = (44 + i * 44) + "px"; pings.appendChild(e); return e; });
+  var WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+  var LIVES = [["College student", "student"], ["Engineer", "engineer"], ["Manager", "manager"]];
+  document.getElementById("htrack").innerHTML = WEEKDAYS.map(function (wd, i) {
+    return '<article class="day three"><div class="dn">' + wd + "</div>" + LIVES.map(function (l) {
+      var FRI3 = { student: { small: "Evening", what: "Viva tomorrow, two assignments, a club call. The evening holds two.", stamp: "What can wait, waits" },
+        engineer: { small: "Evening", what: "Six tickets left. The evening holds two.", stamp: "What can wait, waits" },
+        manager: { small: "Evening", what: "Five follow-ups and a review. The evening holds two.", stamp: "What can wait, waits" } };
+      var d = i === 4 ? FRI3[l[1]] : PERSONAS[l[1]].days[i];
+      return '<div class="life"><span class="who">' + l[0] + " · " + d.small.replace(/^.*· /, "").replace(/^During the /, "") + '</span><p class="lw">' + d.what + '</p><span class="stamp">' + d.stamp + "</span></div>";
+    }).join("") + "</article>";
+  }).join("");
   var dayEls = Array.prototype.slice.call(document.querySelectorAll(".day"));
-  PERSONAS.general.days = dayEls.map(function (d) { return { small: d.querySelector(".what small").textContent, what: d.querySelector(".what").lastChild.textContent, stamp: d.querySelector(".stamp").textContent, did: d.querySelector(".did").textContent }; });
 
   /* Statement words and headline letters */
   var st = document.getElementById("statement"), statementTween = null;
@@ -198,7 +208,7 @@ window.Lenis = Lenis;
     t += 0.016; ctx.clearRect(0, 0, W, H);
     var g = smooth(0.18, 0.55, prog), c = smooth(0.62, 0.9, prog);
     var cols = small ? 8 : 16, rows = Math.ceil(N / cols);
-    var gw = Math.min(W * 0.76, 1000), gh = Math.min(H * 0.42, 340), gx = (W - gw) / 2, gy = H * 0.5 - gh / 2 + 30;
+    var gw = Math.min(W * 0.76, 1000), gh = Math.min(H * (small ? 0.3 : 0.36), 300), gx = (W - gw) / 2, gy = H * 0.5 - gh / 2 + (small ? 110 : 80);
     ctx.font = "500 11px Inter, Arial, sans-serif";
     for (var i = 0; i < P.length; i++) {
       var p = P[i];
@@ -210,10 +220,12 @@ window.Lenis = Lenis;
       var tx = gx + (i % cols) / (cols - 1) * gw, ty = gy + Math.floor(i / cols) / Math.max(1, rows - 1) * gh;
       var x = lerp(lerp(p.x, tx, g), W / 2, c), y = lerp(lerp(p.y, ty, g), H * 0.72 + 30, c);
       if (MOTION.shape === "pixel" && g < 0.5) { x = Math.round(x / 10) * 10; y = Math.round(y / 10) * 10; }
+      if (g < 0.5 && typeof pointer !== "undefined") { var dx = x - pointer.x, dy = y - pointer.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd < 140 && dd > 0.1) { var push = (140 - dd) * 0.55 * (1 - g * 2); x += dx / dd * push; y += dy / dd * push; } }
       var col = mix(CH, CA, g), alpha = (1 - c * 0.95) * 0.85;
       if (p.label && g < 0.98) {
         var w = ctx.measureText(p.label).width + 18;
-        ctx.globalAlpha = (1 - g) * alpha;
+        var inText = (Math.abs(y - H * 0.47) < H * (small ? 0.2 : 0.17) && Math.abs(x - W / 2) < W * (small ? 0.6 : 0.3)) || y < 70 || y > H - 96;
+        ctx.globalAlpha = (1 - g) * alpha * (inText ? 0.18 : 1);
         ctx.fillStyle = BG3; roundRect(x - w / 2, y - 12, w, 24, 12); ctx.fill();
         ctx.strokeStyle = col; ctx.lineWidth = .8; ctx.stroke();
         ctx.fillStyle = FG; ctx.fillText(p.label, x - w / 2 + 9, y + 4);
@@ -230,7 +242,7 @@ window.Lenis = Lenis;
   new IntersectionObserver(function (e) { var was = running; running = e[0].isIntersecting; if (running && !was) requestAnimationFrame(frame); }).observe(document.getElementById("storm"));
 
   var mind = document.getElementById("mind"), mlabel = document.getElementById("meterLabel"), picker = document.getElementById("picker");
-  var headA = document.getElementById("headA"), headB = document.getElementById("headB"), nextcard = document.getElementById("nextcard");
+  var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headB = document.getElementById("headB"), nextcard = document.getElementById("nextcard");
   function storyAt(p) {
     prog = p;
     var climb = Math.round(smooth(0, 0.5, p) * 147), drop = smooth(0.62, 0.92, p);
@@ -243,28 +255,27 @@ window.Lenis = Lenis;
     headB.style.pointerEvents = b > 0.5 && n < 0.5 ? "auto" : "none";
     headB.querySelector("p").style.opacity = String(1 - smooth(0.84, 0.92, p));
     headB.querySelector(".btn").style.opacity = String(1 - smooth(0.84, 0.92, p));
+    skipBtn.style.visibility = p > 0.6 ? "hidden" : "visible";
     nextcard.style.opacity = String(n); nextcard.style.transform = "translateY(" + ((1 - n) * 24) + "px)";
-    var pk = 1 - smooth(0.05, 0.16, p); picker.style.opacity = String(pk); picker.style.pointerEvents = pk < 0.3 ? "none" : "auto";
   }
 
   /* Apply a persona: words, problems and theme */
-  var chip = document.getElementById("whoChip");
+  var chip = document.getElementById("whoChip"), menu = document.getElementById("whoMenu"), toastEl = document.getElementById("toast"), toastTimer = 0;
+  var NAMES = { general: "Everyone", student: "College student", engineer: "Engineer", manager: "Manager" };
+  var TOLD = { general: "This page is about everyone again", student: "This page is now a college student's", engineer: "This page is now an engineer's", manager: "This page is now a manager's" };
+  function toast(text) { toastEl.textContent = text; toastEl.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 2400); }
   function setHTML(id, html) { document.getElementById(id).innerHTML = html; }
   function apply(key, fromTap) {
     var v = PERSONAS[key] || PERSONAS.general, ex = EXTRA[key] || EXTRA.general;
     root.setAttribute("data-who", key);
     MOTION = ex.motion;
-    setHeadline(ex.head, fromTap);
-    document.getElementById("pain").textContent = ex.pain;
     setStatement(ex.load);
     document.getElementById("closeLine").innerHTML = ex.close[0] + "<br><span>" + ex.close[1] + "</span>";
     var rn = document.getElementById("roadNum"); rn.dataset.count = ex.roads[0]; rn.textContent = ex.roads[0];
     document.getElementById("roadLabel").textContent = ex.roads[1];
     readColors();
-    v.labels.forEach(function (l, i) { if (P[i]) P[i].label = l; });
     fillTrack("m1", v.slips, "slip"); fillTrack("m2", v.slips.slice().reverse(), "slip"); fillTrack("m3", v.roles, "role");
-    dayEls.forEach(function (d, i) { var x = v.days[i]; d.querySelector(".what").innerHTML = "<small>" + x.small + "</small>" + x.what; d.querySelector(".stamp").textContent = x.stamp; d.querySelector(".did").textContent = x.did; });
-    setHTML("afterWeek", v.afterWeek); setHTML("corpLabel", v.corpLabel); setHTML("corpTitle", v.corpTitle); setHTML("corpLead", v.corpLead);
+    setHTML("corpLabel", v.corpLabel); setHTML("corpTitle", v.corpTitle); setHTML("corpLead", v.corpLead);
     v.mtgs.forEach(function (m, i) {
       var e = mtgEls[i]; e.className = "mtg" + (m[4] ? " now" : "");
       e.style.top = "calc(" + ((m[0] - H0) / (H1 - H0) * 100) + "% + 2px)";
@@ -274,12 +285,12 @@ window.Lenis = Lenis;
     setHTML("pingsTitle", v.pingsTitle);
     v.pings.forEach(function (pg, i) { pingEls[i].innerHTML = "<small>" + pg[0] + "</small>" + pg[1]; });
     setHTML("replyText", v.reply); setHTML("ask", v.ask); setHTML("bar3", v.bar3); setHTML("rolesLine", v.rolesLine);
-    setHTML("solveLabel", v.solveLabel); setHTML("solveTitle", v.solveTitle); setHTML("nextText", v.next);
-    setHTML("sgrid", v.solve.map(function (s) { return '<article class="scard"><span class="shine"></span><p class="prob">' + s[0] + "</p><h3>" + s[1] + '</h3><p class="ans">' + s[2] + "</p></article>"; }).join(""));
+    setHTML("solveLabel", v.solveLabel); setHTML("solveTitle", v.solveTitle);
+    setHTML("sgrid", v.solve.map(function (s) { return '<article class="scard"><span class="shine"></span><p class="prob">' + s[0] + "</p><h3>" + s[1] + '</h3><p class="ans">' + s[2] + "</p>" + (s[3] ? '<div class="ex">' + s[3].map(function (e) { return "<span>" + e + "</span>"; }).join("") + "</div>" : "") + "</article>"; }).join(""));
     bindCards();
-    var k = document.getElementById("kicker"); k.textContent = v.kicker; k.classList.remove("flash"); void k.offsetWidth; k.classList.add("flash");
     picker.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.who === key ? "true" : "false"); });
-    if (fromTap || key !== "general") { chip.hidden = false; chip.innerHTML = '<span class="x">For: </span>' + v.chip + " ▾"; }
+    document.getElementById("whoName").textContent = NAMES[key] || NAMES.general;
+    menu.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.who === key ? "true" : "false"); });
     if (fromTap) { try { localStorage.setItem("saekhi-who", key); } catch (e) {} }
     if (window.ScrollTrigger) ScrollTrigger.refresh();
   }
@@ -295,14 +306,72 @@ window.Lenis = Lenis;
   }
   picker.querySelectorAll("button").forEach(function (b) {
     b.addEventListener("click", function () {
-      apply(b.dataset.who, true);
-      P.forEach(function (p) { p.a += (Math.random() - .5) * 3; p.s = Math.min(2.4, p.s + 1); });
-      setTimeout(function () { P.forEach(function (p) { p.s = .25 + Math.random() * .8; }); }, 700);
+      apply(b.dataset.who, true); toast(TOLD[b.dataset.who]);
+      var to = document.querySelector(".corp");
+      setTimeout(function () { if (window.lenisRef) window.lenisRef.scrollTo(to, { offset: -40 }); else to.scrollIntoView({ behavior: "smooth" }); }, 250);
     });
   });
-  chip.addEventListener("click", function () {
-    if (window.lenisRef) window.lenisRef.scrollTo(0); else window.scrollTo({ top: 0, behavior: "smooth" });
+  /* Switch whose page it is from anywhere, without losing your place. */
+  function openMenu(open) {
+    menu.hidden = !open; chip.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) (menu.querySelector('[aria-pressed="true"]') || menu.querySelector("button")).focus();
+  }
+  chip.addEventListener("click", function (e) { e.stopPropagation(); openMenu(menu.hidden); });
+  menu.querySelectorAll("button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var changed = root.getAttribute("data-who") !== b.dataset.who;
+      apply(b.dataset.who, true); openMenu(false); chip.focus();
+      if (changed) toast(TOLD[b.dataset.who]);
+    });
   });
+  document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target)) openMenu(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { openMenu(false); chip.focus(); } });
+
+  /* Every join button opens the form where you are; without a dialog, it is a link to the form at the end. */
+  var sheet = document.getElementById("sheet");
+  function openSheet(e) {
+    if (!sheet || typeof sheet.showModal !== "function") return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    sheet.showModal(); if (window.lenisRef) window.lenisRef.stop();
+    setTimeout(function () { sheet.querySelector('input[type="email"]').focus(); }, 60);
+  }
+  document.querySelectorAll('a[href="#join"]').forEach(function (a) { a.addEventListener("click", openSheet); });
+  if (sheet) {
+    document.getElementById("sheetClose").addEventListener("click", function () { sheet.close(); });
+    sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
+    sheet.addEventListener("close", function () { if (window.lenisRef) window.lenisRef.start(); });
+  }
+
+  /* Skip the opening: straight to the moment Saekhi has carried it. */
+  document.getElementById("skip").addEventListener("click", function () {
+    var s = document.getElementById("storm"), y = s.offsetTop + 0.74 * (s.offsetHeight - innerHeight);
+    if (window.lenisRef) window.lenisRef.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: still ? "auto" : "smooth" });
+  });
+  var progEl = document.getElementById("prog");
+  function progress() { var h = document.documentElement.scrollHeight - innerHeight; progEl.style.transform = "scaleX(" + (h > 0 ? Math.min(1, scrollY / h) : 0) + ")"; }
+  addEventListener("scroll", progress, { passive: true }); progress();
+  /* The visitor's own time, read from the browser's clock only. */
+  function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  function tick() { var d = new Date(); document.getElementById("kicker").textContent = d.toLocaleDateString([], { weekday: "long" }) + " · " + hm(d); }
+  tick(); setInterval(tick, 20000);
+  var STORM = [[18, "Stand-up"], [45, "Reply to Riya"], ["tonight", "Lab record due"], ["tomorrow 9:30", "Mid-sem"], [90, "Send the deck"], ["Fri 5 pm", "Internship form"],
+    [120, "1:1 with Arjun"], ["tonight", "Call home"], ["Sat", "Read: Raft"], [30, "Approve leave"], ["tomorrow", "PR review"], ["by the 25th", "Hostel fee"]];
+  STORM.forEach(function (x, i) {
+    var when = typeof x[0] === "number" ? (x[0] < 60 ? "in " + x[0] + " min" : hm(new Date(Date.now() + x[0] * 60000))) : x[0];
+    if (P[i]) P[i].label = when + " · " + x[1];
+  });
+  (function () {
+    var n = new Date(Date.now() + 25 * 60000); n.setMinutes(Math.ceil(n.getMinutes() / 5) * 5, 0, 0);
+    var h = new Date().getHours();
+    var what = h < 11 ? "Stand-up, then the lab record" : h < 16 ? "Send the deck" : h < 21 ? "Finish the lab record" : "Plan tomorrow";
+    document.querySelector("#nextcard small").textContent = "Next · " + hm(n) + " · an example";
+    document.getElementById("nextText").textContent = what;
+  })();
+  var pointer = { x: -999, y: -999 };
+  var pin = document.querySelector(".storm .pin");
+  pin.addEventListener("pointermove", function (e) { var r = canvas.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
+  pin.addEventListener("pointerleave", function () { pointer.x = pointer.y = -999; });
+
   var start = "general";
   try { var saved = localStorage.getItem("saekhi-who"); if (saved && PERSONAS[saved]) start = saved; } catch (e) {}
   apply(start, false);
@@ -320,7 +389,7 @@ window.Lenis = Lenis;
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
     gsap.ticker.lagSmoothing(0);
-    document.querySelectorAll('a[href^="#"]').forEach(function (a) { a.addEventListener("click", function (e) { var id = a.getAttribute("href"); if (id.length > 1) { e.preventDefault(); lenis.scrollTo(id); } }); });
+    document.querySelectorAll('a[href^="#"]:not([href="#join"])').forEach(function (a) { a.addEventListener("click", function (e) { var id = a.getAttribute("href"); if (id.length > 1) { e.preventDefault(); lenis.scrollTo(id); } }); });
   }
 
   if (!still) gsap.from("#headline .ch", { yPercent: 100, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.018, delay: 0.1 });
@@ -331,15 +400,23 @@ window.Lenis = Lenis;
 
   bindStatement();
 
-  var track = document.getElementById("htrack");
+  var track = document.getElementById("htrack"), wdots = Array.prototype.slice.call(document.querySelectorAll("#wdots li"));
+  wdots[0].classList.add("on");
   var slide = gsap.to(track, { x: function () { return -(track.scrollWidth - innerWidth); }, ease: "none",
-    scrollTrigger: { trigger: "#week", pin: true, scrub: 1, start: "top top", end: function () { return "+=" + (track.scrollWidth - innerWidth); }, invalidateOnRefresh: true } });
+    scrollTrigger: { trigger: "#week", pin: true, scrub: 1, start: "top top", end: function () { return "+=" + (track.scrollWidth - innerWidth); }, invalidateOnRefresh: true,
+      onUpdate: function () {
+        var mid = innerWidth * 0.45, best = 0, bd = 1e9;
+        dayEls.forEach(function (d, i) { var r = d.getBoundingClientRect(), dd = Math.abs(r.left + r.width / 2 - mid); if (dd < bd) { bd = dd; best = i; } });
+        wdots.forEach(function (d, i) { d.classList.toggle("on", i === best); });
+      } } });
+  /* The bar: a soft ground once the page has moved, in the band's colours over the week. */
+  var barEl = document.querySelector(".bar");
+  ScrollTrigger.create({ start: 40, onToggle: function (st) { barEl.classList.toggle("solid", st.isActive); } });
+  ScrollTrigger.create({ trigger: "#week", start: "top 60px", end: "bottom 60px", onToggle: function (st) { barEl.classList.toggle("on-band", st.isActive); } });
   dayEls.forEach(function (day) {
-    gsap.timeline({ scrollTrigger: { trigger: day, containerAnimation: slide, start: "left 62%", end: "left 30%", scrub: true } })
-      .to(day.querySelector(".strike"), { scaleX: 1, duration: 0.4 })
-      .to(day.querySelector(".what"), { opacity: 0.4, duration: 0.3 }, "<0.2")
-      .to(day.querySelector(".stamp"), { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" })
-      .to(day.querySelector(".did"), { opacity: 1, duration: 0.3 }, "<");
+    gsap.timeline({ scrollTrigger: { trigger: day, containerAnimation: slide, start: "left 66%", end: "left 26%", scrub: true } })
+      .to(day.querySelectorAll(".lw"), { opacity: 0.45, duration: 0.3, stagger: 0.15 })
+      .to(day.querySelectorAll(".stamp"), { opacity: 1, scale: 1, duration: 0.4, stagger: 0.15, ease: "back.out(1.6)" }, "<0.1");
   });
 
   gsap.timeline({ scrollTrigger: { trigger: "#calScene", start: "top top", end: "bottom bottom", scrub: 1 } })
@@ -365,13 +442,14 @@ window.Lenis = Lenis;
 })();
 
 
+
 /* The waitlist: the same contract as src/lib/waitlist.ts. Without scripts the
    form posts as a plain form and the page comes back with ?waitlist=... */
 (function () {
-  var form = document.getElementById("wl"), note = document.getElementById("wlNote");
-  if (!form) return;
   var store = { android: "the Play Store", iphone: "the App Store" };
-  function say(text, kind) { note.textContent = text; note.className = "note" + (kind ? " " + kind : ""); }
+  var main = document.getElementById("wl");
+  function sayIn(form, text, kind) { var note = form.querySelector(".note"); note.textContent = text; note.className = "note" + (kind ? " " + kind : ""); }
+  var say = function (text, kind) { if (main) sayIn(main, text, kind); };
   var back = new URLSearchParams(location.search).get("waitlist");
   if (back) {
     var n = Number(back);
@@ -379,6 +457,8 @@ window.Lenis = Lenis;
     else if (back === "email") say("That email doesn't look right. Try again?", "err");
     else say("The list couldn't be reached. Write to hello@saekhi.com and we'll add you.", "err");
   }
+  document.querySelectorAll("form.wl").forEach(function (form) {
+  var say = function (text, kind) { sayIn(form, text, kind); };
   form.addEventListener("submit", async function (e) {
     e.preventDefault();
     var btn = form.querySelector("button");
@@ -397,5 +477,6 @@ window.Lenis = Lenis;
       say("You seem to be offline. Try again in a moment.", "err");
     }
     btn.disabled = false;
+  });
   });
 })();

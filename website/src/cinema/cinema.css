@@ -3,7 +3,6 @@
    Built from the prototype the owner approved on 22 Nov 2026. Colours are
    tokens per role on :root[data-who]; the one typeface is Inter Tight,
    served from this site. */
-
 /* Layout: one calm cinematic scroll that asks whose week it is and becomes
    that person's page - its words, its problems, and its colours. A storm of
    the week that settles into a calendar and one next step; a quiet marquee; a
@@ -62,7 +61,7 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .chip[hidden] { display: none; }
 
 /* 1. Storm */
-.storm { position: relative; height: 300vh; }
+.storm { position: relative; height: 240vh; }
 .storm .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
 .storm canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .heads { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; padding-inline: 16px; }
@@ -130,6 +129,20 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .after-week .inner { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: space-between; border-top: 1px solid rgba(127,127,127,.18); padding-top: 28px; }
 .after-week p { margin: 0; font-size: 17px; }
 .after-week .btn { background: var(--band-fg); color: var(--band); }
+
+/* Three lives in each day */
+.day.three { width: min(400px, 84vw); height: auto; min-height: min(500px, 66vh); justify-content: flex-start; gap: 4px; }
+.life { border-top: 1px solid rgba(127,127,127,.18); padding: 12px 0 10px; display: grid; gap: 6px; }
+.life .who { font-family: var(--f-l); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--band-mute); }
+.life .lw { font-size: 15px; font-weight: 500; line-height: 1.35; margin: 0; }
+.life .stamp { position: static; }
+/* The optional "see your own week" */
+.yours { padding-block: 14vh 4vh; text-align: center; }
+.yours h2 { font-weight: 600; font-size: clamp(30px, 4vw, 56px); letter-spacing: -.04em; }
+.yours .yl { color: var(--mute); max-width: 32em; margin: 14px auto 0; line-height: 1.6; }
+.yours .picker { position: static; background: none; padding: 26px 0 0; }
+.solve .ex { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.solve .ex span { font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--mute); }
 
 /* 5. Their working day */
 .corp { padding-block: 14vh 8vh; }
@@ -229,3 +242,65 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .foot a { color: var(--fg); text-decoration: none; }
 .foot a:hover { text-decoration: underline; }
+
+/* Finding your way (22 Nov 2026, "user experience can be made a lot better"):
+   a hairline of how far you are, the role switch reachable from anywhere, a
+   skip past the opening, the week's days marked, fair questions, and a join
+   sheet so no button sends you on a trip to the bottom. */
+.sr { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.prog { position: absolute; left: 0; top: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); opacity: .9; transition: background .8s; }
+.logo { text-decoration: none; }
+.who { position: relative; pointer-events: auto; }
+.chip b { font-weight: 500; }
+.whomenu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; padding: 8px; border-radius: 18px; background: var(--bg2); border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.28); display: grid; gap: 2px; transform-origin: top right; animation: pop .22s cubic-bezier(.2,.8,.2,1); }
+.whomenu[hidden] { display: none; }
+.whomenu p { margin: 4px 10px 6px; font-size: 12px; color: var(--mute); }
+.whomenu button { font: inherit; font-size: 15px; text-align: left; color: var(--fg); background: transparent; border: 0; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.whomenu button:hover, .whomenu button:focus-visible { background: var(--bg3); outline: none; }
+.whomenu button[aria-pressed="true"] { color: var(--accent); }
+.whomenu button[aria-pressed="true"]::after { content: " ✓"; }
+@keyframes pop { from { opacity: 0; transform: scale(.94) translateY(-4px); } }
+.toast { position: fixed; z-index: 60; left: 0; right: 0; width: max-content; max-width: calc(100vw - 32px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); margin: 0 auto; text-align: center; padding: 11px 18px; border-radius: 999px; background: var(--fg); color: var(--bg); font-size: 14px; white-space: nowrap; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .3s, transform .3s cubic-bezier(.2,.8,.2,1); }
+.toast.on { opacity: 1; transform: none; }
+button.scrollcue { font: inherit; font-size: 12px; background: none; border: 0; cursor: pointer; padding: 6px 0; }
+button.scrollcue:hover { color: var(--fg); }
+.wdots { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); margin: 0; padding: 0; list-style: none; display: flex; justify-content: center; gap: 6px; }
+.wdots li { font-size: 12px; padding: 5px 11px; border-radius: 999px; color: var(--band-mute); border: 1px solid rgba(127,127,127,.2); transition: background .3s, color .3s, border-color .3s; }
+.wdots li.on { background: var(--band-fg); color: var(--band); border-color: var(--band-fg); }
+.faq { padding-block: 6vh 2vh; }
+.faq h2 { font-weight: 600; font-size: clamp(30px, 4vw, 52px); letter-spacing: -.04em; margin-top: 12px; }
+.qs { margin-top: 28px; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
+.qs details { border-bottom: 1px solid var(--line); }
+.qs summary { cursor: pointer; list-style: none; padding: 20px 34px 20px 0; position: relative; font-family: var(--f-d); font-weight: 500; font-size: 18px; letter-spacing: -.01em; }
+.qs summary::-webkit-details-marker { display: none; }
+.qs summary::after { content: "+"; position: absolute; right: 4px; top: 50%; translate: 0 -50%; font-size: 22px; font-weight: 400; color: var(--mute); transition: transform .25s; }
+.qs details[open] summary::after { transform: rotate(45deg); }
+.qs summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.qs details p { margin: 0 0 20px; color: var(--mute); line-height: 1.6; max-width: 36em; }
+.sheet { border: 0; padding: 30px 26px 26px; width: min(560px, calc(100vw - 32px)); border-radius: 26px; background: var(--bg2); color: var(--fg); box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+.sheet::backdrop { background: rgba(5,6,10,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.sheet[open] { animation: rise .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+.sheet h2 { font-weight: 600; font-size: 30px; letter-spacing: -.035em; }
+.sheet .sub { margin: 8px 0 0; color: var(--mute); }
+.sheet .wl { margin-top: 22px; }
+.sheet .x { position: absolute; right: 14px; top: 12px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--bg3); color: var(--fg); font-size: 20px; line-height: 1; cursor: pointer; }
+.sheet .x:focus-visible { outline: 2px solid var(--accent); }
+.sheet .wl input[type=email] { background: var(--bg); }
+@media (max-width: 900px) { .qs { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .sheet { margin: auto 0 0; width: 100vw; max-width: 100vw; border-radius: 26px 26px 0 0; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 26px); }
+  .whomenu { right: -4px; }
+  .toast { font-size: 13px; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) { .whomenu, .sheet[open] { animation: none; } .toast { transition: none; } }
+
+/* Legibility: the words stay readable over the storm, and the bar over whatever passes under it. */
+.head h1, .head p, .pain, .kick { text-shadow: 0 0 18px var(--bg), 0 0 6px var(--bg), 0 0 2px var(--bg); }
+.bar { --barbg: var(--bg); }
+.bar::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: calc(env(safe-area-inset-top, 0px) + 76px); background: linear-gradient(var(--barbg) 30%, color-mix(in srgb, var(--barbg) 0%, transparent)); opacity: 0; transition: opacity .3s; pointer-events: none; }
+.bar.solid::before { opacity: .94; }
+.bar.on-band { --barbg: var(--band); }
+.bar.on-band .logo, .bar.on-band .chip { color: var(--band-fg); border-color: rgba(127,127,127,.3); }
+.bar .inner, .bar .prog { position: relative; }
+.bar .prog { position: absolute; }
