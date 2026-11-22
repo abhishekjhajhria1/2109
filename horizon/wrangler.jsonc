@@ -41,7 +41,7 @@
     // Answers one install gets in a UTC day, and the whole relay's ceiling:
     // what holds the bill while Horizon is free to test.
     "DAILY_PER_INSTALL": "30",
-    "DAILY_TOTAL": "3000"
+    "DAILY_TOTAL": "1000"
   },
 
   // Off on purpose: a log of requests would be a log of what readers asked.
