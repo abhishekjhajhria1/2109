@@ -163,6 +163,8 @@ impl Utterance {
 /// became an `Utterance` - a shade capture handed straight in, or a block read
 /// off a photograph.
 pub fn polish(said: &str, lexicon: &Lexicon) -> String {
+    let corrected = corrected(said);
+    let said = corrected.as_str();
     let words = tokens(said);
     if words.is_empty() {
         return String::new();
@@ -375,6 +377,86 @@ impl Recall {
     }
 }
 
+/// A time or a day said again straight after a correcting word keeps only
+/// the second: *"at 4 pm, actually 3"* becomes *"at 3"*, *"Tuesday, no,
+/// Wednesday"* becomes *"Wednesday"* (ADR-0186).
+///
+/// Narrow on purpose, like [`FILLERS`]: only when the words on both sides of
+/// *actually*, *no*, *sorry*, *wait* or *I mean* are the same kind - two
+/// times or two days - is anything dropped. *"No, I can't"* and *"actually
+/// it was good"* pass through as said, because rewriting a sentence the
+/// reader did not correct is worse than leaving a correction in.
+pub fn corrected(said: &str) -> String {
+    #[derive(PartialEq, Clone, Copy)]
+    enum Kind {
+        Time,
+        Day,
+    }
+    fn bare(w: &str) -> String {
+        w.trim_matches(|c: char| !c.is_alphanumeric() && c != ':' && c != '.')
+            .trim_end_matches('.')
+            .to_lowercase()
+    }
+    fn meridiem(w: &str) -> bool {
+        matches!(bare(w).as_str(), "am" | "pm" | "a.m" | "p.m")
+    }
+    fn kind(w: &str) -> Option<Kind> {
+        let b = bare(w);
+        const DAYS: &[&str] = &[
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+            "today",
+            "tomorrow",
+            "tonight",
+        ];
+        if DAYS.contains(&b.as_str()) {
+            return Some(Kind::Day);
+        }
+        let digits = b.trim_end_matches("am").trim_end_matches("pm");
+        let ok = !digits.is_empty()
+            && digits.len() <= 5
+            && digits.chars().all(|c| c.is_ascii_digit() || c == ':' || c == '.')
+            && digits.chars().next().is_some_and(|c| c.is_ascii_digit());
+        ok.then_some(Kind::Time)
+    }
+    let words: Vec<&str> = said.split_whitespace().collect();
+    let mut out: Vec<&str> = Vec::with_capacity(words.len());
+    let mut i = 0;
+    while i < words.len() {
+        let marker = match bare(words[i]).as_str() {
+            "actually" | "no" | "sorry" | "wait" => 1,
+            "i" if words.get(i + 1).is_some_and(|w| bare(w) == "mean") => 2,
+            _ => 0,
+        };
+        let next = words.get(i + marker).copied();
+        if marker > 0 && !out.is_empty() {
+            // What came before the marker: a time (with its am/pm) or a day.
+            let mut back = out.len() - 1;
+            if meridiem(out[back]) && back > 0 {
+                back -= 1;
+            }
+            let before = kind(out[back]);
+            if let (Some(k), Some(n)) = (before, next) {
+                if kind(n) == Some(k) {
+                    // Keep whatever punctuation closed the corrected phrase off
+                    // only if the replacement has none of its own.
+                    out.truncate(back);
+                    i += marker;
+                    continue;
+                }
+            }
+        }
+        out.push(words[i]);
+        i += 1;
+    }
+    out.join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -582,5 +664,31 @@ mod tests {
 
         assert_eq!(one.named(), two.named());
         assert_eq!(one.polish(&lex), two.polish(&lex));
+    }
+
+    #[test]
+    fn a_time_or_a_day_said_again_after_a_correction_keeps_the_second() {
+        assert_eq!(corrected("meet Asha at 4 pm, actually 3 pm"), "meet Asha at 3 pm");
+        assert_eq!(
+            corrected("lab record due Tuesday, no, Wednesday"),
+            "lab record due Wednesday"
+        );
+        assert_eq!(corrected("set an alarm for 7 sorry 6:30"), "set an alarm for 6:30");
+        assert_eq!(corrected("call at 5 I mean 6"), "call at 6");
+        assert_eq!(corrected("today wait tomorrow at 9"), "tomorrow at 9");
+    }
+
+    #[test]
+    fn a_correcting_word_between_unlike_things_changes_nothing() {
+        for said in [
+            "no, I can't come",
+            "actually it was good",
+            "at 4 actually Tuesday",
+            "I mean it",
+            "sorry I am late",
+            "Tuesday no",
+        ] {
+            assert_eq!(corrected(said), said, "{said}");
+        }
     }
 }

@@ -88,9 +88,11 @@ pub fn ready_op(
     encode_op(op_id, now_ms, kind)
 }
 
-/// A job read from `text`, or `null`: `{kind: "draft" | "event" | "plan",
-/// helper, steps, channel, to, subject, body, title, starts_ms, minutes}`,
-/// the fields its kind has; `helper` is `Writer` or `Planner`.
+/// A job read from `text`, or `null`: `{kind: "draft" | "event" | "plan" |
+/// "alarm" | "timer" | "directions" | "call", helper, steps, channel, to,
+/// subject, body, title, starts_ms, minutes, hour, minute, seconds, label,
+/// place, who, number}`, the fields its kind has; `helper` is `Writer`,
+/// `Planner` or `Keeper` (ADR-0186).
 pub fn job_with(
     session: &Session,
     now_ms: f64,
@@ -125,6 +127,26 @@ pub fn job_with(
                 dto.minutes = Some(minutes);
             }
             Work::Plan => {}
+            Work::Alarm { hour, minute, label } => {
+                dto.kind = "alarm";
+                dto.hour = Some(hour);
+                dto.minute = Some(minute);
+                dto.label = Some(label);
+            }
+            Work::Timer { seconds, label } => {
+                dto.kind = "timer";
+                dto.seconds = Some(seconds);
+                dto.label = Some(label);
+            }
+            Work::Directions { place } => {
+                dto.kind = "directions";
+                dto.place = Some(place);
+            }
+            Work::Call { who, number } => {
+                dto.kind = "call";
+                dto.who = Some(who);
+                dto.number = number;
+            }
         }
         dto
     }))
@@ -270,6 +292,13 @@ struct JobDto {
     title: Option<String>,
     starts_ms: Option<i64>,
     minutes: Option<u32>,
+    hour: Option<u8>,
+    minute: Option<u8>,
+    seconds: Option<u32>,
+    label: Option<String>,
+    place: Option<String>,
+    who: Option<String>,
+    number: Option<String>,
 }
 
 /// The replies that fit a message shared in, or `null`: `{kind, choices,
@@ -398,6 +427,30 @@ mod tests {
         assert_eq!(job["helper"], "Writer");
         assert!(job["steps"].as_array().unwrap().len() >= 3);
         assert_eq!(job_with(&session, NOW, 330, "{}", "what is due").unwrap(), "null");
+
+        // The phone's own things (ADR-0186): each kind with the fields it has.
+        let said = |text: &str| -> Value {
+            serde_json::from_str(&job_with(&session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+        let alarm = said("set an alarm for 6:30 am to go to the gym");
+        assert_eq!(alarm["kind"], "alarm");
+        assert_eq!((alarm["hour"].as_u64(), alarm["minute"].as_u64()), (Some(6), Some(30)));
+        assert_eq!(alarm["label"], "Go to the gym");
+        assert_eq!(alarm["helper"], "Keeper");
+        let timer = said("set a timer for 25 minutes");
+        assert_eq!(
+            (timer["kind"].as_str(), timer["seconds"].as_u64()),
+            (Some("timer"), Some(1500))
+        );
+        let way = said("navigate to Connaught Place");
+        assert_eq!(
+            (way["kind"].as_str(), way["place"].as_str()),
+            (Some("directions"), Some("Connaught Place"))
+        );
+        let call = said("call Riya");
+        assert_eq!((call["kind"].as_str(), call["who"].as_str()), (Some("call"), Some("Riya")));
+        assert!(call["number"].is_null());
+        assert_eq!(said("dial 98765 43210")["number"], "9876543210");
 
         let r: Value = serde_json::from_str(
             &replies_for("Free for coffee tomorrow at 4?", NOW, 330).unwrap(),

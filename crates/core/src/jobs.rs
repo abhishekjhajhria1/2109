@@ -84,6 +84,35 @@ pub enum Work {
     },
     /// The day or week, planned: what the plan did, as facts.
     Plan,
+    /// An alarm on the phone's own clock (ADR-0186), at a local time.
+    Alarm {
+        /// The hour, 0-23.
+        hour: u8,
+        /// The minute.
+        minute: u8,
+        /// What it is for, or empty.
+        label: String,
+    },
+    /// A timer on the phone's own clock.
+    Timer {
+        /// How long.
+        seconds: u32,
+        /// What it is for, or empty.
+        label: String,
+    },
+    /// Directions in the reader's maps app.
+    Directions {
+        /// Where to, as said.
+        place: String,
+    },
+    /// A call, handed to the phone's dialler with the number in it.
+    Call {
+        /// Who, as said: `Riya`, or the number.
+        who: String,
+        /// The digits, when the reader said a number; else the surface looks
+        /// `who` up among the people the reader picked (ADR-0182).
+        number: Option<String>,
+    },
 }
 
 /// A job, read and done.
@@ -100,8 +129,11 @@ impl Job {
     /// draft, the Planner for an event or a plan.
     pub fn helper(&self) -> crate::ready::Helper {
         match self.work {
-            Work::Draft { .. } => crate::ready::Helper::Writer,
-            Work::Event { .. } | Work::Plan => crate::ready::Helper::Planner,
+            Work::Draft { .. } | Work::Call { .. } => crate::ready::Helper::Writer,
+            Work::Event { .. } | Work::Plan | Work::Directions { .. } => {
+                crate::ready::Helper::Planner
+            }
+            Work::Alarm { .. } | Work::Timer { .. } => crate::ready::Helper::Keeper,
         }
     }
 }
@@ -150,9 +182,11 @@ const PLAN_PHRASES: &[&str] = &[
     "plan the week",
 ];
 
-/// Reads a job from what was typed, or `None` when the words are not one.
+/// Reads a job from what was typed or said, or `None` when the words are not
+/// one. A spoken correction ("at 7, actually 6:30") is taken first.
 pub fn read(text: &str, now: Now, utc_offset_minutes: i16, plan: PlanFacts) -> Option<Job> {
-    let words = text.trim();
+    let corrected = crate::voice::corrected(text);
+    let words = corrected.trim();
     let lower = words.to_lowercase();
     let lower = lower.trim_start_matches("please ").trim_start_matches("can you ").to_owned();
     let start = words.len() - lower.len().min(words.len());
@@ -160,6 +194,9 @@ pub fn read(text: &str, now: Now, utc_offset_minutes: i16, plan: PlanFacts) -> O
 
     if PLAN_PHRASES.iter().any(|p| lower.starts_with(p)) {
         return Some(plan_job(plan));
+    }
+    if let Some(job) = handoff(&lower, original, now, utc_offset_minutes) {
+        return Some(job);
     }
     for (verb, channel) in MESSAGE_VERBS {
         if let Some(rest) = lower.strip_prefix(verb) {
@@ -174,6 +211,269 @@ pub fn read(text: &str, now: Now, utc_offset_minutes: i16, plan: PlanFacts) -> O
         }
     }
     None
+}
+
+/// The phone's own things, done by the app that does them (ADR-0186): an
+/// alarm or a timer on the clock, directions in maps, a call in the dialler.
+/// Read here so the three surfaces agree on what was asked; carried out by
+/// the surface with the platform's own intent, on a tap.
+fn handoff(lower: &str, original: &str, now: Now, utc_offset_minutes: i16) -> Option<Job> {
+    let rest_of = |rest: &str| original[original.len() - rest.len()..].trim().to_owned();
+    const ALARM: &[&str] = &[
+        "wake me up at ",
+        "wake me at ",
+        "wake me up by ",
+        "set an alarm for ",
+        "set an alarm at ",
+        "set my alarm for ",
+        "set alarm for ",
+        "set alarm at ",
+        "alarm for ",
+        "alarm at ",
+    ];
+    for p in ALARM {
+        if let Some(rest) = lower.strip_prefix(p) {
+            return alarm(&rest_of(rest), now, utc_offset_minutes);
+        }
+    }
+    const TIMER: &[&str] = &[
+        "set a timer for ",
+        "set timer for ",
+        "start a timer for ",
+        "timer for ",
+        "set a timer of ",
+        "timer of ",
+        "a timer for ",
+    ];
+    for p in TIMER {
+        if let Some(rest) = lower.strip_prefix(p) {
+            return timer(&rest_of(rest));
+        }
+    }
+    if let Some(head) = lower.strip_suffix(" timer") {
+        let head = head.trim_start_matches("set a ").trim_start_matches("start a ");
+        if let Some(job) = timer(head) {
+            return Some(job);
+        }
+    }
+    const WAY: &[&str] = &[
+        "navigate to ",
+        "directions to ",
+        "get directions to ",
+        "take me to ",
+        "how do i get to ",
+        "route to ",
+        "show me the way to ",
+    ];
+    for p in WAY {
+        if let Some(rest) = lower.strip_prefix(p) {
+            let place = rest_of(rest).trim_end_matches(['.', '?', '!']).trim().to_owned();
+            if place.is_empty() {
+                return None;
+            }
+            return Some(Job {
+                steps: vec![
+                    format!("Read where to: {place}"),
+                    "Opens your maps app. Nothing is shared until you go.".to_owned(),
+                ],
+                work: Work::Directions { place },
+            });
+        }
+    }
+    const CALL: &[&str] = &["call ", "phone ", "ring ", "dial "];
+    for p in CALL {
+        if let Some(rest) = lower.strip_prefix(p) {
+            return call(&rest_of(rest));
+        }
+    }
+    None
+}
+
+/// A clock time from words: `7`, `7am`, `7 pm`, `6:30`, `6.30 pm`, `18:45`,
+/// `noon`, `midnight`. Without am or pm, an hour up to 12 is the next one
+/// to come from `now_minutes` (local minutes since midnight). Returns the
+/// hour and minute, and the words left after the time.
+fn clock_time(words: &str, now_minutes: i64) -> Option<(u8, u8, String)> {
+    let w = words.trim();
+    let lower = w.to_lowercase();
+    for (word, h) in [("noon", 12u8), ("midnight", 0u8)] {
+        if let Some(rest) = lower.strip_prefix(word) {
+            return Some((h, 0, w[w.len() - rest.len()..].trim().to_owned()));
+        }
+    }
+    let end = lower
+        .find(|c: char| !(c.is_ascii_digit() || c == ':' || c == '.'))
+        .unwrap_or(lower.len());
+    let digits = lower[..end].trim_end_matches('.');
+    if digits.is_empty() {
+        return None;
+    }
+    let (h, m) = match digits.split_once([':', '.']) {
+        Some((h, m)) => (h.parse::<u32>().ok()?, m.parse::<u32>().ok()?),
+        None if digits.len() >= 3 => {
+            let n: u32 = digits.parse().ok()?;
+            (n / 100, n % 100)
+        }
+        None => (digits.parse::<u32>().ok()?, 0),
+    };
+    if h > 23 || m > 59 {
+        return None;
+    }
+    let mut rest = lower[end..].trim_start();
+    let mut hour = h;
+    let mut said_meridiem = false;
+    for (mark, pm) in [("a.m.", false), ("p.m.", true), ("am", false), ("pm", true)] {
+        if let Some(r) = rest.strip_prefix(mark) {
+            if !(1..=12).contains(&h) {
+                return None;
+            }
+            hour = match (pm, h) {
+                (false, 12) => 0,
+                (true, 12) => 12,
+                (true, h) => h + 12,
+                (false, h) => h,
+            };
+            rest = r;
+            said_meridiem = true;
+            break;
+        }
+    }
+    // "0545" and "07:00" are a 24-hour clock, said as such.
+    let twenty_four =
+        digits.starts_with('0') || (digits.len() == 4 && !digits.contains([':', '.']));
+    if !said_meridiem && !twenty_four && (1..=12).contains(&h) {
+        // The next one to come: 7 at 08:00 is 19:00, at 05:00 it is 07:00.
+        let morning = i64::from(h % 12) * 60 + i64::from(m);
+        let evening = morning + 12 * 60;
+        hour =
+            if morning > now_minutes || evening <= now_minutes { h % 12 } else { h % 12 + 12 };
+    }
+    let rest_original = w[w.len() - rest.len()..].trim().to_owned();
+    Some((u8::try_from(hour).ok()?, u8::try_from(m).ok()?, rest_original))
+}
+
+/// What an alarm or a timer is for, from the words after it: "to go to the
+/// gym" -> "Go to the gym".
+fn label_of(rest: &str) -> String {
+    let r = rest.trim().trim_end_matches(['.', '!']);
+    let lower = r.to_lowercase();
+    for lead in ["to ", "for ", "so i can ", "called ", "- "] {
+        if lower.starts_with(lead) {
+            return capital(r[lead.len()..].trim());
+        }
+    }
+    capital(r)
+}
+
+fn alarm(rest: &str, now: Now, utc_offset_minutes: i16) -> Option<Job> {
+    let local = (now.instant().as_millis() / 60_000 + i64::from(utc_offset_minutes))
+        .rem_euclid(24 * 60);
+    let (hour, minute, after) = clock_time(rest, local)?;
+    let label = label_of(&after);
+    let mut steps = vec![format!("Read the time: {:02}:{:02}", hour, minute)];
+    if !label.is_empty() {
+        steps.push(format!("Read what it's for: {label}"));
+    }
+    steps.push("Set on your phone's clock when you tap. Saekhi keeps nothing.".to_owned());
+    Some(Job { work: Work::Alarm { hour, minute, label }, steps })
+}
+
+fn timer(rest: &str) -> Option<Job> {
+    let lower = rest.to_lowercase();
+    let words: Vec<&str> = lower.split_whitespace().collect();
+    let mut seconds = 0u32;
+    let mut used = 0usize;
+    let mut i = 0;
+    while i < words.len() {
+        let w = words[i];
+        // "10", "10min", "1.5" with the unit attached or next.
+        let mut num_end =
+            w.find(|c: char| !(c.is_ascii_digit() || c == '.')).unwrap_or(w.len());
+        let number = match &w[..num_end] {
+            "" if w == "an" || w == "a" || w == "half" => {
+                num_end = w.len();
+                Some(if w == "half" { 0.5 } else { 1.0 })
+            }
+            n => n.parse::<f64>().ok(),
+        };
+        let Some(n) = number else { break };
+        let (unit, step) = if num_end < w.len() {
+            (&w[num_end..], 1)
+        } else {
+            (words.get(i + 1).copied().unwrap_or(""), 2)
+        };
+        let mut unit = unit.trim_end_matches([',', '.']);
+        let mut step = step;
+        // "half an hour".
+        if unit == "an" && step == 2 {
+            unit = words.get(i + 2).copied().unwrap_or("");
+            step = 3;
+        }
+        let per = match unit {
+            "s" | "sec" | "secs" | "second" | "seconds" => 1.0,
+            "m" | "min" | "mins" | "minute" | "minutes" => 60.0,
+            "h" | "hr" | "hrs" | "hour" | "hours" => 3600.0,
+            _ => break,
+        };
+        seconds += (n * per).round() as u32;
+        i += step;
+        if words.get(i) == Some(&"and") {
+            i += 1;
+        }
+        used = i;
+    }
+    if seconds == 0 || seconds > 24 * 3600 {
+        return None;
+    }
+    let original_words: Vec<&str> = rest.split_whitespace().collect();
+    let label = label_of(&original_words[used.min(original_words.len())..].join(" "));
+    let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
+    let mut said = Vec::new();
+    if h > 0 {
+        said.push(format!("{h} h"));
+    }
+    if m > 0 {
+        said.push(format!("{m} min"));
+    }
+    if s > 0 {
+        said.push(format!("{s} s"));
+    }
+    let mut steps = vec![format!("Read how long: {}", said.join(" "))];
+    if !label.is_empty() {
+        steps.push(format!("Read what it's for: {label}"));
+    }
+    steps.push("Started on your phone's clock when you tap.".to_owned());
+    Some(Job { work: Work::Timer { seconds, label }, steps })
+}
+
+fn call(rest: &str) -> Option<Job> {
+    let lower = rest.to_lowercase();
+    // Who, up to "about" / "to say" and the like: what to say is not the call's.
+    let cut = JOINS.iter().filter_map(|j| lower.find(j)).min().unwrap_or(rest.len());
+    let who_raw = rest[..cut].trim().trim_end_matches(['.', '!', '?']);
+    let digits: String = who_raw.chars().filter(|c| c.is_ascii_digit() || *c == '+').collect();
+    let only_number = who_raw.chars().all(|c| c.is_ascii_digit() || " +-()".contains(c));
+    if only_number && digits.chars().filter(char::is_ascii_digit).count() >= 6 {
+        return Some(Job {
+            steps: vec![
+                format!("Read the number: {digits}"),
+                "Opens your dialler with it. Nothing is dialled until you call.".to_owned(),
+            ],
+            work: Work::Call { who: digits.clone(), number: Some(digits) },
+        });
+    }
+    let who = recipient(who_raw);
+    let blocked = ["Me", "It", "Back", "Him", "Her", "Them", "You", "This", "That"];
+    if who.is_empty() || who.split_whitespace().count() > 4 || blocked.contains(&who.as_str()) {
+        return None;
+    }
+    Some(Job {
+        steps: vec![
+            format!("Read who: {who}"),
+            "Opens your dialler. Nothing is dialled until you call.".to_owned(),
+        ],
+        work: Work::Call { who, number: None },
+    })
 }
 
 fn capital(s: &str) -> String {
@@ -430,6 +730,106 @@ mod tests {
         assert_eq!(job.steps[4], "Kept your quiet hours, 01:00 to 08:00");
         for not_a_job in ["what is due today", "explain ratios", "email", "schedule"] {
             assert!(read(not_a_job, noon(), IST, facts).is_none(), "{not_a_job}");
+        }
+    }
+
+    // 12:30 IST on the test day, as local minutes.
+    fn at(text: &str) -> Option<Work> {
+        read(text, noon(), IST, PlanFacts::default()).map(|j| j.work)
+    }
+
+    #[test]
+    fn an_alarm_reads_its_time_its_purpose_and_the_next_hour_to_come() {
+        assert_eq!(
+            at("set an alarm for 6:30 am to go to the gym"),
+            Some(Work::Alarm { hour: 6, minute: 30, label: "Go to the gym".into() })
+        );
+        assert_eq!(
+            at("wake me up at 7"),
+            Some(Work::Alarm { hour: 19, minute: 0, label: String::new() })
+        );
+        assert_eq!(
+            at("Wake me at 11"),
+            Some(Work::Alarm { hour: 23, minute: 0, label: String::new() })
+        );
+        assert_eq!(
+            at("alarm at 9pm"),
+            Some(Work::Alarm { hour: 21, minute: 0, label: String::new() })
+        );
+        assert_eq!(
+            at("alarm for 0545"),
+            Some(Work::Alarm { hour: 5, minute: 45, label: String::new() })
+        );
+        assert_eq!(
+            at("set an alarm for noon"),
+            Some(Work::Alarm { hour: 12, minute: 0, label: String::new() })
+        );
+        // Said, then corrected: the second time wins.
+        assert_eq!(
+            at("set an alarm for 7 am, actually 6:30 am"),
+            Some(Work::Alarm { hour: 6, minute: 30, label: String::new() })
+        );
+        for not_one in ["alarm for later", "set an alarm for 25", "wake me at 13pm"] {
+            assert!(at(not_one).is_none(), "{not_one}");
+        }
+    }
+
+    #[test]
+    fn a_timer_adds_up_what_was_said() {
+        assert_eq!(
+            at("set a timer for 10 minutes"),
+            Some(Work::Timer { seconds: 600, label: String::new() })
+        );
+        assert_eq!(
+            at("timer for 1 hour and 30 minutes for the pasta"),
+            Some(Work::Timer { seconds: 5400, label: "The pasta".into() })
+        );
+        assert_eq!(
+            at("25 min timer"),
+            Some(Work::Timer { seconds: 1500, label: String::new() })
+        );
+        assert_eq!(
+            at("set a timer for 90 seconds"),
+            Some(Work::Timer { seconds: 90, label: String::new() })
+        );
+        assert_eq!(
+            at("set a timer for an hour"),
+            Some(Work::Timer { seconds: 3600, label: String::new() })
+        );
+        assert_eq!(
+            at("set a timer for half an hour"),
+            Some(Work::Timer { seconds: 1800, label: String::new() })
+        );
+        assert!(at("set a timer for later").is_none());
+        let job =
+            read("set a timer for 25 minutes", noon(), IST, PlanFacts::default()).unwrap();
+        assert_eq!(job.steps[0], "Read how long: 25 min");
+        assert_eq!(job.helper(), crate::ready::Helper::Keeper);
+    }
+
+    #[test]
+    fn directions_and_calls_are_read_and_handed_on() {
+        assert_eq!(
+            at("navigate to Connaught Place"),
+            Some(Work::Directions { place: "Connaught Place".into() })
+        );
+        assert_eq!(
+            at("take me to the library."),
+            Some(Work::Directions { place: "the library".into() })
+        );
+        assert_eq!(at("call Riya"), Some(Work::Call { who: "Riya".into(), number: None }));
+        assert_eq!(
+            at("call my mom about dinner on Sunday"),
+            Some(Work::Call { who: "Mom".into(), number: None })
+        );
+        assert_eq!(
+            at("dial 98765 43210"),
+            Some(Work::Call { who: "9876543210".into(), number: Some("9876543210".into()) })
+        );
+        for not_one in
+            ["call me", "call it a day maybe later today", "navigate to", "call back"]
+        {
+            assert!(at(not_one).is_none(), "{not_one}");
         }
     }
 }

@@ -53,6 +53,7 @@ import '../core/brain.dart';
 import '../core/messages.dart';
 import '../core/calendar.dart';
 import '../core/view.dart';
+import '../core/speech.dart';
 import '../core/understanding.dart';
 import '../core/when.dart';
 import '../design/atmosphere.dart';
@@ -215,11 +216,57 @@ class _AskScreenState extends State<AskScreen> {
   /// Which exchanges' offered changes were made (ADR-0165), by position.
   final Set<int> _did = <int>{};
 
+  /// The microphone in the box (ADR-0186): hold, speak, let go, and what was
+  /// said is asked. Ask writes nothing on its own - every answer is an offer
+  /// for a tap - so a spoken question is sent the moment it is heard.
+  final Dictation _voice = Dictation();
+
+  /// Whether this phone can listen. False until it says so, and in a test.
+  bool _canHear = false;
+
+  /// Set once a heard sentence has been asked, so a late final result does
+  /// not ask it twice.
+  bool _askedHeard = false;
+
   @override
   void initState() {
     super.initState();
     // The places the words name follow the typing.
     _words.addListener(_typed);
+    _voice.addListener(_heard);
+    Dictation.available().then((bool yes) {
+      if (mounted && yes) setState(() => _canHear = true);
+    });
+  }
+
+  void _heard() {
+    if (!mounted) return;
+    switch (_voice.state) {
+      case Dictating.live:
+        if (_voice.said.isNotEmpty) _words.text = _voice.said;
+      case Dictating.heard when !_askedHeard:
+        _askedHeard = true;
+        // Polished by the core: fillers out, "at 4, actually 3" taken as 3.
+        final Brain? brain = CoreHost.maybeActOn(context)?.brain;
+        final String said = brain == null
+            ? _voice.said
+            : parsePolished(brain.polish(_voice.said));
+        _send(said.isEmpty ? _voice.said : said);
+      case Dictating.failed:
+        ShellScope.maybeOf(context)?.say?.call(
+          "Couldn't hear that: ${_voice.failure ?? 'the recogniser stopped'}.",
+        );
+      default:
+        break;
+    }
+    setState(() {});
+  }
+
+  void _listen() {
+    _askedHeard = false;
+    _words.clear();
+    Feel.voice();
+    unawaited(_voice.start());
   }
 
   void _typed() {
@@ -261,6 +308,8 @@ class _AskScreenState extends State<AskScreen> {
 
   @override
   void dispose() {
+    _voice.removeListener(_heard);
+    _voice.dispose();
     _words.removeListener(_typed);
     _words.dispose();
     _scroll.dispose();
@@ -517,6 +566,8 @@ class _AskScreenState extends State<AskScreen> {
                     words: _words,
                     onSend: _send,
                     autofocus: widget.autofocus,
+                    voice: _canHear ? _voice : null,
+                    onListen: _listen,
                   ),
                 ],
               ),
@@ -886,7 +937,31 @@ class JobCard extends StatelessWidget {
     final String heading = switch (j.kind) {
       'draft' => j.channel == 'email' ? 'Your email' : 'Your message',
       'event' => 'Your event',
+      'alarm' => 'Your alarm',
+      'timer' => 'Your timer',
+      'directions' => 'Directions',
+      'call' => 'A call',
       _ => 'Your plan',
+    };
+    // The phone's own things (ADR-0186): one row saying what will be set.
+    final ({String title, String? sub})? thing = switch (j.kind) {
+      'alarm' when j.hour != null && j.minute != null => (
+        title: _clock(j.hour!, j.minute!),
+        sub: (j.label ?? '').isEmpty ? null : j.label,
+      ),
+      'timer' when j.seconds != null => (
+        title: _length(j.seconds!),
+        sub: (j.label ?? '').isEmpty ? null : j.label,
+      ),
+      'directions' when j.place != null => (title: j.place!, sub: null),
+      'call' when j.who != null => (
+        title: _callee(context, j)?.name ?? j.who!,
+        sub:
+            _dialled(context, j) ??
+            'Say the number, or pick ${j.who} under Messages while '
+                "you're busy, and Saekhi can call.",
+      ),
+      _ => null,
     };
     return Padding(
       padding: const EdgeInsets.only(top: 18),
@@ -922,6 +997,12 @@ class JobCard extends StatelessWidget {
                   ),
                 ],
               ),
+            )
+          else if (thing != null)
+            Ledger(
+              children: <Widget>[
+                AppRow(flat: true, title: thing.title, subtitle: thing.sub),
+              ],
             )
           else if (j.kind == 'event' && starts != null)
             Ledger(
@@ -1056,6 +1137,56 @@ class JobCard extends StatelessWidget {
             ),
           ),
         ];
+      case 'alarm':
+        final int? hour = j.hour, minute = j.minute;
+        if (hour == null || minute == null || !canAddToCalendar) {
+          return const <Widget>[];
+        }
+        return <Widget>[
+          Act(
+            label: 'Set alarm',
+            main: true,
+            onTap: () async => said(
+              await setAlarm(hour, minute, j.label ?? ''),
+              'No clock app took it.',
+            ),
+          ),
+        ];
+      case 'timer':
+        final int? seconds = j.seconds;
+        if (seconds == null || !canAddToCalendar) return const <Widget>[];
+        return <Widget>[
+          Act(
+            label: 'Start timer',
+            main: true,
+            onTap: () async => said(
+              await startTimer(seconds, j.label ?? ''),
+              'No clock app took it.',
+            ),
+          ),
+        ];
+      case 'directions':
+        final String? place = j.place;
+        if (place == null || !canAddToCalendar) return const <Widget>[];
+        return <Widget>[
+          Act(
+            label: 'Open in Maps',
+            main: true,
+            onTap: () async =>
+                said(await openPlace(place), 'No maps app took it.'),
+          ),
+        ];
+      case 'call':
+        final String? dial = _dialled(context, j);
+        if (dial == null || !canAddToCalendar) return const <Widget>[];
+        return <Widget>[
+          Act(
+            label: 'Call ${_callee(context, j)?.name ?? j.who ?? ''}'.trim(),
+            main: true,
+            onTap: () async =>
+                said(await openDial(dial), 'No phone app took it.'),
+          ),
+        ];
       default:
         return <Widget>[
           Act(label: 'See Today', main: true, onTap: () => shell?.dismissTop()),
@@ -1065,6 +1196,37 @@ class JobCard extends StatelessWidget {
 }
 
 /// The person on the reader's list a message is to, with a number, or null.
+/// `06:30`, as the phone's clock shows a time.
+String _clock(int hour, int minute) =>
+    '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+
+/// `1 h 30 min`, `25 min`, `90 s`.
+String _length(int seconds) {
+  final int h = seconds ~/ 3600, m = seconds ~/ 60 % 60, s = seconds % 60;
+  return <String>[
+    if (h > 0) '$h h',
+    if (m > 0) '$m min',
+    if (s > 0) '$s s',
+  ].join(' ');
+}
+
+/// Who a call is for, when they are among the people the reader picked
+/// (ADR-0182) and have a number. Nobody else's number is ever looked up.
+Picked? _callee(BuildContext context, Job j) {
+  final String? who = j.who;
+  if (who == null || j.number != null) return null;
+  final Picked? person = CoreHost.maybeActOn(context)?.messaging.named(who);
+  return person != null && person.number.isNotEmpty ? person : null;
+}
+
+/// The digits the dialler gets: the number said, else a picked person's.
+String? _dialled(BuildContext context, Job j) {
+  final String? raw = j.number ?? _callee(context, j)?.number;
+  if (raw == null) return null;
+  final String digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+  return RegExp(r'^\+?[0-9]{6,15}$').hasMatch(digits) ? digits : null;
+}
+
 Picked? _person(BuildContext context, Job j) {
   final String? to = j.to;
   if (to == null) return null;
@@ -1189,11 +1351,18 @@ class _Box extends StatelessWidget {
     required this.words,
     required this.onSend,
     this.autofocus = false,
+    this.voice,
+    this.onListen,
   });
 
   final TextEditingController words;
   final VoidCallback onSend;
   final bool autofocus;
+
+  /// The microphone, where the phone can listen: held, not toggled, so it is
+  /// never left open on a phone put down mid-sentence.
+  final Dictation? voice;
+  final VoidCallback? onListen;
 
   @override
   Widget build(BuildContext context) {
@@ -1219,22 +1388,64 @@ class _Box extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: 'Send',
-            excludeSemantics: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onSend,
-              child: SizedBox(
-                width: M.touch * k,
-                height: M.touch * k,
-                child: Center(
-                  child: Glyph(Glyphs.arrow, size: 22 * k, color: p.accent),
+          // Empty, the box offers the microphone; with words, the arrow.
+          if (voice case final Dictation v
+              when words.text.isEmpty || v.state == Dictating.live)
+            Semantics(
+              button: true,
+              label: v.state == Dictating.live
+                  ? 'Listening. Let go to ask'
+                  : 'Hold to speak',
+              excludeSemantics: true,
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => onListen?.call(),
+                onPointerUp: (_) => v.stop(),
+                onPointerCancel: (_) => v.cancel(),
+                child: SizedBox(
+                  width: M.touch * k,
+                  height: M.touch * k,
+                  child: Center(
+                    child: AnimatedContainer(
+                      duration: D.pressOut,
+                      curve: ease,
+                      width: (v.state == Dictating.live ? 40 : 30) * k,
+                      height: (v.state == Dictating.live ? 40 : 30) * k,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: v.state == Dictating.live
+                            ? p.accent.withValues(alpha: 0.18)
+                            : const Color(0x00000000),
+                      ),
+                      child: Center(
+                        child: Glyph(
+                          Glyphs.voice,
+                          size: 22 * k,
+                          color: p.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          else
+            Semantics(
+              button: true,
+              label: 'Send',
+              excludeSemantics: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onSend,
+                child: SizedBox(
+                  width: M.touch * k,
+                  height: M.touch * k,
+                  child: Center(
+                    child: Glyph(Glyphs.arrow, size: 22 * k, color: p.accent),
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

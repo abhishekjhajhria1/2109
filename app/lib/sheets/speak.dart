@@ -34,6 +34,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/speech.dart';
+import '../screens/chat.dart' show JobCard;
 import '../core/view.dart';
 import '../design/feel.dart';
 import '../design/instrument.dart';
@@ -161,6 +162,49 @@ class _SpeakSheetState extends State<SpeakSheet> {
     if (id != null) showNote(context, id);
   }
 
+  /// What was said, read as something to do (ADR-0186): a job, shown as Ask
+  /// shows it, or a change to the day, offered for one tap. Nothing when the
+  /// words are a thought, which is kept as the note it is.
+  Widget _doing(String text) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null || text.trim().isEmpty) return const SizedBox.shrink();
+    final Job? job = host.job(text);
+    if (job != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: JobCard(job: job, at: DateTime.now()),
+      );
+    }
+    final Deed? deed = host.rule(text) ?? host.deed(text);
+    if (deed == null) return const SizedBox.shrink();
+    return Ledger(
+      children: <Widget>[
+        AppRow(
+          flat: true,
+          title: deed.go,
+          subtitle: deed.said,
+          onTap: () => _doDeed(deed),
+          chevron: false,
+        ),
+      ],
+    );
+  }
+
+  /// The tap on an offered change: the op is written now, and only now.
+  void _doDeed(Deed deed) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    try {
+      host.act((Brain brain) => brain.append(deed.op));
+    } on BrainError {
+      return;
+    }
+    Feel.done();
+    final ShellScope shell = ShellScope.of(context);
+    shell.dismissTop();
+    shell.say?.call(deed.done);
+  }
+
   /// What was said, read as something to do - but only when it opened with
   /// *remind me*, *remember to* and the like (ADR-0116). A thought that does
   /// not ask to be a reminder is kept as the note it is.
@@ -253,18 +297,28 @@ class _SpeakSheetState extends State<SpeakSheet> {
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: _fixed,
             builder: (BuildContext context, TextEditingValue value, _) {
+              // **Said, and done** (ADR-0186): an alarm, a timer, directions,
+              // a call, a message, an event, or a change to the day, offered
+              // as Ask offers it. Nothing happens until its button is tapped.
+              final Widget doing = _doing(value.text);
               final IntentionRead? asked = _asked(value.text);
-              if (asked == null) return const SizedBox.shrink();
-              return Ledger(
+              if (asked == null) return doing;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  AppRow(
-                    flat: true,
-                    title: 'Make it a reminder',
-                    subtitle: asked.timed
-                        ? '${asked.title} · ${intentionSaid(asked, DateTime.now())}'
-                        : '${asked.title} · no time said',
-                    onTap: () => _remind(asked),
-                    chevron: false,
+                  doing,
+                  Ledger(
+                    children: <Widget>[
+                      AppRow(
+                        flat: true,
+                        title: 'Make it a reminder',
+                        subtitle: asked.timed
+                            ? '${asked.title} · ${intentionSaid(asked, DateTime.now())}'
+                            : '${asked.title} · no time said',
+                        onTap: () => _remind(asked),
+                        chevron: false,
+                      ),
+                    ],
                   ),
                 ],
               );

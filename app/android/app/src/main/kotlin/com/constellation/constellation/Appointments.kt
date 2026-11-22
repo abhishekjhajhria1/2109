@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.content.Intent
 import android.net.Uri
+import android.provider.AlarmClock
 import android.provider.CalendarContract
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -168,6 +169,41 @@ class Appointments(private val activity: Activity) {
                     return
                 }
                 result.success(open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))))
+            }
+
+            // The phone's own clock (ADR-0186). The clock app sets it; Saekhi
+            // keeps nothing. SKIP_UI is a request: a clock may still show its
+            // screen, and that is fine - the reader sees what was set.
+            "alarm" -> {
+                val hour = call.argument<Int>("hour")
+                val minute = call.argument<Int>("minute")
+                if (hour == null || minute == null || hour !in 0..23 || minute !in 0..59) {
+                    result.error("bad-args", "an alarm needs an hour and a minute", null)
+                    return
+                }
+                val alarm = Intent(AlarmClock.ACTION_SET_ALARM)
+                    .putExtra(AlarmClock.EXTRA_HOUR, hour)
+                    .putExtra(AlarmClock.EXTRA_MINUTES, minute)
+                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                call.argument<String>("label")?.takeIf { it.isNotBlank() }?.let {
+                    alarm.putExtra(AlarmClock.EXTRA_MESSAGE, it)
+                }
+                result.success(open(alarm))
+            }
+
+            "timer" -> {
+                val seconds = call.argument<Int>("seconds")
+                if (seconds == null || seconds !in 1..86_400) {
+                    result.error("bad-args", "a timer needs its length in seconds", null)
+                    return
+                }
+                val timer = Intent(AlarmClock.ACTION_SET_TIMER)
+                    .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                call.argument<String>("label")?.takeIf { it.isNotBlank() }?.let {
+                    timer.putExtra(AlarmClock.EXTRA_MESSAGE, it)
+                }
+                result.success(open(timer))
             }
 
             "write" -> {

@@ -307,6 +307,13 @@ same list as the first eight groups, in a reader's words.
   calendar; **replies** and a line for the list for a message shared in;
   **stop the scroll**, a word once a stretch in apps you name, never in
   quiet hours
+- **Say it** (22 Nov 2026, ADR-0186, tested in the core, at the wire and
+  in the app, not yet on a device): *wake me at 6:30*, *a 25 minute timer*, *take me to the
+  library*, *call Mum* or *dial 98765 43210*, typed or said, come back as a
+  card with one button that hands it to the phone's clock, maps or dialler -
+  a call by name only to the people you picked; a held mic in Ask asks what
+  it heard at once, and the Say it sheet offers what it heard above *Keep
+  it*; *"at 4, actually 3"* is taken as 3. The sound never leaves the phone
 - **What fills your days** (18 Nov 2026, ADR-0185, walked with the real
   core, not yet on a device): day one opens on studying, working, both or
   something else - one tap, the only required answer - so a working person

@@ -5131,6 +5131,13 @@ class Job {
     this.title,
     this.starts,
     this.minutes,
+    this.hour,
+    this.minute,
+    this.seconds,
+    this.label,
+    this.place,
+    this.who,
+    this.number,
   });
 
   static Job? parse(String json) {
@@ -5150,11 +5157,21 @@ class Job {
       body: m['body'] as String?,
       title: m['title'] as String?,
       starts: _instant(m['starts_ms']),
-      minutes: _maybe(m, 'minutes') == null ? null : _int(m, 'minutes'),
+      // Numbers, or null when the kind has none. (`_maybe` reads text only:
+      // used here it dropped an event's length, and the card said 60.)
+      minutes: (m['minutes'] as num?)?.toInt(),
+      hour: (m['hour'] as num?)?.toInt(),
+      minute: (m['minute'] as num?)?.toInt(),
+      seconds: (m['seconds'] as num?)?.toInt(),
+      label: m['label'] as String?,
+      place: m['place'] as String?,
+      who: m['who'] as String?,
+      number: m['number'] as String?,
     );
   }
 
-  /// `draft`, `event` or `plan`.
+  /// `draft`, `event`, `plan`, and since ADR-0186 the phone's own things:
+  /// `alarm`, `timer`, `directions`, `call`.
   final String kind;
 
   /// Who did it: `Writer` for a draft, `Planner` otherwise. Empty from an
@@ -5174,6 +5191,23 @@ class Job {
   final String? title;
   final DateTime? starts;
   final int? minutes;
+
+  /// For an alarm: the local hour (0-23) and minute.
+  final int? hour;
+  final int? minute;
+
+  /// For a timer: how long.
+  final int? seconds;
+
+  /// What an alarm or a timer is for; may be empty.
+  final String? label;
+
+  /// For directions: where to, as said.
+  final String? place;
+
+  /// For a call: who, as said, and the digits when a number was said.
+  final String? who;
+  final String? number;
 }
 
 /// Replies that fit a shared message (ADR-0157). From `brain_replies`.

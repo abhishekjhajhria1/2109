@@ -10,6 +10,7 @@ import 'package:constellation/screens/chat.dart';
 import 'package:constellation/screens/ready.dart';
 import 'package:constellation/screens/today_life.dart';
 import 'package:constellation/sheets/caught.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -222,6 +223,149 @@ void main() {
       );
       expect(find.text('Your plan'), findsOneWidget);
       expect(find.text('See Today'), findsOneWidget);
+    });
+  });
+
+  group("the phone's own things, said in Ask (ADR-0186)", () {
+    final DateTime at = DateTime(2026, 11, 4, 12, 30);
+    const MethodChannel clock = MethodChannel('constellation/calendar');
+    final List<MethodCall> asked = <MethodCall>[];
+    setUp(() {
+      asked.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(clock, (MethodCall call) async {
+            asked.add(call);
+            return true;
+          });
+    });
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(clock, null);
+    });
+
+    test('the new kinds read their fields', () {
+      final Job? alarm = Job.parse(
+        '{"kind":"alarm","helper":"Keeper","steps":[],'
+        '"hour":6,"minute":30,"label":"Go to the gym"}',
+      );
+      expect(
+        (alarm?.hour, alarm?.minute, alarm?.label),
+        (6, 30, 'Go to the gym'),
+      );
+      final Job? call = Job.parse(
+        '{"kind":"call","helper":"Writer","steps":[],"who":"Riya","number":null}',
+      );
+      expect((call?.who, call?.number), ('Riya', null));
+      expect(
+        Job.parse('{"kind":"timer","steps":[],"seconds":1500}')?.seconds,
+        1500,
+      );
+      // An event's length comes through as the core said it.
+      expect(
+        Job.parse('{"kind":"event","steps":[],"minutes":45}')?.minutes,
+        45,
+      );
+      expect(
+        Job.parse(
+          '{"kind":"directions","steps":[],"place":"Connaught Place"}',
+        )?.place,
+        'Connaught Place',
+      );
+    });
+
+    testWidgets('an alarm says the time and sets it on the clock at the tap', (
+      WidgetTester tester,
+    ) async {
+      await _show(
+        tester,
+        JobCard(
+          at: at,
+          job: const Job(
+            kind: 'alarm',
+            helper: 'Keeper',
+            hour: 6,
+            minute: 30,
+            label: 'Go to the gym',
+            steps: <String>['Read the time: 06:30'],
+          ),
+        ),
+      );
+      expect(find.text('Your alarm'), findsOneWidget);
+      expect(find.text('06:30'), findsOneWidget);
+      expect(find.text('Go to the gym'), findsOneWidget);
+      expect(asked, isEmpty, reason: 'nothing is set before the tap');
+      await tester.tap(find.text('Set alarm'));
+      await tester.pump();
+      expect(asked.single.method, 'alarm');
+      expect(asked.single.arguments, <String, Object?>{
+        'hour': 6,
+        'minute': 30,
+        'label': 'Go to the gym',
+      });
+    });
+
+    testWidgets('a timer, directions and a number each hand on to their app', (
+      WidgetTester tester,
+    ) async {
+      await _show(
+        tester,
+        JobCard(
+          at: at,
+          job: const Job(kind: 'timer', seconds: 5400, steps: <String>[]),
+        ),
+      );
+      expect(find.text('1 h 30 min'), findsOneWidget);
+      await tester.tap(find.text('Start timer'));
+      await tester.pump();
+      expect(asked.last.method, 'timer');
+
+      await _show(
+        tester,
+        JobCard(
+          at: at,
+          job: const Job(
+            kind: 'directions',
+            place: 'Connaught Place',
+            steps: <String>[],
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open in Maps'));
+      await tester.pump();
+      expect(asked.last.method, 'map');
+      expect((asked.last.arguments as Map)['place'], 'Connaught Place');
+
+      await _show(
+        tester,
+        JobCard(
+          at: at,
+          job: const Job(
+            kind: 'call',
+            who: '9876543210',
+            number: '9876543210',
+            steps: <String>[],
+          ),
+        ),
+      );
+      await tester.tap(find.text('Call 9876543210'));
+      await tester.pump();
+      expect(asked.last.method, 'dial');
+      expect((asked.last.arguments as Map)['number'], '9876543210');
+    });
+
+    testWidgets('a name nobody picked is not looked up, and says how to call', (
+      WidgetTester tester,
+    ) async {
+      await _show(
+        tester,
+        JobCard(
+          at: at,
+          job: const Job(kind: 'call', who: 'Riya', steps: <String>[]),
+        ),
+      );
+      expect(find.text('A call'), findsOneWidget);
+      expect(find.textContaining('Say the number'), findsOneWidget);
+      expect(find.textContaining('Call '), findsNothing);
     });
   });
 
