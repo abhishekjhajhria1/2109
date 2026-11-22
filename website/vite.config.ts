@@ -16,6 +16,7 @@ export default defineConfig({
         home: page("index.html"),
         investors: page("investors/index.html"),
         guide: page("guide.html"),
+        work: page("work.html"),
         privacy: page("privacy.html"),
         contact: page("contact.html"),
         notFound: page("404.html"),

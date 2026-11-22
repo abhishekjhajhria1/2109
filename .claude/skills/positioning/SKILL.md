@@ -25,6 +25,7 @@ a direction or a pivot (the `founder-advisor` skill has what each stands
 for).
 
 Lines in use:
+- **Since 22 Nov 2026 the home page asks "Whose week is it?"** and its headline follows the answer: *"Your semester / sprint / calendar / week is too much to carry."*, then *"Saekhi carries it."* (q-site-redo). The line below was the headline from 1 Nov to 22 Nov.
 - **"From where you are to where you're going."** - the home page's headline
   since 1 Nov 2026. The owner liked it best of every line on the page ("keep
   it ... Maybe we can use similar version in top section too"). It says the
@@ -49,9 +50,10 @@ Lines in use:
   part of Saekhi, never a second assistant: the voice is still Saekhi ("Ask
   Saekhi", with a *Horizon · on* chip). Its mark is a sun rising over a line.
 - **Three states, never "Coming"** (`dec-site-states`): **Works now** (in the
-  beta), **Building now** (being built right now: Horizon), **Next** (planned,
-  not started: re-planning, the calendar widget, the timetable from a photo,
-  iPhone). Never a date for the last two. A preview of something being built
+  beta), **Building now** (built or being built, not switched on: Horizon, the
+  MCP connectors, the small model on the phone), **Next** (planned, not
+  started: re-planning the whole day, work hours and meetings as blocks,
+  Google Classroom, iPhone). Never a date for the last two. A preview of something being built
   says it is a preview and not in the app yet.
 - **"Saekhi does all of it, every day, until you get there."** - the answer
   to the gap line on the home page, followed by what it does (catches, plans,
@@ -110,6 +112,26 @@ College students in India first (43.3M in higher education, AISHE
 2021-22). Then young working professionals - the same students, after they
 graduate, so a graduating batch moves with Saekhi instead of churning.
 
+**Engineers and managers have their own page** (the owner, 16 Nov 2026:
+*"let's build it for managers working in any industry"*; 19 Nov 2026:
+*"Make the website looks as if it's gold mine for engineers and
+managers"*). `saekhi.com/work` (`src/pages/Work.tsx`, words in
+`src/content/work.ts`) is a long editorial read in five chapters: the
+reader ticks what slipped in their own week and sees what Saekhi does
+about each (the urgency is theirs, not a story we tell); the research on
+the load; everything the beta does, group by group, then Building now and
+Next; the roadmaps for their field counted from `content/` and never typed
+by hand; and how Saekhi is built. **Its look is the site's ink and paper
+only - no glass, frost, glows or drawn phones - because the app's own look
+is going to change** (the owner, 19 Nov 2026: *"Something that explains
+everything and make viewer think how urgently they need it don't make it
+frost or app like we will change apps theme and styles too"*). Never a
+claim of hours saved: no study of Saekhi exists. **Gold mine** is the owner's picture of how rich
+the page should feel, never a word on it. What a working day still lacks -
+work hours and meetings as their own blocks, a meeting's title - is said
+as **Next**. Students stay the first group tested with and pitched to the
+investor (`dec-beyond-students`).
+
 **Students are who it is built for, not the only people it is for** (the
 owner, 30 Oct 2026: *"saekhi might not only be centered around college
 students even our targeted audince is students"*). Say it as **"Made for
@@ -124,7 +146,8 @@ look very basic and something that is doing just very little work check and
 list the number of things that we do wwe have to be vocal about thoughfull
 features that we ahve"*. So the home page counts them: **`EVERYTHING` in
 `website/src/content/home.ts` is the one inventory of what the beta does**
-(52 on 30 Oct 2026, in eight groups), and the hero and *What it does* read
+(52 on 30 Oct 2026 in eight groups; 73 in nine on 19 Nov 2026, when *Looks
+after the rest* joined), and the hero and *What it does* read
 their number from it. Add a line the day a feature ships, never before; a
 line nobody can find in the guide or an ADR does not go in.
 

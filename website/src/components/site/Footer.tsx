@@ -3,12 +3,11 @@ import { Logo } from "./Logo";
 export type Source = { id: string; text: string; href: string; site: string };
 
 const PRODUCT = [
-  { href: "/#see", label: "See it work" },
-  { href: "/#how", label: "How it works" },
-  { href: "/#ai", label: "Inside the AI" },
+  { href: "/", label: "Home" },
   { href: "/#join", label: "Join the waitlist" },
 ];
 const MORE = [
+  { href: "/work", label: "For engineers and managers" },
   { href: "/guide", label: "Guide" },
   { href: "/privacy", label: "Privacy" },
   { href: "/contact", label: "Contact" },

@@ -4,8 +4,8 @@ import { Footer } from "./Footer";
 import { Ornament, Sunrise } from "./Sunrise";
 
 export const SITE_LINKS = [
-  { href: "/#see", label: "See it work" },
-  { href: "/#ai", label: "Inside the AI" },
+  { href: "/", label: "Home" },
+  { href: "/work", label: "For work" },
   { href: "/guide", label: "Guide" },
   { href: "/privacy", label: "Privacy" },
   { href: "/contact", label: "Contact" },

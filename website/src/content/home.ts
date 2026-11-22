@@ -243,8 +243,11 @@ export const PROMISES = [
 
 /**
  * Everything Saekhi does in the beta today, counted on the page. Each line is
- * built and checked against the guide and the ADRs (30 Oct 2026); nothing
- * here is Coming. Add a line when a feature ships, never before.
+ * built and checked against the guide and the ADRs (30 Oct 2026; recounted
+ * against docs/feature-ledger.md §2 on 19 Nov 2026, through ADR-0185);
+ * nothing here is Next. Built but not switched on - Horizon, the connectors,
+ * the small model - is under BUILDING. Add a line when a feature ships,
+ * never before.
  */
 export const EVERYTHING: { id: string; title: string; what: string; items: string[] }[] = [
   {
@@ -277,6 +280,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "Spots the to-dos hiding in your notes",
       "Keeps a link's words, so the page reads offline",
       "Finds what else you kept about the same thing",
+      "Pulls the deadlines, meeting links, forms, numbers and fees out of a screenshot or PDF, each one tap from use",
     ],
   },
   {
@@ -292,6 +296,12 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A long screen day brings a rest; a still one, a walk",
       "A low evening makes tomorrow lighter",
       "Study mode: a quiet phone for a block you planned",
+      "Your week from a timetable photo, an iCal link or a WhatsApp group export",
+      "Plans around your calendar's busy hours, with your yes: start and end only",
+      "Your own rules, said once: \u201ckeep Sundays free\u201d",
+      "What can wait, when the day won't fit, and never what's due today",
+      "What if: a new commitment weighed against your week before you say yes",
+      "Practice and the gym placed where they fit",
     ],
   },
   {
@@ -305,8 +315,10 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A nudge before something you learned slips away",
       "An evening look-back, with one tap for how the day felt",
       "A Sunday look back at your week",
-      "Three home-screen widgets: today, your landscape, and one key to speak",
+      "Four home-screen widgets: today, the days ahead, your landscape, and one key to speak",
       "Nudges that learn: ignore a kind and it stops",
+      "While you're busy, the people you pick hear when you're free, once",
+      "Afterwards: who wrote, about what, and replies to send in a tap",
     ],
   },
   {
@@ -318,6 +330,8 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "Later, in one tap",
       "What you kept comes back when you study it",
       "Miss a week and nothing is lost",
+      "Say it, then one tap: \u201cgym done\u201d, \u201cmove the report to tomorrow at 6\u201d",
+      "Everything waiting on a tap, in one place",
     ],
   },
   {
@@ -330,6 +344,8 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "One search over notes, pages and highlights",
       "Ask what you kept, and see where each answer came from",
       "Your own AI key can word the answers, if you want",
+      "Ask about your day: \u201cAm I free at 5?\u201d, \u201cWhat's due?\u201d",
+      "\u201cEmail my professor\u201d or \u201cschedule coffee at 4\u201d comes back as a draft or an event",
     ],
   },
   {
@@ -342,6 +358,21 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "Roadmaps for exams, careers and interview roles",
       "Follow several at once; what they share, you learn once",
       "The Atlas: a map of what you know",
+      "Lessons with an everyday example, a diagram and a test",
+      "Goals sized to your real weeks, with a weekly check-in",
+      "Practice towards a skill, timed, with a heat instead of a streak",
+    ],
+  },
+  {
+    id: "life",
+    title: "Looks after the rest",
+    what: "The things a full day pushes out.",
+    items: [
+      "A spending log: say \u201cspent 120 on lunch\u201d and tap",
+      "Water and meals, one tap each",
+      "Workouts from your watch count toward your plan",
+      "Sleep, sensed by the phone if you have no watch",
+      "A letter from Saekhi each month, from your own record",
     ],
   },
   {
@@ -362,15 +393,16 @@ export const EVERYTHING_COUNT = EVERYTHING.reduce((n, g) => n + g.items.length, 
 /** What we are building now, then what comes next (see badge.tsx). */
 export const BUILDING = [
   "Saekhi Horizon, the AI in the cloud, off until you turn it on: answers in depth, a road from any goal in your own words, and a road that reshapes around your week",
+  "Your day in your own AI app: Claude, ChatGPT or any MCP app reads what's left of today and the week, never a meeting's name",
+  "A small model on the phone that understands what the rules miss, in English and Hinglish, offline",
 ];
 
 export const COMING = [
-  "Re-planning the day when one thing moves",
+  "Re-planning the whole day when one thing moves",
+  "Work hours and meetings as their own blocks in your day",
   "Reminders by place: reach the market, and see what you said you'd get there (only if you turn location on)",
-  "Saying what can wait when there's too much",
-  "Your timetable from a photo, and Google Classroom",
-  "More read out of a screenshot: links, facts and what to do next",
-  "A spending log, and many kinds of home-screen widget",
+  "Google Classroom",
+  "Many more kinds of home-screen widget",
   "The right app to learn each thing, and a mock-interview tutor",
   "iPhone",
 ];
@@ -400,16 +432,16 @@ export const FAQ = [
   },
   {
     q: "Does Saekhi watch what I do?",
-    a: "Only what you turn on, one thing at a time: sleep, steps, screen time, which apps. Each is read on your phone to plan your day, never written down, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
+    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, your calendar's busy hours. Each is read on your phone to plan your day, never sent, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {
     q: "Does Saekhi read my messages or my screen?",
-    a: "No. Saekhi reads only what you hand over: a share, a selection, a screen you ask to keep. Nothing is saved until you tap Keep.",
+    a: "Your screen, only when you hand it over: a share, a selection, a screen you ask to keep, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting on your calendar, the gym, Study mode or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere. A message's words never make Saekhi do anything on its own.",
   },
   {
     q: "Who is Saekhi for?",
-    a: "Students first: it is built around a student's week of classes, deadlines, exams and placements. But nothing in it is only for students. Anyone whose days don't go to plan gets the same help, and young professionals are next, because the mess doesn't stop at the campus gate.",
+    a: "Anyone with a full day. It started with students and their week of classes, deadlines, exams and placements, and since November it asks on the first day whether you study, work or both, and plans around the answer. Engineers and managers have their own page: what Saekhi does in a working day, and the roadmaps for their field.",
   },
   {
     q: "Is Saekhi AI?",
