@@ -25,6 +25,7 @@ a direction or a pivot (the `founder-advisor` skill has what each stands
 for).
 
 Lines in use:
+- **Since 22 Nov 2026 the home page asks "Whose week is it?"** and its headline follows the answer: *"Your semester / sprint / calendar / week is too much to carry."*, then *"Saekhi carries it."* (q-site-redo). The line below was the headline from 1 Nov to 22 Nov.
 - **"From where you are to where you're going."** - the home page's headline
   since 1 Nov 2026. The owner liked it best of every line on the page ("keep
   it ... Maybe we can use similar version in top section too"). It says the
