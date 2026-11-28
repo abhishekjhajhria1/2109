@@ -104,7 +104,7 @@ stale for a week in September 2026 while every check here was green.
 
 ## The skills, and which one you want
 
-`.claude/skills/` holds fourteen. They are the accumulated *how*, and they name the
+`.claude/skills/` holds twenty. They are the accumulated *how*, and they name the
 traps this repo has actually fallen into. Load the relevant one before you start,
 not after something breaks.
 
@@ -136,6 +136,12 @@ and the `constellation` AVD already exists, and
 | Discuss a problem, a plan or a decision with the owner | `founder-advisor` |
 | Describe Saekhi to anyone outside the team (site, store, onboarding, email) | `positioning` |
 | Write anything an investor reads, or plan the raise | `investor-pitch` |
+| Choose a look, a palette or type for any surface, or check it does not read as generated | `frontend-design` |
+| Audit a screen (out of 20), or polish, typeset, colour or re-lay-out one; read its `craft-floor.md` before any UI edit | `impeccable` |
+| Review a component's press states, timing and small details | `emil-design-eng` |
+| Build or fix a drag, swipe, sheet or hold | `gestures` (then `apple-feel` for the Flutter side) |
+| Look up Apple's spring values, momentum projection, materials or type tracking | `apple-design` |
+| Turn the owner's design corrections into written rules | `learn-taste` (only when asked) |
 
 `taste` and `ship-check` are the two most often skipped and the two most often
 needed: one decides whether the work should exist, the other whether it is
@@ -146,6 +152,19 @@ for, after the investor note read like a list of red flags: how the owner wants
 to be advised ("act like my advisor", not a sage), what Saekhi is and is not,
 and what a pre-seed investor reads for. They are about words, not code, and
 they are kept as current as the code is.
+
+The six design skills were **added on 28 Nov 2026** when the owner asked for
+the most-praised design skills before a redesign. They are copied from their
+authors, with their licences beside them: `frontend-design` (Anthropic,
+Apache-2.0), `impeccable` (Paul Bakaus, Apache-2.0 - trimmed to eight native
+references, no launcher binary or hooks), and `emil-design-eng`,
+`apple-design`, `gestures`, `learn-taste` (Emil Kowalski, MIT). Four of them
+are written for the web (CSS, Motion, Vaul): read them for the principle and
+build it the Flutter way. **Where one disagrees with a project skill, the
+project skill wins** - `motion` owns the curves and durations, `glass-and-depth`
+owns blur and shadow, `taste` owns whether the thing should exist - and the
+owner's own rules win over all of them: no purple, research before a look,
+draw it for approval before building it.
 
 ## Rules that are not negotiable
 
