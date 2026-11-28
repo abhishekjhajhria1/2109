@@ -126,3 +126,26 @@ Horizon, and the reader is told that the data passes through it.
 - CIMD vs DCR: https://auth0.com/blog/cimd-vs-dcr-mcp-registration/
 - Swiggy and Zomato MCP overview: https://trucommerce.ai/insights/zomato-mcp-swiggy-mcp-servers
 - Remote MCP directory: https://www.openhelm.ai/blog/best-remote-mcp-servers-2026
+
+## 7. How to set it up, step by step (22-28 Nov 2026)
+
+The owner asked, 28 Nov 2026, how to set up MCP and connectors *"cost
+effectively and smartly"*. This is the build order. Each step costs nothing
+to run unless it says so.
+
+| Step | What | Where it runs | Cost |
+|---|---|---|---|
+| 1 | **Saekhi's own client identity.** Publish `https://saekhi.com/oauth/client.json` (a Client ID Metadata Document: name, logo, redirect URI `https://saekhi.com/oauth/back`, made an Android App Link to `com.saekhi.app`). It is a static file on the site that already exists | Cloudflare (the site) | ₹0 |
+| 2 | **A small MCP client in the app.** MCP over HTTPS is JSON-RPC posted to one URL: `initialize`, `tools/list`, `tools/call`. It is Dart, because the core does no network (rule 3 keeps *what to do with the answer* in the core). OAuth 2.1 with PKCE opens in a Custom Tab and comes back through the App Link. The token is kept in Android Keystore and never in the log | The phone | ₹0 |
+| 3 | **An allow-list per connector**, written in the core: which tools may be called (read-only first), and how each result becomes facts for the day. A Notion task with a date becomes the same kind of item a shared screenshot makes (ADR-0151). Nothing is written to the log until the reader keeps it (rule 4) | The core | ₹0 |
+| 4 | **Consent**: `ConnectorAllowed { connector }` (the op exists), shown in Settings > What Saekhi may use with Disconnect | The core and the app | ₹0 |
+| 5 | **Notion first** (open, OAuth, no review), then **Google Calendar and Classroom** through Google's MCP servers. Google needs its OAuth verification for sensitive scopes: free, but it takes weeks and needs the privacy policy live, so start it the day the site is live | The phone, with Google's review | ₹0, time |
+| 6 | **Through Horizon only when it must**: Slack (a client secret and a Marketplace app), Swiggy (after Builders Club approval), and any job of several steps. Horizon holds the secret; the reader is told the data passes through it; a tap before money moves or a message goes | Cloudflare Worker (built, ADR-0147) | Free tier, then capped (ADR-0187) |
+| 7 | **Saekhi as a server for other AI apps** is already built: ADR-0089 and ADR-0175 (*What you studied*, *Your notes*, *Your day*). It is live once the owner adds the Cloudflare token and runs *Deploy the servers* (`docs/runbooks/switch-on-the-servers.md`) | Cloudflare Workers | Free tier |
+
+**What makes this the smart route.** No server of ours sits between the
+reader and Notion or Google, so there is no bill per user and no extra
+privacy story. The core's rules turn results into the day, so no model call
+is needed for reading. The 2026 client document means new servers accept
+Saekhi without a form per app. Horizon is used only where a secret or a
+multi-step job makes it unavoidable.
