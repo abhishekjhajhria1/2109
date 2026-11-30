@@ -280,7 +280,7 @@ window.Lenis = Lenis;
     lastTags = TAGS[key] || TAGS.general; land.setTags(lastTags);
     setStatement(ex.load);
     document.getElementById("closeLine").innerHTML = ex.close[0] + "<br><span>" + ex.close[1] + "</span>";
-    var rn = document.getElementById("roadNum"); rn.dataset.count = ex.roads[0]; rn.textContent = ex.roads[0];
+    var rn = document.getElementById("roadNum"); rn.textContent = ex.roads[0];
     document.getElementById("roadLabel").textContent = ex.roads[1];
     fillTrack("m1", v.slips, "slip"); fillTrack("m2", v.slips.slice().reverse(), "slip"); fillTrack("m3", v.roles, "role");
     setHTML("corpLabel", v.corpLabel); setHTML("corpTitle", v.corpTitle); setHTML("corpLead", v.corpLead);
@@ -375,7 +375,7 @@ window.Lenis = Lenis;
       var n = b.textContent;
       b.addEventListener("click", function () { var open = b.closest(".acard").classList.toggle("open"); b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show less" : n; if (window.ScrollTrigger) ScrollTrigger.refresh(); });
     });
-    ["allCount", "roadNow", "numAll"].forEach(function (id) { var el = document.getElementById(id); el.textContent = EVERYTHING_COUNT; if (el.dataset.count) el.dataset.count = EVERYTHING_COUNT; });
+    ["allCount", "roadNow"].forEach(function (id) { var el = document.getElementById(id); el.textContent = EVERYTHING_COUNT; if (el.dataset.count) el.dataset.count = EVERYTHING_COUNT; });
     document.getElementById("roadBuild").innerHTML = BUILDING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
     document.getElementById("roadNext").innerHTML = COMING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
     var qs = document.getElementById("qs"), have = {};
@@ -425,16 +425,17 @@ window.Lenis = Lenis;
       } } });
   /* The bar: a soft ground once the page has moved, in the band's colours over the week. */
   var barEl = document.querySelector(".bar");
-  var stormEl = document.getElementById("storm"), footEl = document.getElementById("foot");
+  var stormEl = document.getElementById("storm"), footEl = document.getElementById("foot"), weekEl = document.getElementById("week");
   function barOverSky() {
     var stormEnd = stormEl.getBoundingClientRect().bottom, footTop = footEl.getBoundingClientRect().top;
     var overSky = stormEnd > 60, atFoot = footTop < 60;
     barEl.classList.toggle("sky", overSky || atFoot);
     barEl.classList.toggle("atfoot", atFoot);
     barEl.classList.toggle("solid", !overSky && !atFoot);
+    var wk = weekEl.getBoundingClientRect(); barEl.classList.toggle("on-band", wk.top < 60 && wk.bottom > 60);
   }
   addEventListener("scroll", barOverSky, { passive: true }); barOverSky();
-  ScrollTrigger.create({ trigger: "#week", start: "top 60px", end: "bottom 60px", onToggle: function (st) { barEl.classList.toggle("on-band", st.isActive); } });
+
   dayEls.forEach(function (day) {
     gsap.timeline({ scrollTrigger: { trigger: day, containerAnimation: slide, start: "left 66%", end: "left 26%", scrub: true } })
       .to(day.querySelectorAll(".lw"), { opacity: 0.45, duration: 0.3, stagger: 0.15 })
