@@ -11,7 +11,18 @@ clouds were "very poorly built". Each lesson below came from one of those.
 The reference they gave was a photographic render: one object floating over a
 sunlit hill, small calm type, the light doing the work.
 
-## What makes it look built
+## Start from the reference, and subtract
+
+The owner's reference (a footer: a cloud of white blocks floating over a
+sunlit hill) is the brief. On 30 Nov mountains, woods, sky clouds and birds
+were added to make the scene "richer"; the owner pointed back at the
+reference, which is *simpler*: one hill, one sky, one low sun on the left
+raking across the grass, one dense cloud of big soft cubes turned so their
+sides show, its soft shadow on the hill, a long lens. Hold the scene to that.
+Before adding scenery, put the reference beside the render and ask what the
+reference has that the render lacks - it is almost always light, not things.
+
+## What makes it look built (when scenery is wanted)
 
 | Cue | Do | Never |
 |---|---|---|
