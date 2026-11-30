@@ -351,3 +351,68 @@ button.scrollcue:hover { color: var(--fg); }
 :root[data-light="night"] .mess input { color: #e7eef4; }
 :root[data-light="night"] .mess button { background: #e7eef4; color: #0f1e2c; }
 @media (max-width: 700px) { .mess label { font-size: 13px; } }
+
+/* Saying it plainly (30 Nov 2026, "so everyone gets what we wanna tell them"):
+   what Saekhi is, how it works, everything it does today, how it differs,
+   who it is for, the promises, and where it is going. */
+.what, .how, .all, .cmp, .for, .promise, .road { padding-block: 12vh 4vh; }
+.what h2.lede { font-weight: 600; font-size: clamp(28px, 3.8vw, 52px); line-height: 1.08; letter-spacing: -.04em; max-width: 19em; margin-top: 14px; }
+.verbs { margin-top: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.verbs article, .forgrid article { border-radius: 22px; padding: 24px; background: var(--bg2); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; transition: background .8s; }
+.verbs .vn { font-family: var(--f-d); font-weight: 600; font-size: 22px; letter-spacing: -.02em; color: var(--accent); transition: color .8s; }
+.verbs p, .forgrid p { margin: 0; color: var(--mute); line-height: 1.55; font-size: 15px; }
+.verbs ul, .forgrid ul, .acard ul, .rcol ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.verbs li, .forgrid li { font-size: 14px; line-height: 1.45; padding-left: 18px; position: relative; }
+.verbs li::before, .forgrid li::before { content: ""; position: absolute; left: 0; top: .55em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); opacity: .8; }
+.how h2, .all h2, .cmp h2, .for h2, .promise h2, .road h2 { font-weight: 600; font-size: clamp(30px, 4vw, 56px); line-height: 1.04; letter-spacing: -.04em; margin-top: 14px; max-width: 18em; }
+.cmp h2 span, .for h2 span, .promise h2 span { color: var(--accent); transition: color .8s; }
+.steps { margin: 40px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: s; }
+.steps li { border-top: 2px solid var(--fg); padding-top: 18px; display: grid; gap: 10px; align-content: start; }
+.steps .sn { font-family: var(--f-d); font-weight: 600; font-size: 15px; color: var(--accent); }
+.steps h3 { font-size: 24px; letter-spacing: -.02em; }
+.steps p { margin: 0; color: var(--mute); line-height: 1.6; max-width: 26em; }
+.all .sub { color: var(--mute); margin: 14px 0 0; font-size: 17px; }
+.allgrid { margin-top: 36px; columns: 3 300px; column-gap: 14px; }
+.acard { break-inside: avoid; margin: 0 0 14px; border-radius: 20px; padding: 22px; background: var(--bg2); border: 1px solid var(--line); transition: background .8s; }
+.acard h3 { font-size: 19px; letter-spacing: -.02em; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.acard h3 span { font-size: 13px; font-weight: 500; color: var(--mute); font-variant-numeric: tabular-nums; }
+.acard > p { margin: 4px 0 14px; color: var(--mute); font-size: 14px; }
+.acard li { font-size: 14px; line-height: 1.45; padding: 7px 0 0 22px; border-top: 1px solid var(--line); position: relative; }
+.acard li:first-child { border-top: 0; padding-top: 0; }
+.acard li::before { content: ""; position: absolute; left: 2px; top: calc(.45em + 7px); width: 10px; height: 5px; border-left: 2px solid var(--ok); border-bottom: 2px solid var(--ok); transform: rotate(-45deg); }
+.acard li:first-child::before { top: .45em; }
+.all .nojs a { color: var(--fg); }
+.cmpbox { margin-top: 36px; overflow-x: auto; border-radius: 22px; border: 1px solid var(--line); background: var(--bg2); transition: background .8s; }
+.cmpbox:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.cmp table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 15px; }
+.cmp th, .cmp td { text-align: left; padding: 16px 18px; border-top: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+.cmp thead th { border-top: 0; font-family: var(--f-d); font-size: 15px; font-weight: 600; color: var(--mute); }
+.cmp tbody th { font-weight: 500; width: 30%; }
+.cmp td { color: var(--mute); }
+.cmp .us { color: var(--fg); background: color-mix(in srgb, var(--accent) 9%, transparent); font-weight: 500; }
+.cmp thead .us { color: var(--accent); }
+.note2 { margin: 16px 0 0; color: var(--mute); font-size: 15px; }
+.forgrid { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.forgrid h3 { font-size: 22px; letter-spacing: -.02em; }
+.forgrid .more { margin-top: auto; color: var(--fg); font-weight: 500; text-decoration: none; font-size: 15px; }
+.forgrid .more:hover { text-decoration: underline; }
+.pgrid { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.pgrid div { padding: 22px 22px 22px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+.pgrid b { font-family: var(--f-d); font-weight: 600; font-size: 18px; letter-spacing: -.01em; }
+.pgrid span { color: var(--mute); line-height: 1.55; font-size: 15px; }
+.rgrid { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.rcol { border-radius: 22px; padding: 24px; background: var(--bg2); border: 1px solid var(--line); transition: background .8s; }
+.rcol h3 { font-size: 15px; font-weight: 600; display: inline-flex; gap: 8px; align-items: center; padding: 5px 12px; border-radius: 999px; margin-bottom: 16px; }
+.rcol.now h3 { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.rcol.build h3 { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+.rcol.next h3 { background: var(--bg3); color: var(--mute); }
+.rcol p { margin: 0; color: var(--mute); line-height: 1.5; }
+.rcol p b { display: block; font-family: var(--f-d); font-size: 64px; line-height: 1; letter-spacing: -.05em; color: var(--fg); margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.rcol li { font-size: 14.5px; line-height: 1.5; padding-top: 10px; border-top: 1px solid var(--line); }
+.rcol li:first-child { border-top: 0; padding-top: 0; }
+@media (max-width: 1000px) { .verbs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .verbs, .steps, .forgrid, .rgrid, .pgrid { grid-template-columns: minmax(0, 1fr); } .steps { gap: 26px; } .pgrid div { padding-right: 0; } }
+.acard li.extra { display: none; }
+.acard.open li.extra { display: block; }
+.amore { margin-top: 12px; font: inherit; font-size: 14px; font-weight: 500; color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.amore:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }

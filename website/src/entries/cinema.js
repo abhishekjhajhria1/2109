@@ -6,6 +6,7 @@ import Lenis from "lenis";
 import "@fontsource-variable/inter-tight";
 import "../cinema/cinema.css";
 import { initDaylight } from "../cinema/daylight.js";
+import { EVERYTHING, EVERYTHING_COUNT, BUILDING, COMING, FAQ } from "../content/home";
 
 window.gsap = gsap;
 window.ScrollTrigger = ScrollTrigger;
@@ -361,6 +362,31 @@ window.Lenis = Lenis;
   function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function tick() { var d = new Date(); document.getElementById("kicker").textContent = d.toLocaleDateString([], { weekday: "long" }) + " · " + hm(d); }
   tick(); setInterval(tick, 20000);
+  /* What it does, what is being built, what is next, and the fair questions:
+     all from src/content/home.ts, the one inventory the guide reads too. */
+  (function () {
+    function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    document.getElementById("allGrid").innerHTML = EVERYTHING.map(function (g) {
+      var more = g.items.length - 4;
+      return '<article class="acard"><h3>' + esc(g.title) + '<span>' + g.items.length + '</span></h3><p>' + esc(g.what) + '</p><ul>' + g.items.map(function (it, i) { return "<li" + (i >= 4 ? ' class="extra"' : "") + ">" + esc(it) + "</li>"; }).join("") + "</ul>" +
+        (more > 0 ? '<button type="button" class="amore" aria-expanded="false">' + more + " more</button>" : "") + "</article>";
+    }).join("");
+    document.querySelectorAll(".amore").forEach(function (b) {
+      var n = b.textContent;
+      b.addEventListener("click", function () { var open = b.closest(".acard").classList.toggle("open"); b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show less" : n; if (window.ScrollTrigger) ScrollTrigger.refresh(); });
+    });
+    ["allCount", "roadNow", "numAll"].forEach(function (id) { var el = document.getElementById(id); el.textContent = EVERYTHING_COUNT; if (el.dataset.count) el.dataset.count = EVERYTHING_COUNT; });
+    document.getElementById("roadBuild").innerHTML = BUILDING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+    document.getElementById("roadNext").innerHTML = COMING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+    var qs = document.getElementById("qs"), have = {};
+    qs.querySelectorAll("summary").forEach(function (sm) { have[sm.textContent.trim().toLowerCase()] = 1; });
+    var skip = { "does saekhi read my messages or my screen?": 1, "why not a calendar or a to-do app?": 1, "which phones?": 1, "is saekhi free?": 1, "is saekhi a chatbot?": 1, "who is saekhi for?": 1 };
+    FAQ.forEach(function (f) {
+      var k = f.q.toLowerCase(); if (have[k] || skip[k]) return;
+      var d = document.createElement("details"); d.innerHTML = "<summary>" + esc(f.q) + "</summary><p>" + esc(f.a) + "</p>"; qs.appendChild(d);
+    });
+  })();
+
   var start = "general";
   try { var saved = localStorage.getItem("saekhi-who"); if (saved && PERSONAS[saved]) start = saved; } catch (e) {}
   apply(start, false);
