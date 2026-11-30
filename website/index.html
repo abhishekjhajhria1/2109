@@ -45,6 +45,7 @@
 <section class="storm" id="storm">
   <div class="pin">
     <canvas id="land" aria-hidden="true"></canvas>
+    <div class="wtags" id="tags1" aria-hidden="true"></div>
     <div class="heads wrap"><div class="inner">
       <div class="head head-a" id="headA">
         <p class="kick" id="kicker">A personal assistant on your phone</p>
@@ -194,7 +195,15 @@
 
 <footer class="landfoot" id="foot">
   <canvas id="land2" aria-hidden="true"></canvas>
-  <p class="lf-hint" aria-hidden="true">Tap the cloud to scatter it. Saekhi puts it back.</p>
+  <div class="wtags" id="tags2" aria-hidden="true"></div>
+  <form class="mess" id="mess" autocomplete="off">
+    <label for="messIn">What's on your plate? Saekhi sorts it into your next five days, right here in your browser.</label>
+    <div class="row">
+      <input id="messIn" name="mess" type="text" maxlength="240" placeholder="gym at 6, deck due friday, call mum tomorrow">
+      <button type="submit">Sort it</button>
+    </div>
+    <p class="note" id="messNote" aria-live="polite">Nothing you type leaves this page. Tap the cloud to scatter it.</p>
+  </form>
   <div class="lf wrap"><div class="inner">
     <div class="lf-brand">
       <a class="lf-logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>

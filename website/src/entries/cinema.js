@@ -25,6 +25,13 @@ window.Lenis = Lenis;
   }
 
   /* ---------- Four weeks. Every Saekhi action in each is in the beta. ---------- */
+  /* The day's things on the blocks, one column a day (0 = Mon ... 4 = Fri). */
+  var TAGS = {
+    general: [["Stand-up 9:30", 0], ["Call Riya", 0], ["Reply to Arjun", 1], ["Review moved", 1], ["Invoice 4471", 2], ["Vendor review?", 2], ["Gym 7 am", 3], ["Numbers by EOD", 3], ["Dentist", 4], ["Form due Fri", 4], ["Deck at 6", 4], ["Read: Raft", 2]],
+    student: [["Lab record", 0], ["Assignment 3", 0], ["Club meeting", 1], ["Call home", 1], ["Attendance 74%", 1], ["Placement drive", 2], ["Hostel fee", 2], ["Mid-sem", 3], ["Project review", 3], ["Viva", 4], ["Internship form", 4], ["Mess bill", 4]],
+    engineer: [["Stand-up", 0], ["PR review", 0], ["Release plan", 1], ["On-call", 1], ["Reply to Dev", 1], ["Migration?", 2], ["1:1", 2], ["Design doc", 3], ["Incident review", 3], ["Read: Raft", 3], ["Ticket 2231", 4], ["Deploy", 4]],
+    manager: [["Morning brief", 0], ["Hiring sync", 0], ["Budget review", 1], ["1:1 with Arjun", 1], ["Approve leave", 1], ["Vendor call", 2], ["Team offsite?", 2], ["Reply to Finance", 2], ["Follow-ups", 3], ["Board notes", 3], ["QBR deck", 4], ["Roadmap review", 4]]
+  };
   var FRI = { small: "Evening", what: "Seven things left. The evening holds three.", stamp: "What can wait, waits", did: "Nothing due today was moved. The rest got a free time next week." };
   var PERSONAS = {
     general: {
@@ -192,13 +199,14 @@ window.Lenis = Lenis;
   /* ---------- The world: the day's blocks lie in the grass, then rise into a cloud ---------- */
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
   // The 3D world arrives in its own file, after the words and buttons already work.
-  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; }, scatter: function () {} };
-  var land = stub, land2 = stub;
+  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; }, scatter: function () {}, setTags: function () {}, sortWeek: function () {} };
+  var land = stub, land2 = stub, lastTags = null;
   initDaylight(function (hour) { land.setHour(hour); land2.setHour(hour); });
   import("../cinema/world.js").then(function (m) {
-    land = m.createWorld(document.getElementById("land"), { lift: lastLift });
-    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, fixed: true, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2 });
+    land = m.createWorld(document.getElementById("land"), { lift: lastLift, tagLayer: document.getElementById("tags1") });
+    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, fixed: true, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2, tagLayer: document.getElementById("tags2") });
     if (lastHour != null) { land.setHour(lastHour); land2.setHour(lastHour); }
+    if (lastTags) land.setTags(lastTags);
     land.setLift(lastLift);
   });
 
@@ -223,7 +231,41 @@ window.Lenis = Lenis;
   }
   // Tap the floating cloud: it scatters, and Saekhi puts it back together.
   pinEl.addEventListener("click", function (e) { if (atEnd && !e.target.closest("a,button")) land.scatter && land.scatter(); });
-  document.getElementById("foot").addEventListener("click", function (e) { if (!e.target.closest("a,button")) land2.scatter && land2.scatter(); });
+  document.getElementById("foot").addEventListener("click", function (e) { if (!e.target.closest("a,button,form")) land2.scatter && land2.scatter(); });
+
+  /* Your own week, sorted by Saekhi's own reader (the core, compiled to run in
+     the browser: public/brain/, the extension's build). Each thing goes to the
+     day it names in the next five days; a thing that names no day, or a later
+     one, waits beside the week and is never placed on a guess. Nothing typed
+     leaves the page. */
+  var brain = null, mess = document.getElementById("mess"), messIn = document.getElementById("messIn"), messNote = document.getElementById("messNote");
+  function loadBrain() {
+    if (brain) return brain;
+    var src = ["", "brain", "brain.js"].join("/");
+    brain = import(/* @vite-ignore */ src).then(function (m) { return m.default({ module_or_path: "/brain/brain_bg.wasm" }).then(function () { return m; }); });
+    return brain;
+  }
+  messIn.addEventListener("focus", function () { loadBrain(); }, { once: true });
+  mess.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var parts = messIn.value.split(/[,\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10);
+    if (!parts.length) { messNote.textContent = "Type a few things, separated by commas."; return; }
+    var btn = mess.querySelector("button"); btn.disabled = true; messNote.textContent = "Sorting…";
+    loadBrain().then(function (m) {
+      var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), off = -now.getTimezoneOffset(), placed = 0;
+      var list = parts.map(function (text) {
+        var r = null; try { r = JSON.parse(m.intentionRead(text, now.getTime(), off)); } catch (err) { r = null; }
+        var when = r && (r.planned_ms || r.due_ms), title = r && r.title ? r.title : text, day = -1;
+        if (when) { day = Math.floor((when - start) / 86400000); if (day < 0 || day > 4) day = -1; }
+        if (day >= 0) placed++;
+        return [title, day];
+      });
+      land2.sortWeek(list);
+      var loose = list.length - placed;
+      messNote.textContent = placed + " placed in your next five days" + (loose ? ", " + loose + " with no day said, kept to one side." : ".");
+    }).catch(function () { messNote.textContent = "Saekhi's reader didn't load. Try again in a moment."; })
+      .then(function () { btn.disabled = false; });
+  });
 
   /* Apply a persona: words, problems and theme */
   var chip = document.getElementById("whoChip"), menu = document.getElementById("whoMenu"), toastEl = document.getElementById("toast"), toastTimer = 0;
@@ -234,6 +276,7 @@ window.Lenis = Lenis;
   function apply(key, fromTap) {
     var v = PERSONAS[key] || PERSONAS.general, ex = EXTRA[key] || EXTRA.general;
     root.setAttribute("data-who", key);
+    lastTags = TAGS[key] || TAGS.general; land.setTags(lastTags);
     setStatement(ex.load);
     document.getElementById("closeLine").innerHTML = ex.close[0] + "<br><span>" + ex.close[1] + "</span>";
     var rn = document.getElementById("roadNum"); rn.dataset.count = ex.roads[0]; rn.textContent = ex.roads[0];

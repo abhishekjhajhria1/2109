@@ -2739,3 +2739,18 @@ these files.
 **If you change it:** committing an id is harmless; making a second store by
 hand is not: the script finds the first by name and the second sits unused.
 **See:** ADR-0148.
+
+### saekhi.com's "What's on your plate?" box fails under `npm run dev`
+**Looks like:** the footer box says *Saekhi's reader didn't load* and the
+dev server answers 500 for `/brain/brain.js`.
+**Actually:** the box runs the core's own `intentionRead` in the browser from
+`website/public/brain/` - a copy of the extension's WASM build, committed so
+the site can be built without Rust. Vite's dev server refuses to load a script
+from `public/` as a module; the built site serves it as a plain file. Try the
+box with `npm run build && npx vite preview`.
+**If you change it:** do not move the reader into `src/` to make dev work -
+Vite would bundle 2.2 MB into the page. The copy goes stale like the phone's
+`libbrain.so`: after a change to `crates/wire/src/intentions.rs`, rebuild the
+extension's `vendor/brain` (`extension/README.md`) and copy `brain.js`,
+`brain_bg.wasm` and `brain_bg.wasm.built-from` over it.
+**See:** `website/README.md`, dec-site-landscape in `docs/memory/graph.json`.

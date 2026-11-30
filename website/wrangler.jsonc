@@ -20,7 +20,7 @@
     // same on every host, so they skip it: a file served straight is free and
     // unlimited, while every run of the script counts toward the free plan's
     // 100,000 a day - and one visit fetches some twenty files but one page.
-    "run_worker_first": ["/*", "!/assets/*", "!/favicon.png", "!/apple-touch-icon.png"],
+    "run_worker_first": ["/*", "!/assets/*", "!/brain/*", "!/favicon.png", "!/apple-touch-icon.png"],
     // A missing page shows dist/404.html with a real 404 status.
     "not_found_handling": "404-page"
   },

@@ -73,8 +73,6 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .head .wd { display: inline-block; white-space: nowrap; }
 .head-b, .head-m { opacity: 0; }
 .storm .pin.tappable, .landfoot { cursor: pointer; }
-.lf-hint { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); margin: 0; text-align: center; font-size: 13px; color: rgba(255,255,255,.85); text-shadow: 0 1px 8px rgba(8,24,44,.4); pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .lf-hint { display: none; } }
 .head-b .btn { pointer-events: auto; margin-top: 26px; background: #fff; color: #0f1e2c; }
 .kick { margin: 0 0 16px; font-size: 14px; color: rgba(255,255,255,.85); }
 .head h1, .head p, .kick { text-shadow: 0 1px 2px rgba(8,24,44,.16), 0 0 30px rgba(8,24,44,.12); }
@@ -328,3 +326,28 @@ button.scrollcue:hover { color: var(--fg); }
 .bar.on-band .logo, .bar.on-band .chip { color: var(--band-fg); border-color: rgba(127,127,127,.3); }
 .bar .inner, .bar .prog { position: relative; }
 .bar .prog { position: absolute; }
+
+/* Named blocks: the day's things, as labels that follow their blocks (world.js). */
+.wtags { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.wtag, .wday { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform, opacity; opacity: 0; }
+.wtag { font-size: 12.5px; font-weight: 500; padding: 4px 10px; border-radius: 999px; background: rgba(250,252,253,.92); color: #0f1e2c; box-shadow: 0 6px 18px -8px rgba(8,24,44,.45); }
+.wtag.loose { background: rgba(250,252,253,.7); border: 1px dashed rgba(15,30,44,.35); }
+.wday { font-size: 13px; font-weight: 600; letter-spacing: -.01em; color: #fff; text-shadow: 0 1px 8px rgba(8,24,44,.45); }
+:root[data-light="night"] .wtag { background: rgba(14,30,46,.88); color: #e7eef4; box-shadow: 0 6px 18px -8px rgba(0,0,0,.6); }
+:root[data-light="night"] .wtag.loose { background: rgba(14,30,46,.6); border-color: rgba(231,238,244,.35); }
+.storm .heads { z-index: 2; }
+@media (max-width: 640px) { .wtag { font-size: 11px; padding: 3px 8px; } }
+
+/* Your own week, sorted: the box in the footer. */
+.mess { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); translate: -50% 0; width: min(560px, calc(100vw - 32px)); display: grid; gap: 8px; text-align: center; }
+.mess label { font-size: 14px; color: #fff; text-shadow: 0 1px 10px rgba(8,24,44,.5); }
+.mess .row { display: flex; gap: 6px; padding: 5px; border-radius: 999px; background: rgba(250,252,253,.94); box-shadow: 0 14px 40px -16px rgba(8,24,44,.55); }
+.mess input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 15px; padding: 9px 14px; color: #0f1e2c; outline: none; }
+.mess button { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 999px; padding: 9px 18px; background: #0f1e2c; color: #f8fafb; cursor: pointer; white-space: nowrap; }
+.mess button:disabled { opacity: .6; cursor: default; }
+.mess .row:focus-within { outline: 2px solid #fff; outline-offset: 3px; }
+.mess .note { margin: 0; font-size: 12.5px; color: rgba(255,255,255,.88); text-shadow: 0 1px 8px rgba(8,24,44,.5); min-height: 1.3em; }
+:root[data-light="night"] .mess .row { background: rgba(14,30,46,.9); }
+:root[data-light="night"] .mess input { color: #e7eef4; }
+:root[data-light="night"] .mess button { background: #e7eef4; color: #0f1e2c; }
+@media (max-width: 700px) { .mess label { font-size: 13px; } }

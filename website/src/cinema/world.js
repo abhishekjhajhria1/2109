@@ -381,9 +381,32 @@ export function createWorld(canvas, opts) {
       var x0 = -total / 2 + c * (colW + gap) + SIZE / 2, n = layers[c] * perLayer + (c === 4 ? extra : 0);
       for (var k = 0; k < n && idx < N; k++, idx++) {
         var layer = Math.floor(k / perLayer), inL = k % perLayer;
-        plan.push({ x: x0 + (inL % w) * SIZE * 1.02, y: -1.0 + layer * SIZE * 1.02, z: (Math.floor(inL / w) - (d - 1) / 2) * SIZE * 1.02 });
+        var zi = Math.floor(inL / w);
+        plan.push({ x: x0 + (inL % w) * SIZE * 1.02, y: -1.0 + layer * SIZE * 1.02, z: (zi - (d - 1) / 2) * SIZE * 1.02, col: c, layer: layer, xi: inL % w, front: zi === d - 1 });
       }
     }
+    colTop = [0, 1, 2, 3, 4].map(function (c) { return { x: -total / 2 + c * (colW + gap) + colW / 2, y: -1.0 - SIZE * 0.9 }; });
+    slotTags();
+  }
+  // Named blocks: each sits on the front of its day's column, spaced up the face.
+  var tags = [], colTop = [], dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri"], tagMode = "story", demoAt = -99, demoStill = false;
+  function slotTags() {
+    if (!plan.length) return;
+    var count = [0, 0, 0, 0, 0], used = [{}, {}, {}, {}, {}];
+    tags.forEach(function (tg) {
+      if (tg.day < 0 || tg.day > 4) return;
+      var want = 1 + count[tg.day] * 2; count[tg.day]++;
+      // one label to a row, so no two labels in a day overlap
+      var best = -1, bestScore = 1e9;
+      for (var p2 = 0; p2 < N; p2++) {
+        var e = plan[p2]; if (e.col !== tg.day || !e.front || e.taken || used[tg.day][e.layer] || used[tg.day][e.layer - 1] || used[tg.day][e.layer + 1]) continue;
+        var sc2 = Math.abs(e.layer - want) * 10 + Math.abs(e.xi - 1);
+        if (sc2 < bestScore) { bestScore = sc2; best = p2; }
+      }
+      if (best < 0) { tg.hidden = true; return; }
+      used[tg.day][plan[best].layer] = true;
+      var tmp = plan[tg.i]; plan[tg.i] = plan[best]; plan[best] = tmp; plan[tg.i].taken = true;
+    });
   }
   // The storm: the day's blocks whirling around the hill, every one of them loose.
   (function () {
@@ -474,6 +497,50 @@ export function createWorld(canvas, opts) {
     grassU.uCursorK.value = cursorK;
   }
   var m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+  var layer = opts.tagLayer || null, looseHead = null, tagEls = [], dayEls = [], tagAt = {}, tagPos = [], pj = new THREE.Vector3();
+  function setTags(list, mode) {
+    tagMode = mode || "story"; tags = []; tagAt = {}; tagPos = [];
+    if (!layer) return;
+    layer.innerHTML = ""; tagEls = []; dayEls = [];
+    list.slice(0, 14).forEach(function (it, j) {
+      var idx = Math.min(N - 1, Math.floor((j + 0.5) * N / Math.max(list.length, 1)));
+      tags.push({ text: it[0], day: it[1], i: idx }); tagAt[idx] = j; tagPos.push(new THREE.Vector3());
+      var el = document.createElement("span"); el.className = "wtag" + (it[1] < 0 ? " loose" : ""); el.textContent = it[0]; layer.appendChild(el); tagEls.push(el);
+    });
+    var names = mode === "demo" ? nextDays() : dayNames;
+    names.forEach(function (n) { var el = document.createElement("span"); el.className = "wday"; el.textContent = n; layer.appendChild(el); dayEls.push(el); });
+    looseHead = null;
+    if (list.some(function (it) { return it[1] < 0; })) { looseHead = document.createElement("span"); looseHead.className = "wday"; looseHead.textContent = "No day said"; layer.appendChild(looseHead); }
+    if (W) { buildPlan(); }
+  }
+  function nextDays() {
+    var out = ["Today", "Tomorrow"], d = new Date();
+    for (var k = 2; k < 5; k++) { var x = new Date(d.getTime() + k * 86400000); out.push(x.toLocaleDateString([], { weekday: "short" })); }
+    return out;
+  }
+  function toScreen(v) { pj.copy(v).project(camera); return { x: (pj.x + 1) / 2 * W, y: (1 - pj.y) / 2 * H, ok: pj.z < 1 }; }
+  function placeTags(demoDt) {
+    if (!layer || !tagEls.length) return;
+    var show, dayShow;
+    if (tagMode === "demo") { show = demoDt < 0 ? 0 : smooth(0.4, 1.0, demoDt) * (1 - smooth(9.2, 9.8, demoDt)); dayShow = demoDt < 0 ? 0 : smooth(2.6, 3.2, demoDt) * (1 - smooth(9.2, 9.8, demoDt)); }
+    else { show = smooth(0.1, 0.2, lift) * (1 - smooth(0.68, 0.76, lift)); dayShow = smooth(0.52, 0.6, lift) * (1 - smooth(0.66, 0.74, lift)); }
+    layer.style.opacity = "1";
+    var loose = 0, narrow = W / H < 1.1, side = colTop[4] ? toScreen(pj.set(narrow ? cloudC.x : cloudC.x + colTop[4].x + SIZE * 3.2, narrow ? cloudC.y + 2.35 : cloudC.y + 1.6, cloudC.z)) : null;
+    for (var j = 0; j < tagEls.length; j++) {
+      var sp = toScreen(tagPos[j]), el = tagEls[j], x = sp.x, y = sp.y;
+      // things with no day said wait beside the week, never placed on a guess
+      if (tags[j].day < 0 && side) { var k2 = dayShow; x = lerp(x, side.x, k2); y = lerp(y, side.y + (narrow ? -30 : 34) * loose, k2); loose++; }
+      el.style.opacity = sp.ok ? String(tags[j].hidden ? show * (1 - dayShow) : show) : "0";
+      el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-50%)";
+    }
+    if (looseHead) { looseHead.style.opacity = String(loose ? dayShow : 0); if (side) looseHead.style.transform = "translate(" + side.x.toFixed(1) + "px," + (side.y + (narrow ? -30 * loose : -34)).toFixed(1) + "px) translate(-50%,-50%)"; }
+    for (var k = 0; k < dayEls.length; k++) {
+      var ct = colTop[k]; if (!ct) continue;
+      var sp2 = toScreen(pj.set(cloudC.x + ct.x, cloudC.y + ct.y - SIZE * 0.3, cloudC.z + SIZE * 1.1));
+      dayEls[k].style.opacity = String(dayShow);
+      dayEls[k].style.transform = "translate(" + sp2.x.toFixed(1) + "px," + sp2.y.toFixed(1) + "px) translate(-50%,0)";
+    }
+  }
   var qc = new THREE.Quaternion(), qid = new THREE.Quaternion(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
   function stormPos(i, out, q) {
     var st = storm[i], ang = st.a + t * st.sp * (still ? 0 : 1);
@@ -490,14 +557,22 @@ export function createWorld(canvas, opts) {
     var bob = still ? 0 : Math.sin(t * 0.5) * 0.06, sway = still ? 0 : Math.sin(t * 0.17) * 0.05;
     var atCloud = smooth(0.82, 1, lift), cy = cloudC.y + bob * atCloud;
     var cs = Math.cos(sway * atCloud), sn = Math.sin(sway * atCloud);
-    if (opts.fixed && !still && running && t - lastAuto > 13 && t - scatterAt > 8) { scatterAt = t; lastAuto = t; }
+    var demoDt = demoStill ? 5 : t - demoAt, inDemo = demoDt >= 0 && demoDt < 12;
+    if (opts.fixed && !still && running && !inDemo && t - lastAuto > 13 && t - scatterAt > 8) { scatterAt = t; lastAuto = t; }
     for (var i = 0; i < N; i++) {
       var c = cells[i], g = lying[i], dl = g.delay * 0.5;
       // the scroll story: grass -> storm -> the week -> the cloud
       var e1 = smooth(0.1 + dl * 0.3, 0.3 + dl * 0.3, lift), e2 = smooth(0.42 + dl * 0.25, 0.58 + dl * 0.25, lift), e3 = smooth(0.7 + dl * 0.25, 0.86 + dl * 0.15, lift);
       if (opts.fixed) { e1 = e2 = e3 = 1; }
-      // grass
-      pv.set(g.x, g.y, g.z); eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu);
+      if (inDemo) {
+        // cloud -> storm -> the week -> back to the cloud, block by block
+        var ds = smooth(0, 0.8, demoDt), dw = smooth(1.8 + dl * 1.2, 2.7 + dl * 1.2, demoDt), db = smooth(9.6 + dl * 1.4, 10.8 + dl * 1.2, demoDt);
+        e1 = ds; e2 = dw; e3 = db;
+        if (demoStill) { e1 = e2 = 1; e3 = 0; }
+      }
+      // grass (or, in the footer's demo, the cloud it starts from)
+      if (inDemo) { pv.set(cloudC.x + c.x, cy + c.y, cloudC.z + c.z); qa.identity(); }
+      else { pv.set(g.x, g.y, g.z); eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu); }
       // storm
       if (e1 > 0) { stormPos(i, pa, qc); pv.lerp(pa, e1); qa.slerp(qc, e1); }
       // the week
@@ -509,12 +584,12 @@ export function createWorld(canvas, opts) {
         qb.set(0, Math.sin(sway * 0.5), 0, Math.cos(sway * 0.5)); qa.slerp(qb, k3);
       }
       // a tap: back into the storm, then home again
-      var sk = atCloud > 0.98 || opts.fixed ? scatterK(i) : 0;
+      var sk = (atCloud > 0.98 || opts.fixed) && !inDemo ? scatterK(i) : 0;
       if (sk > 0) { stormPos(i, pa, qc); pv.lerp(pa, sk); qa.slerp(qc, sk); }
       var s1 = lerp(1, c.s, e3); sv.set(s1, s1, s1);
       // blocks near the cursor's line of sight drift aside, and settle back when it leaves
       var tx = 0, ty = 0, tz = 0;
-      if (hasPointer && !still && atCloud > 0.95 && sk < 0.05) {
+      if (hasPointer && !still && atCloud > 0.95 && sk < 0.05 && !inDemo) {
         var ro = ray.ray.origin, rd = ray.ray.direction, wx = pv.x - ro.x, wy = pv.y - ro.y, wz = pv.z - ro.z, pr = wx * rd.x + wy * rd.y + wz * rd.z;
         var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, f = Math.max(0, 1 - qd / 0.85);
         f = f * f * 0.42; tx = qx / qd * f; ty = qy / qd * f; tz = qz / qd * f + f * 0.3;
@@ -522,8 +597,10 @@ export function createWorld(canvas, opts) {
       offs3[i * 3] += (tx - offs3[i * 3]) * 0.1; offs3[i * 3 + 1] += (ty - offs3[i * 3 + 1]) * 0.1; offs3[i * 3 + 2] += (tz - offs3[i * 3 + 2]) * 0.1;
       pv.x += offs3[i * 3]; pv.y += offs3[i * 3 + 1]; pv.z += offs3[i * 3 + 2];
       m4.compose(pv, qa, sv); blocks.setMatrixAt(i, m4);
+      if (tagAt[i] != null) tagPos[tagAt[i]].copy(pv);
     }
     blocks.instanceMatrix.needsUpdate = true;
+    placeTags(inDemo ? demoDt : -1);
     // the cloud's shadow on the hill, along the sun, while it floats whole
     var k2 = smooth(0.75, 1, lift) * (opts.fixed ? 1 : 1) , dir = sun.dir, tt = dir.y > 0.05 ? (cy - 0.2) / dir.y : 30;
     if (opts.fixed) k2 = 1;
@@ -573,6 +650,9 @@ export function createWorld(canvas, opts) {
     ok: true,
     setLift: function (p) { lift = Math.min(1, Math.max(0, p)); if (still || !raf) render(); },
     setHour: function (h) { L = lightAt(h); applyLight(); render(); },
-    scatter: function () { if (still) return; if (t - scatterAt > 4.5) { scatterAt = t; lastAuto = t; kick(); } }
+    scatter: function () { if (still) return; if (t - scatterAt > 4.5 && (t - demoAt > 12)) { scatterAt = t; lastAuto = t; kick(); } },
+    setTags: function (list) { setTags(list, "story"); render(); },
+    // Your own week: scatter, sort into the next five days, hold, and float back.
+    sortWeek: function (list) { setTags(list, "demo"); if (still) { demoStill = true; } else { demoAt = t; lastAuto = t + 12; } kick(); render(); }
   };
 }
