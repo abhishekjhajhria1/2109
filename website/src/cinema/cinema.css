@@ -65,7 +65,7 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .storm canvas, .landfoot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .heads { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + clamp(96px, 16vh, 150px)); pointer-events: none; }
 .heads .inner { display: grid; }
-.head { grid-area: 1 / 1; max-width: 620px; color: #fff; }
+.head { grid-area: 1 / 1; max-width: 780px; color: #fff; }
 .head h1 { font-weight: 600; font-size: clamp(40px, 5.6vw, 84px); line-height: 1; letter-spacing: var(--track); }
 .head h1 .c, .head h1 .k { color: inherit; }
 .head p { margin: 18px 0 0; max-width: 28em; font-size: clamp(16px, 1.4vw, 19px); color: rgba(255,255,255,.88); line-height: 1.5; }
