@@ -66,7 +66,7 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .heads { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + clamp(96px, 16vh, 150px)); pointer-events: none; }
 .heads .inner { display: grid; }
 .head { grid-area: 1 / 1; max-width: 780px; color: #fff; }
-.head h1 { font-weight: 600; font-size: clamp(40px, 5.6vw, 84px); line-height: 1; letter-spacing: var(--track); }
+.head h1 { font-weight: 600; font-size: clamp(36px, 4.6vw, 68px); line-height: 1.02; letter-spacing: -.04em; }
 .head h1 .c, .head h1 .k { color: inherit; }
 .head p { margin: 18px 0 0; max-width: 28em; font-size: clamp(16px, 1.4vw, 19px); color: rgba(255,255,255,.88); line-height: 1.5; }
 .head .ch { display: inline-block; }
@@ -74,7 +74,7 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .head-b { opacity: 0; }
 .head-b .btn { pointer-events: auto; margin-top: 26px; background: #fff; color: #0f1e2c; }
 .kick { margin: 0 0 16px; font-size: 14px; color: rgba(255,255,255,.85); }
-.head h1, .head p, .kick { text-shadow: 0 1px 24px rgba(8,24,44,.28), 0 1px 3px rgba(8,24,44,.18); }
+.head h1, .head p, .kick { text-shadow: 0 1px 2px rgba(8,24,44,.16), 0 0 30px rgba(8,24,44,.12); }
 .flash { animation: flash .6s ease; }
 @keyframes flash { from { opacity: .2; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .picker { display: grid; justify-items: center; gap: 12px; text-align: center; }

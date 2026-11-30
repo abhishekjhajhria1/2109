@@ -5,7 +5,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import "@fontsource-variable/inter-tight";
 import "../cinema/cinema.css";
-import { createLand } from "../cinema/scene.js";
 import { initDaylight } from "../cinema/daylight.js";
 
 window.gsap = gsap;
@@ -190,11 +189,18 @@ window.Lenis = Lenis;
   }
   splitLetters(headline);
 
-  /* ---------- The landscape: the day's stones lie in the grass, then rise into a cairn ---------- */
+  /* ---------- The world: the day's blocks lie in the grass, then rise into a cloud ---------- */
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
-  var land = createLand(document.getElementById("land"), { lift: 0, baseSmall: 0.72, crestSmall: 0.83, unitSmall: 0.37, unitHSmall: 0.18 });
-  var land2 = createLand(document.getElementById("land2"), { lift: 1, seed: 7, base: 0.62, crest: 0.78, baseSmall: 0.72, crestSmall: 0.86, unitSmall: 0.34 });
+  // The 3D world arrives in its own file, after the words and buttons already work.
+  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; } };
+  var land = stub, land2 = stub;
   initDaylight(function (hour) { land.setHour(hour); land2.setHour(hour); });
+  import("../cinema/world.js").then(function (m) {
+    land = m.createWorld(document.getElementById("land"), { lift: lastLift });
+    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2 });
+    if (lastHour != null) { land.setHour(lastHour); land2.setHour(lastHour); }
+    land.setLift(lastLift);
+  });
 
   var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headB = document.getElementById("headB");
   function storyAt(p) {
