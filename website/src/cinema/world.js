@@ -351,7 +351,7 @@ export function createWorld(canvas, opts) {
   composer.addPass(new OutputPass());
   var film = new ShaderPass(FILM); composer.addPass(film);
 
-  var W = 0, H = 0, lift = opts.lift == null ? 0 : opts.lift, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
+  var W = 0, H = 0, lift = opts.lift == null ? 0 : opts.lift, L = lightAt(12), sun = sunDirAt(12), t = opts.t0 || 0, running = false, visible = true, raf = 0;
   var cloudC = new THREE.Vector3(0, 2.45, 0);
   // The week, planned: five columns of blocks, one a day, squared off and aligned.
   var plan = [], storm = [], WEEK_S = 0.6;
@@ -507,7 +507,7 @@ export function createWorld(canvas, opts) {
     if (!layer || !tagEls.length) return;
     var show, dayShow;
     if (tagMode === "demo") { show = demoDt < 0 ? 0 : smooth(0.4, 1.0, demoDt) * (1 - smooth(9.2, 9.8, demoDt)); dayShow = demoDt < 0 ? 0 : smooth(2.6, 3.2, demoDt) * (1 - smooth(9.2, 9.8, demoDt)); }
-    else { show = smooth(0.1, 0.2, lift) * (1 - smooth(0.68, 0.76, lift)); dayShow = smooth(0.52, 0.6, lift) * (1 - smooth(0.66, 0.74, lift)); }
+    else { show = smooth(0.12, 0.3, lift) * (1 - smooth(0.58, 0.66, lift)); dayShow = smooth(0.32, 0.42, lift) * (1 - smooth(0.56, 0.64, lift)); }
     layer.style.opacity = "1";
     var loose = 0, narrow = W / H < 1.1, side = colTop[4] ? toScreen(pj.set(narrow ? cloudC.x : cloudC.x + colTop[4].x + SIZE * 3.2, narrow ? cloudC.y + 2.35 : cloudC.y + 1.6, cloudC.z)) : null;
     for (var j = 0; j < tagEls.length; j++) {
@@ -526,6 +526,43 @@ export function createWorld(canvas, opts) {
     }
   }
   var qc = new THREE.Quaternion(), qid = new THREE.Quaternion(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
+  // The big cube, under build: N blocks fill an n x n x n cube from the
+  // bottom; the top two layers' blocks are the crew - they circle above the
+  // cube and drop into place one by one, hold, lift off and place again, so
+  // the cube always reads as being built. A faint outline shows its finished
+  // shape.
+  var CN = Math.max(4, Math.ceil(Math.cbrt(N))), CU = SIZE * 0.99, cube = [], crew = [];
+  (function () {
+    var idx = 0;
+    for (var ly = 0; ly < CN && idx < N; ly++) for (var iz = 0; iz < CN && idx < N; iz++) for (var ix = 0; ix < CN && idx < N; ix++, idx++) {
+      cube.push({ x: (ix - (CN - 1) / 2) * CU, y: ly * CU, z: (iz - (CN - 1) / 2) * CU, ly: ly });
+    }
+    // the crew: the blocks of the top layer (and the one under it if the top is thin)
+    var topLy = cube[N - 1].ly, onTop = N - CN * CN * topLy, fromLy = onTop < CN * CN * 0.5 ? topLy - 1 : topLy;
+    for (var j = 0; j < N; j++) if (cube[j].ly >= fromLy) crew.push(j);
+  })();
+  var crewOrder = {}, Rcw = rng(53);
+  crew.slice().sort(function () { return Rcw() - 0.5; }).forEach(function (bi, k) { crewOrder[bi] = k; });
+  var cubeSide = CN * CU, cubeBase = new THREE.Vector3();
+  var ghost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(cubeSide + 0.04, cubeSide + 0.04, cubeSide + 0.04)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  scene.add(ghost);
+  var CYCLE = 11;
+  // where block i sits in the cube now (with the crew's building loop), in world space
+  function cubePos(i, out, q, yaw, bob) {
+    var cl = cube[i], cs2 = Math.cos(yaw), sn2 = Math.sin(yaw), x = cl.x, y = cl.y, z = cl.z;
+    q.set(0, Math.sin(yaw * 0.5), 0, Math.cos(yaw * 0.5));
+    var ck = crewOrder[i];
+    if (ck != null && !still) {
+      var ph = (t % CYCLE), n2 = crew.length, land = 1.0 + (ck / n2) * 6.5, up = 9.2 + (ck / n2) * 0.8;
+      var placed = smooth(land, land + 0.7, ph) * (1 - smooth(up, up + 0.9, ph));
+      var a = t * 0.5 + ck * 2.399, r = cubeSide * 0.62 + (ck % 3) * CU * 0.6;
+      var hx = Math.cos(a) * r, hz = Math.sin(a) * r, hy = cubeSide + 0.9 + (ck % 4) * CU * 0.55 + Math.sin(t * 1.3 + ck) * 0.12;
+      var e = placed * placed * (3 - 2 * placed);
+      x = lerp(hx, x, e); y = lerp(hy, y, e) + Math.sin(Math.PI * e) * 0.5; z = lerp(hz, z, e);
+      if (e < 0.98) { eu.set(t * 0.6 + ck, t * 0.4 + ck * 0.7, 0); qc.setFromEuler(eu); q.slerp(qc, (1 - e) * 0.6); }
+    }
+    out.set(cubeBase.x + x * cs2 + z * sn2, cubeBase.y + y + bob, cubeBase.z - x * sn2 + z * cs2);
+  }
   function stormPos(i, out, q) {
     var st = storm[i], ang = st.a + t * st.sp * (still ? 0 : 1);
     out.set(cloudC.x + (W / H >= 1.1 ? 0.9 : 0) + Math.cos(ang) * st.r, cloudC.y - 0.6 + st.h + Math.sin(t * 1.1 + st.ph) * 0.25, cloudC.z + Math.sin(ang) * st.r * 0.55);
@@ -542,35 +579,38 @@ export function createWorld(canvas, opts) {
     var atCloud = smooth(0.82, 1, lift), cy = cloudC.y + bob * atCloud;
     var yawC = 0.42 + sway * atCloud, cs = Math.cos(yawC), sn = Math.sin(yawC);
     var demoDt = demoStill ? 5 : t - demoAt, inDemo = demoDt >= 0 && demoDt < 12;
+    cubeBase.set(cloudC.x, cloudC.y - 0.95, cloudC.z);
+    ghost.position.set(cubeBase.x, cubeBase.y + bob + cubeSide / 2 - CU / 2, cubeBase.z); ghost.rotation.y = yawC;
+    var inCube = opts.fixed ? 1 : smooth(0.78, 0.92, lift);
+    ghost.material.opacity = (sun.moon ? 0.18 : 0.45) * inCube * (inDemo ? 1 - smooth(0, 0.6, demoDt) * (1 - smooth(10, 11, demoDt)) : 1) * (1 - scatterK(0));
     if (opts.fixed && !still && running && !inDemo && t - lastAuto > 13 && t - scatterAt > 8) { scatterAt = t; lastAuto = t; }
     for (var i = 0; i < N; i++) {
       var c = cells[i], g = lying[i], dl = g.delay * 0.5;
-      // the scroll story: grass -> storm -> the week -> the cloud
-      var e1 = smooth(0.1 + dl * 0.3, 0.3 + dl * 0.3, lift), e2 = smooth(0.42 + dl * 0.25, 0.58 + dl * 0.25, lift), e3 = smooth(0.7 + dl * 0.25, 0.86 + dl * 0.15, lift);
-      if (opts.fixed) { e1 = e2 = e3 = 1; }
+      // the scroll story: grass -> the bars of the week -> the big cube under build
+      var e1 = 0, e2 = smooth(0.1 + dl * 0.35, 0.36 + dl * 0.3, lift), e3 = smooth(0.6 + dl * 0.25, 0.8 + dl * 0.15, lift);
+      if (opts.fixed) { e2 = e3 = 1; }
       if (inDemo) {
-        // cloud -> storm -> the week -> back to the cloud, block by block
+        // cube -> storm -> the week -> back to the cube, block by block
         var ds = smooth(0, 0.8, demoDt), dw = smooth(1.8 + dl * 1.2, 2.7 + dl * 1.2, demoDt), db = smooth(9.6 + dl * 1.4, 10.8 + dl * 1.2, demoDt);
         e1 = ds; e2 = dw; e3 = db;
         if (demoStill) { e1 = e2 = 1; e3 = 0; }
       }
-      // grass (or, in the footer's demo, the cloud it starts from)
-      if (inDemo) { pv.set(cloudC.x + c.x * cs + c.z * sn, cy + c.y, cloudC.z - c.x * sn + c.z * cs); qa.set(0, Math.sin(yawC * 0.5), 0, Math.cos(yawC * 0.5)); }
+      // grass (or, in the footer's demo, the cube it starts from)
+      if (inDemo) { cubePos(i, pv, qa, yawC, bob); }
       else { pv.set(g.x, g.y, g.z); eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu); }
-      // storm
+      // storm (the footer's demo and a tap only)
       if (e1 > 0) { stormPos(i, pa, qc); pv.lerp(pa, e1); qa.slerp(qc, e1); }
-      // the week
-      if (e2 > 0) { var pl = plan[i]; pb.set(cloudC.x + pl.x, cloudC.y + pl.y, cloudC.z + pl.z); pv.lerp(pb, e2 * e2 * (3 - 2 * e2)); qa.slerp(qid, e2); }
-      // the cloud
+      // the week: up out of the grass on an arc, into the bars
+      if (e2 > 0) { var pl = plan[i], k2b = e2 * e2 * (3 - 2 * e2); pb.set(cloudC.x + pl.x, cloudC.y + pl.y, cloudC.z + pl.z); pv.lerp(pb, k2b); if (!inDemo) pv.y += Math.sin(Math.PI * k2b) * 1.1; qa.slerp(qid, k2b); }
+      // the big cube
       if (e3 > 0) {
-        var ex = c.x * cs + c.z * sn, ez = -c.x * sn + c.z * cs, k3 = e3 * e3 * (3 - 2 * e3);
-        pb.set(cloudC.x + ex, cy + c.y, cloudC.z + ez); pv.lerp(pb, k3); pv.y += Math.sin(Math.PI * k3) * 0.35;
-        qb.set(0, Math.sin(yawC * 0.5), 0, Math.cos(yawC * 0.5)); qa.slerp(qb, k3);
+        var k3 = e3 * e3 * (3 - 2 * e3); cubePos(i, pb, qb, yawC, bob);
+        pv.lerp(pb, k3); pv.y += Math.sin(Math.PI * k3) * 0.35; qa.slerp(qb, k3);
       }
       // a tap: back into the storm, then home again
       var sk = (atCloud > 0.98 || opts.fixed) && !inDemo ? scatterK(i) : 0;
       if (sk > 0) { stormPos(i, pa, qc); pv.lerp(pa, sk); qa.slerp(qc, sk); }
-      var s1 = lerp(lerp(1, WEEK_S, e2), c.s, e3); sv.set(s1, s1, s1);
+      var s1 = lerp(lerp(1, WEEK_S, e2), 0.97, e3); sv.set(s1, s1, s1);
       // blocks near the cursor's line of sight drift aside, and settle back when it leaves
       var tx = 0, ty = 0, tz = 0;
       if (hasPointer && !still && atCloud > 0.95 && sk < 0.05 && !inDemo) {
@@ -589,7 +629,7 @@ export function createWorld(canvas, opts) {
     var k2 = smooth(0.75, 1, lift) * (opts.fixed ? 1 : 1) , dir = sun.dir, tt = dir.y > 0.05 ? (cy - 0.2) / dir.y : 30;
     if (opts.fixed) k2 = 1;
     var sx = cloudC.x + (sun.dir.x < 0 ? 1.0 : -1.0), sz = cloudC.z - 0.4;
-    grassU.uShadow.value.set(sx, sz, 3.6, 1.7);
+    grassU.uShadow.value.set(sx, sz, cubeSide * 0.9, cubeSide * 0.55);
     grassU.uShadowK.value = k2 * (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8);
   }
 

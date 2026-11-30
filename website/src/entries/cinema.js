@@ -221,10 +221,10 @@ window.Lenis = Lenis;
   function storyAt(p) {
     var lift = Math.min(1, p / 0.92);
     land.setLift(lift);
-    var a = 1 - smooth(0.14, 0.24, lift);
+    var a = 1 - smooth(0.08, 0.16, lift);
     headA.style.opacity = String(a); headA.style.transform = "translateY(" + (-(1 - a) * 30) + "px)";
-    beat(headM, 0.46, 0.68, lift);
-    var b = beat(headB, 0.8, null, lift);
+    beat(headM, 0.26, 0.6, lift);
+    var b = beat(headB, 0.76, null, lift);
     headB.style.pointerEvents = b > 0.5 ? "auto" : "none";
     skipBtn.style.visibility = p > 0.6 ? "hidden" : "visible";
     atEnd = lift > 0.97; pinEl.classList.toggle("tappable", atEnd);
