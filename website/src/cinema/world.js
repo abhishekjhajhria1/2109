@@ -245,6 +245,39 @@ export function createWorld(canvas, opts) {
   var ground = new THREE.Mesh(new THREE.SphereGeometry(HILL_R, 160, 80, 0, Math.PI * 2, 0, 0.6), new THREE.MeshLambertMaterial({ color: 0x1d3016 }));
   ground.position.y = -HILL_R; scene.add(ground);
 
+  // far hills, fading into the haze
+  scene.fog = new THREE.Fog(0xcfe0ec, 70, 300);
+  var farMat = new THREE.MeshLambertMaterial({ color: 0x3f5f34 });
+  [[-34, -57, -72, 60], [40, -63, -95, 68], [-5, -78, -130, 82]].forEach(function (h) {
+    var m = new THREE.Mesh(new THREE.SphereGeometry(h[3], 64, 32, 0, Math.PI * 2, 0, 0.5), farMat); m.position.set(h[0], h[1], h[2]); scene.add(m);
+  });
+  // soft clouds, far off, drifting
+  var cloudTex = (function () {
+    var c = document.createElement("canvas"); c.width = 256; c.height = 128; var g = c.getContext("2d"), Rc = rng(5);
+    for (var i = 0; i < 26; i++) { var x = 40 + Rc() * 176, y = 50 + Rc() * 40 - Math.abs(x - 128) * 0.12, r = 18 + Rc() * 30; var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
+    var tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+  })();
+  var skyClouds = [], cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.8 });
+  [[-60, 16, -150, 60], [30, 22, -170, 75], [95, 13, -140, 50], [-120, 24, -175, 70]].forEach(function (c) {
+    var sp = new THREE.Sprite(cloudMat); sp.position.set(c[0], c[1], c[2]); sp.scale.set(c[3], c[3] * 0.42, 1); sp.userData.x0 = c[0]; scene.add(sp); skyClouds.push(sp);
+  });
+  // birds, a few at a time, crossing far off by day
+  var birdGeo = new THREE.BufferGeometry();
+  birdGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, -1, 0.15, -0.25, -0.15, 0, 0.15, 0, 0, 0, 1, 0.15, -0.25, 0.15, 0, 0.15], 3));
+  birdGeo.setAttribute("aWing", new THREE.Float32BufferAttribute([0, 1, 0.2, 0, 1, 0.2], 1));
+  var birdU = { uTime: { value: 0 }, uColor: { value: new THREE.Color(0x2a3540) }, uAlpha: { value: 1 } }, birds = [];
+  var birdMat = new THREE.ShaderMaterial({ uniforms: birdU, transparent: true, side: THREE.DoubleSide, depthWrite: false,
+    vertexShader: "uniform float uTime; attribute float aWing; uniform float uPhase; void main(){ vec3 p = position; p.y += aWing * sin(uTime * 9.0 + float(gl_InstanceID)) * 0.55; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0); }",
+    fragmentShader: "uniform vec3 uColor; uniform float uAlpha; void main(){ gl_FragColor = vec4(uColor, uAlpha); }" });
+  var flock = new THREE.InstancedMesh(birdGeo, birdMat, 7); flock.frustumCulled = false; scene.add(flock);
+  var birdOff = [[0, 0, 0], [-1.6, -0.5, 0.8], [1.5, -0.6, 0.5], [-3.0, -1.1, 1.4], [2.9, -1.0, 1.2], [-0.4, 0.6, -1.0], [4.1, -1.6, 2.0]];
+  function placeBirds() {
+    var span = 160, x = ((t * 2.2) % span) - span / 2, y = 15 + Math.sin(t * 0.2) * 1.5, z = -60, mm = new THREE.Matrix4(), q = new THREE.Quaternion();
+    for (var i = 0; i < 7; i++) { var o = birdOff[i]; mm.compose(new THREE.Vector3(x + o[0] * 1.6, y + o[1] * 1.6 + Math.sin(t * 1.3 + i) * 0.2, z + o[2]), q, new THREE.Vector3(0.55, 0.55, 0.55)); flock.setMatrixAt(i, mm); }
+    flock.instanceMatrix.needsUpdate = true;
+    skyClouds.forEach(function (sp, i) { sp.position.x = sp.userData.x0 + ((t * (0.6 + i * 0.15) + 150) % 300) - 150; });
+  }
+
   // grass
   var blade = new THREE.InstancedBufferGeometry();
   (function () {
@@ -336,6 +369,29 @@ export function createWorld(canvas, opts) {
 
   var W = 0, H = 0, lift = opts.lift == null ? 0 : opts.lift, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
   var cloudC = new THREE.Vector3(0, 2.45, 0);
+  // The week, planned: five columns of blocks, one a day, squared off and aligned.
+  var plan = [], storm = [];
+  function buildPlan() {
+    plan.length = 0;
+    var w = W / H < 1.1 ? 3 : 4, d = 3, perLayer = w * d, weights = [0.9, 1.25, 0.75, 1.35, 1.0], sum = 5.25, gap = SIZE * 0.9;
+    var colW = w * SIZE, total = 5 * colW + 4 * gap, idx = 0;
+    var layers = weights.map(function (x) { return Math.floor(N * x / sum / perLayer); });
+    var used = layers.reduce(function (a, b) { return a + b * perLayer; }, 0), extra = N - used;
+    for (var c = 0; c < 5; c++) {
+      var x0 = -total / 2 + c * (colW + gap) + SIZE / 2, n = layers[c] * perLayer + (c === 4 ? extra : 0);
+      for (var k = 0; k < n && idx < N; k++, idx++) {
+        var layer = Math.floor(k / perLayer), inL = k % perLayer;
+        plan.push({ x: x0 + (inL % w) * SIZE * 1.02, y: -1.0 + layer * SIZE * 1.02, z: (Math.floor(inL / w) - (d - 1) / 2) * SIZE * 1.02 });
+      }
+    }
+  }
+  // The storm: the day's blocks whirling around the hill, every one of them loose.
+  (function () {
+    var Rs = rng(19);
+    for (var i = 0; i < N; i++) storm.push({ r: 1.2 + Math.pow(Rs(), 0.7) * 3.8, a: Rs() * 6.283, h: 0.15 + Rs() * 2.5, sp: 0.25 + Rs() * 0.45, ph: Rs() * 6.283, tx: Rs() * 6.283, ty: Rs() * 6.283, tr: 0.6 + Rs() * 1.6 });
+  })();
+  // A scatter: the cloud bursts back into the storm and gathers itself again.
+  var scatterAt = -99, lastAuto = 0;
 
   var camA = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 30 }, camB = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 28 };
   var lean = { x: 0, y: 0, tx: 0, ty: 0 }, intro = still ? 1 : 0, look = new THREE.Vector3();
@@ -351,11 +407,11 @@ export function createWorld(canvas, opts) {
       camA.fov = f; camA.pos.set(0.2, 0.55, 9.2); camA.look.set(0, 1.5, 0);
       cloudC.set(0, opts.cloudYSmall || 2.4, 0);
     }
-    camera.aspect = aspect; placeCamera();
+    camera.aspect = aspect; buildPlan(); placeCamera();
   }
   function placeCamera() {
     // the scroll story runs only on the opening's world; the footer stays on the floating cloud
-    var e = opts.fixed ? 1 : smooth(0.05, 0.9, lift);
+    var e = opts.fixed ? 1 : smooth(0.05, 0.72, lift);
     camera.position.lerpVectors(camA.pos, camB.pos, e); look.lerpVectors(camA.look, camB.look, e);
     camera.fov = lerp(camA.fov, camB.fov, e);
     var ik = 1 - intro, ie = ik * ik * ik;
@@ -386,6 +442,10 @@ export function createWorld(canvas, opts) {
     ground.material.color.copy(lin(L.dark)).multiplyScalar(0.8);
     daisies.material.color.setScalar(sun.moon ? 0.16 : 0.55 + 0.35 * smooth(0, 0.4, sun.el));
     renderer.toneMappingExposure = L.exp;
+    scene.fog.color.copy(lin(L.hor)).lerp(lin(L.mid), 0.55);
+    farMat.color.copy(lin(L.lit)).multiplyScalar(0.6).lerp(lin(L.mid), 0.22);
+    cloudMat.color.copy(lin(L.sun)).lerp(new THREE.Color(1, 1, 1), 0.5).multiplyScalar(sun.moon ? 0.12 : 1); cloudMat.opacity = sun.moon ? 0.3 : 0.6;
+    birdU.uColor.value.copy(lin(L.top)).multiplyScalar(0.35); birdU.uAlpha.value = sun.moon ? 0 : 0.85; flock.visible = !sun.moon;
     moteU.uNight.value = sun.moon ? 1 : 0;
     if (sun.moon) { moteU.uColor.value.setRGB(1.0, 0.78, 0.36); moteU.uK.value = 1.4; }
     else { moteU.uColor.value.copy(lin(L.sun)); moteU.uK.value = 0.35 + 0.5 * (1 - smooth(0.05, 0.6, sun.el)); }
@@ -414,20 +474,47 @@ export function createWorld(canvas, opts) {
     grassU.uCursorK.value = cursorK;
   }
   var m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+  var qc = new THREE.Quaternion(), qid = new THREE.Quaternion(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
+  function stormPos(i, out, q) {
+    var st = storm[i], ang = st.a + t * st.sp * (still ? 0 : 1);
+    out.set(cloudC.x + (W / H >= 1.1 ? 0.9 : 0) + Math.cos(ang) * st.r, cloudC.y - 0.6 + st.h + Math.sin(t * 1.1 + st.ph) * 0.25, cloudC.z + Math.sin(ang) * st.r * 0.55);
+    eu.set(st.tx + t * st.tr * 0.6, st.ty + t * st.tr * 0.4, 0); q.setFromEuler(eu);
+  }
+  // How far the scatter has gone for block i: out fast, held, then gathered back one by one.
+  function scatterK(i) {
+    var dt = t - scatterAt; if (dt < 0 || dt > 5) return 0;
+    var out = smooth(0, 0.7, dt), back = smooth(2.0 + lying[i].delay * 2.2, 3.1 + lying[i].delay * 2.2, dt);
+    return out * (1 - back);
+  }
   function placeBlocks() {
     var bob = still ? 0 : Math.sin(t * 0.5) * 0.06, sway = still ? 0 : Math.sin(t * 0.17) * 0.05;
-    var cy = cloudC.y + bob * smooth(0.7, 1, lift);
-    var cs = Math.cos(sway * smooth(0.7, 1, lift)), sn = Math.sin(sway * smooth(0.7, 1, lift));
+    var atCloud = smooth(0.82, 1, lift), cy = cloudC.y + bob * atCloud;
+    var cs = Math.cos(sway * atCloud), sn = Math.sin(sway * atCloud);
+    if (opts.fixed && !still && running && t - lastAuto > 13 && t - scatterAt > 8) { scatterAt = t; lastAuto = t; }
     for (var i = 0; i < N; i++) {
-      var c = cells[i], g = lying[i], k = smooth(g.delay, g.delay + 0.55, lift), e = k * k * (3 - 2 * k);
-      var ex = c.x * cs + c.z * sn, ez = -c.x * sn + c.z * cs;
-      var arc = Math.sin(Math.PI * e) * 0.9;
-      pv.set(lerp(g.x, cloudC.x + ex, e), lerp(g.y, cy + c.y, e) + arc, lerp(g.z, cloudC.z + ez, e));
-      eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu); qb.set(0, Math.sin(sway * 0.5), 0, Math.cos(sway * 0.5)); qa.slerp(qb, e);
-      var s = lerp(1, c.s, e); sv.set(s, s, s);
+      var c = cells[i], g = lying[i], dl = g.delay * 0.5;
+      // the scroll story: grass -> storm -> the week -> the cloud
+      var e1 = smooth(0.1 + dl * 0.3, 0.3 + dl * 0.3, lift), e2 = smooth(0.42 + dl * 0.25, 0.58 + dl * 0.25, lift), e3 = smooth(0.7 + dl * 0.25, 0.86 + dl * 0.15, lift);
+      if (opts.fixed) { e1 = e2 = e3 = 1; }
+      // grass
+      pv.set(g.x, g.y, g.z); eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu);
+      // storm
+      if (e1 > 0) { stormPos(i, pa, qc); pv.lerp(pa, e1); qa.slerp(qc, e1); }
+      // the week
+      if (e2 > 0) { var pl = plan[i]; pb.set(cloudC.x + pl.x, cloudC.y + pl.y, cloudC.z + pl.z); pv.lerp(pb, e2 * e2 * (3 - 2 * e2)); qa.slerp(qid, e2); }
+      // the cloud
+      if (e3 > 0) {
+        var ex = c.x * cs + c.z * sn, ez = -c.x * sn + c.z * cs, k3 = e3 * e3 * (3 - 2 * e3);
+        pb.set(cloudC.x + ex, cy + c.y, cloudC.z + ez); pv.lerp(pb, k3); pv.y += Math.sin(Math.PI * k3) * 0.35;
+        qb.set(0, Math.sin(sway * 0.5), 0, Math.cos(sway * 0.5)); qa.slerp(qb, k3);
+      }
+      // a tap: back into the storm, then home again
+      var sk = atCloud > 0.98 || opts.fixed ? scatterK(i) : 0;
+      if (sk > 0) { stormPos(i, pa, qc); pv.lerp(pa, sk); qa.slerp(qc, sk); }
+      var s1 = lerp(1, c.s, e3); sv.set(s1, s1, s1);
       // blocks near the cursor's line of sight drift aside, and settle back when it leaves
       var tx = 0, ty = 0, tz = 0;
-      if (hasPointer && !still && e > 0.95) {
+      if (hasPointer && !still && atCloud > 0.95 && sk < 0.05) {
         var ro = ray.ray.origin, rd = ray.ray.direction, wx = pv.x - ro.x, wy = pv.y - ro.y, wz = pv.z - ro.z, pr = wx * rd.x + wy * rd.y + wz * rd.z;
         var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, f = Math.max(0, 1 - qd / 0.85);
         f = f * f * 0.42; tx = qx / qd * f; ty = qy / qd * f; tz = qz / qd * f + f * 0.3;
@@ -437,11 +524,12 @@ export function createWorld(canvas, opts) {
       m4.compose(pv, qa, sv); blocks.setMatrixAt(i, m4);
     }
     blocks.instanceMatrix.needsUpdate = true;
-    // the cloud's shadow on the hill, along the sun, softer when higher
-    var k2 = smooth(0.35, 1, lift), dir = sun.dir, tt = dir.y > 0.05 ? (cy - 0.2) / dir.y : 30;
+    // the cloud's shadow on the hill, along the sun, while it floats whole
+    var k2 = smooth(0.75, 1, lift) * (opts.fixed ? 1 : 1) , dir = sun.dir, tt = dir.y > 0.05 ? (cy - 0.2) / dir.y : 30;
+    if (opts.fixed) k2 = 1;
     var sx = cloudC.x - dir.x * Math.min(tt, 8), sz = cloudC.z - dir.z * Math.min(tt, 8);
     grassU.uShadow.value.set(sx, sz, 2.9, 1.4);
-    grassU.uShadowK.value = k2 * (sun.moon ? 0.25 : 0.55) * smooth(0.05, 0.25, dir.y + 0.15);
+    grassU.uShadowK.value = k2 * (sun.moon ? 0.25 : 0.55) * smooth(0.05, 0.25, dir.y + 0.15) * (1 - scatterK(0) * 0.8);
   }
 
   function render() {
@@ -449,7 +537,7 @@ export function createWorld(canvas, opts) {
     if (!still) { lean.x += (lean.tx - lean.x) * 0.04; lean.y += (lean.ty - lean.y) * 0.04; intro = Math.min(1, intro + 1 / 150); }
     placeCamera(); cursorOnHill();
     grassU.uCam.value.copy(camera.position); grassU.uTime.value = t; skyU.uTime.value = t; film.uniforms.uTime.value = t; moteU.uTime.value = t;
-    placeBlocks();
+    placeBlocks(); placeBirds(); birdU.uTime.value = t;
     renderer.shadowMap.needsUpdate = (Math.round(t * 60) % 2 === 0) || still;
     composer.render();
   }
@@ -484,6 +572,7 @@ export function createWorld(canvas, opts) {
   return {
     ok: true,
     setLift: function (p) { lift = Math.min(1, Math.max(0, p)); if (still || !raf) render(); },
-    setHour: function (h) { L = lightAt(h); applyLight(); render(); }
+    setHour: function (h) { L = lightAt(h); applyLight(); render(); },
+    scatter: function () { if (still) return; if (t - scatterAt > 4.5) { scatterAt = t; lastAuto = t; kick(); } }
   };
 }

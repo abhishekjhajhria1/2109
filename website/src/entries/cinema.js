@@ -192,7 +192,7 @@ window.Lenis = Lenis;
   /* ---------- The world: the day's blocks lie in the grass, then rise into a cloud ---------- */
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
   // The 3D world arrives in its own file, after the words and buttons already work.
-  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; } };
+  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; }, scatter: function () {} };
   var land = stub, land2 = stub;
   initDaylight(function (hour) { land.setHour(hour); land2.setHour(hour); });
   import("../cinema/world.js").then(function (m) {
@@ -202,15 +202,28 @@ window.Lenis = Lenis;
     land.setLift(lastLift);
   });
 
-  var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headB = document.getElementById("headB");
+  // Three beats: the day in the grass and then in a storm; Saekhi sorts it into a week; Saekhi carries it.
+  var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headM = document.getElementById("headM"), headB = document.getElementById("headB");
+  var pinEl = document.querySelector(".storm .pin"), atEnd = false;
+  function beat(el, inAt, outAt, p) {
+    var i = smooth(inAt, inAt + 0.08, p), o = outAt == null ? 0 : smooth(outAt, outAt + 0.08, p), v = i * (1 - o);
+    el.style.opacity = String(v); el.style.transform = "translateY(" + ((1 - i) * 30 - o * 30) + "px)";
+    return v;
+  }
   function storyAt(p) {
-    land.setLift(smooth(0.18, 0.8, p));
-    var a = smooth(0.3, 0.46, p), b = smooth(0.56, 0.72, p);
-    headA.style.opacity = String(1 - a); headA.style.transform = "translateY(" + (-a * 30) + "px)";
-    headB.style.opacity = String(b); headB.style.transform = "translateY(" + ((1 - b) * 30) + "px)";
+    var lift = Math.min(1, p / 0.92);
+    land.setLift(lift);
+    var a = 1 - smooth(0.14, 0.24, lift);
+    headA.style.opacity = String(a); headA.style.transform = "translateY(" + (-(1 - a) * 30) + "px)";
+    beat(headM, 0.46, 0.68, lift);
+    var b = beat(headB, 0.8, null, lift);
     headB.style.pointerEvents = b > 0.5 ? "auto" : "none";
     skipBtn.style.visibility = p > 0.6 ? "hidden" : "visible";
+    atEnd = lift > 0.97; pinEl.classList.toggle("tappable", atEnd);
   }
+  // Tap the floating cloud: it scatters, and Saekhi puts it back together.
+  pinEl.addEventListener("click", function (e) { if (atEnd && !e.target.closest("a,button")) land.scatter && land.scatter(); });
+  document.getElementById("foot").addEventListener("click", function (e) { if (!e.target.closest("a,button")) land2.scatter && land2.scatter(); });
 
   /* Apply a persona: words, problems and theme */
   var chip = document.getElementById("whoChip"), menu = document.getElementById("whoMenu"), toastEl = document.getElementById("toast"), toastTimer = 0;

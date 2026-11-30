@@ -59,7 +59,7 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .chip[hidden] { display: none; }
 
 /* 1. The opening: the landscape, and the words over its sky */
-.storm { position: relative; height: 220vh; }
+.storm { position: relative; height: 340vh; }
 .storm .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; background: #4c86c6; }
 :root[data-light="night"] .storm .pin { background: #07111f; }
 .storm canvas, .landfoot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -71,7 +71,10 @@ h1, h2, h3 { font-family: var(--f-d); margin: 0; font-weight: 500; }
 .head p { margin: 18px 0 0; max-width: 28em; font-size: clamp(16px, 1.4vw, 19px); color: rgba(255,255,255,.88); line-height: 1.5; }
 .head .ch { display: inline-block; }
 .head .wd { display: inline-block; white-space: nowrap; }
-.head-b { opacity: 0; }
+.head-b, .head-m { opacity: 0; }
+.storm .pin.tappable, .landfoot { cursor: pointer; }
+.lf-hint { position: absolute; z-index: 1; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); margin: 0; text-align: center; font-size: 13px; color: rgba(255,255,255,.85); text-shadow: 0 1px 8px rgba(8,24,44,.4); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .lf-hint { display: none; } }
 .head-b .btn { pointer-events: auto; margin-top: 26px; background: #fff; color: #0f1e2c; }
 .kick { margin: 0 0 16px; font-size: 14px; color: rgba(255,255,255,.85); }
 .head h1, .head p, .kick { text-shadow: 0 1px 2px rgba(8,24,44,.16), 0 0 30px rgba(8,24,44,.12); }
