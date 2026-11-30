@@ -112,27 +112,32 @@ var SKY_FS = [
 ].join("\n");
 
 var GRASS_VS = [
-  "uniform float uTime; uniform float uWind;",
+  "uniform float uTime; uniform float uWind; uniform vec3 uCursor; uniform float uCursorK;",
   "attribute vec3 aOffset; attribute vec4 aParams;",
-  "varying float vT; varying float vVar; varying vec3 vWorld;",
+  "varying float vT; varying float vVar; varying vec3 vWorld; varying float vGust;",
   "void main(){",
   "  vec3 p = position; float t = p.y; vT = t; vVar = aParams.w;",
   "  float h = aParams.x;",
   "  p.y *= h; p.x *= (0.55 + h * 2.2);",
+  "  float gust = pow(0.5 + 0.5 * sin(dot(aOffset.xz, vec2(0.42, 0.23)) - uTime * 1.5), 4.0) * uWind; vGust = gust;",
   "  float wind = sin(uTime * 1.25 + aOffset.x * 0.55 + aOffset.z * 0.8) * 0.6 + sin(uTime * 2.9 + aOffset.x * 1.9 + aOffset.z * 0.4) * 0.25;",
-  "  float bend = (aParams.z + wind * 0.35 * uWind) * t * t;",
+  "  float bend = (aParams.z + (wind * 0.35 + gust * 0.9) * uWind) * t * t;",
   "  p.z += bend * h * 1.4; p.y -= bend * bend * h * 0.35;",
   "  float c = cos(aParams.y), s = sin(aParams.y);",
   "  p = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);",
-  "  vec3 w = aOffset + p; vWorld = w;",
+  "  vec3 w = aOffset + p;",
+  "  vec2 away = aOffset.xz - uCursor.xz; float dc = length(away);",
+  "  float part = (1.0 - smoothstep(0.0, 1.1, dc)) * uCursorK;",
+  "  w.xz += (away / max(dc, 0.001)) * part * t * t * h * 1.6; w.y -= part * t * t * h * 0.5;",
+  "  vWorld = w;",
   "  gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);",
   "}"
 ].join("\n");
 var GRASS_FS = [
   "uniform vec3 uLit, uDark, uSun, uSky, uFog, uSunDir, uCam; uniform float uSunI; uniform vec4 uShadow; uniform float uShadowK;",
-  "varying float vT; varying float vVar; varying vec3 vWorld;",
+  "varying float vT; varying float vVar; varying vec3 vWorld; varying float vGust;",
   "void main(){",
-  "  vec3 base = mix(uDark, uLit, clamp(vT * 0.9 + vVar * 0.45 - 0.18, 0.0, 1.0));",
+  "  vec3 base = mix(uDark, uLit, clamp(vT * 0.9 + vVar * 0.45 - 0.18 + vGust * 0.22 * vT, 0.0, 1.0));",
   "  float up = clamp(uSunDir.y * 1.6 + 0.25, 0.0, 1.0);",
   "  vec3 col = base * (uSky * 0.6 + mix(vec3(1.0), uSun, 0.35) * uSunI * 0.28 * up);",
   "  vec3 V = normalize(vWorld - uCam);",
@@ -262,7 +267,7 @@ export function createWorld(canvas, opts) {
   blade.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offs, 3));
   blade.setAttribute("aParams", new THREE.InstancedBufferAttribute(pars, 4));
   blade.instanceCount = count;
-  var grassU = { uTime: { value: 0 }, uWind: { value: still ? 0 : 1 }, uLit: { value: new THREE.Color() }, uDark: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uSunI: { value: 1 }, uShadow: { value: new THREE.Vector4(0, 0, 2, 1) }, uShadowK: { value: 0 } };
+  var grassU = { uTime: { value: 0 }, uWind: { value: still ? 0 : 1 }, uCursor: { value: new THREE.Vector3(0, -99, 0) }, uCursorK: { value: 0 }, uLit: { value: new THREE.Color() }, uDark: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uFog: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uSunI: { value: 1 }, uShadow: { value: new THREE.Vector4(0, 0, 2, 1) }, uShadowK: { value: 0 } };
   var grass = new THREE.Mesh(blade, new THREE.ShaderMaterial({ uniforms: grassU, vertexShader: GRASS_VS, fragmentShader: GRASS_FS, side: THREE.DoubleSide }));
   grass.frustumCulled = false; scene.add(grass);
 
@@ -279,6 +284,18 @@ export function createWorld(canvas, opts) {
     }
   })();
   scene.add(daisies);
+
+  // motes of light in the air: pollen lit by a low sun by day, warm fireflies by night
+  var MOTES = small ? 140 : 320, mPos = new Float32Array(MOTES * 3), mSeed = new Float32Array(MOTES), Rm = rng(77);
+  for (var mi = 0; mi < MOTES; mi++) { mPos[mi * 3] = (Rm() * 2 - 1) * 8; mPos[mi * 3 + 1] = 0.1 + Rm() * 4.2; mPos[mi * 3 + 2] = -3 + Rm() * 11; mSeed[mi] = Rm(); }
+  var moteGeo = new THREE.BufferGeometry(); moteGeo.setAttribute("position", new THREE.BufferAttribute(mPos, 3)); moteGeo.setAttribute("aSeed", new THREE.BufferAttribute(mSeed, 1));
+  var moteU = { uTime: { value: 0 }, uColor: { value: new THREE.Color(1, 1, 1) }, uK: { value: 0.6 }, uSunDir: { value: new THREE.Vector3() }, uPx: { value: 1 }, uNight: { value: 0 } };
+  var motes = new THREE.Points(moteGeo, new THREE.ShaderMaterial({
+    uniforms: moteU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "uniform float uTime, uPx, uNight; attribute float aSeed; varying float vA; varying float vS; void main(){ vec3 p = position; float t = uTime * (0.15 + aSeed * 0.2); p.x += sin(t + aSeed * 40.0) * 0.6; p.y += sin(t * 1.3 + aSeed * 17.0) * 0.35; p.z += cos(t * 0.9 + aSeed * 9.0) * 0.4; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; float blink = mix(1.0, 0.5 + 0.5 * sin(uTime * (1.5 + aSeed * 2.0) + aSeed * 60.0), uNight); vA = blink; vS = aSeed; gl_PointSize = (uNight > 0.5 ? 80.0 : 26.0) * (0.5 + aSeed) * uPx / -mv.z; }",
+    fragmentShader: "uniform vec3 uColor; uniform float uK; varying float vA; varying float vS; void main(){ vec2 c = gl_PointCoord - 0.5; float d = length(c); float a = smoothstep(0.5, 0.0, d); a = a * a; gl_FragColor = vec4(uColor * a * vA * uK * (0.6 + vS * 0.6), 1.0); }"
+  }));
+  motes.frustumCulled = false; scene.add(motes);
 
   // the blocks
   var SIZE = 0.36, cells = cloudCells(SIZE), N = cells.length;
@@ -320,17 +337,38 @@ export function createWorld(canvas, opts) {
   var W = 0, H = 0, lift = opts.lift == null ? 0 : opts.lift, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
   var cloudC = new THREE.Vector3(0, 2.45, 0);
 
+  var camA = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 30 }, camB = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 28 };
+  var lean = { x: 0, y: 0, tx: 0, ty: 0 }, intro = still ? 1 : 0, look = new THREE.Vector3();
   function frameCamera() {
     var aspect = W / H;
-    if (aspect >= 1.1) { camera.fov = 28; camera.position.set(0, 0.95, 17); camera.lookAt(0, 2.2, 0); cloudC.set(opts.cloudX == null ? 0.7 : opts.cloudX, opts.cloudY || 1.85, 0); }
-    else { var hf = 34 * Math.PI / 180; camera.fov = Math.min(64, 2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI); camera.position.set(0, 1.0, 15.5); camera.lookAt(0, opts.lookSmall || 3.1, 0); cloudC.set(0, opts.cloudYSmall || 2.4, 0); }
-    camera.aspect = aspect; camera.updateProjectionMatrix();
+    if (aspect >= 1.1) {
+      camB.fov = 28; camB.pos.set(0, 0.95, 17); camB.look.set(0, 2.2, 0);
+      camA.fov = 30; camA.pos.set(0.6, 0.5, 9.8); camA.look.set(0.2, 0.75, 0);
+      cloudC.set(opts.cloudX == null ? 0.7 : opts.cloudX, opts.cloudY || 1.85, 0);
+    } else {
+      var hf = 34 * Math.PI / 180, f = Math.min(64, 2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI);
+      camB.fov = f; camB.pos.set(0, 1.0, 15.5); camB.look.set(0, opts.lookSmall || 3.1, 0);
+      camA.fov = f; camA.pos.set(0.2, 0.55, 9.2); camA.look.set(0, 1.5, 0);
+      cloudC.set(0, opts.cloudYSmall || 2.4, 0);
+    }
+    camera.aspect = aspect; placeCamera();
+  }
+  function placeCamera() {
+    // the scroll story runs only on the opening's world; the footer stays on the floating cloud
+    var e = opts.fixed ? 1 : smooth(0.05, 0.9, lift);
+    camera.position.lerpVectors(camA.pos, camB.pos, e); look.lerpVectors(camA.look, camB.look, e);
+    camera.fov = lerp(camA.fov, camB.fov, e);
+    var ik = 1 - intro, ie = ik * ik * ik;
+    camera.position.y += ie * 0.9; camera.position.z += ie * 2.2; look.y += ie * 0.6;
+    camera.position.x += lean.x * 0.45; camera.position.y += lean.y * 0.18;
+    camera.lookAt(look); camera.updateProjectionMatrix();
+    if (bokeh) bokeh.uniforms.focus.value = camera.position.distanceTo(e < 0.5 ? new THREE.Vector3(0, 0.4, 0.8) : cloudC);
   }
   function resize() {
     var r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
     var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : (W * H > 1500000 ? 1.25 : 1.5)) * dprCap;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
-    bloom.resolution.set(W / 2, H / 2);
+    bloom.resolution.set(W / 2, H / 2); moteU.uPx.value = H * dpr / 900;
     frameCamera(); render();
   }
 
@@ -348,6 +386,9 @@ export function createWorld(canvas, opts) {
     ground.material.color.copy(lin(L.dark)).multiplyScalar(0.8);
     daisies.material.color.setScalar(sun.moon ? 0.16 : 0.55 + 0.35 * smooth(0, 0.4, sun.el));
     renderer.toneMappingExposure = L.exp;
+    moteU.uNight.value = sun.moon ? 1 : 0;
+    if (sun.moon) { moteU.uColor.value.setRGB(1.0, 0.78, 0.36); moteU.uK.value = 1.4; }
+    else { moteU.uColor.value.copy(lin(L.sun)); moteU.uK.value = 0.35 + 0.5 * (1 - smooth(0.05, 0.6, sun.el)); }
     var disc = skyU.uDisc.value; skyU.uDisc.value = 0;
     envGround.material.color.copy(lin(L.lit)).lerp(lin(L.hor), 0.5).multiplyScalar(0.25);
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0.04); scene.environment = envRT.texture;
@@ -355,6 +396,23 @@ export function createWorld(canvas, opts) {
     film.uniforms.uGrain.value = sun.moon ? 0.06 : 0.045;
   }
 
+  var pointer = new THREE.Vector2(9, 9), hasPointer = false, ray = new THREE.Raycaster(), offs3 = new Float32Array(N * 3), cursorK = 0;
+  window.addEventListener("pointermove", function (ev) {
+    var r = canvas.getBoundingClientRect();
+    if (ev.clientY < r.top || ev.clientY > r.bottom) { hasPointer = false; return; }
+    pointer.set((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1); hasPointer = true;
+    lean.tx = pointer.x; lean.ty = pointer.y;
+  }, { passive: true });
+  document.addEventListener("pointerleave", function () { hasPointer = false; lean.tx = lean.ty = 0; });
+  function cursorOnHill() {
+    if (!hasPointer || still) { cursorK += (0 - cursorK) * 0.06; grassU.uCursorK.value = cursorK; return; }
+    ray.setFromCamera(pointer, camera);
+    var o = ray.ray.origin, d = ray.ray.direction, cx = o.x, cy = o.y + HILL_R, cz = o.z;
+    var b = cx * d.x + cy * d.y + cz * d.z, c = cx * cx + cy * cy + cz * cz - HILL_R * HILL_R, disc = b * b - c;
+    if (disc > 0) { var tt = -b - Math.sqrt(disc); if (tt > 0) { grassU.uCursor.value.set(o.x + d.x * tt, o.y + d.y * tt, o.z + d.z * tt); cursorK += (1 - cursorK) * 0.08; } }
+    else cursorK += (0 - cursorK) * 0.06;
+    grassU.uCursorK.value = cursorK;
+  }
   var m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
   function placeBlocks() {
     var bob = still ? 0 : Math.sin(t * 0.5) * 0.06, sway = still ? 0 : Math.sin(t * 0.17) * 0.05;
@@ -367,6 +425,15 @@ export function createWorld(canvas, opts) {
       pv.set(lerp(g.x, cloudC.x + ex, e), lerp(g.y, cy + c.y, e) + arc, lerp(g.z, cloudC.z + ez, e));
       eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu); qb.set(0, Math.sin(sway * 0.5), 0, Math.cos(sway * 0.5)); qa.slerp(qb, e);
       var s = lerp(1, c.s, e); sv.set(s, s, s);
+      // blocks near the cursor's line of sight drift aside, and settle back when it leaves
+      var tx = 0, ty = 0, tz = 0;
+      if (hasPointer && !still && e > 0.95) {
+        var ro = ray.ray.origin, rd = ray.ray.direction, wx = pv.x - ro.x, wy = pv.y - ro.y, wz = pv.z - ro.z, pr = wx * rd.x + wy * rd.y + wz * rd.z;
+        var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, f = Math.max(0, 1 - qd / 0.85);
+        f = f * f * 0.42; tx = qx / qd * f; ty = qy / qd * f; tz = qz / qd * f + f * 0.3;
+      }
+      offs3[i * 3] += (tx - offs3[i * 3]) * 0.1; offs3[i * 3 + 1] += (ty - offs3[i * 3 + 1]) * 0.1; offs3[i * 3 + 2] += (tz - offs3[i * 3 + 2]) * 0.1;
+      pv.x += offs3[i * 3]; pv.y += offs3[i * 3 + 1]; pv.z += offs3[i * 3 + 2];
       m4.compose(pv, qa, sv); blocks.setMatrixAt(i, m4);
     }
     blocks.instanceMatrix.needsUpdate = true;
@@ -379,7 +446,9 @@ export function createWorld(canvas, opts) {
 
   function render() {
     if (!W) return;
-    grassU.uCam.value.copy(camera.position); grassU.uTime.value = t; skyU.uTime.value = t; film.uniforms.uTime.value = t;
+    if (!still) { lean.x += (lean.tx - lean.x) * 0.04; lean.y += (lean.ty - lean.y) * 0.04; intro = Math.min(1, intro + 1 / 150); }
+    placeCamera(); cursorOnHill();
+    grassU.uCam.value.copy(camera.position); grassU.uTime.value = t; skyU.uTime.value = t; film.uniforms.uTime.value = t; moteU.uTime.value = t;
     placeBlocks();
     renderer.shadowMap.needsUpdate = (Math.round(t * 60) % 2 === 0) || still;
     composer.render();

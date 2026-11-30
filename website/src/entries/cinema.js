@@ -197,7 +197,7 @@ window.Lenis = Lenis;
   initDaylight(function (hour) { land.setHour(hour); land2.setHour(hour); });
   import("../cinema/world.js").then(function (m) {
     land = m.createWorld(document.getElementById("land"), { lift: lastLift });
-    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2 });
+    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, fixed: true, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2 });
     if (lastHour != null) { land.setHour(lastHour); land2.setHour(lastHour); }
     land.setLift(lastLift);
   });
