@@ -23,6 +23,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // The light at each hour. Colours are sRGB [r, g, b].
 var KEYS = [
@@ -85,9 +86,12 @@ function hillY(x, z) { return -HILL_R + Math.sqrt(Math.max(0, HILL_R * HILL_R - 
 
 var SKY_VS = "varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }";
 var SKY_FS = [
-  "uniform vec3 uTop, uHi, uMid, uHor, uSun; uniform vec3 uSunDir; uniform float uStars, uMoon, uTime, uDisc;",
+  "uniform vec3 uTop, uHi, uMid, uHor, uSun; uniform vec3 uSunDir; uniform float uStars, uMoon, uTime, uDisc, uCover, uCloudK, uCloudLight;",
   "varying vec3 vDir;",
   "float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }",
+  "float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+  "float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }",
+  "float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * n2(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return v; }",
   "void main(){",
   "  vec3 d = normalize(vDir); float y = d.y;",
   "  vec3 c = mix(uHor, uMid, smoothstep(-0.02, 0.10, y));",
@@ -106,6 +110,18 @@ var SKY_FS = [
   "    vec3 g = floor(d * 420.0); float h = hash(g);",
   "    float star = step(0.9965, h) * (0.6 + 0.4 * sin(uTime * 1.7 + h * 50.0));",
   "    c += vec3(0.9, 0.95, 1.0) * star * uStars * smoothstep(0.0, 0.25, y) * 0.9;",
+  "  }",
+  // a layer of cumulus, seen from below: thin near the horizon, lit on the sun's side, a bright rim near the sun
+  "  if (y > 0.0) {",
+  "    vec2 uv = d.xz / (y + 0.09) * 0.55 + vec2(uTime * 0.006, uTime * 0.0025);",
+  "    float a1 = fbm(uv), a2 = fbm(uv * 2.4 + 7.3);",
+  "    float shape = a1 * 0.72 + a2 * 0.38;",
+  "    float dens = smoothstep(uCover, uCover + 0.09, shape) * smoothstep(0.02, 0.12, y) * (1.0 - smoothstep(0.22, 0.5, y));",
+  "    vec2 toSun = normalize(uSunDir.xz + vec2(1e-4)) * 0.09;",
+  "    float lit = clamp(0.62 + (shape - (fbm(uv + toSun) * 0.72 + a2 * 0.38)) * 4.0, 0.25, 1.0);",
+  "    vec3 bright = mix(vec3(1.0), uSun, 0.25) * 1.05, dark = mix(uMid, uHor, 0.4) * 0.78;",
+  "    vec3 cc = mix(dark, bright, lit) + uSun * pow(s, 8.0) * 0.7 * (1.0 - smoothstep(uCover, uCover + 0.35, shape));",
+  "    c = mix(c, cc * uCloudLight, dens * uCloudK);",
   "  }",
   "  gl_FragColor = vec4(c, 1.0);",
   "}"
@@ -161,21 +177,25 @@ var FILM = {
     "float rand(vec2 co){ return fract(sin(dot(co, vec2(12.9898, 78.233))) * 43758.5453); }",
     "void main(){",
     "  vec4 c = texture2D(tDiffuse, vUv);",
+    "  c.rgb = mix(c.rgb, c.rgb * c.rgb * (3.0 - 2.0 * c.rgb), 0.16);",
+    "  c.rgb *= vec3(1.015, 1.0, 0.985);",
     "  float n = rand(vUv * vec2(1931.0, 1097.0) + fract(uTime) * 7.0) - 0.5;",
-    "  c.rgb += n * uGrain * (0.35 + c.rgb);",
+    "  c.rgb += n * uGrain * 0.6;",
     "  vec2 q = vUv - 0.5; c.rgb *= 1.0 - dot(q, q) * uVig * 2.0;",
     "  gl_FragColor = c;",
     "}"
   ].join("\n")
 };
 
-function daisyTexture() {
+function flowerTexture(gold) {
   var c = document.createElement("canvas"); c.width = c.height = 128;
   var g = c.getContext("2d"); g.translate(64, 64);
-  for (var i = 0; i < 16; i++) {
-    g.rotate(Math.PI * 2 / 16);
-    var gr = g.createLinearGradient(0, 0, 58, 0); gr.addColorStop(0, "#fffef8"); gr.addColorStop(1, "#f2f0e8");
-    g.fillStyle = gr; g.beginPath(); g.ellipse(32, 0, 26, 7, 0, 0, Math.PI * 2); g.fill();
+  var petals = gold ? 5 : 16;
+  for (var i = 0; i < petals; i++) {
+    g.rotate(Math.PI * 2 / petals);
+    var gr = g.createLinearGradient(0, 0, 58, 0);
+    if (gold) { gr.addColorStop(0, "#ffd54a"); gr.addColorStop(1, "#f5b821"); g.fillStyle = gr; g.beginPath(); g.ellipse(26, 0, 24, 19, 0, 0, Math.PI * 2); g.fill(); }
+    else { gr.addColorStop(0, "#fffef8"); gr.addColorStop(1, "#f2f0e8"); g.fillStyle = gr; g.beginPath(); g.ellipse(32, 0, 26, 7, 0, 0, Math.PI * 2); g.fill(); }
   }
   var core = g.createRadialGradient(0, 0, 0, 0, 0, 16); core.addColorStop(0, "#ffd34d"); core.addColorStop(1, "#e2a21a");
   g.fillStyle = core; g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill();
@@ -221,11 +241,11 @@ export function createWorld(canvas, opts) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 
   var scene = new THREE.Scene();
-  var camera = new THREE.PerspectiveCamera(28, 1, 0.1, 400);
+  var camera = new THREE.PerspectiveCamera(28, 1, 0.1, 900);
 
   // sky
-  var skyU = { uTop: { value: new THREE.Color() }, uHi: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 0.2, -1) }, uStars: { value: 0 }, uMoon: { value: 0 }, uTime: { value: 0 }, uDisc: { value: 0.0009 } };
-  var sky = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false }));
+  var skyU = { uTop: { value: new THREE.Color() }, uHi: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 0.2, -1) }, uStars: { value: 0 }, uMoon: { value: 0 }, uTime: { value: 0 }, uDisc: { value: 0.0009 }, uCover: { value: 0.56 }, uCloudK: { value: 0.9 }, uCloudLight: { value: 1 } };
+  var sky = new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false }));
   sky.renderOrder = -1; scene.add(sky);
 
   // lights
@@ -245,22 +265,68 @@ export function createWorld(canvas, opts) {
   var ground = new THREE.Mesh(new THREE.SphereGeometry(HILL_R, 160, 80, 0, Math.PI * 2, 0, 0.6), new THREE.MeshLambertMaterial({ color: 0x1d3016 }));
   ground.position.y = -HILL_R; scene.add(ground);
 
-  // far hills, fading into the haze
-  scene.fog = new THREE.Fog(0xcfe0ec, 70, 300);
-  var farMat = new THREE.MeshLambertMaterial({ color: 0x3f5f34 });
-  [[-34, -57, -72, 60], [40, -63, -95, 68], [-5, -78, -130, 82]].forEach(function (h) {
-    var m = new THREE.Mesh(new THREE.SphereGeometry(h[3], 64, 32, 0, Math.PI * 2, 0, 0.5), farMat); m.position.set(h[0], h[1], h[2]); scene.add(m);
-  });
-  // soft clouds, far off, drifting
-  var cloudTex = (function () {
-    var c = document.createElement("canvas"); c.width = 256; c.height = 128; var g = c.getContext("2d"), Rc = rng(5);
-    for (var i = 0; i < 26; i++) { var x = 40 + Rc() * 176, y = 50 + Rc() * 40 - Math.abs(x - 128) * 0.12, r = 18 + Rc() * 30; var gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); }
-    var tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+  // The land beyond the hill: rolling hills shaped by noise, woods in patches,
+  // mountains far behind; distance turns them toward the sky's colour.
+  scene.fog = new THREE.FogExp2(0xcfe0ec, 0.0026);
+  function fbm2(x, z, oct) { var v = 0, a = 0.5, f = 1; for (var o = 0; o < oct; o++) { v += a * vnoise(x * f + o * 17.3, z * f - o * 9.1); f *= 2.02; a *= 0.5; } return v; }
+  function landH(x, z) {
+    var d = Math.sqrt(x * x + z * z);
+    var hills = (fbm2(x * 0.011, z * 0.011, 5) - 0.42) * 30;
+    var ridge = 1 - Math.abs(fbm2(x * 0.0055 + 3.1, z * 0.0055, 5) * 2 - 1);
+    var mount = (Math.pow(ridge, 2.3) * 95 + fbm2(x * 0.04, z * 0.04, 3) * 8) * smooth(-150, -330, z);
+    var h = -15 + hills + mount;
+    return lerp(-45, h, smooth(44, 80, d));
+  }
+  function woods(x, z) { return fbm2(x * 0.018 + 40, z * 0.018 - 12, 4); }
+  var land = (function () {
+    var geo = new THREE.PlaneGeometry(1000, 640, small ? 150 : 240, small ? 100 : 160); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, -260);
+    var pos = geo.attributes.position, col = new Float32Array(pos.count * 3), Rl = rng(3);
+    for (var i = 0; i < pos.count; i++) pos.setY(i, landH(pos.getX(i), pos.getZ(i)));
+    geo.computeVertexNormals();
+    var nrm = geo.attributes.normal, grass = new THREE.Color(0.17, 0.3, 0.075), dry = new THREE.Color(0.3, 0.3, 0.11), forest = new THREE.Color(0.045, 0.11, 0.035), rock = new THREE.Color(0.24, 0.25, 0.25), cc = new THREE.Color();
+    for (var j = 0; j < pos.count; j++) {
+      var x = pos.getX(j), y = pos.getY(j), z = pos.getZ(j), ny = nrm.getY(j);
+      cc.copy(grass).lerp(dry, Math.max(0, vnoise(x * 0.05, z * 0.05) - 0.55) * 1.6);
+      cc.lerp(forest, smooth(0.55, 0.66, woods(x, z)) * smooth(30, 8, y));
+      cc.lerp(rock, Math.max(smooth(0.86, 0.7, ny), smooth(22, 48, y)) * (0.75 + 0.25 * vnoise(x * 0.15, z * 0.15)));
+      cc.lerp(forest, smooth(0.6, 0.72, woods(x * 1.7, z * 1.7)) * smooth(40, 14, y) * smooth(-150, -260, z) * 0.8);
+      cc.multiplyScalar(0.9 + Rl() * 0.2);
+      col[j * 3] = cc.r; col[j * 3 + 1] = cc.g; col[j * 3 + 2] = cc.b;
+    }
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    var m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(m); return m;
   })();
-  var skyClouds = [], cloudMat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0.8 });
-  [[-60, 16, -150, 60], [30, 22, -170, 75], [95, 13, -140, 50], [-120, 24, -175, 70]].forEach(function (c) {
-    var sp = new THREE.Sprite(cloudMat); sp.position.set(c[0], c[1], c[2]); sp.scale.set(c[3], c[3] * 0.42, 1); sp.userData.x0 = c[0]; scene.add(sp); skyClouds.push(sp);
-  });
+  // Trees in the woods and a few alone in the fields: rounded canopies of a
+  // few lumpy blobs, each its own green, so the land has a scale to read.
+  var trees = (function () {
+    var Rt = rng(29), blobs = [];
+    [[0, 1.0, 0, 1.0], [0.55, 0.75, 0.2, 0.72], [-0.5, 0.8, -0.15, 0.7], [0.1, 1.55, 0.05, 0.62]].forEach(function (b) {
+      var g = new THREE.SphereGeometry(b[3], 9, 7), p = g.attributes.position;
+      for (var k = 0; k < p.count; k++) { var f = 0.85 + Rt() * 0.3; p.setXYZ(k, p.getX(k) * f + b[0], p.getY(k) * f * 0.9 + b[1], p.getZ(k) * f + b[2]); }
+      blobs.push(g);
+    });
+    var canopyGeo = mergeGeometries(blobs); canopyGeo.computeVertexNormals();
+    var trunkGeo = new THREE.CylinderGeometry(0.1, 0.16, 1.1, 5); trunkGeo.translate(0, 0.45, 0);
+    var want = small ? 700 : 1800, pts = [], tries = 0;
+    while (pts.length < want && tries < want * 40) {
+      tries++;
+      var x = (Rt() * 2 - 1) * 360, z = -80 - Rt() * 230, h = landH(x, z), w = woods(x, z);
+      if (Math.sqrt(x * x + z * z) < 95 || h < -16 || h > 24) continue;
+      if (w < 0.55 && Rt() > 0.03) continue;
+      pts.push([x, h, z, 1.5 + Rt() * 1.3, Rt() * 6.283]);
+    }
+    var canopy = new THREE.InstancedMesh(canopyGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), pts.length);
+    var trunk = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x3a2e22 }), pts.length);
+    var mm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p3 = new THREE.Vector3(), tc = new THREE.Color();
+    pts.forEach(function (pt, i) {
+      q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), pt[4]); sc.set(pt[3], pt[3] * (0.9 + Rt() * 0.35), pt[3]);
+      p3.set(pt[0], pt[1] + pt[3] * 0.7, pt[2]); mm.compose(p3, q, sc); canopy.setMatrixAt(i, mm);
+      p3.set(pt[0], pt[1] - 0.2, pt[2]); sc.set(pt[3], pt[3] * 1.1, pt[3]); mm.compose(p3, q, sc); trunk.setMatrixAt(i, mm);
+      tc.setRGB(0.05 + Rt() * 0.05, 0.12 + Rt() * 0.08, 0.035 + Rt() * 0.03); canopy.setColorAt(i, tc);
+    });
+    scene.add(canopy); scene.add(trunk); return canopy;
+  })();
+
   // birds, a few at a time, crossing far off by day
   var birdGeo = new THREE.BufferGeometry();
   birdGeo.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, -1, 0.15, -0.25, -0.15, 0, 0.15, 0, 0, 0, 1, 0.15, -0.25, 0.15, 0, 0.15], 3));
@@ -275,7 +341,6 @@ export function createWorld(canvas, opts) {
     var span = 160, x = ((t * 2.2) % span) - span / 2, y = 15 + Math.sin(t * 0.2) * 1.5, z = -60, mm = new THREE.Matrix4(), q = new THREE.Quaternion();
     for (var i = 0; i < 7; i++) { var o = birdOff[i]; mm.compose(new THREE.Vector3(x + o[0] * 1.6, y + o[1] * 1.6 + Math.sin(t * 1.3 + i) * 0.2, z + o[2]), q, new THREE.Vector3(0.55, 0.55, 0.55)); flock.setMatrixAt(i, mm); }
     flock.instanceMatrix.needsUpdate = true;
-    skyClouds.forEach(function (sp, i) { sp.position.x = sp.userData.x0 + ((t * (0.6 + i * 0.15) + 150) % 300) - 150; });
   }
 
   // grass
@@ -305,7 +370,7 @@ export function createWorld(canvas, opts) {
   grass.frustumCulled = false; scene.add(grass);
 
   // daisies
-  var dCount = small ? 260 : 650, daisies = new THREE.InstancedMesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ map: daisyTexture(), alphaTest: 0.5, side: THREE.DoubleSide }), dCount);
+  var dCount = small ? 260 : 650, daisies = new THREE.InstancedMesh(new THREE.CircleGeometry(0.5, 20), new THREE.MeshBasicMaterial({ map: flowerTexture(false), alphaTest: 0.5, side: THREE.DoubleSide }), dCount);
   (function () {
     var m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), Rd = rng(311);
     for (var i = 0; i < dCount; i++) {
@@ -317,6 +382,16 @@ export function createWorld(canvas, opts) {
     }
   })();
   scene.add(daisies);
+  var cupsN = small ? 160 : 420, cups = new THREE.InstancedMesh(new THREE.CircleGeometry(0.5, 16), new THREE.MeshBasicMaterial({ map: flowerTexture(true), alphaTest: 0.5, side: THREE.DoubleSide }), cupsN);
+  (function () {
+    var m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sv2 = new THREE.Vector3(), p = new THREE.Vector3(), Rc = rng(613);
+    for (var i = 0; i < cupsN; i++) {
+      var z = lerp(1.5, 12, Math.pow(Rc(), 0.6)), x = (Rc() * 2 - 1) * (4 + (z + 3) * 0.55), sz = (0.05 + Rc() * 0.03) * (0.8 + (z - 1.5) / 10 * 0.5);
+      p.set(x, hillY(x, z) + 0.22 + Rc() * 0.14, z); e.set(-Math.PI / 2 + 0.5 + Rc() * 0.5, (Rc() - 0.5) * 0.6, Rc() * 6.28); q.setFromEuler(e); sv2.set(sz, sz, sz);
+      m.compose(p, q, sv2); cups.setMatrixAt(i, m);
+    }
+  })();
+  scene.add(cups);
 
   // motes of light in the air: pollen lit by a low sun by day, warm fireflies by night
   var MOTES = small ? 140 : 320, mPos = new Float32Array(MOTES * 3), mSeed = new Float32Array(MOTES), Rm = rng(77);
@@ -364,8 +439,8 @@ export function createWorld(canvas, opts) {
   var bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.18, 0.3, 0.97); composer.addPass(bloom);
   var bokeh = null;
   if (!small && !opts.noBlur) { bokeh = new BokehPass(scene, camera, { focus: 16.5, aperture: 0.0005, maxblur: 0.004 }); composer.addPass(bokeh); }
-  var film = new ShaderPass(FILM); composer.addPass(film);
   composer.addPass(new OutputPass());
+  var film = new ShaderPass(FILM); composer.addPass(film);
 
   var W = 0, H = 0, lift = opts.lift == null ? 0 : opts.lift, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
   var cloudC = new THREE.Vector3(0, 2.45, 0);
@@ -463,11 +538,10 @@ export function createWorld(canvas, opts) {
     grassU.uFog.value.copy(lin(L.hor)); grassU.uSunDir.value.copy(sun.dir); grassU.uSunI.value = sunL.intensity;
     glowU.value.copy(lin(L.sun)).multiplyScalar(sun.moon ? 0.035 : 0.05 * smooth(0, 0.3, sun.el));
     ground.material.color.copy(lin(L.dark)).multiplyScalar(0.8);
-    daisies.material.color.setScalar(sun.moon ? 0.16 : 0.55 + 0.35 * smooth(0, 0.4, sun.el));
+    daisies.material.color.setScalar(sun.moon ? 0.16 : 0.55 + 0.35 * smooth(0, 0.4, sun.el)); cups.material.color.copy(daisies.material.color);
     renderer.toneMappingExposure = L.exp;
-    scene.fog.color.copy(lin(L.hor)).lerp(lin(L.mid), 0.55);
-    farMat.color.copy(lin(L.lit)).multiplyScalar(0.6).lerp(lin(L.mid), 0.22);
-    cloudMat.color.copy(lin(L.sun)).lerp(new THREE.Color(1, 1, 1), 0.5).multiplyScalar(sun.moon ? 0.12 : 1); cloudMat.opacity = sun.moon ? 0.3 : 0.6;
+    scene.fog.color.copy(lin(L.hor)).lerp(lin(L.hi), 0.75);
+    skyU.uCover.value = 0.655 + 0.015 * Math.sin(L.h * 0.7); skyU.uCloudK.value = sun.moon ? 0.55 : 0.92; skyU.uCloudLight.value = sun.moon ? 0.12 : (0.6 + 0.4 * smooth(0, 0.25, sun.el));
     birdU.uColor.value.copy(lin(L.top)).multiplyScalar(0.35); birdU.uAlpha.value = sun.moon ? 0 : 0.85; flock.visible = !sun.moon;
     moteU.uNight.value = sun.moon ? 1 : 0;
     if (sun.moon) { moteU.uColor.value.setRGB(1.0, 0.78, 0.36); moteU.uK.value = 1.4; }
