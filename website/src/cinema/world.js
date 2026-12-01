@@ -25,6 +25,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { lightAt, SUNRISE, SUNSET } from "./daylight.js";
+import { createProps } from "./props.js";
 
 function lerp(a, b, k) { return a + (b - a) * k; }
 function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
@@ -164,6 +165,29 @@ function flowerTexture(gold) {
   var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t;
 }
 
+// Sugar: a little grain in every block's faces, so a block close up catches
+// the light the way a real sugar cube does. Drawn once, a tile of 256 pixels.
+function sugarNormal() {
+  var n = 256, h = new Float32Array(n * n), R = rng(5);
+  for (var k = 0; k < 420; k++) {
+    var cx = Math.floor(R() * n), cy = Math.floor(R() * n), r = 5 + R() * 13, a = R() - 0.35, ri = Math.ceil(r);
+    for (var y = -ri; y <= ri; y++) for (var x = -ri; x <= ri; x++) {
+      var d = (x * x + y * y) / (r * r); if (d >= 1) continue;
+      h[((cy + y + n) % n) * n + (cx + x + n) % n] += a * (1 - d);
+    }
+  }
+  var c = document.createElement("canvas"); c.width = c.height = n;
+  var g = c.getContext("2d"), img = g.createImageData(n, n);
+  for (var yy = 0; yy < n; yy++) for (var xx = 0; xx < n; xx++) {
+    var dx = h[yy * n + (xx + 1) % n] - h[yy * n + (xx - 1 + n) % n], dy = h[((yy + 1) % n) * n + xx] - h[((yy - 1 + n) % n) * n + xx];
+    var nx = -dx * 0.8, ny = dy * 0.8, l = Math.sqrt(nx * nx + ny * ny + 1), i = (yy * n + xx) * 4;
+    img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = maxAniso;
+  return t;
+}
+
 // The cloud: cells of a grid inside a few soft lobes, flat underneath, only
 // the shell kept, each block nudged in or out so the surface steps the way
 // stacked blocks do.
@@ -222,6 +246,9 @@ export function createWorld(canvas, opts) {
   sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.02; sunL.shadow.radius = 4; sunL.shadow.blurSamples = 12;
   scene.add(sunL); scene.add(sunL.target);
   var hemi = new THREE.HemisphereLight(0xbcd8f0, 0x3a5a2a, 0.35); scene.add(hemi);
+  // Up in the sky the low sun is behind what the story shows, so the stage has
+  // its own soft key light from over your left shoulder; on the meadow it is off.
+  var stageKey = new THREE.DirectionalLight(0xffffff, 0); scene.add(stageKey); scene.add(stageKey.target);
   var pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envRT = null;
   envScene.add(new THREE.Mesh(sky.geometry, sky.material));
   // the grass below lights the blocks from underneath with green
@@ -296,7 +323,7 @@ export function createWorld(canvas, opts) {
 
   // the blocks
   var SIZE = 0.47, cells = cloudCells(SIZE), N = cells.length, baseCol = new Float32Array(N * 3);
-  var blockMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.82, metalness: 0, envMapIntensity: 1.1 });
+  var blockMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.78, metalness: 0, envMapIntensity: 1.1, normalMap: sugarNormal(), normalScale: new THREE.Vector2(0.45, 0.45) });
   // light passing a little way into the blocks: shadowed faces keep a warm glow, like sugar or chalk
   // at night, up on the stage, the blocks light themselves a little, like lanterns, so a chapter reads against the dark sky
   var selfU = { value: 0 };
@@ -319,6 +346,9 @@ export function createWorld(canvas, opts) {
   // on a stage that hangs in front of the camera once it has looked up into the sky.
   var forms = (opts.story || []).map(function (f) { return f(N, cells); }), storyT = 0;
   var stage = { D: 16, U: 0.4, ox: 6, oy: 0.5 };
+  // The things the story is about (props.js), on the same stage as the blocks.
+  var props = opts.props ? createProps(Object.assign({ small: small, aniso: maxAniso }, opts.props)) : null;
+  if (props) scene.add(props.root);
   // each block's turn when the cloud gathers itself again after a scatter
   var Rb = rng(7), delay = [];
   for (var b = 0; b < N; b++) delay.push(Rb() * 0.35 + (cells[b].y + 1) * 0.08);
@@ -330,7 +360,8 @@ export function createWorld(canvas, opts) {
   // gradient does not band; the long lens's blur is gone; the grain is light.
   var msaa = 4, composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: msaa }));
   composer.addPass(new RenderPass(scene, camera));
-  var bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.4, 0.96); composer.addPass(bloom);
+  // only what is brighter than white glows: the sun, the line of light, the marker - never a white card
+  var bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.4, 1.15); composer.addPass(bloom);
   composer.addPass(new OutputPass());
   var film = new ShaderPass(FILM); composer.addPass(film);
 
@@ -362,7 +393,7 @@ export function createWorld(canvas, opts) {
       A.pos.set(0, 1.0, 15.5); A.look.set(0, 6.6, 0); A.cloud.set(0, 2.2, 0); A.s = 0.8;
       B.pos.set(0, 1.0, 15.5); B.look.set(0, 7.0, 0); B.cloud.set(0, 2.1, 0); B.s = 0.78;
     }
-    if (aspect >= 1.1) { stage.U = 0.4; stage.ox = aspect > 1.45 ? 6 : 4.5; stage.oy = 0.5; }
+    if (aspect >= 1.1) { stage.U = 0.46 * Math.min(1, Math.max(0.8, aspect / 1.6)); stage.ox = aspect > 1.45 ? 5.4 : 5.0; stage.oy = 0.5; }
     else { stage.U = opts.phoneU || 0.42; stage.ox = opts.phoneOx || 0; stage.oy = opts.phoneOy == null ? 8 : opts.phoneOy; }
     if (aspect >= 1.1 && opts.deskOx != null) stage.ox = opts.deskOx;
     camera.aspect = aspect; placeCamera(); aimSun();
@@ -417,6 +448,7 @@ export function createWorld(canvas, opts) {
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0.04); scene.environment = envRT.texture;
     skyU.uDisc.value = disc;
     film.uniforms.uGrain.value = sun.moon ? 0.026 : 0.016;
+    if (props) props.setNight(sun.moon ? 1 : 0);
   }
 
   var pointer = new THREE.Vector2(9, 9), hasPointer = false, ray = new THREE.Raycaster(), offs3 = new Float32Array(N * 3), cursorK = 0;
@@ -461,7 +493,7 @@ export function createWorld(canvas, opts) {
       camera.updateMatrixWorld();
       fwd.set(0, 0, -1).applyQuaternion(camera.quaternion); rgt.set(1, 0, 0).applyQuaternion(camera.quaternion); upv.set(0, 1, 0).applyQuaternion(camera.quaternion);
       org.copy(camera.position).addScaledVector(fwd, stage.D).addScaledVector(rgt, stage.ox * stage.U).addScaledVector(upv, stage.oy * stage.U);
-      ev.set(0.2, -0.38 + (still ? 0 : Math.sin(t * 0.23) * 0.07), 0, "YXZ"); qt.setFromEuler(ev); qs.copy(camera.quaternion).multiply(qt);
+      ev.set(0.1, -0.24 + (still ? 0 : Math.sin(t * 0.23) * 0.05), 0, "YXZ"); qt.setFromEuler(ev); qs.copy(camera.quaternion).multiply(qt);
       var T = Math.min(forms.length - 1, Math.max(0, storyT)), ai = Math.floor(T); A = forms[ai]; B = forms[Math.min(forms.length - 1, ai + 1)]; f = T - ai;
     }
     for (var i = 0; i < N; i++) {
@@ -504,6 +536,14 @@ export function createWorld(canvas, opts) {
     grassU.uShadow.value.set(cloudC.x + (sun.dir.x < 0 ? 1.0 : -1.0) * S, cloudC.z - 0.4, 4.6 * S, 2.2 * S);
     grassU.uShadowK.value = (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8) * (1 - stageK);
     selfU.value = (sun.moon ? 0.42 : 0.0) * stageK;
+    if (stageK > 0) {
+      stageKey.position.copy(org).addScaledVector(rgt, -7).addScaledVector(upv, 9).addScaledVector(fwd, -12); stageKey.target.position.copy(org);
+      stageKey.intensity = stageK * (sun.moon ? 0.5 : 1.9); stageKey.color.copy(lin(L.sun)).lerp(new THREE.Color(1, 1, 1), 0.7);
+    } else stageKey.intensity = 0;
+    if (props) {
+      if (stageK > 0) props.place(org, qs, stage.U * (opts.props.scale || 1), stageK, lean.x, lean.y); else props.root.visible = false;
+      props.update(storyT, stageK, t, frameDt, still);
+    }
   }
 
   // Up in the sky only the sky is drawn: the meadow and the motes
@@ -539,10 +579,13 @@ export function createWorld(canvas, opts) {
     }
   }
   function inSky() { return lift >= 0.999 && !forms.length; }
+  // the clock runs on real time, so a sequence takes as long on a slow phone as on a fast one
+  var lastNow = 0, frameDt = 1 / 60;
   function loop(now) {
-    raf = 0; if (!running || !visible) { last = 0; return; }
-    t += 1 / 60; if (!inSky()) adapt(now); render();
-    if (!still && !inSky()) raf = requestAnimationFrame(loop); else last = 0;
+    raf = 0; if (!running || !visible) { last = 0; lastNow = 0; return; }
+    frameDt = lastNow ? Math.min(0.2, Math.max(0.001, (now - lastNow) / 1000)) : 1 / 60; lastNow = now;
+    t += frameDt; if (!inSky()) adapt(now); render();
+    if (!still && !inSky()) raf = requestAnimationFrame(loop); else { last = 0; lastNow = 0; }
   }
   function kick() { if (!raf && running && visible && !still && !inSky()) raf = requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe(canvas);

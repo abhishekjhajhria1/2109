@@ -6,7 +6,7 @@ import "@fontsource-variable/instrument-sans/wdth.css";
 import "../cinema/cinema.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
 import { EVERYTHING, EVERYTHING_COUNT } from "../content/home";
-import { HOME_STORY } from "../cinema/story.js";
+import { HOME_STORY, HOME_CLOUDS } from "../cinema/story.js";
 import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
 
 (function () {
@@ -31,7 +31,7 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
   var world = { ok: false }, hour = 12, worldReady = false;
   initDaylight(function (h) { hour = h; paintSky(h); if (world.ok) world.setHour(h); });
   import("../cinema/world.js").then(function (m) {
-    world = m.createWorld(canvas, { story: HOME_STORY });
+    world = m.createWorld(canvas, { story: HOME_STORY, props: { page: "home", clouds: HOME_CLOUDS }, phoneU: 0.66, phoneOy: 5.7 });
     if (!world.ok) return;
     world.setHour(hour); worldReady = true; place();
     requestAnimationFrame(function () { root.classList.add("world-on"); });
@@ -51,6 +51,10 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
     return centers.length - 1;
   }
   addEventListener("load", measure); addEventListener("resize", measure);
+  // Each chapter's words rise in as it arrives, a line after the line before.
+  root.classList.add("reveal");
+  var seen = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle("in", e.isIntersecting); }); }, { threshold: 0.3 });
+  document.querySelectorAll(".chap").forEach(function (c) { seen.observe(c); });
   function place() {
     if (!centers.length) measure();
     var y = window.scrollY, vh = innerHeight, heroH = hero.offsetHeight, footTop = foot.offsetTop;

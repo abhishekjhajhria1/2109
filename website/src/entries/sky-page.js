@@ -1,7 +1,7 @@
 // The pages around the home page (guide, work, privacy, contact, 404), in the
-// home page's world: the hour's sky behind every word, the cloud's blocks
-// building the page's emblem beside its title (and, on the guide, each group's
-// icon beside the group), the meadow and the cloud in the footer, the same bar
+// home page's world: the hour's sky behind every word, the page's own object
+// beside its title with Saekhi's small cloud (props.js; on the guide, each
+// group's tile beside the group), the meadow and the cloud in the footer, the same bar
 // and light switch. The pages are
 // prerendered HTML (src/components/sky/Sky.tsx); this only brings them to life.
 import Lenis from "lenis";
@@ -9,8 +9,7 @@ import "@fontsource-variable/instrument-sans/wdth.css";
 import "../cinema/cinema.css";
 import "../cinema/pages.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
-import { pageStory } from "../cinema/story.js";
-import { PIXELS, GROUP_PIXEL } from "../content/pixels";
+import { pageStory, PAGE_CLOUD } from "../cinema/story.js";
 import { EVERYTHING } from "../content/home";
 
 export function skyPage() {
@@ -20,11 +19,10 @@ export function skyPage() {
   var world = { ok: false }, hour = 12, ready = false, lift = 1;
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
   initDaylight(function (h) { hour = h; paintSky(h); if (world.ok) world.setHour(h); });
-  // The page's story: the blocks drop in from above to build its emblem, leave
+  // The page's story: the object rises in beside the title as the blocks drop in, leave
   // as the long read starts, and come back as the cloud in the footer.
   var page = (document.querySelector("main[data-page]") || { dataset: {} }).dataset.page || "guide";
   var wide = innerWidth >= 1000 && innerHeight >= 560;
-  var icons = EVERYTHING.map(function (g) { return PIXELS[GROUP_PIXEL[g.id] || "catch"][0]; });
   var chapters = Array.prototype.slice.call(document.querySelectorAll("[data-chapter]")), marks = [];
   if (!wide) chapters = chapters.filter(function (c) { return !c.hasAttribute("data-wide"); });
   function measure() { marks = chapters.map(function (c) { var r = c.getBoundingClientRect(); return [r.top + scrollY + Math.min(r.height, innerHeight) / 2, +c.getAttribute("data-chapter")]; }); }
@@ -38,7 +36,7 @@ export function skyPage() {
   function loadWorld() {
     if (loadWorld.done) return; loadWorld.done = true;
     import("../cinema/world.js").then(function (m) {
-      world = m.createWorld(canvas, { story: pageStory(page, wide, icons), phoneU: 0.2, phoneOx: 16.5, phoneOy: 34, deskOx: 8.2 });
+      world = m.createWorld(canvas, { story: pageStory(page, wide, EVERYTHING.length), props: { page: page, cloud: PAGE_CLOUD, groups: EVERYTHING, wide: wide, scale: 0.86 }, phoneU: 0.2, phoneOx: 16.5, phoneOy: 34, deskOx: 7.6 });
       if (!world.ok) return;
       world.setView(1); world.setHour(hour); ready = true; measure(); place();
       requestAnimationFrame(function () { root.classList.add("world-on"); });
