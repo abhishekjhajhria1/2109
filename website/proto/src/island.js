@@ -7,8 +7,8 @@
 // app doing that part of the day.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { createStage, makePhone, makeMotes, startScroll, cursor, scramble, clamp, sm, lerp, rng } from "./common.js";
-import { CAST, GROUP_NAME, pickStory, choose } from "./stories.js";
+import { createStage, makeMotes, startScroll, clamp, sm, lerp, rng } from "./common.js";
+import { GROUP_NAME, pickStory, choose } from "./stories.js";
 
 const stage = createStage(document.getElementById("gl"), { fov: 34, exposure: 0.88, env: 0.3, bloom: 0.7, bloomAt: 1.2 });
 const { scene, camera, renderer } = stage;
@@ -295,8 +295,9 @@ function swirl() {
 }
 const HOT = new THREE.Color(2.2, 0.85, 0.3), CALMC = new THREE.Color(1.1, 1.3, 1.5), cTmp = new THREE.Color();
 const folks = {};
-Object.keys(CAST).forEach((k, i) => {
-  const [x, z] = ENTRY[k], pp = person(CAST[k], i), sw = swirl();
+const BUILDINGS = ["college", "office", "gym", "cafe", "home", "park"];
+BUILDINGS.forEach((k, i) => {
+  const [x, z] = ENTRY[k], pp = person(null, i), sw = swirl();
   pp.g.position.set(x, 0, z); pp.g.lookAt(x * 2.2, 0, z * 2.2 + 0.4);
   sw.g.position.set(x, 0.02, z); scene.add(pp.g, sw.g);
   pp.g.traverse((m) => { if (m.isMesh) { m.userData.place = k; PICK.push(m); } });
@@ -313,168 +314,206 @@ function updateFolk(f, t) {
 }
 
 // ---------- labels: what is wrong, and what Saekhi did ----------
+// A tag over a building: a small dark card, so the words read over the white model and the night sky alike.
+// The dot (amber for a problem, green once Saekhi has cleared it) is the only colour; the card is as wide as its words.
+// Two cuts of each card: two lines (what, and who) on a wide screen, one line on a phone, where the chapter's text below names who.
+function card(text, sub, color) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"), H = sub ? 150 : 84, F1 = "500 46px Geist, sans-serif", F2 = "400 32px Geist, sans-serif";
+  x.font = F1; let w = x.measureText(text).width; x.font = F2; w = Math.max(w, sub ? x.measureText(sub).width : 0);
+  c.width = Math.ceil(w + 104); c.height = H;
+  const r = 22, W = c.width;
+  x.beginPath(); x.moveTo(r, 1); x.arcTo(W - 1, 1, W - 1, H - 1, r); x.arcTo(W - 1, H - 1, 1, H - 1, r); x.arcTo(1, H - 1, 1, 1, r); x.arcTo(1, 1, W - 1, 1, r); x.closePath();
+  x.fillStyle = "rgba(11,13,17,.86)"; x.fill(); x.strokeStyle = "rgba(242,241,238,.16)"; x.lineWidth = 2; x.stroke();
+  x.fillStyle = color; x.beginPath(); x.arc(40, sub ? 56 : 42, 9, 0, Math.PI * 2); x.fill();
+  x.fillStyle = "#f2f1ee"; x.font = F1; x.fillText(text, 66, sub ? 72 : 58);
+  if (sub) { x.fillStyle = "#9ba1a9"; x.font = F2; x.fillText(sub, 66, 116); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+  return { map, aspect: W / H, h: H / 150, c0: 40 / W }; // c0: where the dot sits, as a share of the width
+}
+// the dot alone: a problem that is not this chapter's, on a phone, or a card with no room left under the header
+function pin(color) {
+  const c = document.createElement("canvas"), x = c.getContext("2d"); c.width = c.height = 84;
+  x.fillStyle = "rgba(11,13,17,.86)"; x.beginPath(); x.arc(42, 42, 30, 0, Math.PI * 2); x.fill(); x.strokeStyle = "rgba(242,241,238,.16)"; x.lineWidth = 2; x.stroke();
+  x.fillStyle = color; x.beginPath(); x.arc(42, 42, 11, 0, Math.PI * 2); x.fill();
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  return { map, aspect: 1, h: 84 / 150, c0: 0.5 };
+}
 function label(text, sub, color) {
-  const c = document.createElement("canvas"); c.width = 900; c.height = 180; const x = c.getContext("2d");
-  x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 18;
-  x.fillStyle = "#f2f1ee"; x.font = "500 52px Geist, sans-serif"; x.fillText(text, 26, 70);
-  if (sub) { x.fillStyle = color === "#2fb27a" ? "#c9d6e3" : "#d9b089"; x.font = "400 36px Geist, sans-serif"; x.fillText(sub, 26, 124); }
-  x.shadowBlur = 0; x.fillStyle = "rgba(242,241,238,.75)"; x.fillRect(0, 0, 3, 180);
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, toneMapped: false }));
-  sp.center.set(0, 0); sp.scale.set(1.75, 0.35, 1); sp.renderOrder = 10; sp.visible = false; scene.add(sp);
-  // the leader line down to the person
-  const lg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.6, 0)]);
-  const ln = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: new THREE.Color(1.4, 1.4, 1.4), transparent: true, depthTest: false })); ln.renderOrder = 10; ln.visible = false; scene.add(ln);
+  const cuts = [card(text, sub, color), card(text, null, color), pin(color)];
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cuts[0].map, transparent: true, depthTest: false, toneMapped: false, sizeAttenuation: false }));
+  sp.center.set(cuts[0].c0, 0); sp.userData.cuts = cuts; sp.userData.cut = cuts[0]; sp.renderOrder = 10; sp.visible = false; scene.add(sp);
+  // the leader line from the roof up to the card, in the dot's colour (its ends are set every frame)
+  const lg = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+  const ln = new THREE.Line(lg, new THREE.LineBasicMaterial({ color, transparent: true, depthTest: false, toneMapped: false }));
+  ln.renderOrder = 10; ln.visible = false; ln.frustumCulled = false; scene.add(ln);
   sp.userData.line = ln;
-  const sync = () => { ln.position.copy(sp.position); ln.visible = sp.visible; ln.material.opacity = sp.material.opacity * 0.8; };
-  sp.onBeforeRender = sync; sp.userData.sync = sync;
   return sp;
 }
-const hoverL = {};
-Object.keys(CAST).forEach((k) => {
-  const c = CAST[k], [x, z] = ENTRY[k];
-  hoverL[k] = [label(c.name + " · " + c.role, c.trouble, "#ff7448"), label(c.name + " · " + c.role, c.calm, "#2fb27a")];
-  hoverL[k].forEach((s) => s.position.set(x, 1.4, z));
-});
+// ---------- the problems: popping up over every building ----------
+// where a problem's label stands over each building (the top of its roof)
+const ROOF_AT = { college: 1.45, office: 2.7, gym: 0.95, cafe: 1.05, home: 1.35, park: 0.95 };
+const ANCHOR = { college: [1.3, -2.0], office: [3.0, 1.3], gym: [-2.7, -1.4], cafe: [0.4, 2.8], home: [-2.6, 1.9], park: [-0.3, 0.1] };
+let SET = [], tags = [];
+function makeTags(set) {
+  tags = set.map((p, n) => {
+    const [x, z] = ANCHOR[p.b], y = ROOF_AT[p.b];
+    const a = label(p.was, p.who, "#ff9152"), d = label(p.now, "Cleared by Saekhi", "#5fd39a");
+    a.position.set(x, y, z); d.position.set(x, y, z);
+    return { p, a, d, n, lift: 0 };
+  });
+}
 
-// ---------- the story's effects ----------
+// ---------- the effects ----------
 const routeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55, 1.65), transparent: true, opacity: 0.9 });
 function routeTube(pts) { const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0.06, z)), false, "centripetal"); const g = new THREE.TubeGeometry(c, 160, 0.016, 6, false); const m = new THREE.Mesh(g, routeM.clone()); m.userData.n = g.index.count; g.setDrawRange(0, 0); scene.add(m); return m; }
 const route = routeTube([PLACES.home, [-0.3, 1.2], PLACES.college, [2.6, -0.4], PLACES.office, [1.6, 2.4], PLACES.cafe, [-1.4, 0.4], PLACES.gym]);
 const reroute = routeTube([PLACES.office, [0.6, -0.4], [-1.6, -0.6], PLACES.gym]); reroute.material.color.setRGB(2.2, 1.05, 0.4);
-const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 0.915, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.4, 1.45), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m); return m; });
-const steps = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.025, 0.34, 2, 0.008), new THREE.MeshBasicMaterial({ color: i === 5 ? new THREE.Color(2.2, 1.7, 0.9) : new THREE.Color(1.15, 1.2, 1.3) })); m.position.set(PLACES.college[0] - 1.7 + i * 0.36, 0.2 + i * 0.26, PLACES.college[1] + 1.0 - i * 0.08); m.visible = false; scene.add(m); return m; });
-const dome = new THREE.Mesh(new THREE.SphereGeometry(1.35, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: "#bfe6ff", transmission: 1, thickness: 0.05, roughness: 0.02, ior: 1.2, iridescence: 0.6, iridescenceIOR: 1.3, transparent: true, opacity: 1, depthWrite: false, emissive: "#3a8fd0", emissiveIntensity: 0.15, side: THREE.DoubleSide }));
-dome.scale.setScalar(0.001); scene.add(dome);
-const bits = [];
+// stays yours: a glass dome closes over the whole island
+const dome = new THREE.Mesh(new THREE.SphereGeometry(6.4, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: "#dfe8f2", transmission: 1, thickness: 0.05, roughness: 0.03, ior: 1.15, iridescence: 0.35, iridescenceIOR: 1.3, transparent: true, opacity: 1, depthWrite: false, emissive: "#6f8aa8", emissiveIntensity: 0.06, side: THREE.DoubleSide }));
+dome.position.y = -0.1; dome.scale.setScalar(0.001); scene.add(dome);
 
-// the person the story follows stands in a soft pool of light
-const marker = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.34, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.25, 1.15), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
-const markerLight = new THREE.PointLight("#fff4e0", 1.1, 1.6, 2); marker.add(markerLight); markerLight.position.set(0, 0, 0.6);
-// ---------- the phone, in front ----------
-const phone = makePhone("./desk/screens/");
-camera.add(phone.group);
-
-// ---------- the camera: shots worked out from where the story's person is ----------
+// ---------- the camera ----------
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-function around(place, turn, dist, height, look) {
-  const [x, z] = ENTRY[place] || PLACES[place]; let ox = x, oz = z; const l = Math.hypot(ox, oz) || 1; ox /= l; oz /= l;
-  if (l < 1.3) { ox = 0.45; oz = 0.9; }
-  const c = Math.cos(turn), s = Math.sin(turn), dx = ox * c - oz * s, dz = ox * s + oz * c;
-  return { p: V(x + dx * dist, height, z + dz * dist), t: V(x, look == null ? 0.55 : look, z) };
+function shotAt(xs) {
+  if (!xs.length) return { p: V(9, 8, 14), t: V(0, -0.3, 0) };
+  let cx = 0, cz = 0; xs.forEach(([x, z]) => { cx += x; cz += z; }); cx /= xs.length; cz /= xs.length;
+  let dx = cx, dz = cz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; if (l < 1) { dx = 0.5; dz = 0.86; }
+  const spread = Math.max(...xs.map(([x, z]) => Math.hypot(x - cx, z - cz)), 0.5);
+  const dist = 9 + spread * 1.6;
+  return { p: V(cx + dx * dist + dz * 2.5, 5.6 + spread * 0.8, cz + dz * dist - dx * 2.5), t: V(cx, 1.4, cz) }; // aimed above the roofs, so the cards over them have room
 }
-const WIDE = { p: V(2, 7.5, 17), t: V(0, -1.0, 0) }, PLANW = { p: V(10.5, 8.2, 9.5), t: V(0.3, -0.2, 0.2) }, GROW = { p: V(-2.6, 9.6, -10.6), t: V(0.8, 0.4, -1.4) }, CLOSEW = { p: V(-3, 11, 19), t: V(0, -1.6, 0) };
-const shotsFor = (pl) => [WIDE, around(pl, 0.25, 9.6, 5.8), PLANW, around(pl, 1.0, 10.6, 6.4), around(pl, -0.55, 7.4, 3.6, 0.7), GROW, around(pl, -1.3, 11.2, 7.0), CLOSEW];
-let SHOTS = shotsFor("college");
-let F = "college", ORDER = ["office", "gym", "cafe", "home", "park"], BEATS = [], beatL = [];
+const WIDE = { p: V(2, 8.5, 18.5), t: V(0, -0.6, 0) }, DOMED = { p: V(-8, 9.5, 15), t: V(0, 0, 0) }, CLOSEW = { p: V(-3, 12, 20), t: V(0, -1.2, 0) };
+let SHOTS = [WIDE, WIDE, WIDE, WIDE, WIDE, WIDE, DOMED, CLOSEW];
 
-pickStory().then(({ who, why, story }) => {
-  F = story.place; ORDER = Object.keys(CAST).filter((k) => k !== F);
-  // the building's person is the story's person
-  CAST[F] = Object.assign({}, CAST[F], { name: story.who, role: story.role, trouble: story.beats[0].tag, calm: story.beats[5].done });
-  hoverL[F].forEach((sp) => { scene.remove(sp); });
-  hoverL[F] = [label(CAST[F].name + " · " + CAST[F].role, CAST[F].trouble, "#ff7448"), label(CAST[F].name + " · " + CAST[F].role, CAST[F].calm, "#2fb27a")];
-  hoverL[F].forEach((sp) => sp.position.set(ENTRY[F][0], 1.4, ENTRY[F][1]));
-  BEATS = story.beats;
-  SHOTS = shotsFor(F);
-  const [fx, fz] = ENTRY[F];
-  marker.position.set(fx, 0.03, fz); marker.visible = true;
-  rings.forEach((m) => m.position.set(fx, 0.05, fz));
-  dome.position.set(PLACES[F] ? PLACES[F][0] : fx, 0, PLACES[F] ? PLACES[F][1] : fz);
-  beatL = BEATS.map((b) => { const a = label(b.tag, CAST[F].name, "#ff7448"), d = label(b.done, "Saekhi", "#2fb27a"); a.position.set(fx, 1.4, fz); d.position.set(fx, 1.4, fz); return [a, d]; });
-  fillPage(who, why, story);
+// the tags are drawn in Geist, so wait for it (a second at most) before drawing them
+const fontsIn = Promise.race([Promise.all([document.fonts.load("500 46px Geist"), document.fonts.load("400 32px Geist")]).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
+Promise.all([pickStory(), fontsIn]).then(([{ who, why, set }]) => {
+  SET = set; makeTags(set);
+  SHOTS = [WIDE].concat([1, 2, 3, 4, 5].map((ch) => shotAt(set.filter((p) => p.ch === ch).map((p) => ANCHOR[p.b]))), [DOMED, CLOSEW]);
+  fillPage(who, why, set);
 });
 
-// the words on the page follow the same person
-const REASON = { campus: "you seem to be on a campus network", office: "you seem to be on an office network", city: "you're in a city full of offices", chosen: "you chose it", default: "nothing told us more, so it's anyone's day" };
+// the words on the page name the same problems
+const REASON = { campus: "you seem to be on a campus network", office: "you seem to be on an office network", city: "you're in a city full of offices", chosen: "you chose it", default: "nothing told us more" };
 function esc(t) { return String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-function fillPage(who, why, story) {
-  const c = CAST[story.place], others = Object.values(CAST).map((x) => x.name);
+function fillPage(who, why, set) {
   const cast = document.getElementById("cast");
-  if (cast) cast.innerHTML = "Six people on the island, each with too much on their plate. This page follows " + esc(c.name) + ". " + esc(story.intro);
+  if (cast) cast.textContent = "Every building on the island has someone with too much on their plate. Scroll, and Saekhi clears it, one thing at a time.";
   const whyEl = document.getElementById("why");
   if (whyEl) {
-    whyEl.innerHTML = "Showing " + esc(GROUP_NAME[who]) + " because " + esc(REASON[why] || REASON.default) + ". Nothing about you is kept. Or see ";
-    [["student", "a student"], ["work", "someone at work"], ["everyone", "anyone"]].forEach(([k, n]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.className = k === who ? "on" : ""; b.onclick = () => { choose(k); location.reload(); }; whyEl.appendChild(b); });
+    whyEl.innerHTML = "These are problems from " + esc(GROUP_NAME[who]) + ", because " + esc(REASON[why] || REASON.default) + ". Nothing about you is kept. Or see ";
+    [["student", "a student's"], ["work", "a working"], ["everyone", "anyone's"]].forEach(([k, n]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = n; b.className = k === who ? "on" : ""; b.onclick = () => { choose(k); location.reload(); }; whyEl.appendChild(b); });
   }
   document.querySelectorAll("[data-story]").forEach((el) => {
-    const b = story.beats[+el.getAttribute("data-story") - 1]; if (!b) return;
-    el.innerHTML = '<p class="who">' + esc(c.name) + ", " + esc(c.role) + '</p><p class="prob">' + esc(b.problem) + '</p><p class="help">' + esc(b.help) + "</p>";
+    const ch = +el.getAttribute("data-story");
+    if (ch === 6) { el.innerHTML = '<p class="who">The whole island, cleared</p><p class="help">Everything Saekhi kept for them stays on their phones, offline, with no account.</p>'; return; }
+    const mine = set.filter((p) => p.ch === ch); if (!mine.length) { el.innerHTML = ""; return; }
+    el.innerHTML = mine.map((p) => '<p class="who">' + esc(p.who) + '</p><p class="prob">' + esc(p.was) + '</p><p class="help">' + esc(p.now) + "</p>").join("");
   });
 }
 
-// ---------- hovering a building shows who is inside ----------
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(9, 9);
-let hoverPlace = null, moved = false;
-addEventListener("pointermove", (e) => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); moved = true; }, { passive: true });
-
-let story = 0, beatAt = [], lastBeat = -1, intro = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0;
+// ---------- the clock of the page ----------
+let story = 0, intro = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0, popAt = -1;
 const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener("pointermove", (e) => { pointer.tx = e.clientX / innerWidth * 2 - 1; pointer.ty = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 const cp = new THREE.Vector3(), ct = new THREE.Vector3(), orbTarget = V(0, 1.5, 0), tmp = new THREE.Vector3(), FAR_P = V(0, 26, 46), FAR_T = V(0, -3, 0);
-const head = (k) => { const [x, z] = ENTRY[k]; return V(x, 1.35, z); };
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const panels = [...document.querySelectorAll(".beat .copy")];
 
 stage.onFrame((t, dt) => {
   skyU.uTime.value = t; snow.userData.u.uTime.value = t;
   pointer.x += (pointer.tx - pointer.x) * 0.05; pointer.y += (pointer.ty - pointer.y) * 0.05;
   const i = Math.min(SHOTS.length - 2, Math.floor(story)), f = story - i, k = f * f * (3 - 2 * f);
   cp.lerpVectors(SHOTS[i].p, SHOTS[i + 1].p, k); ct.lerpVectors(SHOTS[i].t, SHOTS[i + 1].t, k);
-  cp.y += Math.sin(Math.PI * k) * 2.0;
+  cp.y += Math.sin(Math.PI * k) * 1.5;
   cp.x += Math.sin(t * 0.13) * 0.35 + pointer.x * 0.5; cp.y += Math.cos(t * 0.11) * 0.2 - pointer.y * 0.3;
-  // the way in: from far above, down to the island, once
   if (intro < 1) { intro = Math.min(1, intro + dt / 3.4); const e = 1 - Math.pow(1 - intro, 3); cp.lerpVectors(FAR_P, cp.clone(), e); ct.lerpVectors(FAR_T, ct.clone(), e); }
   camera.position.copy(cp); camera.lookAt(ct);
   const [W, H] = stage.size(), wide = W / H > 1;
-  if (wide) camera.setViewOffset(W, H, -W * 0.16, 0, W, H); else camera.setViewOffset(W, H, 0, H * 0.14, W, H);
-  // the phone
-  const b = Math.round(story), show = sm(0.15, 0.85, story);
-  phone.group.position.set(0.07, (wide ? -0.004 : 0.1) + Math.sin(t * 0.9) * 0.003 - (1 - show) * 0.25, wide ? -0.4 : -0.7);
-  phone.group.rotation.set(0.04 + pointer.y * 0.06, -0.32 + pointer.x * 0.1 + (1 - show) * 0.8, 0.02);
-  if (b !== lastBeat) { lastBeat = b; beatAt[b] = t; }
-  const since = t - (beatAt[b] || t), beat = BEATS[b - 1];
-  phone.setScreen(beat ? beat.screen : "today");
-  phone.setBanner(b === 4 && beat ? sm(0, 0.6, since - 0.3) : 0, ["Saekhi · now", beat ? beat.tag : ""]);
-  phone.update(dt);
-  // who is calm: the story's person a little more each chapter, the others one by one between chapters
-  folks[F].calm = sm(0.6, 6.0, story);
-  ORDER.forEach((kk, j) => { folks[kk].calm = sm(j + 1.35, j + 1.75, story); });
-  Object.values(folks).forEach((fo) => updateFolk(fo, t));
-  // Saekhi's light: with the story's person, darting to each other building as it is helped
-  const fr = story - Math.floor(story), between = Math.floor(story) - 1;
-  const goOther = story > 1 && story < 6 && fr > 0.3 && fr < 0.8 && ORDER[between];
-  orbTarget.copy(story < 0.5 || story > 6.5 ? V(0, 1.9 + Math.sin(t * 0.5) * 0.2, 0) : head(goOther ? ORDER[between] : F)).add(V(0, 0.35, 0));
+  if (wide) camera.setViewOffset(W, H, -W * 0.16, 0, W, H); else camera.setViewOffset(W, H, 0, H * 0.16, W, H);
+  // the problems pop up, one after another, once the island has arrived
+  // (on the wall clock, not the frame clock, so a slow phone that drops frames still sees them on time)
+  const wall = performance.now() / 1000;
+  if (popAt < 0 && tags.length && (intro > 0.75 || wall > 4 || story > 0.2)) popAt = wall;
+  const ch = Math.round(story);
+  // tags keep one size on screen, whatever the distance: on a wide screen the words are about 2% of the height, on a phone about 1.7%
+  const P0 = camera.projectionMatrix.elements[0], P5 = camera.projectionMatrix.elements[5], LH = (wide ? 0.065 : 0.054) * 2 / P5;
+  const lo = wide ? -0.3 : -0.94, hi = 0.94, ceil = 1 - 2 * 72 / innerHeight, shown = [];
+  // on a phone the words sit in a panel over the lower screen: no card stands behind it
+  let floor = -1;
+  if (!wide) { panels.forEach((el) => { const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.top > 40) floor = Math.max(floor, Math.min(0.55, 1 - 2 * (r.top - 12) / innerHeight)); }); }
+  const size = (cut, k) => [LH * cut.h * cut.aspect * k * P0, LH * cut.h * k * P5]; // width and height on screen, in clip units
+  tags.forEach((g) => {
+    const born = still ? 1 : (popAt < 0 ? 0 : sm(0, 0.35, wall - popAt - g.n * 0.45));
+    const fixAt = g.p.ch, solved = sm(fixAt - 0.3, fixAt - 0.05, story), gone = sm(fixAt + 0.45, fixAt + 0.8, story);
+    g.pop = born < 1 ? 1 + Math.sin(born * Math.PI) * 0.12 : 1;
+    const ka = born * (1 - solved), kd = solved * (1 - gone);
+    g.a.visible = ka > 0.02; g.d.visible = kd > 0.02; g.a.material.opacity = ka; g.d.material.opacity = kd;
+    if (!(g.a.visible || g.d.visible)) { g.a.userData.line.visible = g.d.userData.line.visible = false; return; }
+    // a wide screen shows every card in full; a phone shows this chapter's as one line and the rest as dots (all of them as cards while they pop up)
+    g.want = wide ? 0 : (story < 0.5 || fixAt === ch ? 1 : 2);
+    tmp.copy(g.a.position).project(camera); g.ax = tmp.x; g.ay = tmp.y; g.az = tmp.z;
+    shown.push(g);
+  });
+  // no card covers another: from the lowest up, a card that would overlap one already placed stands on top of it,
+  // on whichever side of its line lets it stand lower; one with no room left under the header becomes a dot
+  shown.sort((p, q) => p.ay - q.ay || p.n - q.n);
+  const placed = [];
+  const standAt = (g, x0, sw, sh) => {
+    let y0 = Math.max(g.ay, floor), moved = true;
+    while (moved) { moved = false; for (const q of placed) if (x0 < q.x1 && x0 + sw > q.x0 && y0 < q.y1 && y0 + sh > q.y0) { y0 = q.y1 + sh * 0.12; moved = true; } }
+    return y0;
+  };
+  const ease = still ? 1 : 1 - Math.pow(0.002, dt); // cards glide out of each other's way rather than jump
+  shown.forEach((g) => {
+    const lead = g.a.material.opacity >= g.d.material.opacity ? g.a : g.d;
+    let cutN = g.want, cut = lead.userData.cuts[cutN], [sw, sh] = size(cut, 1), cx = 0.5, y0 = Math.max(g.ay, floor);
+    if (cutN < 2) {
+      const cmax = Math.max(cut.c0, (g.ax - lo) / sw), cA = clamp(1 - (hi - g.ax) / sw, cut.c0, cmax), cB = clamp(1 - cut.c0, cut.c0, cmax);
+      const yA = standAt(g, g.ax - cA * sw, sw, sh), yB = standAt(g, g.ax - cB * sw, sw, sh), left = yB < yA - sh * 0.5;
+      cx = left ? cB : cA; y0 = left ? yB : yA;
+      if (y0 + sh > ceil) { cutN = 2; cut = lead.userData.cuts[2]; [sw, sh] = size(cut, 1); cx = 0.5; y0 = Math.max(g.ay, floor); }
+    }
+    if (cutN < 2) { g.x0 = g.ax - cx * sw; g.x1 = g.x0 + sw; g.y0 = y0; g.y1 = y0 + sh; placed.push(g); }
+    // swap to the chosen cut, then ease the card to its place
+    [g.a, g.d].forEach((sp) => { const c2 = sp.userData.cuts[cutN]; if (sp.userData.cut !== c2) { sp.userData.cut = c2; sp.material.map = c2.map; } });
+    if (g.cutN !== cutN) { g.cx = cx; g.cutN = cutN; }
+    g.cx += (cx - g.cx) * ease; g.lift += ((y0 - g.ay) / sh - g.lift) * ease;
+    // the leader line: from the roof up to the bottom of the card
+    const top = tmp.set(g.ax, g.ay + g.lift * sh, g.az).unproject(camera);
+    [g.a, g.d].forEach((sp) => {
+      const c2 = sp.userData.cut, k = sp === g.a ? g.pop : 1;
+      sp.scale.set(LH * c2.h * c2.aspect * k, LH * c2.h * k, 1); sp.center.set(cutN < 2 ? g.cx : 0.5, -g.lift);
+      const ln = sp.userData.line, at = ln.geometry.attributes.position;
+      at.setXYZ(0, sp.position.x, sp.position.y - 0.6, sp.position.z); at.setXYZ(1, top.x, top.y, top.z); at.needsUpdate = true;
+      ln.visible = sp.visible; ln.material.opacity = sp.material.opacity * 0.9;
+    });
+  });
+  // who is calm: a building's person calms once all its problems are cleared
+  BUILDINGS.forEach((b) => {
+    const mine = SET.filter((p) => p.b === b), last = mine.length ? Math.max(...mine.map((p) => p.ch)) : 0;
+    folks[b].calm = mine.length ? sm(last - 0.25, last + 0.15, story) : 1;
+    updateFolk(folks[b], t);
+  });
+  // Saekhi's light: over the island while problems arrive, then to each building whose problem this chapter clears
+  const here = SET.filter((p) => p.ch === ch);
+  if (story > 0.6 && story < 5.6 && here.length) { const g = here[Math.floor(t / 1.6) % here.length]; const [x, z] = ANCHOR[g.b]; orbTarget.set(x, ROOF_AT[g.b] - 0.2, z); }
+  else orbTarget.set(0, 2.2 + Math.sin(t * 0.5) * 0.2, 0);
   tmp.set(Math.cos(t * 1.3) * 0.3, Math.sin(t * 2.1) * 0.1, Math.sin(t * 1.3) * 0.3);
-  orb.position.lerp(tmp.add(orbTarget), 1 - Math.pow(0.08, dt));
+  orb.position.lerp(tmp.add(orbTarget), 1 - Math.pow(0.06, dt));
   halo.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
-  marker.scale.setScalar(1 + Math.sin(t * 2) * 0.08); marker.material.opacity = (0.18 + 0.1 * Math.sin(t * 2)) * sm(0.5, 1.2, story) * (1 - sm(6.4, 7, story));
   for (let n = TRAIL - 1; n > 0; n--) { trailPos[n * 3] = trailPos[(n - 1) * 3]; trailPos[n * 3 + 1] = trailPos[(n - 1) * 3 + 1]; trailPos[n * 3 + 2] = trailPos[(n - 1) * 3 + 2]; }
   trailPos[0] = orb.position.x; trailPos[1] = orb.position.y; trailPos[2] = orb.position.z; trailG.attributes.position.needsUpdate = true;
-  // life on the island
-  cars.forEach((c) => { c.userData.u = (c.userData.u + c.userData.v * dt) % 1; const p = roadCurve.getPointAt(c.userData.u), q = roadCurve.getTangentAt(c.userData.u); c.position.set(p.x, 0.06, p.z); c.rotation.y = Math.atan2(-q.z, q.x); });
-  const m4 = new THREE.Matrix4(); folk.forEach((fo, n) => { fo.u = (fo.u + fo.v * dt + 1) % 1; const p = roadCurve.getPointAt(fo.u), q = roadCurve.getTangentAt(fo.u); m4.makeTranslation(p.x - q.z * fo.off, 0.06 + Math.abs(Math.sin(t * 8 + n)) * 0.012, p.z + q.x * fo.off); people.setMatrixAt(n, m4); }); people.instanceMatrix.needsUpdate = true;
   debris.forEach((d) => { const u = d.userData; u.a += u.sp * dt; d.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(t * 0.4 + u.r) * 0.25, Math.sin(u.a) * u.r); d.rotation.x += u.rs * dt; d.rotation.y += u.rs * 0.7 * dt; });
   officeBlink.visible = Math.sin(t * 3) > 0.2;
   if (window.__hand) window.__hand.rotation.z = -t * 0.4;
-  // the chapter's labels over the story's person: the trouble, then what Saekhi did
+  // the plan draws a route through the day; keeping up re-routes; staying yours closes a dome over everything
   const near = (n) => 1 - sm(0.35, 0.65, Math.abs(story - n));
-  beatL.forEach(([a, d], j) => {
-    const n = j + 1, on = near(n), k1 = sm(0.2, 0.6, since) * (1 - sm(1.6, 2.0, since)) * on, k2 = sm(1.8, 2.2, since) * on;
-    const vis = b === n; a.visible = vis && k1 > 0.02; d.visible = vis && k2 > 0.02; a.material.opacity = k1; d.material.opacity = k2;
-  });
-  // hover: who is in this building
-  if (moved && story < 7.3) { moved = false; ray.setFromCamera(ndc, camera); const hit = ray.intersectObjects(PICK, false)[0]; hoverPlace = hit ? hit.object.userData.place : null; document.body.classList.toggle("hovering", !!hoverPlace); }
-  Object.keys(hoverL).forEach((kk) => { const on = hoverPlace === kk && !(beatL.length && kk === F && b >= 1 && b <= 6); const calm = folks[kk].calm > 0.5; hoverL[kk][0].visible = on && !calm; hoverL[kk][1].visible = on && calm; hoverL[kk].forEach((s) => (s.material.opacity = 1)); });
-  beatL.flat().concat(Object.values(hoverL).flat()).forEach((sp) => sp.userData.sync());
-  // the effects
-  bits.forEach((m) => { const u = m.userData, k2 = near(1); m.visible = k2 > 0.02; if (!m.visible) return; const ph = ((t * 0.22 + u.ph) % 1); const r = u.r * (1 - ph); m.position.set(orb.position.x + Math.cos(u.a + ph * 3) * r, orb.position.y + u.y * (1 - ph), orb.position.z + Math.sin(u.a + ph * 3) * r); m.scale.setScalar(Math.max(0.01, (1 - ph * ph) * k2)); m.lookAt(camera.position); });
-  const kr = clamp(since / 2.2, 0, 1) * near(2) + (story > 2.5 && story < 3.5 ? 1 : 0);
-  route.geometry.setDrawRange(0, Math.floor(route.userData.n * clamp(kr, 0, 1) / 6) * 6); route.visible = kr > 0.01;
-  const kk2 = near(3) * clamp((since - 0.4) / 1.6, 0, 1);
+  const kr = sm(1.6, 2.3, story) * (1 - sm(3.4, 3.8, story));
+  route.geometry.setDrawRange(0, Math.floor(route.userData.n * kr / 6) * 6); route.visible = kr > 0.01;
+  const kk2 = sm(2.6, 3.2, story) * (1 - sm(3.6, 4.0, story));
   reroute.geometry.setDrawRange(0, Math.floor(reroute.userData.n * kk2 / 6) * 6); reroute.visible = kk2 > 0.01;
-  rings.forEach((m, j) => { const ph = ((t * 0.7 + j / 3) % 1), on = near(4); m.visible = on > 0.02; m.scale.setScalar(0.3 + ph * 2.2); m.material.opacity = (1 - ph) * on; });
-  steps.forEach((m, j) => { const k2 = near(5) * sm(0, 0.35, since - 0.3 - j * 0.22); m.visible = k2 > 0.02; m.scale.set(1, Math.max(0.01, k2), 1); });
-  const kd = near(6) * sm(0, 1.1, since - 0.2); dome.scale.setScalar(Math.max(0.001, kd)); dome.visible = kd > 0.01;
+  const kd = sm(5.6, 6.2, story) * (1 - sm(6.8, 7.2, story)); dome.scale.setScalar(Math.max(0.001, kd)); dome.visible = kd > 0.01;
   stage.fin.uniforms.uCA.value = 0.0005 + Math.abs(story - Math.round(story)) * 0.0025 + (1 - intro) * 0.004;
 });
 
@@ -483,4 +522,3 @@ document.getElementById("wl").addEventListener("submit", (e) => { e.preventDefau
 // compile every shader before the first frame, so nothing stutters later (how igloo.inc does it)
 try { stage.renderer.compile(scene, camera); } catch (e) {}
 setTimeout(() => { document.getElementById("loading").classList.add("done"); }, 900);
-

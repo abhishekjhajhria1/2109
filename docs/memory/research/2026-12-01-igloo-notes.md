@@ -66,3 +66,21 @@ coloured awnings, umbrellas, track or lawns; near-black and warm white with gold
 on "Join the waitlist"; Instrument Serif headlines, Geist text; the story is set as
 "What happened / What Saekhi did" under a thin rule; no scrambling labels, no cursor
 ring, no badges; lower exposure and a wider camera.
+
+## Problems over the buildings (1 Dec 2026, no phone)
+
+What was learned building the tags, so the next pass does not repeat it:
+- Words alone over a white model do not read: white text on white walls vanished in
+  every close shot. Each tag is now a small near-black card with one coloured dot
+  (amber for a problem, green once cleared) - the card carries contrast, the dot
+  carries meaning, and nothing else is coloured.
+- Tags must keep one size on screen (`sizeAttenuation: false`, scaled from the
+  projection), or the wide shots make them unreadable and the close ones shout.
+- Six or seven cards collide. A per-frame greedy pass places them from the lowest
+  up; a card that would cover another stands on top of it, on whichever side of its
+  leader line is lower, and the line stretches from the roof to the card.
+- A phone has room for about four one-line cards above the text panel. There, only
+  the chapter's own problems are cards; the rest are amber dots, and a card that
+  would reach the header becomes a dot.
+- Timers that run on the frame clock (clamped per frame) stall on a slow device, so
+  the pop-up runs on the wall clock.
