@@ -71,6 +71,7 @@ site/content/
 # website/ makes both, and `wrangler deploy` builds before it publishes.
 website/node_modules/
 website/dist/
+website/dist-proto/
 website/dist-ssr/
 # The promo video is rebuilt by website/scripts/render-promo.cjs; the source is promo/promo.html.
 website/promo/*.mp4

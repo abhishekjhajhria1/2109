@@ -1,0 +1,63 @@
+/* VOICE occasion: a product launch, hushed and cinematic, like igloo.inc
+   IDEA a night world you move through as you scroll, the phone in front showing the real app
+   PICTURE the 3D scene behind everything (island.js or desk.js), full bleed
+   COLOUR near-black blue ground, white ink, ice blue for light, Saekhi's gold for the one action
+   TYPE Geist for words, Geist Mono for the small labels
+   LAYOUT words in a quiet column on the left, the world and the phone on the right; on a phone the world above, words in a panel below */
+:root { color-scheme: dark; --bg: #03070f; --ink: #eef3fa; --ink2: #9fb0c4; --line: rgba(238, 243, 250, .14); --ice: #9ad7ff; --gold: #f2ae2e; }
+* { box-sizing: border-box; min-width: 0; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 "Geist", system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.mono { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12.5px; letter-spacing: .02em; color: var(--ink2); }
+.top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(18px + env(safe-area-inset-top, 0px)) max(4vw, 16px) 18px; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.logo { font-weight: 650; font-size: 21px; letter-spacing: -.02em; text-decoration: none; }
+.logo i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); margin-left: 2px; box-shadow: 0 0 12px var(--gold); }
+.top .mono { flex: 1; text-align: center; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: rgba(3, 7, 15, .35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); text-decoration: none; font-size: 14.5px; font-weight: 550; transition: background .25s, border-color .25s; }
+.pill:hover { background: rgba(238, 243, 250, .1); border-color: rgba(238, 243, 250, .35); }
+.pill.gold { background: var(--gold); color: #120d03; border-color: var(--gold); }
+.pill.gold:hover { background: #ffc451; }
+.rail { position: fixed; z-index: 5; right: max(2.2vw, 14px); top: 50%; transform: translateY(-50%); display: grid; justify-items: center; gap: 10px; }
+.rail .track { width: 1px; height: 150px; background: var(--line); position: relative; overflow: hidden; }
+.rail .track b { position: absolute; inset: 0; background: var(--ice); transform-origin: top; transform: scaleY(0); box-shadow: 0 0 8px var(--ice); }
+main { position: relative; z-index: 2; }
+.beat { min-height: 135vh; display: flex; align-items: center; padding: 0 max(6vw, 16px); }
+.beat:first-child { min-height: 100vh; }
+.copy { max-width: 470px; transition: opacity .7s ease, transform .9s cubic-bezier(.16, .84, .24, 1); opacity: .25; transform: translateY(18px); }
+.beat.on .copy { opacity: 1; transform: none; }
+.copy .mono { display: block; margin-bottom: 18px; color: var(--ice); }
+h1, h2 { font-weight: 500; letter-spacing: -.035em; line-height: 1.02; margin: 0; }
+h1 { font-size: clamp(42px, 5.4vw, 80px); }
+h1 em, h2 em { font-style: normal; color: var(--ice); display: block; }
+h2 { font-size: clamp(36px, 4.4vw, 64px); }
+.copy p { color: var(--ink2); font-size: clamp(16.5px, 1.25vw, 19px); margin: 20px 0 0; max-width: 30em; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.facts { margin-top: 22px !important; }
+.wl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.wl input { flex: 1 1 220px; font: inherit; font-size: 16px; color: var(--ink); background: rgba(238, 243, 250, .06); border: 1px solid var(--line); border-radius: 999px; padding: 12px 18px; }
+.wl input:focus { outline: 2px solid var(--ice); outline-offset: 2px; }
+.wl button { font: inherit; font-weight: 600; cursor: pointer; }
+.note { font-size: 13.5px !important; }
+.foot { position: relative; z-index: 2; display: flex; flex-wrap: wrap; gap: 16px 28px; justify-content: space-between; padding: 26px max(6vw, 16px) calc(30px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: rgba(3, 7, 15, .6); backdrop-filter: blur(12px); }
+.foot nav { display: flex; gap: 22px; flex-wrap: wrap; }
+.foot a { text-decoration: none; color: var(--ink2); }
+.foot a:hover { color: var(--ink); }
+.hint { position: fixed; z-index: 4; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity .5s; }
+.hint i { display: block; width: 1px; height: 34px; margin: 8px auto 0; background: linear-gradient(var(--ice), transparent); animation: drip 1.8s infinite; }
+@keyframes drip { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+.cur { position: fixed; z-index: 9; left: -14px; top: -14px; width: 28px; height: 28px; border: 1px solid rgba(238, 243, 250, .6); border-radius: 50%; pointer-events: none; transition: width .25s, height .25s, left .25s, top .25s, background .25s; mix-blend-mode: difference; }
+.cur.big { width: 56px; height: 56px; left: -28px; top: -28px; background: rgba(238, 243, 250, .12); }
+.loading { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: var(--bg); transition: opacity .8s, visibility .8s; }
+.loading.done { opacity: 0; visibility: hidden; }
+@media (max-width: 760px) {
+  .top .mono, .rail { display: none; }
+  .beat { align-items: flex-end; padding-bottom: 9vh; min-height: 120vh; }
+  .beat:first-child { min-height: 100svh; }
+  .copy { padding: 20px 20px 22px; border-radius: 22px; background: rgba(3, 7, 15, .62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid var(--line); opacity: 1; transform: none; }
+  h1 { font-size: 40px; }
+  h2 { font-size: 34px; }
+}
+@media (prefers-reduced-motion: reduce) { .copy, .hint i { transition: none; animation: none; opacity: 1; transform: none; } }
