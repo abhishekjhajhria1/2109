@@ -1,33 +1,59 @@
-import { SkyShell, PageHead, NextChapter, Px } from "@/components/sky/Sky";
+import { Lightbulb, Smartphone } from "lucide-react";
+import { Page } from "@/components/site/Page";
+import { Reveal } from "@/components/site/Reveal";
+import { Button } from "@/components/ui/button";
 import { BETA_MAIL } from "@/lib/utils";
 
-/** One address for everything, and the two reasons people write. */
 export default function Contact() {
   return (
-    <SkyShell current="/contact" page="contact">
-      <PageHead kicker="Contact" title="Say hello." chapter={1}>
-        <p>One address for everything. A person reads it.</p>
-        <a className="mail" href="mailto:hello@saekhi.com">hello@saekhi.com</a>
-      </PageHead>
-      <section className="duo2" data-chapter={2}>
-        <div className="w two">
-          <article className="cube note" id="beta">
-            <Px name="phone" />
-            <p className="who">Students</p>
-            <h2>Join the waitlist, or the beta</h2>
-            <p>Join the waitlist, and tick the box for the Android beta if you want it now: Android 13 or newer, on a 64-bit phone. Or write and tell us what you are studying.</p>
-            <div className="acts"><a className="btn dark" href="/#join">Join the waitlist</a><a className="link ink" href={BETA_MAIL}>Ask by email</a></div>
-          </article>
-          <article className="cube note" id="feedback">
-            <Px name="idea" />
-            <p className="who">Everyone else</p>
-            <h2>Ideas, bugs, partnerships</h2>
-            <p>Colleges, coaching institutes, writers and anyone with a better idea: we would like to hear it.</p>
-            <div className="acts"><a className="link ink" href="mailto:hello@saekhi.com?subject=Hello%20Saekhi">Write to us</a></div>
-          </article>
+    <Page
+      eyebrow="Contact"
+      title="Say hello."
+      lede={
+        <>
+          <p>One address for everything. A person reads it.</p>
+          <a href="mailto:hello@saekhi.com" className="mt-4 inline-block font-display text-3xl text-indigo underline decoration-1 underline-offset-[10px] md:text-[2.6rem]">
+            hello@saekhi.com
+          </a>
+        </>
+      }
+    >
+      <section className="pb-24">
+        <div className="container grid max-w-5xl gap-4 md:grid-cols-2">
+          <Reveal className="card p-7 md:p-9">
+            <span id="beta" className="grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">
+              <Smartphone className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="eyebrow mt-6">Students</p>
+            <h2 className="mt-3 text-3xl">Join the waitlist, or the beta</h2>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              Join the waitlist, and tick the box for the Android beta if you want it now: Android 13 or newer, on a 64-bit
+              phone. Or write and tell us what you are studying.
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button href="/#join" arrow>
+                Join the waitlist
+              </Button>
+              <Button href={BETA_MAIL} variant="ghost">
+                Ask by email
+              </Button>
+            </div>
+          </Reveal>
+          <Reveal delay={80} className="card p-7 md:p-9">
+            <span id="feedback" className="grid h-11 w-11 place-items-center rounded-full bg-primary/10 text-primary">
+              <Lightbulb className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <p className="eyebrow mt-6">Everyone else</p>
+            <h2 className="mt-3 text-3xl">Ideas, bugs, partnerships</h2>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              Colleges, coaching institutes, writers and anyone with a better idea: we would like to hear it.
+            </p>
+            <Button href="mailto:hello@saekhi.com?subject=Hello%20Saekhi" variant="ghost" className="mt-7">
+              Write to us
+            </Button>
+          </Reveal>
         </div>
       </section>
-      <NextChapter href="/" title="Back to the start" line="Where the cloud carries your day." />
-    </SkyShell>
+    </Page>
   );
 }

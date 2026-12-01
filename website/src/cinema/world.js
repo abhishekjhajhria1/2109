@@ -1,31 +1,43 @@
-// The world behind every page of saekhi.com's home: one real 3D scene on one
-// canvas fixed behind the whole page (1 Dec 2026, the owner: "Please look at
-// the orginal ss I gave you make website like that website"). The picture
-// they sent is a photographic render of a cloud of sugar cubes floating over a
-// sunlit hill of grass and daisies, and what makes it is light: a low sun at
-// the left edge of the hill, soft shadows between the blocks, the cloud's
-// shadow on the grass, a long lens, haze at the horizon, film grain.
+// The world behind saekhi.com's opening and its footer: a real 3D scene, not a
+// drawing (30 Nov 2026, the owner, after a flat first try: "This is nothing.
+// Please analyse that website better"). The picture they sent is a
+// photographic render, and what makes it is light: a low sun that glows
+// through the grass, soft shadows between the blocks of a floating cloud,
+// the cloud's shadow on the hill, a long lens, blurred daisies in front,
+// haze where the hill meets the sky, and film grain over everything.
 //
-// The page opens on that picture (the cloud to the right of the words). As
-// you scroll, the camera rises and looks up into the sky, and the words of
-// the page sit on that sky; near the end it comes back down to the meadow,
-// framed the way the reference is, with the cloud in the middle and the
-// links above it. The light follows the visitor's clock (daylight.js) and no
+// Saekhi's object is its own: a cloud built from the day's blocks. When the
+// page opens the blocks lie tumbled in the grass (your day is too much to
+// carry); as you scroll they lift and settle into one calm cloud above the
+// hill (Saekhi carries it). The light follows the visitor's clock - dawn,
+// noon, a gold evening, a deep blue night with stars and a moon - and no
 // colour in it is purple (rule-no-purple).
 //
-// Cost: one WebGL context. While only sky is in view the meadow is not drawn
-// and the loop stops, drawing a frame only when the scroll moves; fewer
-// blades on a phone; 4x multisampling and up to 2x resolution, stepped down
-// on a machine that draws it slowly; a plain sky when WebGL is missing.
+// Cost: one WebGL canvas per scene, drawn only while on screen; fewer blades
+// and no depth of field on a phone; a plain sky colour when WebGL is missing.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { lightAt, SUNRISE, SUNSET } from "./daylight.js";
-import { createProps } from "./props.js";
+
+// The light at each hour. Colours are sRGB [r, g, b].
+var KEYS = [
+  { h: 0, top: [4, 10, 24], hi: [8, 20, 40], mid: [12, 30, 52], hor: [26, 48, 74], sun: [170, 190, 220], lit: [40, 62, 56], dark: [6, 12, 14], amb: [30, 46, 70], sunI: 0.9, stars: 1, exp: 1.05 },
+  { h: 4.8, top: [5, 12, 28], hi: [9, 22, 44], mid: [14, 34, 58], hor: [32, 56, 82], sun: [170, 190, 220], lit: [40, 62, 56], dark: [6, 12, 14], amb: [30, 46, 70], sunI: 0.9, stars: 1, exp: 1.05 },
+  { h: 6.2, top: [50, 98, 160], hi: [96, 144, 188], mid: [184, 190, 186], hor: [250, 204, 146], sun: [255, 184, 112], lit: [122, 142, 62], dark: [28, 40, 20], amb: [110, 120, 140], sunI: 2.4, stars: 0.1, exp: 0.95 },
+  { h: 8.2, top: [44, 104, 182], hi: [84, 142, 206], mid: [132, 182, 224], hor: [236, 224, 198], sun: [255, 230, 196], lit: [150, 182, 78], dark: [34, 58, 26], amb: [130, 160, 196], sunI: 3.0, stars: 0, exp: 0.9 },
+  { h: 12, top: [34, 92, 172], hi: [66, 128, 200], mid: [110, 166, 222], hor: [200, 226, 242], sun: [255, 250, 238], lit: [134, 180, 70], dark: [36, 70, 30], amb: [140, 172, 210], sunI: 3.3, stars: 0, exp: 0.85 },
+  { h: 16, top: [42, 100, 176], hi: [80, 138, 204], mid: [128, 176, 220], hor: [238, 218, 180], sun: [255, 228, 172], lit: [124, 168, 62], dark: [30, 54, 24], amb: [130, 156, 188], sunI: 3.0, stars: 0, exp: 0.9 },
+  { h: 18.25, top: [36, 90, 160], hi: [92, 142, 186], mid: [196, 188, 170], hor: [250, 196, 128], sun: [255, 192, 112], lit: [92, 138, 56], dark: [22, 40, 18], amb: [120, 110, 120], sunI: 2.6, stars: 0.03, exp: 0.95 },
+  { h: 19.3, top: [12, 26, 52], hi: [24, 46, 78], mid: [36, 64, 100], hor: [78, 100, 128], sun: [170, 190, 220], lit: [46, 66, 58], dark: [8, 14, 16], amb: [40, 56, 80], sunI: 0.4, stars: 0.6, exp: 1.0 },
+  { h: 24, top: [4, 10, 24], hi: [8, 20, 40], mid: [12, 30, 52], hor: [26, 48, 74], sun: [170, 190, 220], lit: [40, 62, 56], dark: [6, 12, 14], amb: [30, 46, 70], sunI: 0.9, stars: 1, exp: 1.05 }
+];
+var SUNRISE = 6.0, SUNSET = 18.6;
+var COLS = ["top", "hi", "mid", "hor", "sun", "lit", "dark", "amb"];
 
 function lerp(a, b, k) { return a + (b - a) * k; }
 function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
@@ -37,6 +49,19 @@ function vnoise(x, y) {
 }
 function lin(c) { return new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace); }
 
+export function lightAt(h) {
+  h = ((h % 24) + 24) % 24;
+  for (var i = 0; i < KEYS.length - 1; i++) {
+    var a = KEYS[i], b = KEYS[i + 1];
+    if (h >= a.h && h <= b.h) {
+      var k = smooth(0, 1, (h - a.h) / (b.h - a.h)), o = { h: h };
+      COLS.forEach(function (n) { o[n] = [lerp(a[n][0], b[n][0], k), lerp(a[n][1], b[n][1], k), lerp(a[n][2], b[n][2], k)]; });
+      o.sunI = lerp(a.sunI, b.sunI, k); o.stars = lerp(a.stars, b.stars, k); o.exp = lerp(a.exp, b.exp, k);
+      return o;
+    }
+  }
+  return lightAt(0);
+}
 
 // Where the sun (or, at night, the moon) is: a direction into the scene,
 // low behind the hill so the grass glows against it; at midday it is far
@@ -49,8 +74,8 @@ function sunDirAt(h) {
     // climbs a little toward midday and sinks again; the sky's colours, not
     // the sun's height, tell the hour.
     k = Math.min(1, Math.max(0, (h - SUNRISE) / (SUNSET - SUNRISE)));
-    el = -0.1 + 0.01 * Math.sin(Math.PI * k);
-    az = -0.34 + 0.03 * Math.sin(Math.PI * k);
+    el = 0.012 + 0.035 * Math.sin(Math.PI * k);
+    az = -0.4 + 0.03 * Math.sin(Math.PI * k);
   } else {
     var hh = h < SUNRISE ? h + 24 : h; k = Math.min(1, Math.max(0, (hh - (SUNSET + 0.5)) / (24 + SUNRISE - 0.5 - (SUNSET + 0.5))));
     el = 0.05 + Math.sin(Math.PI * k) * 0.06; az = lerp(0.4, 0.34, k);
@@ -68,11 +93,11 @@ var SKY_FS = [
   "float hash(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }",
   "void main(){",
   "  vec3 d = normalize(vDir); float y = d.y;",
-  "  vec3 c = mix(uHor, uMid, smoothstep(-0.04, 0.07, y));",
-  "  c = mix(c, uHi, smoothstep(0.04, 0.17, y));",
-  "  c = mix(c, uTop, smoothstep(0.13, 0.40, y));",
+  "  vec3 c = mix(uHor, uMid, smoothstep(-0.02, 0.10, y));",
+  "  c = mix(c, uHi, smoothstep(0.08, 0.26, y));",
+  "  c = mix(c, uTop, smoothstep(0.22, 0.62, y));",
   "  float s = max(dot(d, uSunDir), 0.0);",
-  "  float glow = pow(s, 9.0) * 0.12 * (1.0 - smoothstep(-0.05, 0.2, y)) + pow(s, 30.0) * 0.22 * (1.0 - smoothstep(-0.05, 0.12, y)) + pow(s, 14.0) * 0.1 + pow(s, 80.0) * 0.28 + pow(s, 1200.0) * 0.6;",
+  "  float glow = pow(s, 4.0) * 0.05 * (1.0 - smoothstep(0.0, 0.4, y)) + pow(s, 14.0) * 0.1 + pow(s, 80.0) * 0.28 + pow(s, 1200.0) * 0.6;",
   "  c += uSun * glow * (1.0 - uMoon * 0.75);",
   "  float disc = smoothstep(1.0 - uDisc * 1.25, 1.0 - uDisc * 0.85, s);",
   "  if (uMoon > 0.5) {",
@@ -132,7 +157,7 @@ var GRASS_FS = [
 
 // Grain, a soft vignette, and a little warmth in the shadows - the film.
 var FILM = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.016 }, uVig: { value: 0.18 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.045 }, uVig: { value: 0.22 } },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
   fragmentShader: [
     "uniform sampler2D tDiffuse; uniform float uTime, uGrain, uVig; varying vec2 vUv;",
@@ -149,10 +174,9 @@ var FILM = {
   ].join("\n")
 };
 
-var maxAniso = 8;
 function flowerTexture(gold) {
-  var c = document.createElement("canvas"); c.width = c.height = 256;
-  var g = c.getContext("2d"); g.translate(128, 128); g.scale(2, 2);
+  var c = document.createElement("canvas"); c.width = c.height = 128;
+  var g = c.getContext("2d"); g.translate(64, 64);
   var petals = gold ? 5 : 16;
   for (var i = 0; i < petals; i++) {
     g.rotate(Math.PI * 2 / petals);
@@ -162,58 +186,31 @@ function flowerTexture(gold) {
   }
   var core = g.createRadialGradient(0, 0, 0, 0, 0, 16); core.addColorStop(0, "#ffd34d"); core.addColorStop(1, "#e2a21a");
   g.fillStyle = core; g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill();
-  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t;
-}
-
-// Sugar: a little grain in every block's faces, so a block close up catches
-// the light the way a real sugar cube does. Drawn once, a tile of 256 pixels.
-function sugarNormal() {
-  var n = 256, h = new Float32Array(n * n), R = rng(5);
-  for (var k = 0; k < 420; k++) {
-    var cx = Math.floor(R() * n), cy = Math.floor(R() * n), r = 5 + R() * 13, a = R() - 0.35, ri = Math.ceil(r);
-    for (var y = -ri; y <= ri; y++) for (var x = -ri; x <= ri; x++) {
-      var d = (x * x + y * y) / (r * r); if (d >= 1) continue;
-      h[((cy + y + n) % n) * n + (cx + x + n) % n] += a * (1 - d);
-    }
-  }
-  var c = document.createElement("canvas"); c.width = c.height = n;
-  var g = c.getContext("2d"), img = g.createImageData(n, n);
-  for (var yy = 0; yy < n; yy++) for (var xx = 0; xx < n; xx++) {
-    var dx = h[yy * n + (xx + 1) % n] - h[yy * n + (xx - 1 + n) % n], dy = h[((yy + 1) % n) * n + xx] - h[((yy - 1 + n) % n) * n + xx];
-    var nx = -dx * 0.8, ny = dy * 0.8, l = Math.sqrt(nx * nx + ny * ny + 1), i = (yy * n + xx) * 4;
-    img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = maxAniso;
-  return t;
+  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 // The cloud: cells of a grid inside a few soft lobes, flat underneath, only
 // the shell kept, each block nudged in or out so the surface steps the way
 // stacked blocks do.
-function cloudCells(size, seed) {
-  var R = rng(seed || 41), K = 1.22;
-  var lobes = [[0, 0.38, 0, 1.42], [-1.35, 0.32, 0.05, 1.04], [1.42, 0.36, -0.05, 1.06], [-0.62, 1.12, 0.05, 0.96], [0.68, 1.2, 0.0, 0.9],
-    [0.05, 1.72, 0.0, 0.62], [1.7, 0.95, 0.05, 0.66], [-1.78, 0.82, 0.0, 0.6], [-2.25, 0.32, 0.05, 0.66], [2.32, 0.38, 0.0, 0.66],
-    [0.2, 0.25, 0.62, 1.0], [-0.2, 0.3, -0.6, 1.0], [-1.15, 0.55, 0.55, 0.8], [1.25, 0.5, 0.5, 0.78], [0.4, 1.0, 0.5, 0.7]];
-  if (seed) lobes = lobes.filter(function () { return R() > 0.22; }).map(function (l) { return [l[0] * (0.8 + R() * 0.5), l[1] + (R() - 0.5) * 0.4, l[2], l[3] * (0.75 + R() * 0.4)]; });
+function cloudCells(size) {
+  var R = rng(41), K = 1.22;
+  var lobes = [[0, 0.2, 0, 1.4], [-1.25, -0.05, 0.1, 1.15], [1.35, 0.0, -0.05, 1.2], [0.5, 1.05, 0.05, 1.0], [-0.75, 0.9, 0.15, 0.95], [1.55, 0.75, 0.0, 0.8],
+    [2.4, -0.35, 0.05, 0.8], [-2.35, -0.35, 0.1, 0.82], [0.15, -0.2, 0.7, 1.0], [-0.2, -0.1, -0.65, 1.0], [-1.8, 0.55, -0.1, 0.7], [-0.1, 1.55, 0.0, 0.6]];
   function inside(x, y, z) {
     x /= K; y /= K; z /= K;
-    // the underside hangs a little lower in the middle and unevenly, the way a cloud's base does
-    var base = -0.7 - 0.2 * vnoise(x * 2.3 + 3.1, z * 2.3 + 1.3) * (1 - Math.min(1, Math.abs(x) / 2.2));
-    if (y < base) return false;
-    for (var i = 0; i < lobes.length; i++) { var l = lobes[i], dx = x - l[0], dy = (y - l[1]) * 1.08, dz = (z - l[2]) * 1.12; if (dx * dx + dy * dy + dz * dz < l[3] * l[3]) return true; }
+    if (y < -0.75) return false;
+    for (var i = 0; i < lobes.length; i++) { var l = lobes[i], dx = x - l[0], dy = (y - l[1]) * 1.05, dz = (z - l[2]) * 1.3; if (dx * dx + dy * dy + dz * dz < l[3] * l[3]) return true; }
     return false;
   }
-  var cells = [], n = Math.ceil(3.6 * K / size);
+  var cells = [], n = Math.ceil(3.4 * K / size);
   for (var ix = -n; ix <= n; ix++) for (var iy = -n; iy <= n; iy++) for (var iz = -n; iz <= n; iz++) {
     var x = ix * size, y = iy * size, z = iz * size;
     if (!inside(x, y, z)) continue;
     var open = 0;
     [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(function (d) { if (!inside(x + d[0] * size, y + d[1] * size, z + d[2] * size)) open++; });
     // each block on the surface sits a little proud of or sunk into its neighbours, the way a pile of blocks does
-    var len = Math.sqrt(x * x + y * y + z * z) || 1, r0 = R(), push = open ? (r0 < 0.12 ? -0.25 : r0 > 0.8 ? 0.4 : (r0 - 0.5) * 0.28) * size : 0;
-    var j = function () { return (R() - 0.5) * size * 0.06; };
+    var len = Math.sqrt(x * x + y * y + z * z) || 1, r0 = R(), push = open ? (r0 < 0.12 ? -0.3 : r0 > 0.75 ? 0.5 : (r0 - 0.5) * 0.35) * size : 0;
+    var j = function () { return (R() - 0.5) * size * 0.08; };
     cells.push({ x: x + x / len * push + j(), y: y + Math.max(0, y / len) * push + j(), z: z + z / len * push + j(), s: 0.9 + R() * 0.18, out: push / size, open: open });
   }
   return cells;
@@ -224,9 +221,8 @@ export function createWorld(canvas, opts) {
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" }); }
-  catch (e) { return { ok: false }; }
+  catch (e) { return { setLift: function () {}, setHour: function () {}, ok: false }; }
   var small = Math.min(innerWidth, innerHeight) < 700 || innerWidth < 700;
-  maxAniso = renderer.capabilities.getMaxAnisotropy();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -241,14 +237,11 @@ export function createWorld(canvas, opts) {
 
   // lights
   var sunL = new THREE.DirectionalLight(0xffffff, 3);
-  sunL.castShadow = true; sunL.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
+  sunL.castShadow = true; sunL.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   var sc = sunL.shadow.camera; sc.left = -5; sc.right = 5; sc.top = 5; sc.bottom = -5; sc.near = 1; sc.far = 40;
   sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.02; sunL.shadow.radius = 4; sunL.shadow.blurSamples = 12;
   scene.add(sunL); scene.add(sunL.target);
   var hemi = new THREE.HemisphereLight(0xbcd8f0, 0x3a5a2a, 0.35); scene.add(hemi);
-  // Up in the sky the low sun is behind what the story shows, so the stage has
-  // its own soft key light from over your left shoulder; on the meadow it is off.
-  var stageKey = new THREE.DirectionalLight(0xffffff, 0); scene.add(stageKey); scene.add(stageKey.target);
   var pmrem = new THREE.PMREMGenerator(renderer), envScene = new THREE.Scene(), envRT = null;
   envScene.add(new THREE.Mesh(sky.geometry, sky.material));
   // the grass below lights the blocks from underneath with green
@@ -322,14 +315,12 @@ export function createWorld(canvas, opts) {
   motes.frustumCulled = false; scene.add(motes);
 
   // the blocks
-  var SIZE = 0.47, cells = cloudCells(SIZE), N = cells.length, baseCol = new Float32Array(N * 3);
-  var blockMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.78, metalness: 0, envMapIntensity: 1.1, normalMap: sugarNormal(), normalScale: new THREE.Vector2(0.45, 0.45) });
+  var SIZE = 0.47, cells = cloudCells(SIZE), N = cells.length;
+  var blockMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.82, metalness: 0, envMapIntensity: 1.45 });
   // light passing a little way into the blocks: shadowed faces keep a warm glow, like sugar or chalk
-  // at night, up on the stage, the blocks light themselves a little, like lanterns, so a chapter reads against the dark sky
-  var selfU = { value: 0 };
   blockMat.onBeforeCompile = function (sh) {
-    sh.uniforms.uGlow = glowU; sh.uniforms.uSelf = selfU;
-    sh.fragmentShader = "uniform vec3 uGlow;\nuniform float uSelf;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += uGlow * (0.6 + 0.4 * vNormal.y) + diffuseColor.rgb * uSelf * (0.75 + 0.25 * vNormal.y);");
+    sh.uniforms.uGlow = glowU;
+    sh.fragmentShader = "uniform vec3 uGlow;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += uGlow * (0.6 + 0.4 * vNormal.y);");
   };
   var glowU = { value: new THREE.Color(0, 0, 0) };
   var blocks = new THREE.InstancedMesh(new RoundedBoxGeometry(SIZE, SIZE, SIZE, 4, SIZE * 0.08), blockMat, N);
@@ -337,91 +328,112 @@ export function createWorld(canvas, opts) {
   (function () {
     var col = new THREE.Color();
     for (var i = 0; i < N; i++) {
-      var c = cells[i], v = 0.9 + c.out * 0.18 + Math.min(c.open, 3) * 0.025 + Math.max(-0.08, Math.min(0.06, c.y * 0.05));
-      col.setScalar(Math.min(1, Math.max(0.74, v))); blocks.setColorAt(i, col); baseCol[i * 3] = baseCol[i * 3 + 1] = baseCol[i * 3 + 2] = col.r;
+      var c = cells[i], v = 0.8 + c.out * 0.28 + Math.min(c.open, 3) * 0.04 + Math.max(-0.12, Math.min(0.08, c.y * 0.06));
+      col.setScalar(Math.min(1, Math.max(0.55, v))); blocks.setColorAt(i, col);
     }
     blocks.instanceColor.needsUpdate = true;
   })();
-  // The story (story.js): formations the blocks fly through as the page scrolls,
-  // on a stage that hangs in front of the camera once it has looked up into the sky.
-  var forms = (opts.story || []).map(function (f) { return f(N, cells); }), storyT = 0;
-  var stage = { D: 16, U: 0.4, ox: 6, oy: 0.5 };
-  // The things the story is about (props.js), on the same stage as the blocks.
-  var props = opts.props ? createProps(Object.assign({ small: small, aniso: maxAniso }, opts.props)) : null;
-  if (props) scene.add(props.root);
-  // each block's turn when the cloud gathers itself again after a scatter
-  var Rb = rng(7), delay = [];
-  for (var b = 0; b < N; b++) delay.push(Rb() * 0.35 + (cells[b].y + 1) * 0.08);
+  var Rb = rng(7), lying = [];
+  for (var b = 0; b < N; b++) {
+    // tumbled in the grass: heaps near the crest, a few strays toward you
+    var heap = Rb() < 0.75, ang = Rb() * 6.28, rad = heap ? Math.pow(Rb(), 0.6) * 2.8 : 1.5 + Rb() * 4.5;
+    var gx = Math.cos(ang) * rad * 1.6, gz = Math.sin(ang) * rad * 0.7 + (heap ? 0.4 : 1.6);
+    var pile = heap ? Math.floor(Rb() * 2.2) : 0;
+    lying.push({ x: gx, z: gz, y: hillY(gx, gz) + SIZE * 0.42 + pile * SIZE * 0.92, rx: (Rb() - 0.5) * 0.6, ry: Rb() * 6.28, rz: (Rb() - 0.5) * 0.6, delay: Rb() * 0.35 + (cells[b].y + 1) * 0.08, ph: Rb() * 6.28 });
+  }
 
-  // post: bloom on the sun, then film
-  // Sharp, not soft (1 Dec 2026, the owner: "Make everything super sharp crisp
-  // and extra High quality"): the scene is drawn into a 4x multisampled,
-  // half-float buffer, so cube edges and grass blades are clean and the sky's
-  // gradient does not band; the long lens's blur is gone; the grain is light.
-  var msaa = 4, composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: msaa }));
+  // post: bloom on the sun, a long lens's blur in front, film
+  var composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  // only what is brighter than white glows: the sun, the line of light, the marker - never a white card
-  var bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.4, 1.15); composer.addPass(bloom);
+  var bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.4, 0.96); composer.addPass(bloom);
+  var bokeh = null;
+  if (!small && !opts.noBlur) { bokeh = new BokehPass(scene, camera, { focus: 16.5, aperture: 0.0006, maxblur: 0.006 }); composer.addPass(bokeh); }
   composer.addPass(new OutputPass());
   var film = new ShaderPass(FILM); composer.addPass(film);
 
-  var W = 0, H = 0, lift = 0, view = 0, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
-  var cloudC = new THREE.Vector3(0, 1.7, 0), cloudS = 0.62;
-  // The storm: the cloud's blocks whirling loose, for a tap.
-  var storm = [];
+  var W = 0, H = 0, lift = opts.lift == null ? 0 : opts.lift, L = lightAt(12), sun = sunDirAt(12), t = opts.t0 || 0, running = false, visible = true, raf = 0;
+  var cloudC = new THREE.Vector3(0, 2.45, 0);
+  // The week, planned: five columns of blocks, one a day, squared off and aligned.
+  var plan = [], storm = [], WEEK_S = 0.6;
+  function buildPlan() {
+    plan.length = 0;
+    var U = SIZE * WEEK_S, w = W / H < 1.1 ? 3 : 4, d = 4, perLayer = w * d, weights = [0.9, 1.25, 0.75, 1.35, 1.0], sum = 5.25, gap = U * 1.2;
+    var colW = w * U, total = 5 * colW + 4 * gap, idx = 0;
+    var layers = weights.map(function (x) { return Math.floor(N * x / sum / perLayer); });
+    var used = layers.reduce(function (a, b) { return a + b * perLayer; }, 0), extra = N - used;
+    for (var c = 0; c < 5; c++) {
+      var x0 = -total / 2 + c * (colW + gap) + U / 2, n = layers[c] * perLayer + (c === 4 ? extra : 0);
+      for (var k = 0; k < n && idx < N; k++, idx++) {
+        var layer = Math.floor(k / perLayer), inL = k % perLayer;
+        var zi = Math.floor(inL / w);
+        plan.push({ x: x0 + (inL % w) * U * 1.02, y: -1.0 + layer * U * 1.02, z: (zi - (d - 1) / 2) * U * 1.02, col: c, layer: layer, xi: inL % w, front: zi === d - 1 });
+      }
+    }
+    colTop = [0, 1, 2, 3, 4].map(function (c) { return { x: -total / 2 + c * (colW + gap) + colW / 2, y: -1.0 - U * 0.9 }; });
+    slotTags();
+  }
+  // Named blocks: each sits on the front of its day's column, spaced up the face.
+  var tags = [], colTop = [], dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri"], tagMode = "story", demoAt = -99, demoStill = false;
+  function slotTags() {
+    if (!plan.length) return;
+    var count = [0, 0, 0, 0, 0], used = [{}, {}, {}, {}, {}];
+    tags.forEach(function (tg) {
+      if (tg.day < 0 || tg.day > 4) return;
+      var want = 1 + count[tg.day] * 2; count[tg.day]++;
+      // one label to a row, so no two labels in a day overlap
+      var best = -1, bestScore = 1e9;
+      for (var p2 = 0; p2 < N; p2++) {
+        var e = plan[p2]; if (e.col !== tg.day || !e.front || e.taken || used[tg.day][e.layer] || used[tg.day][e.layer - 1] || used[tg.day][e.layer + 1]) continue;
+        var sc2 = Math.abs(e.layer - want) * 10 + Math.abs(e.xi - 1);
+        if (sc2 < bestScore) { bestScore = sc2; best = p2; }
+      }
+      if (best < 0) {
+        // a short day: share a row's neighbour rather than lose the label
+        for (var p3 = 0; p3 < N; p3++) { var e3 = plan[p3]; if (e3.col !== tg.day || !e3.front || e3.taken || used[tg.day][e3.layer]) continue; var sc3 = Math.abs(e3.xi - 1); if (sc3 < bestScore) { bestScore = sc3; best = p3; } }
+      }
+      if (best < 0) { tg.hidden = true; return; }
+      used[tg.day][plan[best].layer] = true;
+      var tmp = plan[tg.i]; plan[tg.i] = plan[best]; plan[best] = tmp; plan[tg.i].taken = true;
+    });
+  }
+  // The storm: the day's blocks whirling around the hill, every one of them loose.
   (function () {
     var Rs = rng(19);
     for (var i = 0; i < N; i++) storm.push({ r: 1.2 + Math.pow(Rs(), 0.7) * 3.8, a: Rs() * 6.283, h: 0.15 + Rs() * 2.5, sp: 0.25 + Rs() * 0.45, ph: Rs() * 6.283, tx: Rs() * 6.283, ty: Rs() * 6.283, tr: 0.6 + Rs() * 1.6 });
   })();
-  var scatterAt = -99;
+  // A scatter: the cloud bursts back into the storm and gathers itself again.
+  var scatterAt = -99, lastAuto = 0;
 
-  // Two framings of the same meadow, both held to the owner's reference: the
-  // opening (the cloud to the right of the words) and the footer (the cloud
-  // in the middle, the links above it, exactly as the picture is laid out).
-  function frame() { return { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 28, cloud: new THREE.Vector3(), s: 0.62 }; }
-  var frames = [frame(), frame()];
+  var camA = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 30 }, camB = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: 28 };
   var lean = { x: 0, y: 0, tx: 0, ty: 0 }, intro = still ? 1 : 0, look = new THREE.Vector3();
   function frameCamera() {
-    var aspect = W / H, A = frames[0], B = frames[1];
+    var aspect = W / H;
     if (aspect >= 1.1) {
-      A.fov = B.fov = 28;
-      A.pos.set(0, 0.9, 17); A.look.set(0, 2.7, 0); A.cloud.set(Math.min(3.0, 1.0 + aspect * 0.95), 2.0, 0); A.s = 0.68;
-      B.pos.set(0, 0.95, 17); B.look.set(0, 2.3, 0); B.cloud.set(0, 1.85, 0); B.s = 0.72;
+      camB.fov = 28; camB.pos.set(0, 0.95, 17); camB.look.set(0, 2.2, 0);
+      camA.fov = 30; camA.pos.set(0.6, 0.5, 9.8); camA.look.set(0.2, 0.75, 0);
+      cloudC.set(opts.cloudX == null ? 0.7 : opts.cloudX, opts.cloudY || 1.65, 0);
     } else {
       var hf = 34 * Math.PI / 180, f = Math.min(64, 2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI);
-      A.fov = B.fov = f;
-      A.pos.set(0, 1.0, 15.5); A.look.set(0, 6.6, 0); A.cloud.set(0, 2.2, 0); A.s = 0.8;
-      B.pos.set(0, 1.0, 15.5); B.look.set(0, 7.0, 0); B.cloud.set(0, 2.1, 0); B.s = 0.78;
+      camB.fov = f; camB.pos.set(0, 1.0, 15.5); camB.look.set(0, opts.lookSmall || 3.1, 0);
+      camA.fov = f; camA.pos.set(0.2, 0.55, 9.2); camA.look.set(0, 1.5, 0);
+      cloudC.set(0, opts.cloudYSmall || 2.4, 0);
     }
-    if (aspect >= 1.1) { stage.U = 0.46 * Math.min(1, Math.max(0.8, aspect / 1.6)); stage.ox = aspect > 1.45 ? 5.4 : 5.0; stage.oy = 0.5; }
-    else { stage.U = opts.phoneU || 0.42; stage.ox = opts.phoneOx || 0; stage.oy = opts.phoneOy == null ? 8 : opts.phoneOy; }
-    if (aspect >= 1.1 && opts.deskOx != null) stage.ox = opts.deskOx;
-    camera.aspect = aspect; placeCamera(); aimSun();
+    camera.aspect = aspect; buildPlan(); placeCamera();
   }
-  // Lift: 0 on the meadow, 1 looking up into the sky (45 degrees), where the
-  // page's words sit. The rise is a little higher than the cloud, so it slides
-  // out of the bottom of the frame on the way up.
-  var lastFrame = -1;
   function placeCamera() {
-    var F = frames[view], e = lift * lift * (3 - 2 * lift);
-    camera.position.copy(F.pos); camera.position.y += e * 2.6;
-    look.copy(F.look); look.y = lerp(F.look.y, camera.position.y + 12, e);
-    camera.fov = F.fov;
+    // the scroll story runs only on the opening's world; the footer stays on the floating cloud
+    var e = opts.fixed ? 1 : smooth(0.05, 0.72, lift);
+    camera.position.lerpVectors(camA.pos, camB.pos, e); look.lerpVectors(camA.look, camB.look, e);
+    camera.fov = lerp(camA.fov, camB.fov, e);
     var ik = 1 - intro, ie = ik * ik * ik;
     camera.position.y += ie * 0.9; camera.position.z += ie * 2.2; look.y += ie * 0.6;
-    camera.position.x += lean.x * 0.45 * (1 - e); camera.position.y += lean.y * 0.18 * (1 - e);
+    camera.position.x += lean.x * 0.45; camera.position.y += lean.y * 0.18;
     camera.lookAt(look); camera.updateProjectionMatrix();
-    cloudC.copy(F.cloud); cloudS = F.s;
-    if (lastFrame !== view) { lastFrame = view; aimSun(); }
-  }
-  // the key light follows the cloud, wherever this framing puts it
-  function aimSun() {
-    var key = new THREE.Vector3(sun.dir.x >= 0 ? 0.62 : -0.62, sun.moon ? 0.7 : 0.48, 0.78).normalize();
-    sunL.position.copy(cloudC).addScaledVector(key, 20); sunL.target.position.copy(cloudC); renderer.shadowMap.needsUpdate = true;
+    if (bokeh) bokeh.uniforms.focus.value = camera.position.distanceTo(e < 0.5 ? new THREE.Vector3(0, 0.4, 0.8) : cloudC);
   }
   function resize() {
     var r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    var dpr = Math.min(window.devicePixelRatio || 1, W * H > 2600000 ? 1.25 : W * H > 1700000 ? 1.5 : 2) * dprCap;
+    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : (W * H > 1500000 ? 1.25 : 1.5)) * dprCap;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
     bloom.resolution.set(W / 2, H / 2); moteU.uPx.value = H * dpr / 900;
     frameCamera(); render();
@@ -431,24 +443,24 @@ export function createWorld(canvas, opts) {
     sun = sunDirAt(L.h);
     skyU.uTop.value.copy(lin(L.top)); skyU.uHi.value.copy(lin(L.hi)); skyU.uMid.value.copy(lin(L.mid)); skyU.uHor.value.copy(lin(L.hor)); skyU.uSun.value.copy(lin(L.sun));
     skyU.uSunDir.value.copy(sun.dir); skyU.uStars.value = L.stars; skyU.uMoon.value = sun.moon ? 1 : 0; skyU.uDisc.value = sun.moon ? 0.00028 : 0.00016;
-    sunL.color.copy(lin(L.sun)); sunL.intensity = L.sunI * (sun.moon ? 0.5 : 1.05);
-    aimSun();
-    hemi.color.copy(lin(L.mid)).lerp(lin(L.amb), 0.4); hemi.groundColor.copy(lin(L.lit)).multiplyScalar(0.5); hemi.intensity = sun.moon ? 0.9 : 0.8;
+    sunL.color.copy(lin(L.sun)); sunL.intensity = L.sunI * (sun.moon ? 0.5 : 0.9);
+    var key = new THREE.Vector3(sun.dir.x >= 0 ? 0.75 : -0.75, sun.moon ? 0.7 : 0.55, 0.45).normalize();
+    sunL.position.copy(cloudC).addScaledVector(key, 20); sunL.target.position.copy(cloudC);
+    hemi.color.copy(lin(L.mid)).lerp(lin(L.amb), 0.4); hemi.groundColor.copy(lin(L.lit)).multiplyScalar(0.5); hemi.intensity = sun.moon ? 0.9 : 1.15;
     grassU.uLit.value.copy(lin(L.lit)); grassU.uDark.value.copy(lin(L.dark)); grassU.uSun.value.copy(lin(L.sun)); grassU.uSky.value.copy(lin(L.amb)).lerp(lin(L.mid), 0.3);
     grassU.uFog.value.copy(lin(L.hor)); grassU.uSunDir.value.copy(sun.dir); grassU.uSunI.value = sunL.intensity;
-    glowU.value.copy(lin(L.sun)).multiplyScalar(sun.moon ? 0.035 : 0.22);
+    glowU.value.copy(lin(L.sun)).multiplyScalar(sun.moon ? 0.035 : 0.09);
     ground.material.color.copy(lin(L.dark)).multiplyScalar(0.8);
-    daisies.material.color.setScalar(sun.moon ? 0.16 : 0.95); cups.material.color.copy(daisies.material.color);
+    daisies.material.color.setScalar(sun.moon ? 0.16 : 0.55 + 0.35 * smooth(0, 0.4, sun.el)); cups.material.color.copy(daisies.material.color);
     renderer.toneMappingExposure = L.exp;
     moteU.uNight.value = sun.moon ? 1 : 0;
     if (sun.moon) { moteU.uColor.value.setRGB(1.0, 0.78, 0.36); moteU.uK.value = 1.4; }
-    else { moteU.uColor.value.copy(lin(L.sun)); moteU.uK.value = 0.6; }
+    else { moteU.uColor.value.copy(lin(L.sun)); moteU.uK.value = 0.35 + 0.5 * (1 - smooth(0.05, 0.6, sun.el)); }
     var disc = skyU.uDisc.value; skyU.uDisc.value = 0;
     envGround.material.color.copy(lin(L.lit)).lerp(lin(L.hor), 0.5).multiplyScalar(0.25);
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0.04); scene.environment = envRT.texture;
     skyU.uDisc.value = disc;
-    film.uniforms.uGrain.value = sun.moon ? 0.026 : 0.016;
-    if (props) props.setNight(sun.moon ? 1 : 0);
+    film.uniforms.uGrain.value = sun.moon ? 0.06 : 0.045;
   }
 
   var pointer = new THREE.Vector2(9, 9), hasPointer = false, ray = new THREE.Raycaster(), offs3 = new Float32Array(N * 3), cursorK = 0;
@@ -468,126 +480,191 @@ export function createWorld(canvas, opts) {
     else cursorK += (0 - cursorK) * 0.06;
     grassU.uCursorK.value = cursorK;
   }
-  var m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qc = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), pa = new THREE.Vector3(), sv = new THREE.Vector3();
+  var m4 = new THREE.Matrix4(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+  var layer = opts.tagLayer || null, looseHead = null, tagEls = [], dayEls = [], tagAt = {}, tagPos = [], pj = new THREE.Vector3();
+  function setTags(list, mode) {
+    tagMode = mode || "story"; tags = []; tagAt = {}; tagPos = [];
+    if (!layer) return;
+    layer.innerHTML = ""; tagEls = []; dayEls = [];
+    list.slice(0, 14).forEach(function (it, j) {
+      var idx = Math.min(N - 1, Math.floor((j + 0.5) * N / Math.max(list.length, 1)));
+      tags.push({ text: it[0], day: it[1], i: idx }); tagAt[idx] = j; tagPos.push(new THREE.Vector3());
+      var el = document.createElement("span"); el.className = "wtag" + (it[1] < 0 ? " loose" : ""); el.textContent = it[0]; layer.appendChild(el); tagEls.push(el);
+    });
+    var names = mode === "demo" ? nextDays() : dayNames;
+    names.forEach(function (n) { var el = document.createElement("span"); el.className = "wday"; el.textContent = n; layer.appendChild(el); dayEls.push(el); });
+    looseHead = null;
+    if (list.some(function (it) { return it[1] < 0; })) { looseHead = document.createElement("span"); looseHead.className = "wday"; looseHead.textContent = "No day said"; layer.appendChild(looseHead); }
+    if (W) { buildPlan(); }
+  }
+  function nextDays() {
+    var out = ["Today", "Tomorrow"], d = new Date();
+    for (var k = 2; k < 5; k++) { var x = new Date(d.getTime() + k * 86400000); out.push(x.toLocaleDateString([], { weekday: "short" })); }
+    return out;
+  }
+  function toScreen(v) { pj.copy(v).project(camera); return { x: (pj.x + 1) / 2 * W, y: (1 - pj.y) / 2 * H, ok: pj.z < 1 }; }
+  function placeTags(demoDt) {
+    if (!layer || !tagEls.length) return;
+    var show, dayShow;
+    if (tagMode === "demo") { show = demoDt < 0 ? 0 : smooth(0.4, 1.0, demoDt) * (1 - smooth(9.2, 9.8, demoDt)); dayShow = demoDt < 0 ? 0 : smooth(2.6, 3.2, demoDt) * (1 - smooth(9.2, 9.8, demoDt)); }
+    else { show = smooth(0.12, 0.3, lift) * (1 - smooth(0.58, 0.66, lift)); dayShow = smooth(0.32, 0.42, lift) * (1 - smooth(0.56, 0.64, lift)); }
+    layer.style.opacity = "1";
+    var loose = 0, narrow = W / H < 1.1, side = colTop[4] ? toScreen(pj.set(narrow ? cloudC.x : cloudC.x + colTop[4].x + SIZE * 3.2, narrow ? cloudC.y + 2.35 : cloudC.y + 1.6, cloudC.z)) : null;
+    for (var j = 0; j < tagEls.length; j++) {
+      var sp = toScreen(tagPos[j]), el = tagEls[j], x = sp.x, y = sp.y;
+      // things with no day said wait beside the week, never placed on a guess
+      if (tags[j].day < 0 && side) { var k2 = dayShow; x = lerp(x, side.x, k2); y = lerp(y, side.y + (narrow ? -30 : 34) * loose, k2); loose++; }
+      el.style.opacity = sp.ok ? String(tags[j].hidden ? show * (1 - dayShow) : show) : "0";
+      el.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) translate(-50%,-50%)";
+    }
+    if (looseHead) { looseHead.style.opacity = String(loose ? dayShow : 0); if (side) looseHead.style.transform = "translate(" + side.x.toFixed(1) + "px," + (side.y + (narrow ? -30 * loose : -34)).toFixed(1) + "px) translate(-50%,-50%)"; }
+    for (var k = 0; k < dayEls.length; k++) {
+      var ct = colTop[k]; if (!ct) continue;
+      var sp2 = toScreen(pj.set(cloudC.x + ct.x, cloudC.y + ct.y - SIZE * 0.2, cloudC.z + SIZE * WEEK_S * 2.2));
+      dayEls[k].style.opacity = String(dayShow);
+      dayEls[k].style.transform = "translate(" + sp2.x.toFixed(1) + "px," + sp2.y.toFixed(1) + "px) translate(-50%,0)";
+    }
+  }
+  var qc = new THREE.Quaternion(), qid = new THREE.Quaternion(), pa = new THREE.Vector3(), pb = new THREE.Vector3();
+  // The big cube, under build: N blocks fill an n x n x n cube from the
+  // bottom; the top two layers' blocks are the crew - they circle above the
+  // cube and drop into place one by one, hold, lift off and place again, so
+  // the cube always reads as being built. A faint outline shows its finished
+  // shape.
+  var CN = Math.max(4, Math.ceil(Math.cbrt(N))), CU = SIZE * 0.99, cube = [], crew = [];
+  (function () {
+    var idx = 0;
+    for (var ly = 0; ly < CN && idx < N; ly++) for (var iz = 0; iz < CN && idx < N; iz++) for (var ix = 0; ix < CN && idx < N; ix++, idx++) {
+      cube.push({ x: (ix - (CN - 1) / 2) * CU, y: ly * CU, z: (iz - (CN - 1) / 2) * CU, ly: ly });
+    }
+    // the crew: the blocks of the top layer (and the one under it if the top is thin)
+    var topLy = cube[N - 1].ly, onTop = N - CN * CN * topLy, fromLy = onTop < CN * CN * 0.5 ? topLy - 1 : topLy;
+    for (var j = 0; j < N; j++) if (cube[j].ly >= fromLy) crew.push(j);
+  })();
+  var crewOrder = {}, Rcw = rng(53);
+  crew.slice().sort(function () { return Rcw() - 0.5; }).forEach(function (bi, k) { crewOrder[bi] = k; });
+  var cubeSide = CN * CU, cubeBase = new THREE.Vector3();
+  var ghost = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(cubeSide + 0.04, cubeSide + 0.04, cubeSide + 0.04)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+  scene.add(ghost);
+  var CYCLE = 11;
+  // where block i sits in the cube now (with the crew's building loop), in world space
+  function cubePos(i, out, q, yaw, bob) {
+    var cl = cube[i], cs2 = Math.cos(yaw), sn2 = Math.sin(yaw), x = cl.x, y = cl.y, z = cl.z;
+    q.set(0, Math.sin(yaw * 0.5), 0, Math.cos(yaw * 0.5));
+    var ck = crewOrder[i];
+    if (ck != null && !still) {
+      var ph = (t % CYCLE), n2 = crew.length, land = 1.0 + (ck / n2) * 6.5, up = 9.2 + (ck / n2) * 0.8;
+      var placed = smooth(land, land + 0.7, ph) * (1 - smooth(up, up + 0.9, ph));
+      var a = t * 0.5 + ck * 2.399, r = cubeSide * 0.62 + (ck % 3) * CU * 0.6;
+      var hx = Math.cos(a) * r, hz = Math.sin(a) * r, hy = cubeSide + 0.9 + (ck % 4) * CU * 0.55 + Math.sin(t * 1.3 + ck) * 0.12;
+      var e = placed * placed * (3 - 2 * placed);
+      x = lerp(hx, x, e); y = lerp(hy, y, e) + Math.sin(Math.PI * e) * 0.5; z = lerp(hz, z, e);
+      if (e < 0.98) { eu.set(t * 0.6 + ck, t * 0.4 + ck * 0.7, 0); qc.setFromEuler(eu); q.slerp(qc, (1 - e) * 0.6); }
+    }
+    out.set(cubeBase.x + x * cs2 + z * sn2, cubeBase.y + y + bob, cubeBase.z - x * sn2 + z * cs2);
+  }
   function stormPos(i, out, q) {
-    var st = storm[i], ang = st.a + t * st.sp * (still ? 0 : 1), S = cloudS * 1.25;
-    out.set(cloudC.x + Math.cos(ang) * st.r * S, cloudC.y - 0.6 * S + st.h * S + Math.sin(t * 1.1 + st.ph) * 0.25, cloudC.z + Math.sin(ang) * st.r * 0.55 * S);
+    var st = storm[i], ang = st.a + t * st.sp * (still ? 0 : 1);
+    out.set(cloudC.x + (W / H >= 1.1 ? 0.9 : 0) + Math.cos(ang) * st.r, cloudC.y - 0.6 + st.h + Math.sin(t * 1.1 + st.ph) * 0.25, cloudC.z + Math.sin(ang) * st.r * 0.55);
     eu.set(st.tx + t * st.tr * 0.6, st.ty + t * st.tr * 0.4, 0); q.setFromEuler(eu);
   }
   // How far the scatter has gone for block i: out fast, held, then gathered back one by one.
   function scatterK(i) {
     var dt = t - scatterAt; if (dt < 0 || dt > 5) return 0;
-    var out = smooth(0, 0.7, dt), back = smooth(2.0 + delay[i] * 2.2, 3.1 + delay[i] * 2.2, dt);
+    var out = smooth(0, 0.7, dt), back = smooth(2.0 + lying[i].delay * 2.2, 3.1 + lying[i].delay * 2.2, dt);
     return out * (1 - back);
   }
-  // The cloud: every block in its cell, the whole turned a little so its sides
-  // show, bobbing slowly; a tap whirls it apart and it gathers itself again.
-  var fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), upv = new THREE.Vector3(), org = new THREE.Vector3(), qs = new THREE.Quaternion(), qt = new THREE.Quaternion(), ev = new THREE.Euler(), lp = new THREE.Vector3(), ta = [0, 0, 0], tb = [0, 0, 0], colTmp = new THREE.Color();
   function placeBlocks() {
     var bob = still ? 0 : Math.sin(t * 0.5) * 0.06, sway = still ? 0 : Math.sin(t * 0.17) * 0.05;
-    var yaw = 0.42 + sway, cs = Math.cos(yaw), sn = Math.sin(yaw), S = cloudS;
-    var qr = new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
-    // the stage: in front of the camera, turned a little so the blocks show their sides
-    var stageK = forms.length ? smooth(0.06, 0.8, lift) : 0, A = null, B = null, f = 0;
-    if (stageK > 0) {
-      camera.updateMatrixWorld();
-      fwd.set(0, 0, -1).applyQuaternion(camera.quaternion); rgt.set(1, 0, 0).applyQuaternion(camera.quaternion); upv.set(0, 1, 0).applyQuaternion(camera.quaternion);
-      org.copy(camera.position).addScaledVector(fwd, stage.D).addScaledVector(rgt, stage.ox * stage.U).addScaledVector(upv, stage.oy * stage.U);
-      ev.set(0.1, -0.24 + (still ? 0 : Math.sin(t * 0.23) * 0.05), 0, "YXZ"); qt.setFromEuler(ev); qs.copy(camera.quaternion).multiply(qt);
-      var T = Math.min(forms.length - 1, Math.max(0, storyT)), ai = Math.floor(T); A = forms[ai]; B = forms[Math.min(forms.length - 1, ai + 1)]; f = T - ai;
-    }
+    var atCloud = smooth(0.82, 1, lift), cy = cloudC.y + bob * atCloud;
+    var yawC = 0.42 + sway * atCloud, cs = Math.cos(yawC), sn = Math.sin(yawC);
+    var demoDt = demoStill ? 5 : t - demoAt, inDemo = demoDt >= 0 && demoDt < 12;
+    cubeBase.set(cloudC.x, cloudC.y - 0.95, cloudC.z);
+    ghost.position.set(cubeBase.x, cubeBase.y + bob + cubeSide / 2 - CU / 2, cubeBase.z); ghost.rotation.y = yawC;
+    var inCube = opts.fixed ? 1 : smooth(0.78, 0.92, lift);
+    ghost.material.opacity = (sun.moon ? 0.18 : 0.45) * inCube * (inDemo ? 1 - smooth(0, 0.6, demoDt) * (1 - smooth(10, 11, demoDt)) : 1) * (1 - scatterK(0));
+    if (opts.fixed && !still && running && !inDemo && t - lastAuto > 13 && t - scatterAt > 8) { scatterAt = t; lastAuto = t; }
     for (var i = 0; i < N; i++) {
-      var c = cells[i], x = c.x * S, y = c.y * S, z = c.z * S;
-      pv.set(cloudC.x + x * cs + z * sn, cloudC.y + y + bob, cloudC.z - x * sn + z * cs); qa.copy(qr);
-      var sk = scatterK(i);
+      var c = cells[i], g = lying[i], dl = g.delay * 0.5;
+      // the scroll story: grass -> the bars of the week -> the big cube under build
+      var e1 = 0, e2 = smooth(0.1 + dl * 0.35, 0.36 + dl * 0.3, lift), e3 = smooth(0.6 + dl * 0.25, 0.8 + dl * 0.15, lift);
+      if (opts.fixed) { e2 = e3 = 1; }
+      if (inDemo) {
+        // cube -> storm -> the week -> back to the cube, block by block
+        var ds = smooth(0, 0.8, demoDt), dw = smooth(1.8 + dl * 1.2, 2.7 + dl * 1.2, demoDt), db = smooth(9.6 + dl * 1.4, 10.8 + dl * 1.2, demoDt);
+        e1 = ds; e2 = dw; e3 = db;
+        if (demoStill) { e1 = e2 = 1; e3 = 0; }
+      }
+      // grass (or, in the footer's demo, the cube it starts from)
+      if (inDemo) { cubePos(i, pv, qa, yawC, bob); }
+      else { pv.set(g.x, g.y, g.z); eu.set(g.rx, g.ry, g.rz); qa.setFromEuler(eu); }
+      // storm (the footer's demo and a tap only)
+      if (e1 > 0) { stormPos(i, pa, qc); pv.lerp(pa, e1); qa.slerp(qc, e1); }
+      // the week: up out of the grass on an arc, into the bars
+      if (e2 > 0) { var pl = plan[i], k2b = e2 * e2 * (3 - 2 * e2); pb.set(cloudC.x + pl.x, cloudC.y + pl.y, cloudC.z + pl.z); pv.lerp(pb, k2b); if (!inDemo) pv.y += Math.sin(Math.PI * k2b) * 1.1; qa.slerp(qid, k2b); }
+      // the big cube
+      if (e3 > 0) {
+        var k3 = e3 * e3 * (3 - 2 * e3); cubePos(i, pb, qb, yawC, bob);
+        pv.lerp(pb, k3); pv.y += Math.sin(Math.PI * k3) * 0.35; qa.slerp(qb, k3);
+      }
+      // a tap: back into the storm, then home again
+      var sk = (atCloud > 0.98 || opts.fixed) && !inDemo ? scatterK(i) : 0;
       if (sk > 0) { stormPos(i, pa, qc); pv.lerp(pa, sk); qa.slerp(qc, sk); }
+      var s1 = lerp(lerp(1, WEEK_S, e2), 0.97, e3); sv.set(s1, s1, s1);
       // blocks near the cursor's line of sight drift aside, and settle back when it leaves
       var tx = 0, ty = 0, tz = 0;
-      if (hasPointer && !still && lift < 0.3 && sk < 0.05) {
+      if (hasPointer && !still && atCloud > 0.95 && sk < 0.05 && !inDemo) {
         var ro = ray.ray.origin, rd = ray.ray.direction, wx = pv.x - ro.x, wy = pv.y - ro.y, wz = pv.z - ro.z, pr = wx * rd.x + wy * rd.y + wz * rd.z;
-        var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, ff = Math.max(0, 1 - qd / (0.85 * S / 0.62));
-        ff = ff * ff * 0.42 * S / 0.62; tx = qx / qd * ff; ty = qy / qd * ff; tz = qz / qd * ff + ff * 0.3;
+        var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, f = Math.max(0, 1 - qd / 0.85);
+        f = f * f * 0.42; tx = qx / qd * f; ty = qy / qd * f; tz = qz / qd * f + f * 0.3;
       }
       offs3[i * 3] += (tx - offs3[i * 3]) * 0.1; offs3[i * 3 + 1] += (ty - offs3[i * 3 + 1]) * 0.1; offs3[i * 3 + 2] += (tz - offs3[i * 3 + 2]) * 0.1;
       pv.x += offs3[i * 3]; pv.y += offs3[i * 3 + 1]; pv.z += offs3[i * 3 + 2];
-      var s1 = S * (0.975 + (c.s - 0.99) * 0.3), cr = baseCol[i * 3], cg = cr, cb = cr;
-      if (stageK > 0) {
-        // each block leaves a little after the one before it, and arcs as it flies
-        var d = delay[i] / 0.65, fi = smooth(0, 1, (f - d * 0.32) / 0.68), ki = smooth(0, 1, (stageK - d * 0.3) / 0.7);
-        ta[0] = A.pos[i * 3]; ta[1] = A.pos[i * 3 + 1]; ta[2] = A.pos[i * 3 + 2]; if (A.dyn && !still) A.dyn(i, t, ta);
-        tb[0] = B.pos[i * 3]; tb[1] = B.pos[i * 3 + 1]; tb[2] = B.pos[i * 3 + 2]; if (B.dyn && !still) B.dyn(i, t, tb);
-        var arc = Math.sin(Math.PI * fi);
-        lp.set(ta[0] + (tb[0] - ta[0]) * fi, ta[1] + (tb[1] - ta[1]) * fi + arc * (0.6 + (i % 5) * 0.25) + (still ? 0 : Math.sin(t * 0.9 + i * 0.37) * 0.06), ta[2] + (tb[2] - ta[2]) * fi + arc * 2.2);
-        lp.multiplyScalar(stage.U).applyQuaternion(qs).add(org);
-        var spin = A.spin[i] * (1 - fi) + B.spin[i] * fi + arc * 0.8;
-        if (spin > 0.01 && !still) { ev.set(t * 0.7 * spin + i, t * 0.5 * spin + i * 0.3, 0); qc.setFromEuler(ev); qt.copy(qs).slerp(qc.premultiply(qs), Math.min(1, spin)); } else qt.copy(qs);
-        var ss = (A.scl[i] + (B.scl[i] - A.scl[i]) * fi) * stage.U / SIZE;
-        pv.lerp(lp, ki); qa.slerp(qt, ki); s1 = s1 + (ss - s1) * ki;
-        var r2 = A.col[i * 3] + (B.col[i * 3] - A.col[i * 3]) * fi, g2 = A.col[i * 3 + 1] + (B.col[i * 3 + 1] - A.col[i * 3 + 1]) * fi, b2 = A.col[i * 3 + 2] + (B.col[i * 3 + 2] - A.col[i * 3 + 2]) * fi;
-        colTmp.setRGB(r2, g2, b2, THREE.SRGBColorSpace);
-        cr += (colTmp.r - cr) * ki; cg += (colTmp.g - cg) * ki; cb += (colTmp.b - cb) * ki;
-      }
-      sv.set(s1, s1, s1);
       m4.compose(pv, qa, sv); blocks.setMatrixAt(i, m4);
-      if (forms.length) { colTmp.setRGB(cr, cg, cb); blocks.setColorAt(i, colTmp); }
+      if (tagAt[i] != null) tagPos[tagAt[i]].copy(pv);
     }
-    blocks.instanceMatrix.needsUpdate = true; if (forms.length) blocks.instanceColor.needsUpdate = true;
-    // the cloud's shadow on the hill, a little toward you and away from the sun
-    grassU.uShadow.value.set(cloudC.x + (sun.dir.x < 0 ? 1.0 : -1.0) * S, cloudC.z - 0.4, 4.6 * S, 2.2 * S);
-    grassU.uShadowK.value = (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8) * (1 - stageK);
-    selfU.value = (sun.moon ? 0.42 : 0.0) * stageK;
-    if (stageK > 0) {
-      stageKey.position.copy(org).addScaledVector(rgt, -7).addScaledVector(upv, 9).addScaledVector(fwd, -12); stageKey.target.position.copy(org);
-      stageKey.intensity = stageK * (sun.moon ? 0.5 : 1.9); stageKey.color.copy(lin(L.sun)).lerp(new THREE.Color(1, 1, 1), 0.7);
-    } else stageKey.intensity = 0;
-    if (props) {
-      if (stageK > 0) props.place(org, qs, stage.U * (opts.props.scale || 1), stageK, lean.x, lean.y); else props.root.visible = false;
-      props.update(storyT, stageK, t, frameDt, still);
-    }
+    blocks.instanceMatrix.needsUpdate = true;
+    placeTags(inDemo ? demoDt : -1);
+    // the cloud's shadow on the hill, along the sun, while it floats whole
+    var k2 = smooth(0.75, 1, lift) * (opts.fixed ? 1 : 1) , dir = sun.dir, tt = dir.y > 0.05 ? (cy - 0.2) / dir.y : 30;
+    if (opts.fixed) k2 = 1;
+    var sx = cloudC.x + (sun.dir.x < 0 ? 1.0 : -1.0), sz = cloudC.z - 0.4;
+    grassU.uShadow.value.set(sx, sz, cubeSide * 0.9, cubeSide * 0.55);
+    grassU.uShadowK.value = k2 * (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8);
   }
 
-  // Up in the sky only the sky is drawn: the meadow and the motes
-  // are switched off, and the cloud once it has slid out of the frame.
   function render() {
     if (!W) return;
     if (!still) { lean.x += (lean.tx - lean.x) * 0.04; lean.y += (lean.ty - lean.y) * 0.04; intro = Math.min(1, intro + 1 / 150); }
-    placeCamera();
-    var meadow = lift < 0.97, cloudSeen = lift < 0.9 || forms.length > 0;
-    grass.visible = daisies.visible = cups.visible = ground.visible = motes.visible = meadow; blocks.visible = cloudSeen;
-    if (lift < 0.5) cursorOnHill();
-    skyU.uStars.value = L.stars * (1 - 0.45 * lift);
+    placeCamera(); cursorOnHill();
     grassU.uCam.value.copy(camera.position); grassU.uTime.value = t; skyU.uTime.value = t; film.uniforms.uTime.value = t; moteU.uTime.value = t;
-    if (cloudSeen) { placeBlocks(); renderer.shadowMap.needsUpdate = renderer.shadowMap.needsUpdate || (lift < 0.9 && ((Math.round(t * 60) % 2 === 0) || still)); }
+    placeBlocks();
+    renderer.shadowMap.needsUpdate = (Math.round(t * 60) % 2 === 0) || still;
     composer.render();
-    renderer.shadowMap.needsUpdate = false;
   }
-  // If this machine draws it slowly, step down quietly: the multisampling
-  // first, then the resolution, then half the grass. Measured, never guessed.
-  var last = 0, frames2 = 0, slow = 0, level = 0, dprCap = 1;
+  // If this machine draws it slowly, step down quietly: the blur first, then
+  // the resolution, then half the grass. Measured, never guessed.
+  var last = 0, frames = 0, slow = 0, level = 0, dprCap = 1;
   function adapt(now) {
-    if (last) { var dt = now - last; if (dt < 200) { frames2++; if (dt > 24) slow++; } }
+    if (last) { var dt = now - last; if (dt < 200) { frames++; if (dt > 24) slow++; } }
     last = now;
-    if (frames2 >= 90) {
+    if (frames >= 90) {
       if (slow > 45 && level < 3) {
         level++;
-        if (level === 1) { composer.renderTarget1.samples = composer.renderTarget2.samples = 0; composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); }
+        if (level === 1 && bokeh) bokeh.enabled = false;
         else if (level === 2) { dprCap = 0.75; resize(); }
         else if (level === 3) { blade.instanceCount = Math.floor(count / 2); }
-        canvas.setAttribute("data-quality", String(3 - level));
+        if (level === 1 && !bokeh) level = 2, dprCap = 0.75, resize();
       }
-      frames2 = 0; slow = 0;
+      frames = 0; slow = 0;
     }
   }
-  function inSky() { return lift >= 0.999 && !forms.length; }
-  // the clock runs on real time, so a sequence takes as long on a slow phone as on a fast one
-  var lastNow = 0, frameDt = 1 / 60;
   function loop(now) {
-    raf = 0; if (!running || !visible) { last = 0; lastNow = 0; return; }
-    frameDt = lastNow ? Math.min(0.2, Math.max(0.001, (now - lastNow) / 1000)) : 1 / 60; lastNow = now;
-    t += frameDt; if (!inSky()) adapt(now); render();
-    if (!still && !inSky()) raf = requestAnimationFrame(loop); else { last = 0; lastNow = 0; }
+    raf = 0; if (!running || !visible) { last = 0; return; }
+    t += 1 / 60; adapt(now); render();
+    if (!still) raf = requestAnimationFrame(loop);
   }
-  function kick() { if (!raf && running && visible && !still && !inSky()) raf = requestAnimationFrame(loop); }
+  function kick() { if (!raf && running && visible) raf = requestAnimationFrame(loop); }
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(function (e) { running = e[0].isIntersecting; kick(); }).observe(canvas);
   document.addEventListener("visibilitychange", function () { visible = !document.hidden; kick(); });
@@ -595,13 +672,11 @@ export function createWorld(canvas, opts) {
 
   return {
     ok: true,
-    // 0 on the meadow, 1 up in the sky; in the sky a frame is drawn only when this changes
-    setLift: function (p) { lift = Math.min(1, Math.max(0, p)); if (raf) return; if (inSky() || still) render(); else kick(); },
-    // 0 the opening's framing, 1 the footer's
-    setView: function (v) { v = v ? 1 : 0; if (v !== view) { view = v; if (!raf) render(); } },
-    setHour: function (h) { L = lightAt(h); applyLight(); if (!raf) render(); },
-    scatter: function () { if (still || lift > 0.3) return; if (t - scatterAt > 4.5) { scatterAt = t; kick(); } },
-    // where the story is: 0 the first formation ... the last; between two, the blocks are on their way
-    setStory: function (v) { if (Math.abs(v - storyT) < 0.0005) return; storyT = v; if (!raf) { if (still || inSky()) render(); else kick(); } }
+    setLift: function (p) { lift = Math.min(1, Math.max(0, p)); if (still || !raf) render(); },
+    setHour: function (h) { L = lightAt(h); applyLight(); render(); },
+    scatter: function () { if (still) return; if (t - scatterAt > 4.5 && (t - demoAt > 12)) { scatterAt = t; lastAuto = t; kick(); } },
+    setTags: function (list) { setTags(list, "story"); render(); },
+    // Your own week: scatter, sort into the next five days, hold, and float back.
+    sortWeek: function (list) { setTags(list, "demo"); if (still) { demoStill = true; } else { demoAt = t; lastAuto = t + 12; } kick(); render(); }
   };
 }

@@ -1,25 +1,36 @@
-import { SkyShell, PageHead, NextChapter, Everything, Questions, Prose, JoinLine } from "@/components/sky/Sky";
-import { EVERYTHING, EVERYTHING_COUNT } from "@/content/home";
+import { LazyMotion } from "framer-motion";
+import { Page, Prose } from "@/components/site/Page";
+import { Everything } from "@/components/home/Everything";
+import { Rhythm } from "@/components/home/Rhythm";
+import { HomeScreen } from "@/components/home/HomeScreen";
+import { BackOnTrack } from "@/components/home/BackOnTrack";
+import { Faq } from "@/components/home/Faq";
 import { GUIDE_HTML, GUIDE_TOC } from "@/content/pages";
 
+const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
+
 /**
- * The guide: everything Saekhi does, for whoever wants the whole of it - every
- * group and every line, every fair question, then how to use each part. In the
- * home page's world since 1 Dec 2026.
+ * The guide: everything Saekhi does, for whoever wants the whole of it. Since
+ * the notebook rebuild (30 Oct 2026) the home page tells one short story, and
+ * the rest lives here - the full list, the evening that plans around how you
+ * are, the home-screen widgets, getting back on track, every question, then
+ * how to use each part.
  */
 export default function Guide() {
   return (
-    <SkyShell current="/guide" page="guide">
-      <PageHead kicker="The guide" title="Everything Saekhi does." chapter={1}>
-        <p>The whole of it, and where to find each part. The home page is the short version.</p>
-        <p className="count">{EVERYTHING_COUNT} things in {EVERYTHING.length} groups, every one in the beta today.</p>
-      </PageHead>
-      <Everything />
-      <Questions chapter={11} />
-      <PageHead title="How to use it." />
-      <Prose toc={GUIDE_TOC} html={GUIDE_HTML} />
-      <NextChapter href="/work" title="For engineers and managers" line="Your work keeps growing while the pings are caught and sorted into the week." />
-      <JoinLine line={<>Less on your mind.<br />More in it.</>} />
-    </SkyShell>
+    <LazyMotion features={loadMotion} strict>
+      <Page
+        eyebrow="the guide"
+        title="Everything Saekhi does."
+        lede="The whole of it, and where to find each part. The home page is the short version."
+      >
+        <Everything />
+        <Rhythm />
+        <HomeScreen />
+        <BackOnTrack />
+        <Faq all />
+        <Prose toc={GUIDE_TOC} html={GUIDE_HTML} />
+      </Page>
+    </LazyMotion>
   );
 }

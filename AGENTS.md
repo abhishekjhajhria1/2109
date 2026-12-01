@@ -104,7 +104,7 @@ stale for a week in September 2026 while every check here was green.
 
 ## The skills, and which one you want
 
-`.claude/skills/` holds twenty-eight. They are the accumulated *how*, and they name the
+`.claude/skills/` holds twenty-one. They are the accumulated *how*, and they name the
 traps this repo has actually fallen into. Load the relevant one before you start,
 not after something breaks.
 
@@ -142,15 +142,11 @@ and the `constellation` AVD already exists, and
 | Build or fix a drag, swipe, sheet or hold | `gestures` (then `apple-feel` for the Flutter side) |
 | Look up Apple's spring values, momentum projection, materials or type tracking | `apple-design` |
 | Turn the owner's design corrections into written rules | `learn-taste` (only when asked) |
-| Change anything on saekhi.com - the 3D cloud, its scroll story, a page, a section, the words - or make it more animated, detailed or convincing | `scroll-3d-story` |
-| Choreograph scroll-driven motion (pinning, scrubbing, reveals) | `cinematic-scroll-storytelling`, `gsap-scrolltrigger-storytelling` |
-| Write three.js: scene, animation, lights, materials, post-processing | `threejs-fundamentals`, `threejs-animation`, `threejs-lighting`, `threejs-materials`, `threejs-postprocessing` |
+| Touch the 3D world on saekhi.com (three.js), or make it look richer or less poorly built | `web-3d-world` |
 
 `taste` and `ship-check` are the two most often skipped and the two most often
 needed: one decides whether the work should exist, the other whether it is
 actually finished.
-
-On **1 Dec 2026** the two website skills (`landing-page`, `web-3d-world`) were replaced by `scroll-3d-story`, and seven MIT skills were added from their authors with their licences beside them: `cinematic-scroll-storytelling` and `gsap-scrolltrigger-storytelling` (Meng To) and five `threejs-*` skills (CloudAI-X).
 
 The last three were **written on 28 Oct 2026** from research the owner asked
 for, after the investor note read like a list of red flags: how the owner wants
