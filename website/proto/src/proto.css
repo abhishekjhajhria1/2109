@@ -10,6 +10,7 @@ html { background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 17px/1.55 "Geist", system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+body::before { content: ""; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(3, 7, 15, .82) 0%, rgba(3, 7, 15, .55) 30%, rgba(3, 7, 15, 0) 56%); }
 .mono { font-family: "Geist Mono", ui-monospace, monospace; font-size: 12.5px; letter-spacing: .02em; color: var(--ink2); }
 .top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(18px + env(safe-area-inset-top, 0px)) max(4vw, 16px) 18px; pointer-events: none; }
 .top > * { pointer-events: auto; }
@@ -30,12 +31,12 @@ main { position: relative; z-index: 2; }
 .beat.on .copy { opacity: 1; transform: none; }
 .copy .mono { display: block; margin-bottom: 18px; color: var(--ice); }
 h1, h2 { font-weight: 500; letter-spacing: -.035em; line-height: 1.02; margin: 0; }
-h1 { font-size: clamp(42px, 5.4vw, 80px); }
+h1 { font-size: clamp(40px, 4.6vw, 68px); }
 h1 em, h2 em { font-style: normal; color: var(--ice); display: block; }
 h2 { font-size: clamp(36px, 4.4vw, 64px); }
 .copy p { color: var(--ink2); font-size: clamp(16.5px, 1.25vw, 19px); margin: 20px 0 0; max-width: 30em; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
-.facts { margin-top: 22px !important; }
+.copy .facts { margin-top: 22px; font-size: 12.5px; color: var(--ink2); }
 .wl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
 .wl input { flex: 1 1 220px; font: inherit; font-size: 16px; color: var(--ink); background: rgba(238, 243, 250, .06); border: 1px solid var(--line); border-radius: 999px; padding: 12px 18px; }
 .wl input:focus { outline: 2px solid var(--ice); outline-offset: 2px; }
@@ -53,6 +54,7 @@ h2 { font-size: clamp(36px, 4.4vw, 64px); }
 .loading { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; background: var(--bg); transition: opacity .8s, visibility .8s; }
 .loading.done { opacity: 0; visibility: hidden; }
 @media (max-width: 760px) {
+  body::before { background: linear-gradient(0deg, rgba(3, 7, 15, .8) 0%, rgba(3, 7, 15, 0) 45%); }
   .top .mono, .rail { display: none; }
   .beat { align-items: flex-end; padding-bottom: 9vh; min-height: 120vh; }
   .beat:first-child { min-height: 100svh; }

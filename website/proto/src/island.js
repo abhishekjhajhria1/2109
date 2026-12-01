@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { createStage, makePhone, makeMotes, startScroll, cursor, scramble, clamp, sm, lerp, rng } from "./common.js";
 
-const stage = createStage(document.getElementById("gl"), { fov: 34, exposure: 1.05, env: 0.35, bloom: 0.8, bloomAt: 0.85 });
+const stage = createStage(document.getElementById("gl"), { fov: 34, exposure: 1.05, env: 0.35, bloom: 0.75, bloomAt: 1.15 });
 const { scene, camera, renderer } = stage;
 scene.add(camera);
 scene.fog = new THREE.FogExp2("#050c18", 0.018);
@@ -34,8 +34,8 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(150, 48, 24), new THREE.Shader
 })));
 
 // ---------- lights ----------
-scene.add(new THREE.HemisphereLight("#8fb6ff", "#141c2a", 0.55));
-const moon = new THREE.DirectionalLight("#d3e4ff", 2.4);
+scene.add(new THREE.HemisphereLight("#8fb6ff", "#141c2a", 0.32));
+const moon = new THREE.DirectionalLight("#cfe0ff", 1.55);
 moon.position.set(-7, 11, 6); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048);
 Object.assign(moon.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
 moon.shadow.bias = -0.0005; moon.shadow.normalBias = 0.02; moon.shadow.radius = 3;
@@ -53,7 +53,7 @@ const g2 = cv.getContext("2d"), P = (x, z) => [(x + 6) / 12 * S, (z + 6) / 12 * 
 const PLACES = {
   home: [-2.6, 1.9], college: [1.5, -2.0], office: [3.0, 1.3], gym: [-2.7, -1.4], cafe: [0.4, 2.8], park: [-0.3, 0.1]
 };
-g2.fillStyle = "#e8e2d4"; g2.fillRect(0, 0, S, S);
+g2.fillStyle = "#cfc8b9"; g2.fillRect(0, 0, S, S);
 // soft variation, like a clay surface
 for (let i = 0; i < 1400; i++) { const [x, y] = [R() * S, R() * S]; g2.fillStyle = `rgba(${150 + R() * 60},${140 + R() * 50},${120 + R() * 40},${0.03 + R() * 0.04})`; g2.beginPath(); g2.arc(x, y, 6 + R() * 30, 0, 7); g2.fill(); }
 const lawn = (x, z, r, c) => { const [px, py] = P(x, z); const gr = g2.createRadialGradient(px, py, 0, px, py, r / 12 * S); gr.addColorStop(0, c); gr.addColorStop(0.75, c); gr.addColorStop(1, "rgba(184,200,160,0)"); g2.fillStyle = gr; g2.beginPath(); g2.arc(px, py, r / 12 * S, 0, 7); g2.fill(); };
@@ -109,8 +109,8 @@ for (let i = 0; i < 7; i++) { const c = crystal(1.2 + R() * 1.8, 0.16 + R() * 0.
 const coreLight = new THREE.PointLight("#58b6ff", 6, 7, 2); coreLight.position.set(0, -3.6, 0); scene.add(coreLight);
 
 // ---------- the town, in clay ----------
-const CLAY = new THREE.MeshStandardMaterial({ color: "#f2eee6", roughness: 0.78 });
-const CLAY2 = new THREE.MeshStandardMaterial({ color: "#e4dbcc", roughness: 0.8 });
+const CLAY = new THREE.MeshStandardMaterial({ color: "#d9d3c8", roughness: 0.8 });
+const CLAY2 = new THREE.MeshStandardMaterial({ color: "#c9bfaf", roughness: 0.82 });
 const ROOF = new THREE.MeshStandardMaterial({ color: "#d3c2ab", roughness: 0.75 });
 const DARK = new THREE.MeshStandardMaterial({ color: "#2b3442", roughness: 0.6 });
 const WIN = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.9, 1.05) });
@@ -245,10 +245,10 @@ people.castShadow = true; scene.add(people);
 
 // ---------- Saekhi: a small light that moves between the places, leaving a trail ----------
 const orb = new THREE.Group();
-orb.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.7, 1.4) })));
+orb.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.9, 1.0) })));
 const halo = new THREE.Mesh(new THREE.SphereGeometry(0.26, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.85, 0.35), transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
 orb.add(halo);
-const orbLight = new THREE.PointLight("#ffd28a", 4, 4, 2); orb.add(orbLight); scene.add(orb);
+const orbLight = new THREE.PointLight("#ffd28a", 2.2, 3, 2); orb.add(orbLight); scene.add(orb);
 const TRAIL = 70, trailPos = new Float32Array(TRAIL * 3), trailCol = new Float32Array(TRAIL * 3);
 const trailG = new THREE.BufferGeometry(); trailG.setAttribute("position", new THREE.BufferAttribute(trailPos, 3)); trailG.setAttribute("color", new THREE.BufferAttribute(trailCol, 3));
 const trail = new THREE.Line(trailG, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
@@ -315,12 +315,12 @@ const SCREENS = ["today", "capture", "plan", "todo", "today", "path", "you", "to
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const SHOTS = [
   { p: V(2, 7.5, 17), t: V(0, -1.0, 0) },                       // the whole island in the dark
-  { p: V(3.2, 2.1, 8.4), t: V(0.4, 0.5, 2.8), place: "cafe" },  // catches
-  { p: V(5.8, 3.4, 1.2), t: V(1.5, 0.4, -1.6), place: "college" }, // plans
-  { p: V(7.4, 3.6, 5.8), t: V(2.6, 1.0, 1.2), place: "office" },   // keeps up
-  { p: V(-6.8, 2.6, 2.6), t: V(-2.5, 0.3, -1.4), place: "gym" },   // speaks up
-  { p: V(-1.2, 6.2, -7.2), t: V(1.0, 0.6, -1.6), place: "college" }, // improves
-  { p: V(-6.0, 2.8, 6.4), t: V(-2.5, 0.4, 1.8), place: "home" },   // stays yours
+  { p: V(5.2, 3.8, 12.5), t: V(0.4, 0.3, 2.4), place: "cafe" },   // catches
+  { p: V(9.6, 5.4, 4.2), t: V(1.0, 0.2, -1.2), place: "college" },  // plans
+  { p: V(10.8, 5.6, 9.2), t: V(2.2, 0.9, 0.8), place: "office" },   // keeps up
+  { p: V(-10.6, 4.4, 5.2), t: V(-2.2, 0.2, -1.2), place: "gym" },   // speaks up
+  { p: V(-2.6, 9.6, -10.6), t: V(0.8, 0.4, -1.4), place: "college" }, // improves
+  { p: V(-9.6, 4.6, 9.6), t: V(-2.2, 0.3, 1.6), place: "home" },    // stays yours
   { p: V(-3, 11, 19), t: V(0, -1.6, 0) }                          // the close
 ];
 const ORB_AT = { cafe: V(0.4, 1.0, 2.8), college: V(1.5, 1.4, -2.0), office: V(3.0, 3.4, 1.3), gym: V(-2.7, 0.9, -1.4), home: V(-2.6, 1.3, 1.9) };
@@ -337,7 +337,7 @@ stage.onFrame((t, dt) => {
   // camera: between two visits, eased; a slow drift and a lean toward the pointer
   const i = Math.min(SHOTS.length - 2, Math.floor(story)), f = story - i, k = f * f * (3 - 2 * f);
   cp.lerpVectors(SHOTS[i].p, SHOTS[i + 1].p, k); ct.lerpVectors(SHOTS[i].t, SHOTS[i + 1].t, k);
-  cp.y += Math.sin(Math.PI * k) * 1.2;
+  cp.y += Math.sin(Math.PI * k) * 2.0;
   cp.x += Math.sin(t * 0.13) * 0.35 + pointer.x * 0.5; cp.y += Math.cos(t * 0.11) * 0.2 - pointer.y * 0.3;
   camera.position.copy(cp); camera.lookAt(ct);
   // composition: the world sits right of the words on a wide screen, above them on a phone
@@ -346,7 +346,7 @@ stage.onFrame((t, dt) => {
   // the phone: right of the island, floating, turning a little toward the pointer
   const b = Math.round(story), wide = W / H > 1;
   const show = sm(0.15, 0.85, story) * (1 - sm(6.3, 6.9, story) * 0.0);
-  phone.group.position.set(wide ? 0.07 : 0.03, (wide ? -0.004 : 0.03) + Math.sin(t * 0.9) * 0.003 - (1 - show) * 0.25, wide ? -0.4 : -0.5);
+  phone.group.position.set(wide ? 0.07 : 0.07, (wide ? -0.004 : 0.1) + Math.sin(t * 0.9) * 0.003 - (1 - show) * 0.25, wide ? -0.4 : -0.7);
   phone.group.rotation.set(0.04 + pointer.y * 0.06, -0.32 + pointer.x * 0.1 + (1 - show) * 0.8, 0.02);
   phone.setScreen(SCREENS[b] || "today");
   phone.setBanner(b === 4 ? sm(0, 0.6, t - (beatAt[4] || t)) : 0, ["Saekhi · now", "Leave for the gym, 10 min walk"]);

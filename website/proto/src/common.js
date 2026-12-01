@@ -57,7 +57,7 @@ export function createStage(canvas, opt) {
     W = innerWidth; H = innerHeight;
     const dpr = Math.min(devicePixelRatio || 1, cap);
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
-    bloom.resolution.set(W / 2, H / 2); camera.aspect = W / H; camera.updateProjectionMatrix();
+    bloom.resolution.set(W / 2, H / 2); camera.aspect = W / H; camera.fov = W / H < 1 ? (opt.fovTall || 54) : (opt.fov || 35); camera.updateProjectionMatrix();
   }
   addEventListener("resize", resize); resize();
   const subs = [];
@@ -99,7 +99,7 @@ export function makePhone(base) {
   const sw = W - 0.0034, sh = H - 0.0034;
   const sg = new THREE.ShapeGeometry(rrShape(sw, sh, R - 0.0017), 24), pos = sg.attributes.position, uv = sg.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / sw + 0.5, pos.getY(i) / sh + 0.5);
-  const screen = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  const screen = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: new THREE.Color(0.8, 0.8, 0.8), fog: false }));
   screen.position.z = D / 2 + B + 0.0002; g.add(screen);
   const glass = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: "#000000", roughness: 0.04, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, envMapIntensity: 1.4 }));
   glass.position.z = D / 2 + B + 0.0005; g.add(glass);
