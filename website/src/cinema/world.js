@@ -195,7 +195,8 @@ function cloudCells(size, seed) {
   return cells;
 }
 
-export function createWorld(canvas) {
+export function createWorld(canvas, opts) {
+  opts = opts || {};
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" }); }
@@ -294,12 +295,14 @@ export function createWorld(canvas) {
   motes.frustumCulled = false; scene.add(motes);
 
   // the blocks
-  var SIZE = 0.47, cells = cloudCells(SIZE), N = cells.length;
+  var SIZE = 0.47, cells = cloudCells(SIZE), N = cells.length, baseCol = new Float32Array(N * 3);
   var blockMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.82, metalness: 0, envMapIntensity: 1.1 });
   // light passing a little way into the blocks: shadowed faces keep a warm glow, like sugar or chalk
+  // at night, up on the stage, the blocks light themselves a little, like lanterns, so a chapter reads against the dark sky
+  var selfU = { value: 0 };
   blockMat.onBeforeCompile = function (sh) {
-    sh.uniforms.uGlow = glowU;
-    sh.fragmentShader = "uniform vec3 uGlow;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += uGlow * (0.6 + 0.4 * vNormal.y);");
+    sh.uniforms.uGlow = glowU; sh.uniforms.uSelf = selfU;
+    sh.fragmentShader = "uniform vec3 uGlow;\nuniform float uSelf;\n" + sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n totalEmissiveRadiance += uGlow * (0.6 + 0.4 * vNormal.y) + diffuseColor.rgb * uSelf * (0.75 + 0.25 * vNormal.y);");
   };
   var glowU = { value: new THREE.Color(0, 0, 0) };
   var blocks = new THREE.InstancedMesh(new RoundedBoxGeometry(SIZE, SIZE, SIZE, 4, SIZE * 0.08), blockMat, N);
@@ -308,10 +311,14 @@ export function createWorld(canvas) {
     var col = new THREE.Color();
     for (var i = 0; i < N; i++) {
       var c = cells[i], v = 0.9 + c.out * 0.18 + Math.min(c.open, 3) * 0.025 + Math.max(-0.08, Math.min(0.06, c.y * 0.05));
-      col.setScalar(Math.min(1, Math.max(0.74, v))); blocks.setColorAt(i, col);
+      col.setScalar(Math.min(1, Math.max(0.74, v))); blocks.setColorAt(i, col); baseCol[i * 3] = baseCol[i * 3 + 1] = baseCol[i * 3 + 2] = col.r;
     }
     blocks.instanceColor.needsUpdate = true;
   })();
+  // The story (story.js): formations the blocks fly through as the page scrolls,
+  // on a stage that hangs in front of the camera once it has looked up into the sky.
+  var forms = (opts.story || []).map(function (f) { return f(N, cells); }), storyT = 0;
+  var stage = { D: 16, U: 0.4, ox: 6, oy: 0.5 };
   // each block's turn when the cloud gathers itself again after a scatter
   var Rb = rng(7), delay = [];
   for (var b = 0; b < N; b++) delay.push(Rb() * 0.35 + (cells[b].y + 1) * 0.08);
@@ -355,6 +362,9 @@ export function createWorld(canvas) {
       A.pos.set(0, 1.0, 15.5); A.look.set(0, 6.6, 0); A.cloud.set(0, 2.2, 0); A.s = 0.8;
       B.pos.set(0, 1.0, 15.5); B.look.set(0, 7.0, 0); B.cloud.set(0, 2.1, 0); B.s = 0.78;
     }
+    if (aspect >= 1.1) { stage.U = 0.4; stage.ox = aspect > 1.45 ? 6 : 4.5; stage.oy = 0.5; }
+    else { stage.U = opts.phoneU || 0.42; stage.ox = opts.phoneOx || 0; stage.oy = opts.phoneOy == null ? 8 : opts.phoneOy; }
+    if (aspect >= 1.1 && opts.deskOx != null) stage.ox = opts.deskOx;
     camera.aspect = aspect; placeCamera(); aimSun();
   }
   // Lift: 0 on the meadow, 1 looking up into the sky (45 degrees), where the
@@ -440,10 +450,20 @@ export function createWorld(canvas) {
   }
   // The cloud: every block in its cell, the whole turned a little so its sides
   // show, bobbing slowly; a tap whirls it apart and it gathers itself again.
+  var fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), upv = new THREE.Vector3(), org = new THREE.Vector3(), qs = new THREE.Quaternion(), qt = new THREE.Quaternion(), ev = new THREE.Euler(), lp = new THREE.Vector3(), ta = [0, 0, 0], tb = [0, 0, 0], colTmp = new THREE.Color();
   function placeBlocks() {
     var bob = still ? 0 : Math.sin(t * 0.5) * 0.06, sway = still ? 0 : Math.sin(t * 0.17) * 0.05;
     var yaw = 0.42 + sway, cs = Math.cos(yaw), sn = Math.sin(yaw), S = cloudS;
     var qr = new THREE.Quaternion(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2));
+    // the stage: in front of the camera, turned a little so the blocks show their sides
+    var stageK = forms.length ? smooth(0.06, 0.8, lift) : 0, A = null, B = null, f = 0;
+    if (stageK > 0) {
+      camera.updateMatrixWorld();
+      fwd.set(0, 0, -1).applyQuaternion(camera.quaternion); rgt.set(1, 0, 0).applyQuaternion(camera.quaternion); upv.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      org.copy(camera.position).addScaledVector(fwd, stage.D).addScaledVector(rgt, stage.ox * stage.U).addScaledVector(upv, stage.oy * stage.U);
+      ev.set(0.2, -0.38 + (still ? 0 : Math.sin(t * 0.23) * 0.07), 0, "YXZ"); qt.setFromEuler(ev); qs.copy(camera.quaternion).multiply(qt);
+      var T = Math.min(forms.length - 1, Math.max(0, storyT)), ai = Math.floor(T); A = forms[ai]; B = forms[Math.min(forms.length - 1, ai + 1)]; f = T - ai;
+    }
     for (var i = 0; i < N; i++) {
       var c = cells[i], x = c.x * S, y = c.y * S, z = c.z * S;
       pv.set(cloudC.x + x * cs + z * sn, cloudC.y + y + bob, cloudC.z - x * sn + z * cs); qa.copy(qr);
@@ -453,18 +473,37 @@ export function createWorld(canvas) {
       var tx = 0, ty = 0, tz = 0;
       if (hasPointer && !still && lift < 0.3 && sk < 0.05) {
         var ro = ray.ray.origin, rd = ray.ray.direction, wx = pv.x - ro.x, wy = pv.y - ro.y, wz = pv.z - ro.z, pr = wx * rd.x + wy * rd.y + wz * rd.z;
-        var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, f = Math.max(0, 1 - qd / (0.85 * S / 0.62));
-        f = f * f * 0.42 * S / 0.62; tx = qx / qd * f; ty = qy / qd * f; tz = qz / qd * f + f * 0.3;
+        var qx = wx - rd.x * pr, qy = wy - rd.y * pr, qz = wz - rd.z * pr, qd = Math.sqrt(qx * qx + qy * qy + qz * qz) || 1, ff = Math.max(0, 1 - qd / (0.85 * S / 0.62));
+        ff = ff * ff * 0.42 * S / 0.62; tx = qx / qd * ff; ty = qy / qd * ff; tz = qz / qd * ff + ff * 0.3;
       }
       offs3[i * 3] += (tx - offs3[i * 3]) * 0.1; offs3[i * 3 + 1] += (ty - offs3[i * 3 + 1]) * 0.1; offs3[i * 3 + 2] += (tz - offs3[i * 3 + 2]) * 0.1;
       pv.x += offs3[i * 3]; pv.y += offs3[i * 3 + 1]; pv.z += offs3[i * 3 + 2];
-      var s1 = S * (0.975 + (c.s - 0.99) * 0.3); sv.set(s1, s1, s1);
+      var s1 = S * (0.975 + (c.s - 0.99) * 0.3), cr = baseCol[i * 3], cg = cr, cb = cr;
+      if (stageK > 0) {
+        // each block leaves a little after the one before it, and arcs as it flies
+        var d = delay[i] / 0.65, fi = smooth(0, 1, (f - d * 0.32) / 0.68), ki = smooth(0, 1, (stageK - d * 0.3) / 0.7);
+        ta[0] = A.pos[i * 3]; ta[1] = A.pos[i * 3 + 1]; ta[2] = A.pos[i * 3 + 2]; if (A.dyn && !still) A.dyn(i, t, ta);
+        tb[0] = B.pos[i * 3]; tb[1] = B.pos[i * 3 + 1]; tb[2] = B.pos[i * 3 + 2]; if (B.dyn && !still) B.dyn(i, t, tb);
+        var arc = Math.sin(Math.PI * fi);
+        lp.set(ta[0] + (tb[0] - ta[0]) * fi, ta[1] + (tb[1] - ta[1]) * fi + arc * (0.6 + (i % 5) * 0.25) + (still ? 0 : Math.sin(t * 0.9 + i * 0.37) * 0.06), ta[2] + (tb[2] - ta[2]) * fi + arc * 2.2);
+        lp.multiplyScalar(stage.U).applyQuaternion(qs).add(org);
+        var spin = A.spin[i] * (1 - fi) + B.spin[i] * fi + arc * 0.8;
+        if (spin > 0.01 && !still) { ev.set(t * 0.7 * spin + i, t * 0.5 * spin + i * 0.3, 0); qc.setFromEuler(ev); qt.copy(qs).slerp(qc.premultiply(qs), Math.min(1, spin)); } else qt.copy(qs);
+        var ss = (A.scl[i] + (B.scl[i] - A.scl[i]) * fi) * stage.U / SIZE;
+        pv.lerp(lp, ki); qa.slerp(qt, ki); s1 = s1 + (ss - s1) * ki;
+        var r2 = A.col[i * 3] + (B.col[i * 3] - A.col[i * 3]) * fi, g2 = A.col[i * 3 + 1] + (B.col[i * 3 + 1] - A.col[i * 3 + 1]) * fi, b2 = A.col[i * 3 + 2] + (B.col[i * 3 + 2] - A.col[i * 3 + 2]) * fi;
+        colTmp.setRGB(r2, g2, b2, THREE.SRGBColorSpace);
+        cr += (colTmp.r - cr) * ki; cg += (colTmp.g - cg) * ki; cb += (colTmp.b - cb) * ki;
+      }
+      sv.set(s1, s1, s1);
       m4.compose(pv, qa, sv); blocks.setMatrixAt(i, m4);
+      if (forms.length) { colTmp.setRGB(cr, cg, cb); blocks.setColorAt(i, colTmp); }
     }
-    blocks.instanceMatrix.needsUpdate = true;
+    blocks.instanceMatrix.needsUpdate = true; if (forms.length) blocks.instanceColor.needsUpdate = true;
     // the cloud's shadow on the hill, a little toward you and away from the sun
     grassU.uShadow.value.set(cloudC.x + (sun.dir.x < 0 ? 1.0 : -1.0) * S, cloudC.z - 0.4, 4.6 * S, 2.2 * S);
-    grassU.uShadowK.value = (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8);
+    grassU.uShadowK.value = (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8) * (1 - stageK);
+    selfU.value = (sun.moon ? 0.42 : 0.0) * stageK;
   }
 
   // Up in the sky only the sky is drawn: the meadow and the motes
@@ -473,12 +512,12 @@ export function createWorld(canvas) {
     if (!W) return;
     if (!still) { lean.x += (lean.tx - lean.x) * 0.04; lean.y += (lean.ty - lean.y) * 0.04; intro = Math.min(1, intro + 1 / 150); }
     placeCamera();
-    var meadow = lift < 0.97, cloudSeen = lift < 0.9;
+    var meadow = lift < 0.97, cloudSeen = lift < 0.9 || forms.length > 0;
     grass.visible = daisies.visible = cups.visible = ground.visible = motes.visible = meadow; blocks.visible = cloudSeen;
     if (lift < 0.5) cursorOnHill();
     skyU.uStars.value = L.stars * (1 - 0.45 * lift);
     grassU.uCam.value.copy(camera.position); grassU.uTime.value = t; skyU.uTime.value = t; film.uniforms.uTime.value = t; moteU.uTime.value = t;
-    if (cloudSeen) { placeBlocks(); renderer.shadowMap.needsUpdate = renderer.shadowMap.needsUpdate || (Math.round(t * 60) % 2 === 0) || still; }
+    if (cloudSeen) { placeBlocks(); renderer.shadowMap.needsUpdate = renderer.shadowMap.needsUpdate || (lift < 0.9 && ((Math.round(t * 60) % 2 === 0) || still)); }
     composer.render();
     renderer.shadowMap.needsUpdate = false;
   }
@@ -499,7 +538,7 @@ export function createWorld(canvas) {
       frames2 = 0; slow = 0;
     }
   }
-  function inSky() { return lift >= 0.999; }
+  function inSky() { return lift >= 0.999 && !forms.length; }
   function loop(now) {
     raf = 0; if (!running || !visible) { last = 0; return; }
     t += 1 / 60; if (!inSky()) adapt(now); render();
@@ -518,6 +557,8 @@ export function createWorld(canvas) {
     // 0 the opening's framing, 1 the footer's
     setView: function (v) { v = v ? 1 : 0; if (v !== view) { view = v; if (!raf) render(); } },
     setHour: function (h) { L = lightAt(h); applyLight(); if (!raf) render(); },
-    scatter: function () { if (still || lift > 0.3) return; if (t - scatterAt > 4.5) { scatterAt = t; kick(); } }
+    scatter: function () { if (still || lift > 0.3) return; if (t - scatterAt > 4.5) { scatterAt = t; kick(); } },
+    // where the story is: 0 the first formation ... the last; between two, the blocks are on their way
+    setStory: function (v) { if (Math.abs(v - storyT) < 0.0005) return; storyT = v; if (!raf) { if (still || inSky()) render(); else kick(); } }
   };
 }

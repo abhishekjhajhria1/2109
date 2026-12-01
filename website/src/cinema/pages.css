@@ -174,3 +174,8 @@
 .groupsx .px { width: 40px; height: 40px; margin-bottom: 10px; }
 .note .px { width: 40px; height: 40px; }
 .grp-full .gh { align-self: start; }
+
+/* the 404 fills the first screen, so the footer does not call the blocks home before they have built the question */
+.page[data-page="lost"] .phead { min-height: 100vh; min-height: 100svh; }
+/* on a phone the emblem is a small badge at the top right of the head; the title leaves it room */
+@media (max-width: 760px) { .page .phead h1 { max-width: 68%; } }

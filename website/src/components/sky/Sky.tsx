@@ -36,7 +36,7 @@ const LIGHT = (
   </div>
 );
 
-export function SkyShell({ current, children }: { current?: string; children: ReactNode }) {
+export function SkyShell({ current, page, children }: { current?: string; page?: string; children: ReactNode }) {
   return (
     <>
       <canvas id="world" aria-hidden="true" />
@@ -55,7 +55,7 @@ export function SkyShell({ current, children }: { current?: string; children: Re
           </div>
         </div>
       </header>
-      <main id="main" className="page">{children}</main>
+      <main id="main" className="page" data-page={page}>{children}</main>
       <footer className="foot" id="foot">
         <div className="w">
           <div className="brand">
@@ -78,35 +78,12 @@ export function Px({ name }: { name: string }) {
   return <span className="px" dangerouslySetInnerHTML={{ __html: pixelSVG(name) }} />;
 }
 
-/**
- * The page's chapter of the story, in pixels (src/cinema/pixelworld.js): people
- * carrying the day's blocks and Saekhi's eaglet doing the carrying. The same
- * scene is the card that led here from the page before, so in browsers with
- * view transitions it grows into place as the page opens.
- */
-export function PageScene({ name, label }: { name: string; label: string }) {
-  return (
-    <section className="scene-band">
-      <div className="w">
-        <div className="pixwin big">
-          <canvas className="pix" data-pix={name} data-h="52" role="img" aria-label={label} style={{ viewTransitionName: `px-${name}` }} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /** Where the story goes next: the next page's scene, small, as the way there. */
-export function NextChapter({ href, title, line, name }: { href: string; title: string; line: string; name?: string }) {
+export function NextChapter({ href, title, line, chapter }: { href: string; title: string; line: string; chapter?: number }) {
   return (
-    <section className="nextch">
+    <section className="nextch" data-chapter={chapter}>
       <div className="w">
         <a className="chap-card wide" href={href}>
-          {name && (
-            <span className="pixwin">
-              <canvas className="pix" data-pix={name} data-h="48" data-scale="3" aria-hidden="true" style={{ viewTransitionName: `px-${name}` }} />
-            </span>
-          )}
           <span className="ct"><span className="cn">Next chapter</span><b>{title}</b><small>{line}</small></span>
         </a>
       </div>
@@ -115,9 +92,9 @@ export function NextChapter({ href, title, line, name }: { href: string; title: 
 }
 
 /** The top of a page: what it is, in one line, and a line under it. */
-export function PageHead({ kicker, title, children }: { kicker?: string; title: ReactNode; children?: ReactNode }) {
+export function PageHead({ kicker, title, chapter, children }: { kicker?: string; title: ReactNode; chapter?: number; children?: ReactNode }) {
   return (
-    <section className="phead">
+    <section className="phead" data-chapter={chapter}>
       <div className="w">
         {kicker && <p className="kicker">{kicker}</p>}
         <h1>{title}</h1>
@@ -128,9 +105,9 @@ export function PageHead({ kicker, title, children }: { kicker?: string; title: 
 }
 
 /** A long read with its contents beside it on wide screens; the words are the content files', unchanged. */
-export function Prose({ toc, html }: { toc: [string, string][]; html: string }) {
+export function Prose({ toc, html, chapter }: { toc: [string, string][]; html: string; chapter?: number }) {
   return (
-    <section className="read">
+    <section className="read" data-chapter={chapter}>
       <div className="w rgrid">
         <nav className="toc" aria-label="On this page">
           <ul>{toc.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ul>
@@ -147,7 +124,7 @@ export function Everything() {
     <section className="all">
       <div className="w">
         {EVERYTHING.map((g) => (
-          <article key={g.id} className="grp-full" id={g.id}>
+          <article key={g.id} className="grp-full" id={g.id} data-chapter={EVERYTHING.indexOf(g) + 2} data-wide="">
             <div className="gh">
               <Px name={GROUP_PIXEL[g.id] ?? "catch"} />
               <p className="n">{g.items.length}</p>
@@ -162,9 +139,9 @@ export function Everything() {
 }
 
 /** Every fair question. */
-export function Questions() {
+export function Questions({ chapter }: { chapter?: number }) {
   return (
-    <section className="faq">
+    <section className="faq" data-chapter={chapter}>
       <div className="w">
         <h2>Fair questions.</h2>
         <div className="qs">

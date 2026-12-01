@@ -6,8 +6,7 @@ import "@fontsource-variable/instrument-sans/wdth.css";
 import "../cinema/cinema.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
 import { EVERYTHING, EVERYTHING_COUNT } from "../content/home";
-import { mountScenes } from "../cinema/scenes.js";
-import { mountPixels } from "../cinema/pixelworld.js";
+import { HOME_STORY } from "../cinema/story.js";
 import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
 
 (function () {
@@ -32,26 +31,45 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
   var world = { ok: false }, hour = 12, worldReady = false;
   initDaylight(function (h) { hour = h; paintSky(h); if (world.ok) world.setHour(h); });
   import("../cinema/world.js").then(function (m) {
-    world = m.createWorld(canvas);
+    world = m.createWorld(canvas, { story: HOME_STORY });
     if (!world.ok) return;
     world.setHour(hour); worldReady = true; place();
     requestAnimationFrame(function () { root.classList.add("world-on"); });
   });
 
   var hero = document.getElementById("top"), foot = document.getElementById("foot"), bar = document.querySelector(".bar"), lift = 0;
+  // The story's clock: each chapter holds its formation while its words are on
+  // screen, and the blocks fly to the next one in the gap between two chapters.
+  var chapters = Array.prototype.slice.call(document.querySelectorAll("[data-chapter]")), centers = [], rail = Array.prototype.slice.call(document.querySelectorAll("#rail li")), tale = document.getElementById("what");
+  function measure() { centers = chapters.map(function (c) { var r = c.getBoundingClientRect(); return r.top + scrollY + Math.min(r.height, innerHeight) / 2; }); }
+  function storyAt(v) {
+    if (!centers.length) return 0;
+    if (v <= centers[0]) return 0;
+    for (var i = 0; i < centers.length - 1; i++) {
+      if (v < centers[i + 1]) { var fr = (v - centers[i]) / (centers[i + 1] - centers[i]); return i + smooth(0.3, 0.8, fr); }
+    }
+    return centers.length - 1;
+  }
+  addEventListener("load", measure); addEventListener("resize", measure);
   function place() {
+    if (!centers.length) measure();
     var y = window.scrollY, vh = innerHeight, heroH = hero.offsetHeight, footTop = foot.offsetTop;
     var up = smooth(heroH * 0.04, heroH * 0.62, y), down = smooth(footTop - vh * 0.95, footTop - vh * 0.1, y);
     lift = up * (1 - down);
     var view = y > (heroH + footTop - vh) / 2 ? 1 : 0;
     if (worldReady) {
       world.setView(view);
+      world.setStory(storyAt(y + vh * 0.5));
       if (still) { world.setLift(0); veil.style.opacity = String(lift); }
       else { world.setLift(lift); veil.style.opacity = "0"; }
     }
     var atFoot = y > footTop - vh * 0.35;
     bar.classList.toggle("over", y > 40 && !atFoot);
     bar.classList.toggle("atfoot", atFoot);
+    // the rail: which chapter you are in, while you are in the story
+    var tr = tale.getBoundingClientRect(), inTale = tr.top < vh * 0.5 && tr.bottom > vh * 0.5, st = Math.round(storyAt(y + vh * 0.5));
+    rail[0] && rail[0].parentNode.classList.toggle("on", inTale);
+    rail.forEach(function (d, i) { d.classList.toggle("on", i === st); });
   }
   addEventListener("scroll", place, { passive: true });
   addEventListener("resize", place);
@@ -119,12 +137,10 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
   var TOLD = { general: "This page is about everyone again", student: "This page is now a college student's", engineer: "This page is now an engineer's", manager: "This page is now a manager's" };
   function toast(text) { toastEl.textContent = text; toastEl.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 2400); }
   function setHTML(id, html) { document.getElementById(id).innerHTML = html; }
-  var scenes = mountScenes(document.getElementById("what"));
   function apply(key, fromTap) {
     var close = CLOSE[key] || CLOSE.general;
     root.setAttribute("data-who", key);
     setHTML("closeLine", close[0] + "<br>" + close[1]);
-    scenes.setRole(key);
     document.getElementById("whoName").textContent = NAMES[key] || NAMES.general;
     menu.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.who === key ? "true" : "false"); });
     if (fromTap) { try { localStorage.setItem("saekhi-who", key); } catch (e) {} }
@@ -162,7 +178,6 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
 
   /* Everything that works, in its groups, from src/content/home.ts - the one inventory the guide reads too. */
   document.querySelectorAll("[data-px]").forEach(function (el) { el.innerHTML = pixelSVG(el.getAttribute("data-px")); });
-  mountPixels();
   var allCount = document.getElementById("allCount"); if (allCount) allCount.textContent = EVERYTHING_COUNT;
   (function () {
     function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }

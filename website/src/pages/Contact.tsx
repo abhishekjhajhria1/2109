@@ -1,16 +1,15 @@
-import { SkyShell, PageHead, PageScene, NextChapter, Px } from "@/components/sky/Sky";
+import { SkyShell, PageHead, NextChapter, Px } from "@/components/sky/Sky";
 import { BETA_MAIL } from "@/lib/utils";
 
 /** One address for everything, and the two reasons people write. */
 export default function Contact() {
   return (
-    <SkyShell current="/contact">
-      <PageHead kicker="Contact" title="Say hello.">
+    <SkyShell current="/contact" page="contact">
+      <PageHead kicker="Contact" title="Say hello." chapter={1}>
         <p>One address for everything. A person reads it.</p>
         <a className="mail" href="mailto:hello@saekhi.com">hello@saekhi.com</a>
       </PageHead>
-      <PageScene name="contact" label="Saekhi's eaglet carries a letter to the mailbox, and a heart comes back" />
-      <section className="duo2">
+      <section className="duo2" data-chapter={2}>
         <div className="w two">
           <article className="cube note" id="beta">
             <Px name="phone" />
