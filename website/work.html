@@ -6,8 +6,7 @@
 <title>Saekhi for engineers and managers</title>
 <meta name="description" content="Your workday handled, your field mapped: what Saekhi does around your meetings, and roadmaps from system design to the balance sheet.">
 <link rel="canonical" href="https://saekhi.com/work">
-<meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1917" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#4c86c6">
 <meta property="og:site_name" content="Saekhi">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://saekhi.com/work">
@@ -19,11 +18,11 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script>document.documentElement.classList.add("js")</script>
+<script>(function(){var r=document.documentElement,c="auto";r.classList.add("js");try{var v=localStorage.getItem("saekhi-light");if(v==="day"||v==="night")c=v}catch(e){}var h=new Date().getHours(),n=h<6||h>=19;r.setAttribute("data-light",c==="auto"?(n?"night":"day"):c);r.setAttribute("data-light-choice",c)})()</script>
 <script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/investors*"}}]},"eagerness":"conservative"}]}</script>
 </head>
 <body>
 <div id="root"><!--app--></div>
-<script type="module" src="/src/entries/work.tsx"></script>
+<script type="module" src="/src/entries/work.js"></script>
 </body>
 </html>

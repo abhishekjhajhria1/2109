@@ -5,7 +5,8 @@ import Lenis from "lenis";
 import "@fontsource-variable/instrument-sans/wdth.css";
 import "../cinema/cinema.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
-import { EVERYTHING_COUNT } from "../content/home";
+import { EVERYTHING, EVERYTHING_COUNT } from "../content/home";
+import { mountScenes } from "../cinema/scenes.js";
 
 (function () {
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -13,42 +14,7 @@ import { EVERYTHING_COUNT } from "../content/home";
   root.setAttribute("data-who", "general");
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
 
-  /* What changes with the role: the problems, and the closing line. */
-  var PERSONAS = {
-    general: {
-      solveLabel: "The problems, and what Saekhi does",
-      solve: [
-        ["Things arrive in a dozen apps", "It catches.", "Share from any app, keep a screenshot, say it out loud. Dates, links and numbers are pulled out for you.", ["A notice photo in the class group", "A release plan screenshot", "A budget date in an email"]],
-        ["A list isn't a day", "It plans.", "Today around your classes or your calendar's busy hours, with one thing to do next and the reason why.", ["Study around lectures and labs", "PR reviews between meetings", "The deck before the QBR"]],
-        ["The day goes sideways", "It keeps up.", "Reminders ring when you said. While you're busy, the people you pick hear when you're free. What can wait, waits.", ["Five messages during lab", "Pinged mid-incident", "Three people waiting on a reply"]],
-        ["No time to get better", "It grows you.", "Roadmaps for your field, and what you learn comes back just before you'd forget it.", ["SDE-1 and CAT Quant", "System design and Rust", "Product management and the Ledger"]]]
-    },
-    student: {
-      solveLabel: "A college student's problems, and what Saekhi does",
-      solve: [
-        ["Notices arrive as photos in the class group", "Your semester, from a photo.", "A photo of the timetable or a notice becomes your classes, rooms and dates, each one tap from a reminder."],
-        ["Attendance slips toward 75%", "Attendance, kept for you.", "After each class, I was there or Missed it in one tap. Ask “Can I miss Physics?” and Saekhi tells you what your attendance can take."],
-        ["Mid-sems, assignments and placements in one month", "Study time that fits.", "Study blocks placed around classes and labs, and Study mode keeps the phone quiet until the block ends."],
-        ["You learn it for the exam, and it's gone by placements", "It stays learned.", "What you learn comes back just before you'd forget it, on roadmaps for SDE-1, DSA patterns, CAT and more."]]
-    },
-    engineer: {
-      solveLabel: "An engineer's problems, and what Saekhi does",
-      solve: [
-        ["Context switching, all day", "One place for what lands.", "Share anything from any app. Dates, links and numbers come out of screenshots and PDFs, one tap from a reminder."],
-        ["Pinged while you're in a review", "It speaks for you.", "The people you pick hear when you're free, once. Afterwards: who wrote, and about what."],
-        ["Another ticket, another yes", "See the cost first.", "“What if I take the migration?” Your week planned twice, before you agree."],
-        ["A new stack every quarter", "Keep up without cramming.", "Roadmaps from system design to Rust, recall before you forget, and a browser extension to save what you read at your desk."]]
-    },
-    manager: {
-      solveLabel: "A manager's problems, and what Saekhi does",
-      solve: [
-        ["Back-to-back from nine to six", "The day, in one look.", "A morning brief at the time you choose: what's due, what's waiting on you, and the one thing to do first."],
-        ["Everyone needs an answer now", "Replies, handled.", "Busy replies while you're in a room, and a draft or an event from one line: “schedule coffee with Max at 4”."],
-        ["More asks than hours", "Say yes on purpose.", "What if weighs every new commitment. What can wait says what can move, and never touches what's due today."],
-        ["“Where did I note that?”", "Your notes, answered.", "Ask what you kept and see where each answer came from. A Sunday look back shows where the week went."]]
-    }
-  };
-
+  /* What changes with the role: the four scenes (scenes.js), the closing line and the accent. */
   var CLOSE = {
     general: ["Less on your mind.", "More in it."],
     student: ["Less chasing.", "More learning."],
@@ -151,12 +117,12 @@ import { EVERYTHING_COUNT } from "../content/home";
   var TOLD = { general: "This page is about everyone again", student: "This page is now a college student's", engineer: "This page is now an engineer's", manager: "This page is now a manager's" };
   function toast(text) { toastEl.textContent = text; toastEl.classList.add("on"); clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, 2400); }
   function setHTML(id, html) { document.getElementById(id).innerHTML = html; }
+  var scenes = mountScenes(document.getElementById("what"));
   function apply(key, fromTap) {
-    var v = PERSONAS[key] || PERSONAS.general, close = CLOSE[key] || CLOSE.general;
+    var close = CLOSE[key] || CLOSE.general;
     root.setAttribute("data-who", key);
     setHTML("closeLine", close[0] + "<br>" + close[1]);
-    setHTML("solveLabel", v.solveLabel);
-    setHTML("sgrid", v.solve.map(function (s) { return '<article><p class="prob">' + s[0] + "</p><h3>" + s[1] + "</h3><p>" + s[2] + "</p>" + (s[3] ? '<p class="ex">' + s[3].map(function (e) { return "<span>" + e + "</span>"; }).join("") + "</p>" : "") + "</article>"; }).join(""));
+    scenes.setRole(key);
     document.getElementById("whoName").textContent = NAMES[key] || NAMES.general;
     menu.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.who === key ? "true" : "false"); });
     if (fromTap) { try { localStorage.setItem("saekhi-who", key); } catch (e) {} }
@@ -192,11 +158,19 @@ import { EVERYTHING_COUNT } from "../content/home";
     sheet.addEventListener("close", function () { if (lenis) lenis.start(); });
   }
 
-  /* The count of what works, from src/content/home.ts, the one inventory the guide reads too. */
+  /* Everything that works, in its groups, from src/content/home.ts - the one inventory the guide reads too. */
   var allCount = document.getElementById("allCount"); if (allCount) allCount.textContent = EVERYTHING_COUNT;
+  (function () {
+    function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+    var words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+    document.getElementById("groupCount").textContent = words[EVERYTHING.length] || String(EVERYTHING.length);
+    document.getElementById("groups").innerHTML = EVERYTHING.map(function (g) {
+      return '<a class="grp" href="/guide#' + esc(g.id) + '"><b>' + g.items.length + "</b><span>" + esc(g.title) + "</span><small>" + esc(g.what) + "</small></a>";
+    }).join("");
+  })();
 
   var start = "general";
-  try { var saved = localStorage.getItem("saekhi-who"); if (saved && PERSONAS[saved]) start = saved; } catch (e) {}
+  try { var saved = localStorage.getItem("saekhi-who"); if (saved && CLOSE[saved]) start = saved; } catch (e) {}
   apply(start, false);
 
   // Smooth scrolling, the same feel as before; in-page links glide.

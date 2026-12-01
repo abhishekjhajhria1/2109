@@ -1,16 +1,13 @@
-import { Page } from "@/components/site/Page";
-import { Button } from "@/components/ui/button";
+import { SkyShell, PageHead } from "@/components/sky/Sky";
 
+/** Any path that is not a file. */
 export default function NotFound() {
   return (
-    <Page eyebrow="404" title="Nothing kept here." lede="This page does not exist, or it moved.">
-      <section className="pb-32">
-        <div className="container text-center">
-          <Button href="/" size="lg" arrow>
-            Back to the start
-          </Button>
-        </div>
-      </section>
-    </Page>
+    <SkyShell>
+      <PageHead kicker="404" title="Nothing kept here.">
+        <p>This page does not exist, or it moved.</p>
+        <div className="acts"><a className="btn" href="/">Back to the start</a></div>
+      </PageHead>
+    </SkyShell>
   );
 }
