@@ -1,29 +1,19 @@
-// saekhi.com's home page behaviour (see src/cinema/cinema.css for what the page is).
-// The libraries come from npm and are bundled; the page logic is the prototype's.
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+// saekhi.com's home page (see src/cinema/cinema.css for what the page is).
+// One world behind the whole page (src/cinema/world.js): the scroll lifts the
+// camera from the meadow into the sky and brings it back down at the footer.
 import Lenis from "lenis";
-import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/instrument-sans/wdth.css";
 import "../cinema/cinema.css";
-import { initDaylight } from "../cinema/daylight.js";
+import { initDaylight, paintSky } from "../cinema/daylight.js";
 import { EVERYTHING_COUNT } from "../content/home";
 
-window.gsap = gsap;
-window.ScrollTrigger = ScrollTrigger;
-window.Lenis = Lenis;
 (function () {
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var root = document.documentElement;
   root.setAttribute("data-who", "general");
+  function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
 
-  /* The day's things on the blocks, one column a day (0 = Mon ... 4 = Fri). */
-  var TAGS = {
-    general: [["Stand-up 9:30", 0], ["Call Riya", 0], ["Reply to Arjun", 1], ["Review moved", 1], ["Invoice 4471", 2], ["Vendor review?", 2], ["Gym 7 am", 3], ["Numbers by EOD", 3], ["Dentist", 4], ["Form due Fri", 4], ["Deck at 6", 4], ["Read: Raft", 2]],
-    student: [["Lab record", 0], ["Assignment 3", 0], ["Club meeting", 1], ["Call home", 1], ["Attendance 74%", 1], ["Placement drive", 2], ["Hostel fee", 2], ["Mid-sem", 3], ["Project review", 3], ["Viva", 4], ["Internship form", 4], ["Mess bill", 4]],
-    engineer: [["Stand-up", 0], ["PR review", 0], ["Release plan", 1], ["On-call", 1], ["Reply to Dev", 1], ["Migration?", 2], ["1:1", 2], ["Design doc", 3], ["Incident review", 3], ["Read: Raft", 3], ["Ticket 2231", 4], ["Deploy", 4]],
-    manager: [["Morning brief", 0], ["Hiring sync", 0], ["Budget review", 1], ["1:1 with Arjun", 1], ["Approve leave", 1], ["Vendor call", 2], ["Team offsite?", 2], ["Reply to Finance", 2], ["Follow-ups", 3], ["Board notes", 3], ["QBR deck", 4], ["Roadmap review", 4]]
-  };
-  /* What changes with the role: the problems label, the four problems, the blocks' labels and the close. */
+  /* What changes with the role: the problems, and the closing line. */
   var PERSONAS = {
     general: {
       solveLabel: "The problems, and what Saekhi does",
@@ -66,56 +56,44 @@ window.Lenis = Lenis;
     manager: ["Fewer loose ends.", "More leading."]
   };
 
-  /* Headline letters */
-  function splitLetters(root) {
-    root.querySelectorAll(".split").forEach(function (el) {
-      el.innerHTML = el.textContent.split(" ").map(function (word) {
-        return '<span class="wd">' + word.split("").map(function (c) { return '<span class="ch">' + c + "</span>"; }).join("") + "</span>";
-      }).join(" ");
-    });
-  }
-  var headline = document.getElementById("headline");
-  splitLetters(headline);
-
-  /* ---------- The world: the day's blocks lie in the grass, then rise into a cloud ---------- */
-  function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
-  // The 3D world arrives in its own file, after the words and buttons already work.
-  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; }, scatter: function () {}, setTags: function () {}, sortWeek: function () {} };
-  var land = stub, land2 = stub, lastTags = null;
-  initDaylight(function (hour) { land.setHour(hour); land2.setHour(hour); });
+  /* ---------- The world ---------- */
+  // Until the 3D arrives (or if it never does) the veil is the sky: a plain
+  // gradient in the hour's colours. Under Reduce Motion the camera never
+  // moves; the veil fades in over the meadow instead.
+  var canvas = document.getElementById("world"), veil = document.getElementById("veil");
+  var world = { ok: false }, hour = 12, worldReady = false;
+  initDaylight(function (h) { hour = h; paintSky(h); if (world.ok) world.setHour(h); });
   import("../cinema/world.js").then(function (m) {
-    land = m.createWorld(document.getElementById("land"), { lift: lastLift, tagLayer: document.getElementById("tags1") });
-    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, fixed: true, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2, tagLayer: document.getElementById("tags2") });
-    if (lastHour != null) { land.setHour(lastHour); land2.setHour(lastHour); }
-    if (lastTags) land.setTags(lastTags);
-    land.setLift(lastLift);
+    world = m.createWorld(canvas);
+    if (!world.ok) return;
+    world.setHour(hour); worldReady = true; place();
+    requestAnimationFrame(function () { root.classList.add("world-on"); });
   });
 
-  // Three beats: the day in the grass and then in a storm; Saekhi sorts it into a week; Saekhi carries it.
-  var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headM = document.getElementById("headM"), headB = document.getElementById("headB");
-  var pinEl = document.querySelector(".storm .pin"), atEnd = false, factsEl = document.getElementById("facts");
-  function beat(el, inAt, outAt, p) {
-    var i = smooth(inAt, inAt + 0.08, p), o = outAt == null ? 0 : smooth(outAt, outAt + 0.08, p), v = i * (1 - o);
-    el.style.opacity = String(v); el.style.transform = "translateY(" + ((1 - i) * 30 - o * 30) + "px)";
-    return v;
+  var hero = document.getElementById("top"), foot = document.getElementById("foot"), bar = document.querySelector(".bar"), lift = 0;
+  function place() {
+    var y = window.scrollY, vh = innerHeight, heroH = hero.offsetHeight, footTop = foot.offsetTop;
+    var up = smooth(heroH * 0.04, heroH * 0.62, y), down = smooth(footTop - vh * 0.95, footTop - vh * 0.1, y);
+    lift = up * (1 - down);
+    var view = y > (heroH + footTop - vh) / 2 ? 1 : 0;
+    if (worldReady) {
+      world.setView(view);
+      if (still) { world.setLift(0); veil.style.opacity = String(lift); }
+      else { world.setLift(lift); veil.style.opacity = "0"; }
+    }
+    var atFoot = y > footTop - vh * 0.35;
+    bar.classList.toggle("over", y > 40 && !atFoot);
+    bar.classList.toggle("atfoot", atFoot);
   }
-  function storyAt(p) {
-    var lift = Math.min(1, p / 0.92);
-    land.setLift(lift);
-    var a = 1 - smooth(0.08, 0.16, lift);
-    headA.style.opacity = String(a); headA.style.transform = "translateY(" + (-(1 - a) * 30) + "px)";
-    factsEl.style.opacity = String(a); factsEl.style.pointerEvents = a > 0.5 ? "auto" : "none";
-    headA.style.pointerEvents = a > 0.5 ? "auto" : "none";
-    beat(headM, 0.26, 0.6, lift);
-    var b = beat(headB, 0.76, null, lift);
-    headB.style.pointerEvents = b > 0.5 ? "auto" : "none";
-    skipBtn.style.visibility = p > 0.6 ? "hidden" : "visible";
-    atEnd = lift > 0.97; pinEl.classList.toggle("tappable", atEnd);
-  }
-  // Tap the floating cloud: it scatters, and Saekhi puts it back together.
-  pinEl.addEventListener("click", function (e) { if (atEnd && !e.target.closest("a,button")) land.scatter && land.scatter(); });
-  document.getElementById("foot").addEventListener("click", function (e) { if (!e.target.closest("a,button,form")) land2.scatter && land2.scatter(); });
+  addEventListener("scroll", place, { passive: true });
+  addEventListener("resize", place);
+  // Tap the cloud: it whirls apart and gathers itself again.
+  document.addEventListener("click", function (e) {
+    if (!world.ok || lift > 0.3 || e.target.closest("a,button,input,label,summary,details,form,dialog,.bar")) return;
+    world.scatter();
+  });
 
+  /* ---------- Try it ---------- */
   /* Your own week, sorted by Saekhi's own reader (the core, compiled to run in
      the browser: public/brain/, the extension's build). Each thing goes to the
      day it names in the next five days; a thing that names no day, or a later
@@ -128,9 +106,6 @@ window.Lenis = Lenis;
     brain = import(/* @vite-ignore */ src).then(function (m) { return m.default({ module_or_path: "/brain/brain_bg.wasm" }).then(function () { return m; }); });
     return brain;
   }
-  /* Try it: the reader's own words, read by the core's intentionRead and laid
-     into their next five days. A thing that names no day, or a later one,
-     stays to one side - never placed on a guess. Nothing leaves the page. */
   var dform = document.getElementById("dform"), din = document.getElementById("din"), dweek = document.getElementById("dweek"), dnote = document.getElementById("dnote");
   function esc2(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
   function sortDemo() {
@@ -160,7 +135,6 @@ window.Lenis = Lenis;
       }).join("") + "</div>" + (aside.length ? '<div class="daside"><h4>No day said</h4><ul>' + aside.map(card).join("") + "</ul></div>" : "");
       var placed = list.length - aside.length;
       dnote.textContent = placed + " of " + list.length + " placed in your next five days" + (aside.length ? "; " + aside.length + " kept to one side, because " + (aside.length > 1 ? "they name" : "it names") + " no day Saekhi can place." : ".");
-      land2.sortWeek && land2.sortWeek(list);
     }).catch(function () { dnote.textContent = "Saekhi's engine didn't load. Try again in a moment."; })
       .then(function () { btn.disabled = false; dweek.classList.remove("busy"); });
   }
@@ -171,7 +145,7 @@ window.Lenis = Lenis;
   // the sample runs by itself the first time the demo comes near the screen
   new IntersectionObserver(function (es, ob) { if (es[0].isIntersecting) { ob.disconnect(); sortDemo(); } }, { rootMargin: "300px 0px" }).observe(document.getElementById("try"));
 
-  /* Apply a persona: the blocks' labels, the four problems, the close and the accent */
+  /* ---------- Whose page it is ---------- */
   var chip = document.getElementById("whoChip"), menu = document.getElementById("whoMenu"), toastEl = document.getElementById("toast"), toastTimer = 0;
   var NAMES = { general: "Everyone", student: "College student", engineer: "Engineer", manager: "Manager" };
   var TOLD = { general: "This page is about everyone again", student: "This page is now a college student's", engineer: "This page is now an engineer's", manager: "This page is now a manager's" };
@@ -180,27 +154,14 @@ window.Lenis = Lenis;
   function apply(key, fromTap) {
     var v = PERSONAS[key] || PERSONAS.general, close = CLOSE[key] || CLOSE.general;
     root.setAttribute("data-who", key);
-    lastTags = TAGS[key] || TAGS.general; land.setTags(lastTags);
-    setHTML("closeLine", close[0] + "<br><span>" + close[1] + "</span>");
+    setHTML("closeLine", close[0] + "<br>" + close[1]);
     setHTML("solveLabel", v.solveLabel);
-    setHTML("sgrid", v.solve.map(function (s) { return '<article class="scard"><span class="shine"></span><p class="prob">' + s[0] + "</p><h3>" + s[1] + '</h3><p class="ans">' + s[2] + "</p>" + (s[3] ? '<div class="ex">' + s[3].map(function (e) { return "<span>" + e + "</span>"; }).join("") + "</div>" : "") + "</article>"; }).join(""));
-    bindCards();
+    setHTML("sgrid", v.solve.map(function (s) { return '<article><p class="prob">' + s[0] + "</p><h3>" + s[1] + "</h3><p>" + s[2] + "</p>" + (s[3] ? '<p class="ex">' + s[3].map(function (e) { return "<span>" + e + "</span>"; }).join("") + "</p>" : "") + "</article>"; }).join(""));
     document.getElementById("whoName").textContent = NAMES[key] || NAMES.general;
     menu.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.who === key ? "true" : "false"); });
     if (fromTap) { try { localStorage.setItem("saekhi-who", key); } catch (e) {} }
-    if (window.ScrollTrigger) ScrollTrigger.refresh();
+    place();
   }
-  function bindCards() {
-    document.querySelectorAll(".scard").forEach(function (c) {
-      c.addEventListener("pointermove", function (e) {
-        var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        c.style.transform = "rotateY(" + ((x - .5) * 8) + "deg) rotateX(" + ((.5 - y) * 8) + "deg)";
-        c.style.setProperty("--mx", x * 100 + "%"); c.style.setProperty("--my", y * 100 + "%");
-      });
-      c.addEventListener("pointerleave", function () { c.style.transform = ""; });
-    });
-  }
-  /* Switch whose page it is from anywhere, without losing your place. */
   function openMenu(open) {
     menu.hidden = !open; chip.setAttribute("aria-expanded", open ? "true" : "false");
     if (open) (menu.querySelector('[aria-pressed="true"]') || menu.querySelector("button")).focus();
@@ -217,78 +178,36 @@ window.Lenis = Lenis;
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { openMenu(false); chip.focus(); } });
 
   /* Every join button opens the form where you are; without a dialog, it is a link to the form at the end. */
-  var sheet = document.getElementById("sheet");
+  var sheet = document.getElementById("sheet"), lenis = null;
   function openSheet(e) {
     if (!sheet || typeof sheet.showModal !== "function") return;
     e.preventDefault(); e.stopImmediatePropagation();
-    sheet.showModal(); if (window.lenisRef) window.lenisRef.stop();
+    sheet.showModal(); if (lenis) lenis.stop();
     setTimeout(function () { sheet.querySelector('input[type="email"]').focus(); }, 60);
   }
   document.querySelectorAll('a[href="#join"]').forEach(function (a) { a.addEventListener("click", openSheet); });
   if (sheet) {
     document.getElementById("sheetClose").addEventListener("click", function () { sheet.close(); });
     sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.close(); });
-    sheet.addEventListener("close", function () { if (window.lenisRef) window.lenisRef.start(); });
+    sheet.addEventListener("close", function () { if (lenis) lenis.start(); });
   }
 
-  /* Skip the opening: straight to the moment Saekhi has carried it. */
-  document.getElementById("skip").addEventListener("click", function () {
-    var s = document.getElementById("storm"), y = s.offsetTop + 0.74 * (s.offsetHeight - innerHeight);
-    if (window.lenisRef) window.lenisRef.scrollTo(y, { duration: 1.4 }); else scrollTo({ top: y, behavior: still ? "auto" : "smooth" });
-  });
-  var progEl = document.getElementById("prog");
-  function progress() { var h = document.documentElement.scrollHeight - innerHeight; progEl.style.transform = "scaleX(" + (h > 0 ? Math.min(1, scrollY / h) : 0) + ")"; }
-  addEventListener("scroll", progress, { passive: true }); progress();
-  /* The visitor's own time, read from the browser's clock only. */
-  function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-  function tick() { var d = new Date(); document.getElementById("kicker").textContent = d.toLocaleDateString([], { weekday: "long" }) + ", " + hm(d); }
-  tick(); setInterval(tick, 20000);
   /* The count of what works, from src/content/home.ts, the one inventory the guide reads too. */
-  ["allCount", "factCount"].forEach(function (id) { var el = document.getElementById(id); if (el) el.textContent = EVERYTHING_COUNT; });
+  var allCount = document.getElementById("allCount"); if (allCount) allCount.textContent = EVERYTHING_COUNT;
 
   var start = "general";
   try { var saved = localStorage.getItem("saekhi-who"); if (saved && PERSONAS[saved]) start = saved; } catch (e) {}
   apply(start, false);
-  storyAt(0);
 
-  if (!window.gsap || !window.ScrollTrigger) {
-    addEventListener("scroll", function () { var r = document.getElementById("storm").getBoundingClientRect(); storyAt(Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))); }, { passive: true });
-    return;
+  // Smooth scrolling, the same feel as before; in-page links glide.
+  if (!still) {
+    lenis = new Lenis({ lerp: 0.09 });
+    lenis.on("scroll", place);
+    (function raf(time) { lenis.raf(time); requestAnimationFrame(raf); })(performance.now());
+    document.querySelectorAll('a[href^="#"]:not([href="#join"])').forEach(function (a) { a.addEventListener("click", function (e) { var id = a.getAttribute("href"); if (id.length > 1) { e.preventDefault(); lenis.scrollTo(id === "#top" ? 0 : id, { offset: -10 }); } }); });
   }
-  gsap.registerPlugin(ScrollTrigger);
-
-  if (window.Lenis && !still) {
-    var lenis = new Lenis({ lerp: 0.085 }); window.lenisRef = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
-    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
-    gsap.ticker.lagSmoothing(0);
-    document.querySelectorAll('a[href^="#"]:not([href="#join"])').forEach(function (a) { a.addEventListener("click", function (e) { var id = a.getAttribute("href"); if (id.length > 1) { e.preventDefault(); lenis.scrollTo(id); } }); });
-  }
-
-  if (!still) gsap.from("#headline .ch", { yPercent: 100, opacity: 0, duration: 1.1, ease: "expo.out", stagger: 0.018, delay: 0.1 });
-  ScrollTrigger.create({ trigger: "#storm", start: "top top", end: "bottom bottom", scrub: true, onUpdate: function (s) { storyAt(s.progress); } });
-
-  /* The bar: over the sky at the top and the foot, a soft ground in between. */
-  var barEl = document.querySelector(".bar");
-  var stormEl = document.getElementById("storm"), footEl = document.getElementById("foot");
-  function barOverSky() {
-    var stormEnd = stormEl.getBoundingClientRect().bottom, footTop = footEl.getBoundingClientRect().top;
-    var overSky = stormEnd > 60, atFoot = footTop < 60;
-    barEl.classList.toggle("sky", overSky || atFoot);
-    barEl.classList.toggle("atfoot", atFoot);
-    barEl.classList.toggle("solid", !overSky && !atFoot);
-  }
-  addEventListener("scroll", barOverSky, { passive: true }); barOverSky();
-
-  gsap.from("#sgrid", { y: 50, opacity: 0, duration: 1, ease: "expo.out", scrollTrigger: { trigger: "#sgrid", start: "top 85%" } });
-
-  gsap.from(".close h2", { yPercent: 20, opacity: 0, duration: 1.2, ease: "expo.out", scrollTrigger: { trigger: ".close", start: "top 75%" } });
-  var mg = document.getElementById("magnet");
-  mg.addEventListener("pointermove", function (e) { var r = mg.getBoundingClientRect(); mg.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * .2) + "px," + ((e.clientY - r.top - r.height / 2) * .3) + "px)"; });
-  mg.addEventListener("pointerleave", function () { mg.style.transform = ""; });
-  addEventListener("load", function () { ScrollTrigger.refresh(); });
+  place();
 })();
-
 
 
 /* The waitlist: the same contract as src/lib/waitlist.ts. Without scripts the

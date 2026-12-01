@@ -11,6 +11,30 @@ clouds were "very poorly built". Each lesson below came from one of those.
 The reference they gave was a photographic render: one object floating over a
 sunlit hill, small calm type, the light doing the work.
 
+## One world behind the whole page (since 1 Dec 2026)
+
+**Look at the picture first**: `docs/memory/research/site-reference/owner-reference-2026-11-30.jpg`,
+with frames of what was built from it beside it. The site drifted from it
+within a day of 30 Nov and the owner had to point back at it twice.
+
+- One canvas (`#world`), fixed behind the whole page; `createWorld(canvas)`
+  returns `setLift(0..1)`, `setView(0|1)`, `setHour(h)` and `scatter()`.
+- **Lift**: 0 on the meadow, 1 looking 45 degrees up into the sky, where the
+  page's sections sit. `src/entries/cinema.js` raises it over the hero and
+  lowers it as the footer arrives. At lift 1 the meadow, motes and blur are
+  off and the loop stops; a frame is drawn only when the lift changes.
+- **View**: 0 the opening's framing (the cloud right of the words), 1 the
+  footer's (the cloud in the middle, laid out like the picture). It switches
+  only while the camera is up in the sky, so it is never seen.
+- The resting shape is the cloud (`cloudCells`, a cumulus: widest in the
+  middle, a lumpy domed top, a stepped underside). There is no cube, no
+  week, no labels. A tap whirls it apart and it gathers itself again.
+- The sun sits half behind the hill's left rim all day (elevation about
+  -0.1 rad, the hill hides the rest); the hour shows in the sky's colours.
+- The page's sky colours come from the same table (`daylight.js`
+  `lightAt`, `paintSky`), so the veil (the sky before WebGL, without it, and
+  under Reduce Motion) matches the 3D sky.
+
 ## Start from the reference, and subtract
 
 The owner's reference (a footer: a cloud of white blocks floating over a
@@ -47,9 +71,9 @@ Researched 30 Nov 2026 (Igloo Inc, Awwwards Site of the Year 2024; Primland;
 Oryzo; Hubtown; Elysium): the camera moves through the scene with the scroll;
 the world answers the cursor (grass parts, blocks drift aside, the camera
 leans); one authored opening move; small life (wind gusts, pollen, fireflies,
-birds). Story beats live in `placeBlocks` (grass -> storm -> the week -> the
-cloud) and in `storyAt` in `src/entries/cinema.js`. Reduced motion keeps every
-state and drops the travel.
+birds). Since 1 Dec 2026 the one story beat is the camera rising into the
+sky and coming back down (`place()` in `src/entries/cinema.js`); under Reduce
+Motion the camera stays on the meadow and the veil fades the sky in.
 
 ## Budget
 
@@ -58,8 +82,11 @@ state and drops the travel.
 - Phone: 70k blades, 700 trees, terrain 150x100, no depth of field.
 - `adapt()` steps down when 45 of 90 frames take over 24 ms: blur off, then
   DPR x0.75, then half the grass. Measure before adding more.
-- The world is a lazy import; the page works before it arrives. The core's
-  reader (`public/brain/`) loads only when the footer box is used.
+- The world is a lazy import; the page works before it arrives (the veil is
+  the sky meanwhile). The core's reader (`public/brain/`) loads only when Try
+  it comes near.
+- Up in the sky only the sky sphere and the post passes are drawn, and only
+  when the scroll moves.
 
 ## Checking it here
 
@@ -69,7 +96,10 @@ There is no GPU in the container; Chromium renders WebGL in software, slowly.
   page that imports `world.js`; delete it before committing).
 - Scroll the real page with `scrollTo` under reduced motion; with Lenis
   running, call `lenisRef.scrollTo(y, { immediate: true })`.
-- The footer box needs a built site: `npm run build && npx vite preview`.
+- Try it needs a built site: `npm run build && npx vite preview`.
+- Measure a scroll position right before scrolling to it, not once at load:
+  Try it fills in when it comes near and the page grows (a stale "bottom of
+  the page" made the footer look broken on 1 Dec).
 - Look at morning, noon, evening and night, lift 0, 0.3, 0.56 and 1, at 1440
   and 390 wide, before saying it is done. A still frame is not the motion:
   say so, and ask the owner to try it on a phone.
@@ -85,10 +115,16 @@ There is no GPU in the container; Chromium renders WebGL in software, slowly.
 - Vite's dev server refuses to import scripts from `public/` (known-traps).
 - ScrollTrigger `onToggle` does not fire for a trigger that starts at scroll 0
   and is jumped past; the bar's state is computed from rectangles instead.
+- `world.js` already has a `var sky` (the sky sphere): a helper named `sky()`
+  shadows it and throws "sky is not a function" (1 Dec). It is `inSky()`.
+- Lowering the sun below 0 elevation greyed the daisies and the pollen, whose
+  brightness was keyed to the sun's height; they are fixed values by day now.
 
 ## Where things are
 
 `website/src/cinema/world.js` (the scene), `daylight.js` (the hour and the
-switch), `src/entries/cinema.js` (scroll story, labels, the footer box),
-`src/cinema/cinema.css`. Decision record: `dec-site-landscape` in
-`docs/memory/graph.json`.
+switch, and the light table the page shares), `src/entries/cinema.js` (the
+scroll's lift and view, Try it, the role switch), `src/cinema/cinema.css`.
+Decision records: `dec-site-reference` (current) and `dec-site-landscape` in
+`docs/memory/graph.json`; the notes in
+`docs/memory/research/2026-12-01-site-reference.md`.

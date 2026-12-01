@@ -33,22 +33,25 @@ the roasts above are mostly drawn from Reddit "roast my landing page" threads.
 
 ## The story, top to bottom
 
-**Minimal since 1 Dec 2026** (the owner: *"make sure site is minimal and
-luce"*). Seven parts, about 640 words, 7.6 screens on a desktop and 9.5 on a
-phone. The research and the part-by-part scorecard are in
-`docs/memory/research/2026-12-01-site-minimal.md`: attention falls off after
-the second screen, the best pages run 250-725 words, and a visitor wants 3-4
-things shown, not 12 told.
+**The look since 1 Dec 2026 is the owner's reference picture**
+(`docs/memory/research/site-reference/owner-reference-2026-11-30.jpg`, notes
+in `docs/memory/research/2026-12-01-site-reference.md`): one world behind
+the whole page, the hero is the picture, every section sits on its sky in
+white type, the one white block is the demo, and the footer is laid out the
+way the picture is. **The content is minimal** (the owner, the same day:
+*"make sure site is minimal and luce"*): seven parts, about 640 words. The
+research and the scorecard are in
+`docs/memory/research/2026-12-01-site-minimal.md`.
 
 | # | Section | Its one job |
 |---|---|---|
-| 1 | **Hero** (the 3D hill) | The problem in the reader's words, what Saekhi is in one line, *Join the waitlist* and *Try it in your browser*, four honest facts (the count links to `/guide`). Visible before any scroll. The scroll story (*sorts it*, *carries it*) runs over 290vh |
-| 2 | **Try it** | The product shot, straight after the hero: the real engine (`public/brain/`, the core's `intentionRead`) sorts the reader's own words into their next five days, in the browser. Runs a sample by itself when it comes into view |
-| 3 | **What Saekhi does** | The one sentence, then four problems and what Saekhi does about each, in the chosen kind of week; one link to all the working things on `/guide` |
+| 1 | **Hero** (the picture) | The problem in the reader's words, what Saekhi is in one line, *Join the waitlist* and *Try it in your browser*, and one line of facts (free beta, offline, no account, no ads). One screen; scrolling lifts the camera into the sky |
+| 2 | **Try it** | The product shot, straight after the hero: the real engine (`public/brain/`, the core's `intentionRead`) sorts the reader's own words into their next five days, in the browser, on the page's one white block. Runs a sample by itself when it comes into view |
+| 3 | **What Saekhi does** | The one sentence, then four problems and what Saekhi does about each, in the chosen kind of week, straight on the sky; one link to all the working things on `/guide` (the count lives there) |
 | 4 | **Promises** | Four: nothing without your yes, it stays on your phone, it says why, no streaks |
 | 5 | **Questions** | Seven, fixed in the page; nothing appended by script |
 | 6 | **Close** | One line and the form |
-| 7 | **Footer** | The hill again, the name and the links; the cloud scatters on a tap |
+| 7 | **Footer** | The picture: the name and a line top-left, the links top-right, the cloud over the hill below; the cloud scatters on a tap |
 
 The bar carries the one action (**Join**) from the first frame, beside the
 role switch and the light.

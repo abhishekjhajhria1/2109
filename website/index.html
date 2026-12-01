@@ -23,62 +23,47 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Saekhi","url":"https://saekhi.com/","logo":"https://saekhi.com/apple-touch-icon.png","email":"hello@saekhi.com","founder":{"@type":"Person","name":"Abhishek Jhajhria"}},{"@type":"SoftwareApplication","name":"Saekhi","operatingSystem":"Android 13 or newer","applicationCategory":"LifestyleApplication","description":"A personal assistant on your phone: it catches what comes at you from every app, plans your day, keeps up when things move, and helps you keep getting better.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}]}</script>
 </head>
 <body>
-<div class="bar wrap sky"><i class="prog" id="prog" aria-hidden="true"></i><div class="inner"><a class="logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
-  <div class="tools"><div class="who">
-    <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">For: </span><b id="whoName">Everyone</b> ▾</button>
-    <div class="whomenu" id="whoMenu" role="group" aria-label="Show the page for" hidden>
-      <p>Make this page about</p>
-      <button type="button" data-who="student">A college student</button>
-      <button type="button" data-who="engineer">An engineer</button>
-      <button type="button" data-who="manager">A manager</button>
-      <button type="button" data-who="general">Everyone</button>
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="veil" id="veil" aria-hidden="true"></div>
+
+<header class="bar"><div class="w">
+  <a class="logo" href="#top" aria-label="Saekhi, back to the top">Saekhi</a>
+  <div class="tools">
+    <div class="who">
+      <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">For </span><b id="whoName">Everyone</b><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5"/></svg></button>
+      <div class="whomenu" id="whoMenu" role="group" aria-label="Show the page for" hidden>
+        <p>Make this page about</p>
+        <button type="button" data-who="student">A college student</button>
+        <button type="button" data-who="engineer">An engineer</button>
+        <button type="button" data-who="manager">A manager</button>
+        <button type="button" data-who="general">Everyone</button>
+      </div>
     </div>
-  </div>
   <div class="light" role="group" aria-label="Day or night">
     <button type="button" data-light-pick="auto" aria-pressed="true" title="Follow my clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Auto</span></button>
     <button type="button" data-light-pick="day" aria-pressed="false" title="Day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Day</span></button>
     <button type="button" data-light-pick="night" aria-pressed="false" title="Night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
-  </div><a class="btn sm" href="#join">Join</a></div>
-</div></div>
+  </div>
+    <a class="btn sm" href="#join">Join</a>
+  </div>
+</div></header>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
-<section class="storm" id="storm">
-  <div class="pin">
-    <canvas id="land" aria-hidden="true"></canvas>
-    <div class="wtags" id="tags1" aria-hidden="true"></div>
-    <div class="heads wrap"><div class="inner">
-      <div class="head head-a" id="headA">
-        <p class="kick" id="kicker">A personal assistant on your phone</p>
-        <h1 id="headline"><span class="split">Your day is</span> <span class="split c">too much</span><br><span class="split">to carry.</span></h1>
-        <p class="pain" id="pain">Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, and keeps up when it changes.</p>
-        <div class="hcta"><a class="btn" href="#join">Join the waitlist <i>→</i></a><a class="btn ghost" href="#try">Try it in your browser</a></div>
-      </div>
-      <div class="head head-m" id="headM">
-        <h1><span class="k">Saekhi</span> sorts it.</h1>
-        <p>Every message, deadline and promise, put in its place in your week.</p>
-      </div>
-      <div class="head head-b" id="headB">
-        <h1><span class="k">Saekhi</span> carries it.</h1>
-        <p id="carryLine">It catches what comes at you from every app, plans your day around it, and keeps up when things move.</p>
-        <a class="btn" href="#join">Join the waitlist <i>→</i></a>
-      </div>
-    </div></div>
-    <ul class="facts wrap" id="facts" aria-label="Saekhi at a glance">
-      <li><b>Free</b><span>Android beta</span></li>
-      <li><a href="/guide"><b id="factCount">73</b><span>things working today</span></a></li>
-      <li><b>Offline</b><span>no account needed</span></li>
-      <li><b>No ads</b><span>no tracking, ever</span></li>
-    </ul>
-    <button type="button" class="scrollcue" id="skip">Scroll, or skip ahead<i></i></button>
+<main>
+<section class="hero" id="top">
+  <div class="w">
+    <h1>Your day is too much to carry.</h1>
+    <p class="lead">Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, and keeps up when it changes.</p>
+    <div class="acts"><a class="btn" href="#join">Join the waitlist</a><a class="link" href="#try">Try it in your browser</a></div>
+    <p class="fine">Free in the beta. Works offline, with no account and no ads.</p>
   </div>
 </section>
 
-<section class="try wrap" id="try">
-  <div class="inner">
-    <p class="label">Try it now</p>
-    <h2>Type your week.<br><span>Watch Saekhi sort it.</span></h2>
+<section class="try" id="try">
+  <div class="w">
+    <h2>Type your week.<br>Watch Saekhi sort it.</h2>
     <p class="sub">This is Saekhi's own engine, the one inside the app, running in your browser. Nothing you type leaves this page.</p>
-    <div class="demo">
+    <div class="demo cube">
       <form class="dform" id="dform" autocomplete="off">
         <label class="sr" for="din">What's on your plate</label>
         <input id="din" type="text" maxlength="300" value="gym at 6, deck due friday, call mum tomorrow evening, mid-sem on thursday 9am, read chapter 4">
@@ -93,35 +78,32 @@
       <div class="dweek" id="dweek" aria-live="polite"><p class="dwait">Saekhi's engine loads when you get here.</p></div>
       <p class="dnote" id="dnote">Anything that names no day stays to one side. Saekhi never places a thing on a guess.</p>
     </div>
-    <div class="cta-row"><a class="btn" href="#join">Join the waitlist <i>→</i></a><p>Free in the beta. Android 13 or newer.</p></div>
   </div>
 </section>
 
-<section class="what wrap" id="what">
-  <div class="inner">
-    <p class="label" id="solveLabel">The problems, and what Saekhi does</p>
-    <h2 class="lede">Saekhi takes care of your day, and helps you do your best and keep improving.</h2>
-    <div class="sgrid" id="sgrid"></div>
-    <p class="more"><a href="/guide">See all <span id="allCount">73</span> things that work in the beta today <i>→</i></a></p>
+<section class="what" id="what">
+  <div class="w">
+    <h2>Saekhi takes care of your day, and helps you do your best and keep improving.</h2>
+    <p class="whose" id="solveLabel">The problems, and what Saekhi does</p>
+    <div class="solve" id="sgrid"></div>
+    <p class="more"><a href="/guide">See all <span id="allCount">73</span> things that work in the beta today</a></p>
   </div>
 </section>
 
-<section class="promise wrap" id="promise">
-  <div class="inner">
-    <p class="label">Your day stays yours</p>
-    <h2>On your phone.<br><span>Under your control.</span></h2>
+<section class="promise" id="promise">
+  <div class="w">
+    <h2>On your phone.<br>Under your control.</h2>
     <div class="pgrid">
-      <div><b>Nothing without your yes.</b><span>Nothing is kept until you tap Keep. Sleep, steps and your calendar each start off, and turn off again.</span></div>
-      <div><b>It stays on your phone.</b><span>Works offline, with no account. No analytics, no ads, no tracking.</span></div>
-      <div><b>It always says why.</b><span>Every suggestion comes from your own record. An AI only suggests; Saekhi's engine decides.</span></div>
-      <div><b>No streaks, no guilt.</b><span>Nothing counts days in a row. Miss a week and nothing is lost.</span></div>
+      <div><h3>Nothing without your yes.</h3><p>Nothing is kept until you tap Keep. Sleep, steps and your calendar each start off, and turn off again.</p></div>
+      <div><h3>It stays on your phone.</h3><p>Works offline, with no account. No analytics, no ads, no tracking.</p></div>
+      <div><h3>It always says why.</h3><p>Every suggestion comes from your own record. An AI only suggests; Saekhi's engine decides.</p></div>
+      <div><h3>No streaks, no guilt.</h3><p>Nothing counts days in a row. Miss a week and nothing is lost.</p></div>
     </div>
   </div>
 </section>
 
-<section class="faq wrap" aria-labelledby="faqTitle">
-  <div class="inner">
-    <p class="label">Before you join</p>
+<section class="faq" aria-labelledby="faqTitle">
+  <div class="w">
     <h2 id="faqTitle">Fair questions.</h2>
     <div class="qs" id="qs">
       <details><summary>Is it free?</summary><p>Yes, during the beta. Anything that changes later will be said clearly, before it changes.</p></details>
@@ -135,16 +117,16 @@
   </div>
 </section>
 
-<section class="close wrap" id="join">
-  <div class="inner">
-    <h2 id="closeLine">Less on your mind.<br><span>More in it.</span></h2>
+<section class="close" id="join">
+  <div class="w">
+    <h2 id="closeLine">Less on your mind.<br>More in it.</h2>
     <p>Free in the beta. Android 13 or newer. No account needed.</p>
     <form class="wl" id="wl" action="/api/waitlist" method="post">
       <span class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></span>
       <div class="row">
         <label class="sr" for="wlEmail">Your email</label>
         <input type="email" id="wlEmail" name="email" required placeholder="you@example.com" autocomplete="email">
-        <button type="submit" id="magnet">Join the waitlist <i>→</i></button>
+        <button type="submit">Join the waitlist</button>
       </div>
       <div class="opts">
         <span>My phone:</span>
@@ -156,22 +138,20 @@
     </form>
   </div>
 </section>
+</main>
 
-<footer class="landfoot" id="foot">
-  <canvas id="land2" aria-hidden="true"></canvas>
-  <div class="wtags" id="tags2" aria-hidden="true"></div>
-  
-  <div class="lf wrap"><div class="inner">
-    <div class="lf-brand">
-      <a class="lf-logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
+<footer class="foot" id="foot">
+  <div class="w">
+    <div class="brand">
+      <a class="logo" href="#top" aria-label="Saekhi, back to the top">Saekhi</a>
       <p>A personal assistant on your phone. It carries the day, so your head can do the work.</p>
-      <small>© 2026 Saekhi · Made in India</small>
+      <small>© 2026 Saekhi. Made in India.</small>
     </div>
-    <nav class="lf-cols" aria-label="More">
+    <nav class="cols" aria-label="More">
       <div><h3>Saekhi</h3><a href="/guide">Everything it does</a><a href="/work">For engineers and managers</a><a href="#join">Join the waitlist</a></div>
       <div><h3>Company</h3><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="mailto:hello@saekhi.com">hello@saekhi.com</a></div>
     </nav>
-  </div></div>
+  </div>
 </footer>
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
@@ -183,15 +163,15 @@
     <div class="row">
       <label class="sr" for="wlEmail2">Your email</label>
       <input type="email" id="wlEmail2" name="email" required placeholder="you@example.com" autocomplete="email">
-      <button type="submit">Join the waitlist <i>→</i></button>
+      <button type="submit">Join the waitlist</button>
     </div>
-    <div class="opts">
-      <span>My phone:</span>
-      <label><input type="radio" name="platform" value="android" checked> Android</label>
-      <label><input type="radio" name="platform" value="iphone"> iPhone</label>
-      <label><input type="checkbox" name="beta" value="1"> I'd like the Android beta now</label>
-    </div>
-    <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
+      <div class="opts">
+        <span>My phone:</span>
+        <label><input type="radio" name="platform" value="android" checked> Android</label>
+        <label><input type="radio" name="platform" value="iphone"> iPhone</label>
+        <label><input type="checkbox" name="beta" value="1"> I'd like the Android beta now</label>
+      </div>
+      <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
   </form>
 </dialog>
 
