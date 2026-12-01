@@ -102,6 +102,18 @@ Future<bool> openPage(String url) async {
   }
 }
 
+/// Sets an alarm on the phone's own clock app at [hour]:[minute] (ADR-0186),
+/// with [label] when there is one. The clock app does the setting; Saekhi
+/// keeps nothing. True when a clock took it.
+Future<bool> setAlarm(int hour, int minute, String label) => _ask(
+  'alarm',
+  <String, Object?>{'hour': hour, 'minute': minute, 'label': label},
+);
+
+/// Starts a timer of [seconds] on the phone's own clock app (ADR-0186).
+Future<bool> startTimer(int seconds, String label) =>
+    _ask('timer', <String, Object?>{'seconds': seconds, 'label': label});
+
 /// Opens the dialler on [dial], ready to call; nothing is dialled until the
 /// reader presses call there, and no permission is needed (ADR-0151).
 Future<bool> openDial(String dial) async {

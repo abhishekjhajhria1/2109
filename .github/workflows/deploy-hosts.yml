@@ -82,7 +82,15 @@ jobs:
         with:
           target: wasm32-unknown-unknown
       - name: Install wasm-pack
-        run: curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh
+        # The installer downloads a release from GitHub, which now and then
+        # answers with an error (HTTP 618 on 1 Dec 2026, in one of the two runs
+        # of the same commit while the other passed): try three times.
+        run: |
+          for i in 1 2 3; do
+            curl -sSf https://rustwasm.github.io/wasm-pack/installer/init.sh | sh && exit 0
+            echo "wasm-pack install failed (try $i of 3)"; sleep $((i * 10))
+          done
+          exit 1
       - name: Build the core the connector and party hosts run
         working-directory: crates/wasm
         run: |

@@ -5,6 +5,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import "@fontsource-variable/inter-tight";
 import "../cinema/cinema.css";
+import { initDaylight } from "../cinema/daylight.js";
 
 window.gsap = gsap;
 window.ScrollTrigger = ScrollTrigger;
@@ -24,6 +25,13 @@ window.Lenis = Lenis;
   }
 
   /* ---------- Four weeks. Every Saekhi action in each is in the beta. ---------- */
+  /* The day's things on the blocks, one column a day (0 = Mon ... 4 = Fri). */
+  var TAGS = {
+    general: [["Stand-up 9:30", 0], ["Call Riya", 0], ["Reply to Arjun", 1], ["Review moved", 1], ["Invoice 4471", 2], ["Vendor review?", 2], ["Gym 7 am", 3], ["Numbers by EOD", 3], ["Dentist", 4], ["Form due Fri", 4], ["Deck at 6", 4], ["Read: Raft", 2]],
+    student: [["Lab record", 0], ["Assignment 3", 0], ["Club meeting", 1], ["Call home", 1], ["Attendance 74%", 1], ["Placement drive", 2], ["Hostel fee", 2], ["Mid-sem", 3], ["Project review", 3], ["Viva", 4], ["Internship form", 4], ["Mess bill", 4]],
+    engineer: [["Stand-up", 0], ["PR review", 0], ["Release plan", 1], ["On-call", 1], ["Reply to Dev", 1], ["Migration?", 2], ["1:1", 2], ["Design doc", 3], ["Incident review", 3], ["Read: Raft", 3], ["Ticket 2231", 4], ["Deploy", 4]],
+    manager: [["Morning brief", 0], ["Hiring sync", 0], ["Budget review", 1], ["1:1 with Arjun", 1], ["Approve leave", 1], ["Vendor call", 2], ["Team offsite?", 2], ["Reply to Finance", 2], ["Follow-ups", 3], ["Board notes", 3], ["QBR deck", 4], ["Roadmap review", 4]]
+  };
   var FRI = { small: "Evening", what: "Seven things left. The evening holds three.", stamp: "What can wait, waits", did: "Nothing due today was moved. The rest got a free time next week." };
   var PERSONAS = {
     general: {
@@ -131,15 +139,14 @@ window.Lenis = Lenis;
      the roadmap count (from the app's catalogue) and how the storm moves. */
   var EXTRA = {
     general: { head: ["Your week is", "too much", "to carry."], pain: "Messages, deadlines and promises, from a dozen apps.", load: "A head holds about four things at once. A week hands you hundreds. It isn't you. It's the load, and Saekhi carries it so your head can do the work.",
-      close: ["Less on your mind.", "More in it."], roads: [83, "roadmaps, from exams to the balance sheet"], motion: { speed: 1, shape: "dot", size: 1 } },
+      close: ["Less on your mind.", "More in it."], roads: [83, "roadmaps, from exams to the balance sheet"] },
     student: { head: ["Your semester is", "too much", "to carry."], pain: "Notices in photos, attendance at 74%, mid-sems and placements in the same month.", load: "A head holds about four things at once. A semester hands you hundreds: classes, labs, mid-sems, placements. It isn't you. It's the load, and Saekhi carries it so you can learn.",
-      close: ["Less chasing.", "More learning."], roads: [65, "roadmaps for placements, exams and your subjects"], motion: { speed: 1.7, shape: "dot", size: .8 } },
+      close: ["Less chasing.", "More learning."], roads: [65, "roadmaps for placements, exams and your subjects"] },
     engineer: { head: ["Your sprint is", "too much", "to carry."], pain: "Tickets, reviews, pings and a release, all before lunch.", load: "A head holds about four things at once. A sprint hands you hundreds: tickets, reviews, pings, releases. It isn't you. It's the load, and Saekhi carries it so you can build.",
-      close: ["Less switching.", "More building."], roads: [60, "roadmaps for engineers"], motion: { speed: .9, shape: "pixel", size: 1.1 } },
+      close: ["Less switching.", "More building."], roads: [60, "roadmaps for engineers"] },
     manager: { head: ["Your calendar is", "too much", "to carry."], pain: "Nine meetings, three people waiting, and a deck due at six.", load: "A head holds about four things at once. A quarter hands you hundreds: meetings, approvals, people waiting on you. It isn't you. It's the load, and Saekhi carries it so you can lead.",
-      close: ["Fewer loose ends.", "More leading."], roads: [15, "roadmaps for managers and leads"], motion: { speed: .45, shape: "dot", size: 1.6 } }
+      close: ["Fewer loose ends.", "More leading."], roads: [15, "roadmaps for managers and leads"] }
   };
-  var MOTION = EXTRA.general.motion;
 
   /* Calendar and pings */
   var cal = document.getElementById("cal"), H0 = 9, H1 = 18;
@@ -189,75 +196,76 @@ window.Lenis = Lenis;
   }
   splitLetters(headline);
 
-  /* ---------- The storm ---------- */
-  var canvas = document.getElementById("sky"), ctx = canvas.getContext("2d");
-  var dpr = Math.min(2, window.devicePixelRatio || 1), W = 0, H = 0, N = small ? 120 : 240, P = [];
-  function resize() { W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  resize(); addEventListener("resize", resize);
-  for (var i = 0; i < N; i++) P.push({ x: Math.random() * W, y: Math.random() * H, a: Math.random() * 6.28, s: .25 + Math.random() * .8, r: .8 + Math.random() * 1.6, label: null, ph: Math.random() * 6.28 });
-  function hex(v) { v = v.trim().replace("#", ""); return [parseInt(v.slice(0, 2), 16), parseInt(v.slice(2, 4), 16), parseInt(v.slice(4, 6), 16)]; }
-  var CH = [226, 132, 106], CA = [138, 164, 255], BG3 = "#181c2a", FG = "#eef0f6";
-  function readColors() { var cs = getComputedStyle(root); CH = hex(cs.getPropertyValue("--chaos")); CA = hex(cs.getPropertyValue("--accent")); BG3 = cs.getPropertyValue("--bg3").trim(); FG = cs.getPropertyValue("--fg").trim(); }
-  var prog = 0, t = 0, running = true;
+  /* ---------- The world: the day's blocks lie in the grass, then rise into a cloud ---------- */
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
-  function lerp(a, b, k) { return a + (b - a) * k; }
-  function mix(c1, c2, k) { return "rgb(" + Math.round(lerp(c1[0], c2[0], k)) + "," + Math.round(lerp(c1[1], c2[1], k)) + "," + Math.round(lerp(c1[2], c2[2], k)) + ")"; }
-  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-  function frame() {
-    if (!running) return;
-    t += 0.016; ctx.clearRect(0, 0, W, H);
-    var g = smooth(0.18, 0.55, prog), c = smooth(0.62, 0.9, prog);
-    var cols = small ? 8 : 16, rows = Math.ceil(N / cols);
-    var gw = Math.min(W * 0.76, 1000), gh = Math.min(H * (small ? 0.3 : 0.36), 300), gx = (W - gw) / 2, gy = H * 0.5 - gh / 2 + (small ? 110 : 80);
-    ctx.font = "500 11px Inter, Arial, sans-serif";
-    for (var i = 0; i < P.length; i++) {
-      var p = P[i];
-      if (!still) {
-        p.a += Math.sin(t * 0.6 + p.ph) * 0.025;
-        p.x += Math.cos(p.a) * p.s * MOTION.speed * (1 - g); p.y += Math.sin(p.a) * p.s * MOTION.speed * (1 - g);
-        if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20; if (p.y < -20) p.y = H + 20; if (p.y > H + 20) p.y = -20;
-      }
-      var tx = gx + (i % cols) / (cols - 1) * gw, ty = gy + Math.floor(i / cols) / Math.max(1, rows - 1) * gh;
-      var x = lerp(lerp(p.x, tx, g), W / 2, c), y = lerp(lerp(p.y, ty, g), H * 0.72 + 30, c);
-      if (MOTION.shape === "pixel" && g < 0.5) { x = Math.round(x / 10) * 10; y = Math.round(y / 10) * 10; }
-      if (g < 0.5 && typeof pointer !== "undefined") { var dx = x - pointer.x, dy = y - pointer.y, dd = Math.sqrt(dx * dx + dy * dy); if (dd < 140 && dd > 0.1) { var push = (140 - dd) * 0.55 * (1 - g * 2); x += dx / dd * push; y += dy / dd * push; } }
-      var col = mix(CH, CA, g), alpha = (1 - c * 0.95) * 0.85;
-      if (p.label && g < 0.98) {
-        var w = ctx.measureText(p.label).width + 18;
-        var inText = (Math.abs(y - H * 0.47) < H * (small ? 0.2 : 0.17) && Math.abs(x - W / 2) < W * (small ? 0.6 : 0.3)) || y < 70 || y > H - 96;
-        ctx.globalAlpha = (1 - g) * alpha * (inText ? 0.18 : 1);
-        ctx.fillStyle = BG3; roundRect(x - w / 2, y - 12, w, 24, 12); ctx.fill();
-        ctx.strokeStyle = col; ctx.lineWidth = .8; ctx.stroke();
-        ctx.fillStyle = FG; ctx.fillText(p.label, x - w / 2 + 9, y + 4);
-      }
-      ctx.globalAlpha = alpha * .9; ctx.fillStyle = col;
-      var rr = lerp(p.r * MOTION.size, 2, g);
-      if (MOTION.shape === "pixel" && g < 0.5) { ctx.fillRect(x - rr, y - rr, rr * 2, rr * 2); }
-      else if (g > 0.5) { roundRect(x - rr * 1.6, y - rr, rr * 3.2, rr * 2, rr); ctx.fill(); }
-      else { ctx.beginPath(); ctx.arc(x, y, rr, 0, 6.28); ctx.fill(); }
-    }
-    ctx.globalAlpha = 1;
-    requestAnimationFrame(frame);
-  }
-  new IntersectionObserver(function (e) { var was = running; running = e[0].isIntersecting; if (running && !was) requestAnimationFrame(frame); }).observe(document.getElementById("storm"));
+  // The 3D world arrives in its own file, after the words and buttons already work.
+  var lastLift = 0, lastHour = null, stub = { setLift: function (p) { lastLift = p; }, setHour: function (h) { lastHour = h; }, scatter: function () {}, setTags: function () {}, sortWeek: function () {} };
+  var land = stub, land2 = stub, lastTags = null;
+  initDaylight(function (hour) { land.setHour(hour); land2.setHour(hour); });
+  import("../cinema/world.js").then(function (m) {
+    land = m.createWorld(document.getElementById("land"), { lift: lastLift, tagLayer: document.getElementById("tags1") });
+    land2 = m.createWorld(document.getElementById("land2"), { lift: 1, fixed: true, cloudY: 1.55, lookSmall: 3.6, cloudYSmall: 2.2, tagLayer: document.getElementById("tags2") });
+    if (lastHour != null) { land.setHour(lastHour); land2.setHour(lastHour); }
+    if (lastTags) land.setTags(lastTags);
+    land.setLift(lastLift);
+  });
 
-  var mind = document.getElementById("mind"), mlabel = document.getElementById("meterLabel"), picker = document.getElementById("picker");
-  var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headB = document.getElementById("headB"), nextcard = document.getElementById("nextcard");
-  function storyAt(p) {
-    prog = p;
-    var climb = Math.round(smooth(0, 0.5, p) * 147), drop = smooth(0.62, 0.92, p);
-    mind.textContent = drop > 0 ? Math.max(1, Math.round(lerp(147, 1, drop))) : Math.max(climb, 12);
-    mind.style.color = drop > 0.5 ? "var(--ok)" : "var(--chaos)";
-    mlabel.textContent = drop > 0.5 ? "On your mind now" : "On your mind";
-    var a = smooth(0.42, 0.58, p), b = smooth(0.6, 0.75, p), n = smooth(0.86, 0.96, p);
-    headA.style.opacity = String(1 - a); headA.style.transform = "translateY(" + (-a * 30) + "px)";
-    headB.style.opacity = String(b); headB.style.transform = "translateY(" + ((1 - b) * 30) + "px)";
-    headB.style.pointerEvents = b > 0.5 && n < 0.5 ? "auto" : "none";
-    headB.querySelector("p").style.opacity = String(1 - smooth(0.84, 0.92, p));
-    headB.querySelector(".btn").style.opacity = String(1 - smooth(0.84, 0.92, p));
-    skipBtn.style.visibility = p > 0.6 ? "hidden" : "visible";
-    nextcard.style.opacity = String(n); nextcard.style.transform = "translateY(" + ((1 - n) * 24) + "px)";
+  // Three beats: the day in the grass and then in a storm; Saekhi sorts it into a week; Saekhi carries it.
+  var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headM = document.getElementById("headM"), headB = document.getElementById("headB");
+  var pinEl = document.querySelector(".storm .pin"), atEnd = false;
+  function beat(el, inAt, outAt, p) {
+    var i = smooth(inAt, inAt + 0.08, p), o = outAt == null ? 0 : smooth(outAt, outAt + 0.08, p), v = i * (1 - o);
+    el.style.opacity = String(v); el.style.transform = "translateY(" + ((1 - i) * 30 - o * 30) + "px)";
+    return v;
   }
+  function storyAt(p) {
+    var lift = Math.min(1, p / 0.92);
+    land.setLift(lift);
+    var a = 1 - smooth(0.08, 0.16, lift);
+    headA.style.opacity = String(a); headA.style.transform = "translateY(" + (-(1 - a) * 30) + "px)";
+    beat(headM, 0.26, 0.6, lift);
+    var b = beat(headB, 0.76, null, lift);
+    headB.style.pointerEvents = b > 0.5 ? "auto" : "none";
+    skipBtn.style.visibility = p > 0.6 ? "hidden" : "visible";
+    atEnd = lift > 0.97; pinEl.classList.toggle("tappable", atEnd);
+  }
+  // Tap the floating cloud: it scatters, and Saekhi puts it back together.
+  pinEl.addEventListener("click", function (e) { if (atEnd && !e.target.closest("a,button")) land.scatter && land.scatter(); });
+  document.getElementById("foot").addEventListener("click", function (e) { if (!e.target.closest("a,button,form")) land2.scatter && land2.scatter(); });
+
+  /* Your own week, sorted by Saekhi's own reader (the core, compiled to run in
+     the browser: public/brain/, the extension's build). Each thing goes to the
+     day it names in the next five days; a thing that names no day, or a later
+     one, waits beside the week and is never placed on a guess. Nothing typed
+     leaves the page. */
+  var brain = null, mess = document.getElementById("mess"), messIn = document.getElementById("messIn"), messNote = document.getElementById("messNote");
+  function loadBrain() {
+    if (brain) return brain;
+    var src = ["", "brain", "brain.js"].join("/");
+    brain = import(/* @vite-ignore */ src).then(function (m) { return m.default({ module_or_path: "/brain/brain_bg.wasm" }).then(function () { return m; }); });
+    return brain;
+  }
+  messIn.addEventListener("focus", function () { loadBrain(); }, { once: true });
+  mess.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var parts = messIn.value.split(/[,\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10);
+    if (!parts.length) { messNote.textContent = "Type a few things, separated by commas."; return; }
+    var btn = mess.querySelector("button"); btn.disabled = true; messNote.textContent = "Sorting…";
+    loadBrain().then(function (m) {
+      var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), off = -now.getTimezoneOffset(), placed = 0;
+      var list = parts.map(function (text) {
+        var r = null; try { r = JSON.parse(m.intentionRead(text, now.getTime(), off)); } catch (err) { r = null; }
+        var when = r && (r.planned_ms || r.due_ms), title = r && r.title ? r.title : text, day = -1;
+        if (when) { day = Math.floor((when - start) / 86400000); if (day < 0 || day > 4) day = -1; }
+        if (day >= 0) placed++;
+        return [title, day];
+      });
+      land2.sortWeek(list);
+      var loose = list.length - placed;
+      messNote.textContent = placed + " placed in your next five days" + (loose ? ", " + loose + " with no day said, kept to one side." : ".");
+    }).catch(function () { messNote.textContent = "Saekhi's reader didn't load. Try again in a moment."; })
+      .then(function () { btn.disabled = false; });
+  });
 
   /* Apply a persona: words, problems and theme */
   var chip = document.getElementById("whoChip"), menu = document.getElementById("whoMenu"), toastEl = document.getElementById("toast"), toastTimer = 0;
@@ -268,12 +276,11 @@ window.Lenis = Lenis;
   function apply(key, fromTap) {
     var v = PERSONAS[key] || PERSONAS.general, ex = EXTRA[key] || EXTRA.general;
     root.setAttribute("data-who", key);
-    MOTION = ex.motion;
+    lastTags = TAGS[key] || TAGS.general; land.setTags(lastTags);
     setStatement(ex.load);
     document.getElementById("closeLine").innerHTML = ex.close[0] + "<br><span>" + ex.close[1] + "</span>";
     var rn = document.getElementById("roadNum"); rn.dataset.count = ex.roads[0]; rn.textContent = ex.roads[0];
     document.getElementById("roadLabel").textContent = ex.roads[1];
-    readColors();
     fillTrack("m1", v.slips, "slip"); fillTrack("m2", v.slips.slice().reverse(), "slip"); fillTrack("m3", v.roles, "role");
     setHTML("corpLabel", v.corpLabel); setHTML("corpTitle", v.corpTitle); setHTML("corpLead", v.corpLead);
     v.mtgs.forEach(function (m, i) {
@@ -354,29 +361,10 @@ window.Lenis = Lenis;
   function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
   function tick() { var d = new Date(); document.getElementById("kicker").textContent = d.toLocaleDateString([], { weekday: "long" }) + " · " + hm(d); }
   tick(); setInterval(tick, 20000);
-  var STORM = [[18, "Stand-up"], [45, "Reply to Riya"], ["tonight", "Lab record due"], ["tomorrow 9:30", "Mid-sem"], [90, "Send the deck"], ["Fri 5 pm", "Internship form"],
-    [120, "1:1 with Arjun"], ["tonight", "Call home"], ["Sat", "Read: Raft"], [30, "Approve leave"], ["tomorrow", "PR review"], ["by the 25th", "Hostel fee"]];
-  STORM.forEach(function (x, i) {
-    var when = typeof x[0] === "number" ? (x[0] < 60 ? "in " + x[0] + " min" : hm(new Date(Date.now() + x[0] * 60000))) : x[0];
-    if (P[i]) P[i].label = when + " · " + x[1];
-  });
-  (function () {
-    var n = new Date(Date.now() + 25 * 60000); n.setMinutes(Math.ceil(n.getMinutes() / 5) * 5, 0, 0);
-    var h = new Date().getHours();
-    var what = h < 11 ? "Stand-up, then the lab record" : h < 16 ? "Send the deck" : h < 21 ? "Finish the lab record" : "Plan tomorrow";
-    document.querySelector("#nextcard small").textContent = "Next · " + hm(n) + " · an example";
-    document.getElementById("nextText").textContent = what;
-  })();
-  var pointer = { x: -999, y: -999 };
-  var pin = document.querySelector(".storm .pin");
-  pin.addEventListener("pointermove", function (e) { var r = canvas.getBoundingClientRect(); pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; });
-  pin.addEventListener("pointerleave", function () { pointer.x = pointer.y = -999; });
-
   var start = "general";
   try { var saved = localStorage.getItem("saekhi-who"); if (saved && PERSONAS[saved]) start = saved; } catch (e) {}
   apply(start, false);
   storyAt(0);
-  requestAnimationFrame(frame);
 
   if (!window.gsap || !window.ScrollTrigger) {
     addEventListener("scroll", function () { var r = document.getElementById("storm").getBoundingClientRect(); storyAt(Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))); }, { passive: true });
@@ -411,7 +399,15 @@ window.Lenis = Lenis;
       } } });
   /* The bar: a soft ground once the page has moved, in the band's colours over the week. */
   var barEl = document.querySelector(".bar");
-  ScrollTrigger.create({ start: 40, onToggle: function (st) { barEl.classList.toggle("solid", st.isActive); } });
+  var stormEl = document.getElementById("storm"), footEl = document.getElementById("foot");
+  function barOverSky() {
+    var stormEnd = stormEl.getBoundingClientRect().bottom, footTop = footEl.getBoundingClientRect().top;
+    var overSky = stormEnd > 60, atFoot = footTop < 60;
+    barEl.classList.toggle("sky", overSky || atFoot);
+    barEl.classList.toggle("atfoot", atFoot);
+    barEl.classList.toggle("solid", !overSky && !atFoot);
+  }
+  addEventListener("scroll", barOverSky, { passive: true }); barOverSky();
   ScrollTrigger.create({ trigger: "#week", start: "top 60px", end: "bottom 60px", onToggle: function (st) { barEl.classList.toggle("on-band", st.isActive); } });
   dayEls.forEach(function (day) {
     gsap.timeline({ scrollTrigger: { trigger: day, containerAnimation: slide, start: "left 66%", end: "left 26%", scrub: true } })

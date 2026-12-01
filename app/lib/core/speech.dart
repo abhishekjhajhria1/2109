@@ -114,6 +114,10 @@ class Dictation extends ChangeNotifier {
   /// of as something ordinary. Older phones ignore it, and nothing here
   /// depends on it having been read.
   Future<void> start({List<String> expect = const <String>[]}) async {
+    // **Whoever listens hears.** Ask's box and the Say it sheet each hold a
+    // Dictation on the one channel; the one that starts takes the events back,
+    // so a sheet that closed (and let go of the channel) never deafens Ask.
+    _channel.setMethodCallHandler(_fromPlatform);
     said = '';
     level = 0;
     failure = null;

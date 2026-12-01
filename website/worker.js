@@ -10,10 +10,13 @@
 //   /investors/ so it can be checked before it goes live.
 //
 // - /api/waitlist on saekhi.com (and a preview) is the waitlist, waitlist.js.
+// - /api/story says whose day the home page follows, from the kind of
+//   network a visit comes from (story.js). Nothing is kept.
 //
 // wrangler.jsonc sends /assets/ and the icons straight to the files without
 // running this script; they are the same on every host.
 import { waitlist } from "./waitlist.js";
+import { story } from "./story.js";
 
 const SHARED = ["/assets/", "/investors/", "/favicon.png", "/apple-touch-icon.png"];
 const MAIN = ["saekhi.com", "www.saekhi.com"];
@@ -33,6 +36,7 @@ export default {
       if (url.pathname === "/api/waitlist" || url.pathname.startsWith("/api/waitlist/")) {
         return waitlist(request, env, url);
       }
+      if (url.pathname === "/api/story") return story(request);
       return env.ASSETS.fetch(request);
     }
 

@@ -16,6 +16,7 @@ import 'package:constellation/screens/path.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -110,6 +111,74 @@ void main() {
     expect(find.text('Try'), findsNothing);
   });
 
+  testWidgets('held, the mic listens; let go, what was heard is asked', (
+    WidgetTester tester,
+  ) async {
+    // The recogniser, as the platform would answer it (ADR-0186).
+    const MethodChannel voice = MethodChannel('constellation/voice');
+    final List<String> calls = <String>[];
+    final TestDefaultBinaryMessenger messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(voice, (MethodCall call) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        'available' => true,
+        'start' => 'listening',
+        _ => null,
+      };
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(voice, null));
+    final List<String> asked = <String>[];
+    await _pump(
+      tester,
+      AskScreen(
+        view: _view(),
+        answer: (String said, DateTime at) {
+          asked.add(said);
+          return Exchange(
+            said: said,
+            at: at,
+            job: const Job(
+              kind: 'alarm',
+              hour: 6,
+              minute: 30,
+              label: '',
+              steps: <String>['Read the time: 06:30'],
+            ),
+          );
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final Finder mic = find.bySemanticsLabel('Hold to speak');
+    expect(mic, findsOneWidget);
+
+    final TestGesture hold = await tester.startGesture(tester.getCenter(mic));
+    await tester.pump();
+    expect(calls, contains('start'));
+    // Partial words fill the box while the finger is down.
+    Future<void> say(String method, Object? args) =>
+        messenger.handlePlatformMessage(
+          'constellation/voice',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, args),
+          ),
+          (_) {},
+        );
+    await say('partial', 'set an alarm for');
+    await tester.pump();
+    expect(find.text('set an alarm for'), findsOneWidget);
+    await hold.up();
+    await tester.pump();
+    expect(calls, contains('stop'));
+    // The final answer is asked once, without a second tap.
+    await say('said', 'set an alarm for 6:30');
+    await tester.pumpAndSettle();
+    expect(asked, <String>['set an alarm for 6:30']);
+    expect(find.text('Your alarm'), findsOneWidget);
+    expect(find.text('Set alarm'), findsOneWidget);
+  });
+
   testWidgets("a question about the day is answered in the core's sentence", (
     WidgetTester tester,
   ) async {
@@ -184,14 +253,25 @@ void main() {
       await tester.pump();
       expect(asked, <String>['finally wrapped up that chem lab thing']);
       // While it reads: said so, and not yet "nothing answers that".
-      expect(find.text('Reading it another way, on this phone…'), findsOneWidget);
-      expect(find.textContaining('Nothing on this phone answers'), findsNothing);
+      expect(
+        find.text('Reading it another way, on this phone…'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('Nothing on this phone answers'),
+        findsNothing,
+      );
 
       reading.complete(_chemLab);
       await tester.pumpAndSettle();
-      expect(find.text('Mark \u201cLab report for Chemistry\u201d as done?'), findsOneWidget);
       expect(
-        find.text('Read as \u201cdone with chem lab\u201d by the model on this phone.'),
+        find.text('Mark \u201cLab report for Chemistry\u201d as done?'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Read as \u201cdone with chem lab\u201d by the model on this phone.',
+        ),
         findsOneWidget,
       );
       expect(written, isEmpty, reason: 'a reading writes nothing');
@@ -227,7 +307,10 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.send);
     await tester.pumpAndSettle();
     expect(asked, <String>['hello there']);
-    expect(find.textContaining('Nothing on this phone answers'), findsOneWidget);
+    expect(
+      find.textContaining('Nothing on this phone answers'),
+      findsOneWidget,
+    );
     expect(find.textContaining('Read as'), findsNothing);
   });
 

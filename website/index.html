@@ -6,7 +6,7 @@
 <title>Saekhi - your week, carried</title>
 <meta name="description" content="Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day around your classes or meetings, keeps up when things move, and helps you keep getting better. Made for college students, useful to anyone with a full day. Free Android beta. Built in India.">
 <link rel="canonical" href="https://saekhi.com/">
-<meta name="theme-color" content="#0a0c14">
+<meta name="theme-color" content="#4c86c6">
 <meta property="og:site_name" content="Saekhi">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://saekhi.com/">
@@ -18,13 +18,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script>document.documentElement.classList.add("js")</script>
+<script>(function(){var r=document.documentElement,c="auto";r.classList.add("js");try{var v=localStorage.getItem("saekhi-light");if(v==="day"||v==="night")c=v}catch(e){}var h=new Date().getHours(),n=h<6||h>=19;r.setAttribute("data-light",c==="auto"?(n?"night":"day"):c);r.setAttribute("data-light-choice",c)})()</script>
 <script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/investors*"}}]},"eagerness":"conservative"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Saekhi","url":"https://saekhi.com/","logo":"https://saekhi.com/apple-touch-icon.png","email":"hello@saekhi.com","founder":{"@type":"Person","name":"Abhishek Jhajhria"}},{"@type":"SoftwareApplication","name":"Saekhi","operatingSystem":"Android 13 or newer","applicationCategory":"LifestyleApplication","description":"A personal assistant on your phone: it catches what comes at you from every app, plans your day, keeps up when things move, and helps you keep getting better.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}]}</script>
 </head>
 <body>
-<div class="bar wrap"><i class="prog" id="prog" aria-hidden="true"></i><div class="inner"><a class="logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
-  <div class="who">
+<div class="bar wrap sky"><i class="prog" id="prog" aria-hidden="true"></i><div class="inner"><a class="logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
+  <div class="tools"><div class="who">
     <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">Showing: </span><b id="whoName">Everyone</b> ▾</button>
     <div class="whomenu" id="whoMenu" role="group" aria-label="Show the page for" hidden>
       <p>Make this page about</p>
@@ -34,26 +34,34 @@
       <button type="button" data-who="general">Everyone</button>
     </div>
   </div>
+  <div class="light" role="group" aria-label="Day or night">
+    <button type="button" data-light-pick="auto" aria-pressed="true" title="Follow my clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Auto</span></button>
+    <button type="button" data-light-pick="day" aria-pressed="false" title="Day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Day</span></button>
+    <button type="button" data-light-pick="night" aria-pressed="false" title="Night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
+  </div></div>
 </div></div>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
 <section class="storm" id="storm">
   <div class="pin">
-    <canvas id="sky" aria-hidden="true"></canvas>
-    <div class="heads">
+    <canvas id="land" aria-hidden="true"></canvas>
+    <div class="wtags" id="tags1" aria-hidden="true"></div>
+    <div class="heads wrap"><div class="inner">
       <div class="head head-a" id="headA">
-        <p class="label kick" id="kicker">A personal assistant on your phone</p>
+        <p class="kick" id="kicker">A personal assistant on your phone</p>
         <h1 id="headline"><span class="split">Your day is</span> <span class="split c">too much</span><br><span class="split">to carry.</span></h1>
         <p class="pain" id="pain">Classes, meetings, messages and promises, from a dozen apps.</p>
+      </div>
+      <div class="head head-m" id="headM">
+        <h1><span class="k">Saekhi</span> sorts it.</h1>
+        <p>Every message, deadline and promise, put in its place in your week.</p>
       </div>
       <div class="head head-b" id="headB">
         <h1><span class="k">Saekhi</span> carries it.</h1>
         <p id="carryLine">It catches what comes at you from every app, plans your day around it, and keeps up when things move.</p>
         <a class="btn" href="#join">Join the waitlist <i>→</i></a>
       </div>
-    </div>
-    <div class="nextcard" id="nextcard"><small>Next · 18:00</small><b id="nextText">Send the deck</b></div>
-    <div class="meter"><span class="label" id="meterLabel">On your mind</span><b id="mind">12</b></div>
+    </div></div>
     <button type="button" class="scrollcue" id="skip">Scroll, or skip ahead<i></i></button>
   </div>
 </section>
@@ -185,11 +193,28 @@
   </div>
 </section>
 
-<footer class="foot wrap">
-  <div class="inner">
-    <span>© 2026 Saekhi · Made in India · <a href="mailto:hello@saekhi.com">hello@saekhi.com</a></span>
-    <nav aria-label="More"><a href="/guide">Everything it does</a><a href="/work">For engineers and managers</a><a href="/privacy">Privacy</a><a href="/contact">Contact</a></nav>
-  </div>
+<footer class="landfoot" id="foot">
+  <canvas id="land2" aria-hidden="true"></canvas>
+  <div class="wtags" id="tags2" aria-hidden="true"></div>
+  <form class="mess" id="mess" autocomplete="off">
+    <label for="messIn">What's on your plate? Saekhi sorts it into your next five days, right here in your browser.</label>
+    <div class="row">
+      <input id="messIn" name="mess" type="text" maxlength="240" placeholder="gym at 6, deck due friday, call mum tomorrow">
+      <button type="submit">Sort it</button>
+    </div>
+    <p class="note" id="messNote" aria-live="polite">Nothing you type leaves this page. Tap the cloud to scatter it.</p>
+  </form>
+  <div class="lf wrap"><div class="inner">
+    <div class="lf-brand">
+      <a class="lf-logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
+      <p>A personal assistant on your phone. It carries the day, so your head can do the work.</p>
+      <small>© 2026 Saekhi · Made in India</small>
+    </div>
+    <nav class="lf-cols" aria-label="More">
+      <div><h3>Saekhi</h3><a href="/guide">Everything it does</a><a href="/work">For engineers and managers</a><a href="#join">Join the waitlist</a></div>
+      <div><h3>Company</h3><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="mailto:hello@saekhi.com">hello@saekhi.com</a></div>
+    </nav>
+  </div></div>
 </footer>
 
 
