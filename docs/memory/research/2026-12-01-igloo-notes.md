@@ -45,3 +45,24 @@ Sources: https://discourse.threejs.org/tag/performance , https://www.utsubo.com/
 - Sound, off by default, with a switch (igloo has it).
 - Particles that form the waitlist button or the name at the close.
 - Say on the privacy page what /api/story reads and that nothing is kept.
+
+## Made mature (1 Dec 2026, later)
+The owner: "make this website mature rn it looks like a 9 year dictated". What the
+research on premium sites agrees on, and what changed:
+- Restraint over decoration; a premium look is a few coherent decisions, not effects
+  (https://dev.to/xandertaylor/what-makes-a-website-feel-expensive-20n2,
+  https://huemor.rocks/blog/7-design-rules-for-professional-websites/).
+- Two or three colours, one accent kept for the call to action; too many colours and
+  gimmicks read as amateur (https://www.webfx.com/web-design/learn/what-makes-a-bad-website,
+  https://helloyoudesigns.com/website-design/7-website-design-mistakes-that-make-your-site-look-unprofessional/).
+- Monochrome lets geometry and light do the work; one model across the page
+  (Archivalia case study, https://contra.com/community/hHaASQJl-behind-the-project-archivalia-architecture;
+  https://developers.openai.com/showcase/courtyard-house).
+Changed: the island is an architect's white model at night (white buildings, pale
+sphere trees on dark stems, white scale figures, warm windows, ice underneath); the
+trouble is an amber pulse on the ground that turns still and soft once helped,
+instead of orange whirling cards; labels are words on a thin line; no cars, no
+coloured awnings, umbrellas, track or lawns; near-black and warm white with gold only
+on "Join the waitlist"; Instrument Serif headlines, Geist text; the story is set as
+"What happened / What Saekhi did" under a thin rule; no scrambling labels, no cursor
+ring, no badges; lower exposure and a wider camera.

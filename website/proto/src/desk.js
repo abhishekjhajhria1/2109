@@ -234,5 +234,5 @@ stage.onFrame((t, dt) => {
 startScroll((s) => { story = s; document.getElementById("hint").style.opacity = s > 0.15 ? "0" : "1"; });
 cursor();
 document.getElementById("wl").addEventListener("submit", (e) => { e.preventDefault(); document.getElementById("wlnote").textContent = "Thanks. This is a look for the site, so nothing was sent."; });
-scramble(document.querySelector("#loading [data-scramble]"));
+
 Promise.all(loads).then(() => setTimeout(() => document.getElementById("loading").classList.add("done"), 400));
