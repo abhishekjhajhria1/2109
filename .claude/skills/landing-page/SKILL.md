@@ -25,33 +25,50 @@ Load with it: `positioning` (every word), `web-3d-world` (the scene),
 | Investors use the site to check the company is real and as far along as claimed: what it does, a product that looks real, early traction such as a waitlist, the people behind it | agency and VC blogs (WaveUp, Startup Grind, Pear) - informed opinion |
 | Fake-sounding testimonials, vague "trusted by thousands", dead buttons, typos and unfinished parts read as amateur | roasts and HubSpot / Unbounce guides |
 | One CTA, repeated; a secondary that lowers the bar (Granola "Download" + "View pricing"; Superhuman "Try" + "Learn more") | read directly |
+| 57% of viewing time is above the fold, 74% in the first two screens; people rarely pass the third | NN/g eyetracking, 2018, 120 people - research |
+| The best SaaS landing pages run about 250-725 words; "3-4 key features (not 12)"; "if you can show it, don't say it" | Unbounce benchmark via Landingi; dev.to roasts - directional |
 
 Reddit itself could not be read from this session (blocked, as in Nov 2026);
 the roasts above are mostly drawn from Reddit "roast my landing page" threads.
 
 ## The story, top to bottom
 
+**Minimal since 1 Dec 2026** (the owner: *"make sure site is minimal and
+luce"*). Seven parts, about 640 words, 7.6 screens on a desktop and 9.5 on a
+phone. The research and the part-by-part scorecard are in
+`docs/memory/research/2026-12-01-site-minimal.md`: attention falls off after
+the second screen, the best pages run 250-725 words, and a visitor wants 3-4
+things shown, not 12 told.
+
 | # | Section | Its one job |
 |---|---|---|
-| 1 | **Hero** (the 3D hill) | The problem in the reader's words, what Saekhi is in one line, *Join the waitlist* and *Try it in your browser*, four honest facts. Visible before any scroll |
-| 2 | **Why it matters** | The load, with its sources. Evidence, not mood |
-| 3 | **What Saekhi does** | The one sentence, then four problems and what Saekhi does about each, in the chosen kind of week |
-| 4 | **Try it** | The product shot: the real engine (`public/brain/`, the core's `intentionRead`) sorts the reader's own words into their next five days, in the browser. Runs a sample by itself when it comes into view |
-| 5 | **How it works** | Three steps; only the first is the reader's |
-| 6 | **Three weeks** | A student, an engineer and a manager in the same days |
-| 7 | **A working day** | The calendar, the busy reply, what if; the roadmaps |
-| 8 | **73 things** | The whole inventory from `EVERYTHING`, four lines per group |
-| 9 | **Compared** | A fair table against a calendar, a to-do app and a chatbot |
-| 10 | **Promises** | What happens to the reader's data |
-| 11 | **Where it is going** | Works now, Building now, Next; never a date |
-| 12 | **Questions** | The objections, answered |
-| 13 | **Close** | One line and the form |
-| 14 | **Footer** | The hill again, the name and the links; the cloud scatters on a tap |
+| 1 | **Hero** (the 3D hill) | The problem in the reader's words, what Saekhi is in one line, *Join the waitlist* and *Try it in your browser*, four honest facts (the count links to `/guide`). Visible before any scroll. The scroll story (*sorts it*, *carries it*) runs over 290vh |
+| 2 | **Try it** | The product shot, straight after the hero: the real engine (`public/brain/`, the core's `intentionRead`) sorts the reader's own words into their next five days, in the browser. Runs a sample by itself when it comes into view |
+| 3 | **What Saekhi does** | The one sentence, then four problems and what Saekhi does about each, in the chosen kind of week; one link to all the working things on `/guide` |
+| 4 | **Promises** | Four: nothing without your yes, it stays on your phone, it says why, no streaks |
+| 5 | **Questions** | Seven, fixed in the page; nothing appended by script |
+| 6 | **Close** | One line and the form |
+| 7 | **Footer** | The hill again, the name and the links; the cloud scatters on a tap |
+
+The bar carries the one action (**Join**) from the first frame, beside the
+role switch and the light.
+
+**Before adding a section, it has to beat one of these seven for its place.**
+The page got to 18 screens by adding one good thing at a time; each was fine
+on its own and together they buried the demo. The depth lives elsewhere:
+the working day and the roadmaps on `/work`, the full inventory on `/guide`,
+the road and the evidence in the investor note.
 
 A section that does not do a job nobody else does is cut. Cut on 30 Nov and
 1 Dec: *Who it's for*, the trust strip, the numbers strip, the marquee of
 slips (decoration), *Want to see your own week?* (the bar's switch does it),
 the four static verb cards (the role-aware problem cards say it better).
+Cut later on 1 Dec, to make the page minimal: *Why it matters* (mood after a
+hero that says it), *How it works* (the hero's sentence as three cards),
+*Three weeks* and *A working day* (six screens of pinned scroll; the role
+switch and `/work` carry them), *73 things* (now a link), *Compared* (the FAQ
+asks the same), *Where it is going* (investor material) and five appended
+questions.
 
 ## Rules
 

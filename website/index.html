@@ -25,7 +25,7 @@
 <body>
 <div class="bar wrap sky"><i class="prog" id="prog" aria-hidden="true"></i><div class="inner"><a class="logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
   <div class="tools"><div class="who">
-    <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">Showing: </span><b id="whoName">Everyone</b> ▾</button>
+    <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">For: </span><b id="whoName">Everyone</b> ▾</button>
     <div class="whomenu" id="whoMenu" role="group" aria-label="Show the page for" hidden>
       <p>Make this page about</p>
       <button type="button" data-who="student">A college student</button>
@@ -38,7 +38,7 @@
     <button type="button" data-light-pick="auto" aria-pressed="true" title="Follow my clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Auto</span></button>
     <button type="button" data-light-pick="day" aria-pressed="false" title="Day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Day</span></button>
     <button type="button" data-light-pick="night" aria-pressed="false" title="Night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
-  </div></div>
+  </div><a class="btn sm" href="#join">Join</a></div>
 </div></div>
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
@@ -65,28 +65,11 @@
     </div></div>
     <ul class="facts wrap" id="facts" aria-label="Saekhi at a glance">
       <li><b>Free</b><span>Android beta</span></li>
-      <li><b id="factCount">73</b><span>things working today</span></li>
+      <li><a href="/guide"><b id="factCount">73</b><span>things working today</span></a></li>
       <li><b>Offline</b><span>no account needed</span></li>
       <li><b>No ads</b><span>no tracking, ever</span></li>
     </ul>
     <button type="button" class="scrollcue" id="skip">Scroll, or skip ahead<i></i></button>
-  </div>
-</section>
-
-<section class="say wrap" id="why">
-  <div class="inner">
-    <p class="label" style="margin-bottom:22px">Why it matters</p>
-    <p class="big" id="statement">A head holds about four things at once. A week hands you hundreds. It isn't you. It's the load, and Saekhi carries it so your head can do the work.</p>
-    <p class="src">Cowan, 2001: about four items in working memory. Harvard Business Review, 2022: nearly 1,200 app switches a day at work. PLOS ONE, 2020: most everyday slips are forgetting to do something.</p>
-  </div>
-</section>
-
-<section class="what wrap" id="what">
-  <div class="inner">
-    <p class="label" id="solveLabel">The problems, and what Saekhi does</p>
-    <h2 class="lede">Saekhi takes care of your day, and helps you do your best and keep improving.</h2>
-    <h3 class="sub2" id="solveTitle">What it takes off your plate.</h3>
-    <div class="sgrid" id="sgrid"></div>
   </div>
 </section>
 
@@ -110,84 +93,16 @@
       <div class="dweek" id="dweek" aria-live="polite"><p class="dwait">Saekhi's engine loads when you get here.</p></div>
       <p class="dnote" id="dnote">Anything that names no day stays to one side. Saekhi never places a thing on a guess.</p>
     </div>
-    <div class="cta-row"><a class="btn" href="#join">Get Saekhi when it's out <i>→</i></a><p>Free in the beta. Android 13 or newer.</p></div>
+    <div class="cta-row"><a class="btn" href="#join">Join the waitlist <i>→</i></a><p>Free in the beta. Android 13 or newer.</p></div>
   </div>
 </section>
 
-<section class="how wrap" id="how">
+<section class="what wrap" id="what">
   <div class="inner">
-    <p class="label">How it works</p>
-    <h2>Three steps. Only the first one is yours.</h2>
-    <ol class="steps">
-      <li><span class="sn">1</span><h3>Hand it over</h3><p>Share a message, keep a screenshot, scan a notice, or say it out loud. Nothing is kept until you tap Keep.</p></li>
-      <li><span class="sn">2</span><h3>Saekhi plans it</h3><p>It finds the dates, times and places, and puts each thing into your day around what's already there.</p></li>
-      <li><span class="sn">3</span><h3>Saekhi keeps up</h3><p>Reminders ring when you said. Later moves a thing in one tap. What didn't get done is on tomorrow, not lost.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="week" id="week">
-  <div class="head2 wrap"><div class="inner"><p class="label">A college student, an engineer and a manager</p><h2>Three weeks. One Saekhi.</h2></div></div>
-  <div class="htrack" id="htrack"></div>
-  <ol class="wdots" id="wdots" aria-hidden="true"><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li></ol>
-</section>
-
-<section class="corp wrap">
-  <div class="inner">
-    <div class="top">
-      <div><p class="label" id="corpLabel">For everyone in back-to-back meetings</p><h2 style="margin-top:14px" id="corpTitle">Back-to-back?<br><span>Built for that.</span></h2></div>
-      <p id="corpLead">Your calendar runs the day. Saekhi plans what's left around it, speaks for you while you're in a room, and weighs every new ask before you take it on.</p>
-    </div>
-  </div>
-  <div class="cal-scene" id="calScene">
-    <div class="cal-pin">
-      <div class="cal-grid">
-        <div class="cal panel" id="cal" aria-label="A day filling up"></div>
-        <div class="side">
-          <div class="pings panel" id="pings"><h3 id="pingsTitle">While you're in the 2 pm</h3>
-            <div class="reply" id="reply"><small>Sent for you, once, to the people you picked</small><span id="replyText">In a meeting till 3:30, will call you after.</span></div>
-          </div>
-          <div class="weigh panel"><h3>Before you say yes</h3><q id="ask">What if I start the vendor review, weekdays 2 hours a day?</q>
-            <div class="barrow"><span>Free time</span><span class="b"><i id="w1"></i></span></div>
-            <div class="barrow"><span>Gym</span><span class="b"><i id="w2"></i></span></div>
-            <div class="barrow"><span id="bar3">Time to learn</span><span class="b"><i id="w3"></i></span></div>
-            <p class="verdict" id="verdict">Your week, planned twice. You decide with the cost in front of you.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="roles" aria-label="Roadmaps"><div class="track" id="m3"></div></div>
-  <div class="inner cta-row"><a class="btn" href="#join">Join the waitlist <i>→</i></a><p id="rolesLine">65 roadmaps for engineers and managers. What you learn comes back just before you'd forget it.</p></div>
-</section>
-
-<section class="all wrap" id="all">
-  <div class="inner">
-    <p class="label">Works in the beta today</p>
-    <h2><span id="allCount">73</span> things Saekhi already does.</h2>
-    <p class="sub">Every line below works in the free Android beta today. Nothing here is a promise.</p>
-    <div class="allgrid" id="allGrid"><p class="nojs">The full list is on <a href="/guide">Everything it does</a>.</p></div>
-    <div class="cta-row"><a class="btn ghost" href="/guide">Where to find each one <i>→</i></a></div>
-  </div>
-</section>
-
-<section class="cmp wrap" id="compare">
-  <div class="inner">
-    <p class="label">Why not the apps you have</p>
-    <h2>Everything you use does one part.<br><span>Nothing joins them up.</span></h2>
-    <div class="cmpbox" role="region" aria-label="Saekhi compared with a calendar, a to-do app and a chatbot" tabindex="0">
-      <table>
-        <thead><tr><th scope="col"><span class="sr">What it does</span></th><th scope="col">Calendar</th><th scope="col">To-do app</th><th scope="col">Chatbot</th><th scope="col" class="us">Saekhi</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Takes things in as they arrive, from any app</th><td>Only what you type</td><td>Only what you type</td><td>Only what you paste</td><td class="us">Share, screenshot, photo, PDF or voice</td></tr>
-          <tr><th scope="row">Plans your day without being asked</th><td>No</td><td>No</td><td>Only when asked</td><td class="us">Every morning, around what's due</td></tr>
-          <tr><th scope="row">Keeps up when the day moves</th><td>You move it</td><td>You move it</td><td>Doesn't know your day</td><td class="us">Later in a tap, the rest to tomorrow</td></tr>
-          <tr><th scope="row">Knows your week and your goals at once</th><td>Your week</td><td>Your list</td><td>Your goal, if you tell it</td><td class="us">Both, and says why</td></tr>
-          <tr><th scope="row">Helps you learn and improve</th><td>No</td><td>No</td><td>If you ask</td><td class="us">Recall, roadmaps, goals</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="note2">Keep using them. Dates go to your calendar in one tap.</p>
+    <p class="label" id="solveLabel">The problems, and what Saekhi does</p>
+    <h2 class="lede">Saekhi takes care of your day, and helps you do your best and keep improving.</h2>
+    <div class="sgrid" id="sgrid"></div>
+    <p class="more"><a href="/guide">See all <span id="allCount">73</span> things that work in the beta today <i>→</i></a></p>
   </div>
 </section>
 
@@ -196,26 +111,11 @@
     <p class="label">Your day stays yours</p>
     <h2>On your phone.<br><span>Under your control.</span></h2>
     <div class="pgrid">
-      <div><b>Nothing is kept without your tap.</b><span>Not a screenshot, not the clipboard, not a page. You see it, then you choose.</span></div>
-      <div><b>Every signal starts off.</b><span>Sleep, steps, screen time, your calendar's busy hours: each needs your yes, and each can be turned off again.</span></div>
-      <div><b>Everything stays on your phone.</b><span>Saekhi works offline, with no account. No analytics, no ads, no tracking.</span></div>
-      <div><b>No streaks, no guilt.</b><span>Nothing counts how many days in a row. Miss a week and nothing is lost.</span></div>
-      <div><b>Saekhi can always say why.</b><span>Every suggestion comes from your own record. When something is out of reach, like booking a cab, Saekhi says so plainly.</span></div>
-      <div><b>AI on your phone, not in a cloud.</b><span>It reads screenshots, understands what you say and plans the day without sending your things anywhere. An AI only suggests; Saekhi's engine decides, and tells you why.</span></div>
+      <div><b>Nothing without your yes.</b><span>Nothing is kept until you tap Keep. Sleep, steps and your calendar each start off, and turn off again.</span></div>
+      <div><b>It stays on your phone.</b><span>Works offline, with no account. No analytics, no ads, no tracking.</span></div>
+      <div><b>It always says why.</b><span>Every suggestion comes from your own record. An AI only suggests; Saekhi's engine decides.</span></div>
+      <div><b>No streaks, no guilt.</b><span>Nothing counts days in a row. Miss a week and nothing is lost.</span></div>
     </div>
-  </div>
-</section>
-
-<section class="road wrap" id="road">
-  <div class="inner">
-    <p class="label">Where Saekhi is going</p>
-    <h2>What works, what we're building, what's next.</h2>
-    <div class="rgrid">
-      <div class="rcol now"><h3>Works now</h3><p><b id="roadNow">73</b> things in the free Android beta, listed above, and <span id="roadNum">83</span> <span id="roadLabel">roadmaps, from exams to the balance sheet</span>.</p></div>
-      <div class="rcol build"><h3>Building now</h3><ul id="roadBuild"></ul></div>
-      <div class="rcol next"><h3>Next</h3><ul id="roadNext"></ul></div>
-    </div>
-    <p class="note2">No dates: something moves to Works now on the day it works.</p>
   </div>
 </section>
 
@@ -229,6 +129,7 @@
       <details><summary>Does it read my messages or my screen?</summary><p>Your screen, only when you hand it over, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting, the gym, Study mode or your sleep hours and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere.</p></details>
       <details><summary>Is it a chatbot?</summary><p>No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can type what you need in Ask, and it offers the change for one tap.</p></details>
       <details><summary>Why not a calendar or a to-do app?</summary><p>Use them too. But they only hold what you type in. Saekhi takes things in as they arrive from any app, finds their dates and times, plans the day around your classes or meetings, and keeps today's plan in front of you.</p></details>
+      <details><summary>Is it AI?</summary><p>Yes. The AI on your phone reads the words in a screenshot, understands “remind me to call Mum at 6” and finds dates and places, without sending your things anywhere. It only suggests: Saekhi's engine decides what comes next, and tells you why.</p></details>
       <details><summary>Who is it for?</summary><p>Anyone with a full day. It started with college students, and on the first day it asks whether you study, work or both, and plans around the answer.</p></details>
     </div>
   </div>
