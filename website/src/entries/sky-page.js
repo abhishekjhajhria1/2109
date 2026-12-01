@@ -7,6 +7,7 @@ import "@fontsource-variable/instrument-sans/wdth.css";
 import "../cinema/cinema.css";
 import "../cinema/pages.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
+import { mountPixels } from "../cinema/pixelworld.js";
 
 export function skyPage() {
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,7 +16,7 @@ export function skyPage() {
   var world = { ok: false }, hour = 12, ready = false, lift = 1;
   function smooth(a, b, x) { var k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
   initDaylight(function (h) { hour = h; paintSky(h); if (world.ok) world.setHour(h); });
-  // The 3D arrives after the words: the sky and its clouds behind the page, the meadow in the footer.
+  // The 3D is only the footer here (the meadow and the cloud): it loads when the footer comes near.
   function loadWorld() {
     if (loadWorld.done) return; loadWorld.done = true;
     import("../cinema/world.js").then(function (m) {
@@ -27,9 +28,9 @@ export function skyPage() {
   }
   function place() {
     var y = window.scrollY, vh = innerHeight, footTop = foot.offsetTop;
+    if (y > footTop - vh * 2.2) loadWorld();
     lift = 1 - smooth(footTop - vh * 0.95, footTop - vh * 0.1, y);
     if (ready) {
-      world.setAlt(y / Math.max(1, footTop - vh));
       if (still) { world.setLift(1); veil.style.opacity = "1"; if (lift < 0.5) { world.setLift(0); veil.style.opacity = String(lift); } }
       else { world.setLift(lift); veil.style.opacity = "0"; }
     }
@@ -50,5 +51,5 @@ export function skyPage() {
     document.querySelectorAll('a[href^="#"]').forEach(function (a) { a.addEventListener("click", function (e) { var id = a.getAttribute("href"); if (id.length > 1 && document.querySelector(id)) { e.preventDefault(); lenis.scrollTo(id, { offset: -90 }); history.replaceState(null, "", id); } }); });
   }
   place();
-  (window.requestIdleCallback || function (f) { setTimeout(f, 400); })(loadWorld);
+  mountPixels();
 }

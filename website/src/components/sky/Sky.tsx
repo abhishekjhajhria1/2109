@@ -78,6 +78,42 @@ export function Px({ name }: { name: string }) {
   return <span className="px" dangerouslySetInnerHTML={{ __html: pixelSVG(name) }} />;
 }
 
+/**
+ * The page's chapter of the story, in pixels (src/cinema/pixelworld.js): people
+ * carrying the day's blocks and Saekhi's eaglet doing the carrying. The same
+ * scene is the card that led here from the page before, so in browsers with
+ * view transitions it grows into place as the page opens.
+ */
+export function PageScene({ name, label }: { name: string; label: string }) {
+  return (
+    <section className="scene-band">
+      <div className="w">
+        <div className="pixwin big">
+          <canvas className="pix" data-pix={name} data-h="52" role="img" aria-label={label} style={{ viewTransitionName: `px-${name}` }} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Where the story goes next: the next page's scene, small, as the way there. */
+export function NextChapter({ href, title, line, name }: { href: string; title: string; line: string; name?: string }) {
+  return (
+    <section className="nextch">
+      <div className="w">
+        <a className="chap-card wide" href={href}>
+          {name && (
+            <span className="pixwin">
+              <canvas className="pix" data-pix={name} data-h="48" data-scale="3" aria-hidden="true" style={{ viewTransitionName: `px-${name}` }} />
+            </span>
+          )}
+          <span className="ct"><span className="cn">Next chapter</span><b>{title}</b><small>{line}</small></span>
+        </a>
+      </div>
+    </section>
+  );
+}
+
 /** The top of a page: what it is, in one line, and a line under it. */
 export function PageHead({ kicker, title, children }: { kicker?: string; title: ReactNode; children?: ReactNode }) {
   return (

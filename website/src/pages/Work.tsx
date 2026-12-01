@@ -1,4 +1,4 @@
-import { SkyShell, JoinLine, Px } from "@/components/sky/Sky";
+import { SkyShell, JoinLine, Px, PageScene, NextChapter } from "@/components/sky/Sky";
 import { GROUP_PIXEL } from "@/content/pixels";
 import { SHELVES, type Roadmap } from "@/content/roadmaps.gen";
 import { BUILDING, COMING, EVERYTHING, EVERYTHING_COUNT } from "@/content/home";
@@ -58,6 +58,8 @@ export default function Work() {
           </nav>
         </div>
       </section>
+
+      <PageScene name="work" label="Someone at a desk keeps building their tower of work while pings rain down; Saekhi's eaglet catches each one and sorts it into the week" />
 
       <section className="wsec" aria-labelledby="week">
         <div className="w">
@@ -171,6 +173,8 @@ export default function Work() {
           <div className="road2 one"><div><h3>Building now</h3><ul>{BUILT_BUILDING.map((t) => <li key={t}>{t}</li>)}</ul></div></div>
         </div>
       </section>
+
+      <NextChapter href="/privacy" name="privacy" title="Your data stays yours" line="What you keep goes into your phone and stays; something leaves only when you say." />
 
       <JoinLine
         line="The follow-up, the date in the screenshot, the yes you'll wish you'd weighed: next week brings them too."

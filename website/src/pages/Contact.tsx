@@ -1,4 +1,4 @@
-import { SkyShell, PageHead, Px } from "@/components/sky/Sky";
+import { SkyShell, PageHead, PageScene, NextChapter, Px } from "@/components/sky/Sky";
 import { BETA_MAIL } from "@/lib/utils";
 
 /** One address for everything, and the two reasons people write. */
@@ -9,6 +9,7 @@ export default function Contact() {
         <p>One address for everything. A person reads it.</p>
         <a className="mail" href="mailto:hello@saekhi.com">hello@saekhi.com</a>
       </PageHead>
+      <PageScene name="contact" label="Saekhi's eaglet carries a letter to the mailbox, and a heart comes back" />
       <section className="duo2">
         <div className="w two">
           <article className="cube note" id="beta">
@@ -27,6 +28,7 @@ export default function Contact() {
           </article>
         </div>
       </section>
+      <NextChapter href="/" title="Back to the start" line="Where the cloud carries your day." />
     </SkyShell>
   );
 }

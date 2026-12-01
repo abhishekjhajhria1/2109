@@ -312,49 +312,6 @@ export function createWorld(canvas) {
     }
     blocks.instanceColor.needsUpdate = true;
   })();
-  // The sky above the meadow is not empty (1 Dec 2026, the owner: "don't make
-  // background solid add something behind ... that makes website looks
-  // completely build"): smaller clouds of bigger blocks hang at many
-  // distances up there, so the page's words sit in front of a sky with depth.
-  // As you scroll they sink past (the field moves, not the camera, so the
-  // footer only tilts down to the meadow), the near ones faster. They fade into the sky with distance, cast no shadows, and are
-  // never in the opening's or the footer's frame.
-  var SKY_N = small ? 9 : 13, ALT = 64, skyCells = [], skyCloudList = [];
-  (function () {
-    var Rc = rng(907);
-    for (var k = 0; k < SKY_N; k++) {
-      var cells2 = cloudCells(small ? 0.82 : 0.7, 101 + k * 17);
-      var side = Rc(), az = side < 0.22 ? -(19 + Rc() * 12) : 4 + Rc() * 26;
-      skyCloudList.push({ cells: cells2, start: skyCells.length, d: 80 + Rc() * 90, e: (24 + Rc() * 24) * Math.PI / 180, a: az * Math.PI / 180, at: (k + Rc() * 0.8) / SKY_N * 1.08 - 0.08, s: 0.7 + Rc() * 0.75, yaw: Rc() * 6.28 });
-      cells2.forEach(function (c) { skyCells.push(c); });
-    }
-  })();
-  var skyMat = new THREE.MeshStandardMaterial({ color: 0xfffaf2, roughness: 0.85, metalness: 0, envMapIntensity: 0.9 });
-  skyMat.onBeforeCompile = blockMat.onBeforeCompile;
-  var skyBlocks = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, 1, 2, 0.09), skyMat, skyCells.length);
-  skyBlocks.frustumCulled = false; skyBlocks.visible = false; scene.add(skyBlocks);
-  (function () {
-    var col = new THREE.Color(), Rv = rng(55);
-    for (var i = 0; i < skyCells.length; i++) { col.setScalar(0.86 + Rv() * 0.14 + skyCells[i].out * 0.1); skyBlocks.setColorAt(i, col); }
-    skyBlocks.instanceColor.needsUpdate = true;
-  })();
-  blockMat.fog = false;
-  scene.fog = new THREE.Fog(0x88aadd, 10, 190);
-  function placeSkyClouds() {
-    var F = frames[0], m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), ax = new THREE.Vector3(0, 1, 0);
-    skyCloudList.forEach(function (c) {
-      var cy = F.pos.y + 2.6 + c.at * ALT, dir = new THREE.Vector3(Math.sin(c.a) * Math.cos(c.e), Math.sin(c.e), -Math.cos(c.a) * Math.cos(c.e));
-      var cx = F.pos.x + dir.x * c.d, cyy = cy + dir.y * c.d, cz = F.pos.z + dir.z * c.d, S = c.s * c.d / 115, size = small ? 0.82 : 0.7;
-      q.setFromAxisAngle(ax, c.yaw);
-      c.cells.forEach(function (cell, j) {
-        p.set(cell.x * S, cell.y * S, cell.z * S).applyQuaternion(q).add(new THREE.Vector3(cx, cyy, cz));
-        var b = size * S * (0.97 + (cell.s - 0.99) * 0.3); sc.set(b, b, b);
-        m.compose(p, q, sc); skyBlocks.setMatrixAt(c.start + j, m);
-      });
-    });
-    skyBlocks.instanceMatrix.needsUpdate = true;
-  }
-
   // each block's turn when the cloud gathers itself again after a scatter
   var Rb = rng(7), delay = [];
   for (var b = 0; b < N; b++) delay.push(Rb() * 0.35 + (cells[b].y + 1) * 0.08);
@@ -370,7 +327,7 @@ export function createWorld(canvas) {
   composer.addPass(new OutputPass());
   var film = new ShaderPass(FILM); composer.addPass(film);
 
-  var W = 0, H = 0, lift = 0, view = 0, alt = 0, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
+  var W = 0, H = 0, lift = 0, view = 0, L = lightAt(12), sun = sunDirAt(12), t = 0, running = false, visible = true, raf = 0;
   var cloudC = new THREE.Vector3(0, 1.7, 0), cloudS = 0.62;
   // The storm: the cloud's blocks whirling loose, for a tap.
   var storm = [];
@@ -398,7 +355,7 @@ export function createWorld(canvas) {
       A.pos.set(0, 1.0, 15.5); A.look.set(0, 6.6, 0); A.cloud.set(0, 2.2, 0); A.s = 0.8;
       B.pos.set(0, 1.0, 15.5); B.look.set(0, 7.0, 0); B.cloud.set(0, 2.1, 0); B.s = 0.78;
     }
-    camera.aspect = aspect; placeSkyClouds(); placeCamera(); aimSun();
+    camera.aspect = aspect; placeCamera(); aimSun();
   }
   // Lift: 0 on the meadow, 1 looking up into the sky (45 degrees), where the
   // page's words sit. The rise is a little higher than the cloud, so it slides
@@ -440,7 +397,6 @@ export function createWorld(canvas) {
     grassU.uFog.value.copy(lin(L.hor)); grassU.uSunDir.value.copy(sun.dir); grassU.uSunI.value = sunL.intensity;
     glowU.value.copy(lin(L.sun)).multiplyScalar(sun.moon ? 0.035 : 0.22);
     ground.material.color.copy(lin(L.dark)).multiplyScalar(0.8);
-    scene.fog.color.copy(lin(L.hi)).lerp(lin(L.top), 0.45);
     daisies.material.color.setScalar(sun.moon ? 0.16 : 0.95); cups.material.color.copy(daisies.material.color);
     renderer.toneMappingExposure = L.exp;
     moteU.uNight.value = sun.moon ? 1 : 0;
@@ -518,7 +474,6 @@ export function createWorld(canvas) {
     if (!still) { lean.x += (lean.tx - lean.x) * 0.04; lean.y += (lean.ty - lean.y) * 0.04; intro = Math.min(1, intro + 1 / 150); }
     placeCamera();
     var meadow = lift < 0.97, cloudSeen = lift < 0.9;
-    skyBlocks.visible = lift > 0.22; skyBlocks.position.y = -alt * ALT;
     grass.visible = daisies.visible = cups.visible = ground.visible = motes.visible = meadow; blocks.visible = cloudSeen;
     if (lift < 0.5) cursorOnHill();
     skyU.uStars.value = L.stars * (1 - 0.45 * lift);
@@ -562,8 +517,6 @@ export function createWorld(canvas) {
     setLift: function (p) { lift = Math.min(1, Math.max(0, p)); if (raf) return; if (inSky() || still) render(); else kick(); },
     // 0 the opening's framing, 1 the footer's
     setView: function (v) { v = v ? 1 : 0; if (v !== view) { view = v; if (!raf) render(); } },
-    // 0..1: how far up the sky the camera has climbed while the page's middle passes
-    setAlt: function (a) { a = Math.min(1, Math.max(0, a)); if (Math.abs(a - alt) < 0.0004) return; alt = a; if (!raf) render(); },
     setHour: function (h) { L = lightAt(h); applyLight(); if (!raf) render(); },
     scatter: function () { if (still || lift > 0.3) return; if (t - scatterAt > 4.5) { scatterAt = t; kick(); } }
   };

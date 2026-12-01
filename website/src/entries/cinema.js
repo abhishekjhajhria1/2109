@@ -7,6 +7,7 @@ import "../cinema/cinema.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
 import { EVERYTHING, EVERYTHING_COUNT } from "../content/home";
 import { mountScenes } from "../cinema/scenes.js";
+import { mountPixels } from "../cinema/pixelworld.js";
 import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
 
 (function () {
@@ -45,7 +46,6 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
     var view = y > (heroH + footTop - vh) / 2 ? 1 : 0;
     if (worldReady) {
       world.setView(view);
-      world.setAlt((y - heroH * 0.6) / Math.max(1, footTop - vh - heroH * 0.6));
       if (still) { world.setLift(0); veil.style.opacity = String(lift); }
       else { world.setLift(lift); veil.style.opacity = "0"; }
     }
@@ -162,6 +162,7 @@ import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
 
   /* Everything that works, in its groups, from src/content/home.ts - the one inventory the guide reads too. */
   document.querySelectorAll("[data-px]").forEach(function (el) { el.innerHTML = pixelSVG(el.getAttribute("data-px")); });
+  mountPixels();
   var allCount = document.getElementById("allCount"); if (allCount) allCount.textContent = EVERYTHING_COUNT;
   (function () {
     function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }

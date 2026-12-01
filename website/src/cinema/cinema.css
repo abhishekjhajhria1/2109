@@ -451,3 +451,34 @@ section h2 { font-size: clamp(34px, 4.3vw, 62px); line-height: 1.02; max-width: 
 .sc-yours .line { margin-top: 10px; font-size: 12.5px; color: var(--ink-2); opacity: 0; transition: opacity .4s; }
 .sc-yours .line b { color: var(--ink); }
 .sc-yours .line.in { opacity: 1; }
+
+/* Saekhi's pixel world (pixelworld.js): a window into it, framed in the page's material */
+.pix { display: block; width: 100%; height: 144px; image-rendering: pixelated; image-rendering: crisp-edges; }
+.pixwin { display: block; position: relative; border-radius: 18px; overflow: hidden; border: 3px solid var(--sugar); box-shadow: 0 30px 60px -36px var(--shade), inset 0 0 0 1px rgba(255, 255, 255, .2); background: #a3cff5; }
+:root[data-light="night"] .pixwin { background: #142c52; border-color: #1f3556; }
+.pixwin.big { border-radius: 24px; border-width: 4px; }
+.pixwin.big .pix { height: 260px; }
+.scene-band { padding-bottom: 4vh; }
+
+/* the home page's last chapter: the story goes on, one card a page */
+.story { padding-block: 14vh 0; }
+.chgrid { margin-top: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.chap-card { display: grid; gap: 14px; text-decoration: none; color: var(--on-sky); }
+.chap-card .ct { display: grid; gap: 4px; }
+.chap-card .cn { font-size: 13px; color: var(--glow); font-weight: 600; }
+.chap-card b { font-size: 21px; font-weight: 560; letter-spacing: -.02em; }
+.chap-card small { font-size: 15px; color: var(--on-sky-2); }
+.chap-card .pixwin { transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s; }
+.chap-card:hover .pixwin { transform: translateY(-4px); box-shadow: 0 40px 70px -36px var(--shade), inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.chap-card:hover b { text-decoration: underline; text-decoration-color: var(--glow); text-underline-offset: 5px; }
+.nextch { padding: 10vh 0 0; }
+.chap-card.wide { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 28px; }
+.chap-card.wide b { font-size: clamp(26px, 3vw, 38px); }
+
+/* the scene grows into the next page as it opens, where the browser can */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: .6s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+
+@media (max-width: 900px) { .chgrid { grid-template-columns: minmax(0, 1fr); } .chap-card.wide { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .pixwin.big .pix { height: 156px; } .pixwin.big { border-radius: 18px; border-width: 3px; } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } .chap-card .pixwin { transition: none; } }
