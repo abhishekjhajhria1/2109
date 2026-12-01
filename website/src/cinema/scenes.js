@@ -80,6 +80,31 @@ var BUILD = {
   }
 };
 
+// The five smaller scenes: everything around the day (the same rules - only
+// what the beta does, a frame at a time).
+BUILD.read = function () {
+  return '<div class="sc-read"><div class="shot"><i class="scan"></i><span class="ln" style="width:72%"></span><span class="ln hit" style="width:58%"></span><span class="ln" style="width:80%"></span><span class="ln hit" style="width:40%"></span><span class="ln" style="width:66%"></span></div>' +
+    '<div class="facts"><em>Thu, 9:00 am</em><em>Room LT-2</em><em>Fee 1,200</em></div></div>';
+};
+BUILD.speak = function () {
+  return '<div class="sc-speak"><div class="nt"><small>7:30 am, your morning brief</small><b>Three things today. The first is at 10.</b></div>' +
+    '<div class="nt"><small>5:55 pm, a reminder</small><b>Send the deck</b><span class="nb"><u class="done">Done</u><u>Later</u></span></div>' +
+    '<div class="nt"><small>9:00 pm, your evening</small><b>Four done. One moves to tomorrow.</b></div></div>';
+};
+BUILD.ask = function () {
+  return '<div class="sc-ask"><p class="q">What did I note about base rates?</p><div class="a"><b>Start from how common a thing is, before the evidence.</b><small>From your note, “Thinking, chapter 14”</small></div>' +
+    '<p class="q">Remind me to call Mum at 6</p><div class="a act"><b>Call Mum, today at 6:00 pm</b><span class="keep">Keep</span></div></div>';
+};
+BUILD.life = function () {
+  return '<div class="sc-life"><div class="tile spend"><small>You said</small><b>“spent 120 on lunch”</b><span class="tot">This week <strong>1,720</strong></span></div>' +
+    '<div class="tile water"><small>Water</small><span class="cups">' + "<i></i>".repeat(8) + '</span><b class="wn">3 of 8</b></div>' +
+    '<div class="tile gym"><small>From your watch</small><b>Gym, 52 min</b><span class="tick">Counted toward your plan</span></div></div>';
+};
+BUILD.yours = function () {
+  return '<div class="sc-yours"><ul class="sigs"><li><span>Sleep</span><i></i></li><li><span>Steps</span><i></i></li><li><span>Your calendar\'s busy times</span><i></i></li><li><span>Messages while you\'re busy</span><i></i></li></ul>' +
+    '<p class="line"><b>Each one off until you say.</b> On your phone, offline, with no account.</p></div>';
+};
+
 // One timeline per scene: [ms, step]. step(el) adds the state for that moment.
 function $(el, sel) { return Array.prototype.slice.call(el.querySelectorAll(sel)); }
 var PLAY = {
@@ -118,6 +143,31 @@ var PLAY = {
     steps.push([4600, function () { el.querySelector(".card").classList.add("flip"); }]);
     return { steps: steps, length: 9200 };
   }
+};
+
+PLAY.read = function (el) {
+  return { length: 7200, steps: [[300, function () { el.querySelector(".shot").classList.add("run"); }],
+    [1700, function () { $(el, ".ln.hit").forEach(function (l) { l.classList.add("lit"); }); }]].concat($(el, ".facts em").map(function (e, i) { return [2100 + i * 320, function () { e.classList.add("in"); }]; })) };
+};
+PLAY.speak = function (el) {
+  var n = $(el, ".nt");
+  return { length: 7800, steps: [[300, function () { n[0].classList.add("in"); }], [1500, function () { n[1].classList.add("in"); }], [2500, function () { el.querySelector(".done").classList.add("tap"); }], [3000, function () { n[1].classList.add("did"); }], [3700, function () { n[2].classList.add("in"); }]] };
+};
+PLAY.ask = function (el) {
+  var q = $(el, ".q"), a = $(el, ".a");
+  return { length: 9000, steps: [[300, function () { q[0].classList.add("in"); }], [1000, function () { a[0].classList.add("in"); }], [3000, function () { q[1].classList.add("in"); }], [3700, function () { a[1].classList.add("in"); }], [5000, function () { el.querySelector(".keep").classList.add("tap"); }]] };
+};
+PLAY.life = function (el) {
+  var cups = $(el, ".cups i");
+  var steps = [[300, function () { $(el, ".tile").forEach(function (t, i) { setTimeout(function () { t.classList.add("in"); }, i * 220); }); cups.slice(0, 3).forEach(function (c) { c.classList.add("full"); }); }],
+    [1300, function () { var t = el.querySelector(".tot strong"); t.textContent = "1,840"; t.classList.add("bump"); }]];
+  [3, 4, 5].forEach(function (k, i) { steps.push([2100 + i * 420, function () { cups[k].classList.add("full"); el.querySelector(".wn").textContent = (k + 1) + " of 8"; }]); });
+  steps.push([3700, function () { el.querySelector(".gym").classList.add("ok"); }]);
+  return { length: 7800, steps: steps };
+};
+PLAY.yours = function (el) {
+  var li = $(el, ".sigs li");
+  return { length: 7400, steps: [[300, function () { li.forEach(function (l, i) { setTimeout(function () { l.classList.add("in"); }, i * 140); }); }], [1700, function () { li[2].classList.add("tap"); }], [2000, function () { li[2].classList.add("on"); }], [2600, function () { el.querySelector(".line").classList.add("in"); }]] };
 };
 
 export function mountScenes(root) {

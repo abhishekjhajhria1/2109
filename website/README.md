@@ -52,7 +52,7 @@ brings them to life (the light switch, the sky colours, the 3D meadow in the
 footer - loaded only when the footer comes near - and smooth scrolling), and
 `src/entries/work.js` adds the checklist and the roadmap filter. Styles:
 `src/cinema/cinema.css` (shared with the home page) and
-`src/cinema/pages.css`. The investor note is the one page still on the
+`src/cinema/pages.css`. Every page has the sky's clouds behind it (the 3D loads at idle) and Saekhi's **pixel icons** (`src/content/pixels.ts`: one 12 x 12 icon per group of what Saekhi does, two frames taking turns in CSS, still under Reduce Motion; drawn with the classes `pw`, `ps`, `pg`, because a bare `w` collides with the `.w` layout class). The investor note is the one page still on the
 older React look below.
 
 ## Where things are

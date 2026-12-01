@@ -168,3 +168,9 @@
   .slips { padding: 4px 16px; }
   .prose { font-size: 16.5px; }
 }
+
+/* pixel icons on these pages */
+.gh .px { width: 44px; height: 44px; align-self: center; }
+.groupsx .px { width: 40px; height: 40px; margin-bottom: 10px; }
+.note .px { width: 40px; height: 40px; }
+.grp-full .gh { align-self: start; }

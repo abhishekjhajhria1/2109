@@ -1,4 +1,4 @@
-import { SkyShell, PageHead } from "@/components/sky/Sky";
+import { SkyShell, PageHead, Px } from "@/components/sky/Sky";
 import { BETA_MAIL } from "@/lib/utils";
 
 /** One address for everything, and the two reasons people write. */
@@ -12,12 +12,14 @@ export default function Contact() {
       <section className="duo2">
         <div className="w two">
           <article className="cube note" id="beta">
+            <Px name="phone" />
             <p className="who">Students</p>
             <h2>Join the waitlist, or the beta</h2>
             <p>Join the waitlist, and tick the box for the Android beta if you want it now: Android 13 or newer, on a 64-bit phone. Or write and tell us what you are studying.</p>
             <div className="acts"><a className="btn dark" href="/#join">Join the waitlist</a><a className="link ink" href={BETA_MAIL}>Ask by email</a></div>
           </article>
           <article className="cube note" id="feedback">
+            <Px name="idea" />
             <p className="who">Everyone else</p>
             <h2>Ideas, bugs, partnerships</h2>
             <p>Colleges, coaching institutes, writers and anyone with a better idea: we would like to hear it.</p>

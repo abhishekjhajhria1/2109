@@ -1,4 +1,5 @@
-import { SkyShell, JoinLine } from "@/components/sky/Sky";
+import { SkyShell, JoinLine, Px } from "@/components/sky/Sky";
+import { GROUP_PIXEL } from "@/content/pixels";
 import { SHELVES, type Roadmap } from "@/content/roadmaps.gen";
 import { BUILDING, COMING, EVERYTHING, EVERYTHING_COUNT } from "@/content/home";
 import { BUILT, BUILT_BUILDING, CARD_COUNT, CORE_TESTS, EXPLAIN, FOR_ENGINEERS, FOR_MANAGERS, LOAD, ROADMAP_COUNT, SLIPS, STEP_COUNT } from "@/content/work";
@@ -114,6 +115,7 @@ export default function Work() {
               return (
                 <article key={g.id}>
                   <div>
+                    <Px name={GROUP_PIXEL[g.id] ?? "catch"} />
                     <p className="gn">{i + 1}. {g.items.length} things</p>
                     <h3>{g.title}</h3>
                     {e && <p>{e.lead}</p>}

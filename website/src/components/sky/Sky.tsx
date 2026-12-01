@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { EVERYTHING, FAQ } from "@/content/home";
+import { pixelSVG, GROUP_PIXEL } from "@/content/pixels";
 
 /**
  * The pages around the home page, in the home page's world (1 Dec 2026, the
@@ -72,6 +73,11 @@ export function SkyShell({ current, children }: { current?: string; children: Re
   );
 }
 
+/** One of Saekhi's pixel icons (src/content/pixels.ts), its two frames taking turns in CSS. */
+export function Px({ name }: { name: string }) {
+  return <span className="px" dangerouslySetInnerHTML={{ __html: pixelSVG(name) }} />;
+}
+
 /** The top of a page: what it is, in one line, and a line under it. */
 export function PageHead({ kicker, title, children }: { kicker?: string; title: ReactNode; children?: ReactNode }) {
   return (
@@ -107,6 +113,7 @@ export function Everything() {
         {EVERYTHING.map((g) => (
           <article key={g.id} className="grp-full" id={g.id}>
             <div className="gh">
+              <Px name={GROUP_PIXEL[g.id] ?? "catch"} />
               <p className="n">{g.items.length}</p>
               <div><h2>{g.title}</h2><p>{g.what}</p></div>
             </div>

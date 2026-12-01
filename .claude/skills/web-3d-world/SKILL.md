@@ -31,6 +31,16 @@ within a day of 30 Nov and the owner had to point back at it twice.
   week, no labels. A tap whirls it apart and it gathers itself again.
 - The sun sits half behind the hill's left rim all day (elevation about
   -0.1 rad, the hill hides the rest); the hour shows in the sky's colours.
+- **The sky is not empty** (the owner, 1 Dec: "don't make background solid"):
+  13 smaller clouds (9 on a phone) of bigger blocks - pixel art in 3D, from
+  `cloudCells(size, seed)` with seeded lobes - hang 80-170 units away, mostly
+  to the right of the reading column and at the edges, faded by `scene.fog`
+  (only their material fogs; the hero cloud does not). `setAlt(0..1)` sinks
+  the whole field as the page's middle scrolls by (the field moves, never the
+  camera, so the footer only tilts down - a camera climb made the footer a
+  dive through beige fog). Up in the sky the camera looks 35 degrees up. They
+  are hidden below lift 0.22, so the opening and the footer stay the
+  reference.
 - The page's sky colours come from the same table (`daylight.js`
   `lightAt`, `paintSky`), so the veil (the sky before WebGL, without it, and
   under Reduce Motion) matches the 3D sky.

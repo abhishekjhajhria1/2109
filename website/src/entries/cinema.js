@@ -7,6 +7,7 @@ import "../cinema/cinema.css";
 import { initDaylight, paintSky } from "../cinema/daylight.js";
 import { EVERYTHING, EVERYTHING_COUNT } from "../content/home";
 import { mountScenes } from "../cinema/scenes.js";
+import { pixelSVG, GROUP_PIXEL } from "../content/pixels";
 
 (function () {
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,6 +45,7 @@ import { mountScenes } from "../cinema/scenes.js";
     var view = y > (heroH + footTop - vh) / 2 ? 1 : 0;
     if (worldReady) {
       world.setView(view);
+      world.setAlt((y - heroH * 0.6) / Math.max(1, footTop - vh - heroH * 0.6));
       if (still) { world.setLift(0); veil.style.opacity = String(lift); }
       else { world.setLift(lift); veil.style.opacity = "0"; }
     }
@@ -159,13 +161,14 @@ import { mountScenes } from "../cinema/scenes.js";
   }
 
   /* Everything that works, in its groups, from src/content/home.ts - the one inventory the guide reads too. */
+  document.querySelectorAll("[data-px]").forEach(function (el) { el.innerHTML = pixelSVG(el.getAttribute("data-px")); });
   var allCount = document.getElementById("allCount"); if (allCount) allCount.textContent = EVERYTHING_COUNT;
   (function () {
     function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
     var words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
     document.getElementById("groupCount").textContent = words[EVERYTHING.length] || String(EVERYTHING.length);
     document.getElementById("groups").innerHTML = EVERYTHING.map(function (g) {
-      return '<a class="grp" href="/guide#' + esc(g.id) + '"><b>' + g.items.length + "</b><span>" + esc(g.title) + "</span><small>" + esc(g.what) + "</small></a>";
+      return '<a class="grp" href="/guide#' + esc(g.id) + '"><span class="px">' + pixelSVG(GROUP_PIXEL[g.id] || "catch") + "</span><b>" + g.items.length + "</b><span>" + esc(g.title) + "</span><small>" + esc(g.what) + "</small></a>";
     }).join("");
   })();
 
