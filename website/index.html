@@ -50,7 +50,8 @@
       <div class="head head-a" id="headA">
         <p class="kick" id="kicker">A personal assistant on your phone</p>
         <h1 id="headline"><span class="split">Your day is</span> <span class="split c">too much</span><br><span class="split">to carry.</span></h1>
-        <p class="pain" id="pain">Classes, meetings, messages and promises, from a dozen apps.</p>
+        <p class="pain" id="pain">Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, and keeps up when it changes.</p>
+        <div class="hcta"><a class="btn" href="#join">Join the waitlist <i>→</i></a><a class="btn ghost" href="#try">Try it in your browser</a></div>
       </div>
       <div class="head head-m" id="headM">
         <h1><span class="k">Saekhi</span> sorts it.</h1>
@@ -62,20 +63,54 @@
         <a class="btn" href="#join">Join the waitlist <i>→</i></a>
       </div>
     </div></div>
+    <ul class="facts wrap" id="facts" aria-label="Saekhi at a glance">
+      <li><b>Free</b><span>Android beta</span></li>
+      <li><b id="factCount">73</b><span>things working today</span></li>
+      <li><b>Offline</b><span>no account needed</span></li>
+      <li><b>No ads</b><span>no tracking, ever</span></li>
+    </ul>
     <button type="button" class="scrollcue" id="skip">Scroll, or skip ahead<i></i></button>
+  </div>
+</section>
+
+<section class="say wrap" id="why">
+  <div class="inner">
+    <p class="label" style="margin-bottom:22px">Why it matters</p>
+    <p class="big" id="statement">A head holds about four things at once. A week hands you hundreds. It isn't you. It's the load, and Saekhi carries it so your head can do the work.</p>
+    <p class="src">Cowan, 2001: about four items in working memory. Harvard Business Review, 2022: nearly 1,200 app switches a day at work. PLOS ONE, 2020: most everyday slips are forgetting to do something.</p>
   </div>
 </section>
 
 <section class="what wrap" id="what">
   <div class="inner">
-    <p class="label">What Saekhi is</p>
-    <h2 class="lede">A personal assistant on your phone. It takes care of your day, and helps you do your best and keep improving.</h2>
-    <div class="verbs">
-      <article><span class="vn">Catches it</span><p>Things arrive in a dozen apps. Hand any of it to Saekhi in one tap: a share, a screenshot, a photo, a PDF, or just say it.</p><ul><li>Share from any app</li><li>Dates, times and places found for you</li><li>&ldquo;Remind me to call Mum at 6&rdquo; becomes a task at 6 pm</li></ul></article>
-      <article><span class="vn">Plans it</span><p>A list isn't a day. Saekhi plans today around what's due and your classes or meetings, with one thing next and the reason why.</p><ul><li>A morning brief at the time you choose</li><li>Study mode for a block you planned</li><li>What if: weigh a new commitment before you say yes</li></ul></article>
-      <article><span class="vn">Keeps up</span><p>When the day goes sideways, Saekhi moves with you instead of nagging, and nothing you handed over is lost.</p><ul><li>Done or Later, right from the notification</li><li>What didn't get done moves to tomorrow</li><li>Busy? The people you pick hear when you're free</li></ul></article>
-      <article><span class="vn">Helps you improve</span><p>With the room it makes, Saekhi helps you learn and get better at what matters to you.</p><ul><li>What you learn comes back just before you'd forget it</li><li>Roadmaps for exams, careers and interview roles</li><li>Goals sized to your real weeks</li></ul></article>
+    <p class="label" id="solveLabel">The problems, and what Saekhi does</p>
+    <h2 class="lede">Saekhi takes care of your day, and helps you do your best and keep improving.</h2>
+    <h3 class="sub2" id="solveTitle">What it takes off your plate.</h3>
+    <div class="sgrid" id="sgrid"></div>
+  </div>
+</section>
+
+<section class="try wrap" id="try">
+  <div class="inner">
+    <p class="label">Try it now</p>
+    <h2>Type your week.<br><span>Watch Saekhi sort it.</span></h2>
+    <p class="sub">This is Saekhi's own engine, the one inside the app, running in your browser. Nothing you type leaves this page.</p>
+    <div class="demo">
+      <form class="dform" id="dform" autocomplete="off">
+        <label class="sr" for="din">What's on your plate</label>
+        <input id="din" type="text" maxlength="300" value="gym at 6, deck due friday, call mum tomorrow evening, mid-sem on thursday 9am, read chapter 4">
+        <button type="submit">Sort my week</button>
+      </form>
+      <div class="dchips" id="dchips" aria-label="Add an example">
+        <button type="button">lab record tonight</button>
+        <button type="button">meeting with Riya wed 3pm</button>
+        <button type="button">dentist tomorrow 11am</button>
+        <button type="button">hostel fee by the 25th</button>
+      </div>
+      <div class="dweek" id="dweek" aria-live="polite"><p class="dwait">Saekhi's engine loads when you get here.</p></div>
+      <p class="dnote" id="dnote">Anything that names no day stays to one side. Saekhi never places a thing on a guess.</p>
     </div>
+    <div class="cta-row"><a class="btn" href="#join">Get Saekhi when it's out <i>→</i></a><p>Free in the beta. Android 13 or newer.</p></div>
   </div>
 </section>
 
@@ -91,39 +126,10 @@
   </div>
 </section>
 
-<section class="marq" aria-label="Things that slip in a week">
-  <div class="track skew" id="m1"></div>
-  <div class="track rev skew" id="m2"></div>
-</section>
-
-<section class="say wrap">
-  <div class="inner">
-    <p class="label" style="margin-bottom:22px">Why it matters</p>
-    <p class="big" id="statement">A head holds about four things at once. A week hands you hundreds. It isn't you. It's the load, and Saekhi carries it so your head can do the work.</p>
-    <p class="src">Cowan, 2001: about four items in working memory. Harvard Business Review, 2022: nearly 1,200 app switches a day at work. PLOS ONE, 2020: most everyday slips are forgetting to do something.</p>
-  </div>
-</section>
-
 <section class="week" id="week">
   <div class="head2 wrap"><div class="inner"><p class="label">A college student, an engineer and a manager</p><h2>Three weeks. One Saekhi.</h2></div></div>
   <div class="htrack" id="htrack"></div>
   <ol class="wdots" id="wdots" aria-hidden="true"><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li></ol>
-</section>
-<section class="yours wrap" id="yours">
-  <div class="inner">
-    <p class="label">Optional</p>
-    <h2>Want to see your own week?</h2>
-    <p class="yl">Pick one and the rest of the page becomes yours: your day, your problems, your roadmaps, your colours.</p>
-    <div class="picker" id="picker" role="group" aria-label="Show the week of">
-      <div>
-        <button type="button" data-who="student" aria-pressed="false">College student</button>
-        <button type="button" data-who="engineer" aria-pressed="false">Engineer</button>
-        <button type="button" data-who="manager" aria-pressed="false">Manager</button>
-        <button type="button" data-who="general" aria-pressed="true">Keep it general</button>
-      </div>
-    </div>
-    <a class="btn" href="#join" style="margin-top:26px">Or just join the waitlist <i>→</i></a>
-  </div>
 </section>
 
 <section class="corp wrap">
@@ -153,15 +159,6 @@
   </div>
   <div class="roles" aria-label="Roadmaps"><div class="track" id="m3"></div></div>
   <div class="inner cta-row"><a class="btn" href="#join">Join the waitlist <i>→</i></a><p id="rolesLine">65 roadmaps for engineers and managers. What you learn comes back just before you'd forget it.</p></div>
-</section>
-
-<section class="solve wrap">
-  <div class="inner">
-    <p class="label" id="solveLabel">Your problems, and what Saekhi does</p>
-    <h2 style="margin-top:14px" id="solveTitle">What it takes off your plate.</h2>
-    <div class="sgrid" id="sgrid"></div>
-    <div class="cta-row"><a class="btn ghost" href="#join">Get it when it's out <i>→</i></a><p>Every answer above works in the beta today.</p></div>
-  </div>
 </section>
 
 <section class="all wrap" id="all">
@@ -262,14 +259,7 @@
 <footer class="landfoot" id="foot">
   <canvas id="land2" aria-hidden="true"></canvas>
   <div class="wtags" id="tags2" aria-hidden="true"></div>
-  <form class="mess" id="mess" autocomplete="off">
-    <label for="messIn">What's on your plate? Saekhi sorts it into your next five days, right here in your browser.</label>
-    <div class="row">
-      <input id="messIn" name="mess" type="text" maxlength="240" placeholder="gym at 6, deck due friday, call mum tomorrow">
-      <button type="submit">Sort it</button>
-    </div>
-    <p class="note" id="messNote" aria-live="polite">Nothing you type leaves this page. Tap the cloud to scatter it.</p>
-  </form>
+  
   <div class="lf wrap"><div class="inner">
     <div class="lf-brand">
       <a class="lf-logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>

@@ -104,7 +104,7 @@ stale for a week in September 2026 while every check here was green.
 
 ## The skills, and which one you want
 
-`.claude/skills/` holds twenty-one. They are the accumulated *how*, and they name the
+`.claude/skills/` holds twenty-two. They are the accumulated *how*, and they name the
 traps this repo has actually fallen into. Load the relevant one before you start,
 not after something breaks.
 
@@ -143,6 +143,7 @@ and the `constellation` AVD already exists, and
 | Look up Apple's spring values, momentum projection, materials or type tracking | `apple-design` |
 | Turn the owner's design corrections into written rules | `learn-taste` (only when asked) |
 | Touch the 3D world on saekhi.com (three.js), or make it look richer or less poorly built | `web-3d-world` |
+| Add, cut, reorder or rewrite a section of saekhi.com's home page, or make it convince users and investors | `landing-page` |
 
 `taste` and `ship-check` are the two most often skipped and the two most often
 needed: one decides whether the work should exist, the other whether it is

@@ -410,7 +410,7 @@ export function createWorld(canvas, opts) {
     var aspect = W / H;
     if (aspect >= 1.1) {
       camB.fov = 28; camB.pos.set(0, 0.95, 17); camB.look.set(0, 2.2, 0);
-      camA.fov = 30; camA.pos.set(0.6, 0.5, 9.8); camA.look.set(0.2, 0.75, 0);
+      camA.fov = 30; camA.pos.set(0.6, 0.5, 9.8); camA.look.set(0.4, 1.12, 0);
       cloudC.set(opts.cloudX == null ? 0.7 : opts.cloudX, opts.cloudY || 1.65, 0);
     } else {
       var hf = 34 * Math.PI / 180, f = Math.min(64, 2 * Math.atan(Math.tan(hf / 2) / aspect) * 180 / Math.PI);

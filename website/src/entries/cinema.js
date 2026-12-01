@@ -19,6 +19,7 @@ window.Lenis = Lenis;
 
   function fillTrack(id, words, mode) {
     var el = document.getElementById(id), h = "";
+    if (!el) return;
     for (var k = 0; k < 2; k++) words.forEach(function (w, i) {
       h += mode === "slip" ? (i % 2 ? "<span><s>" + w + "</s></span>" : "<span><b>·</b> " + w + "</span>") : "<span>" + w + "</span>";
     });
@@ -213,7 +214,7 @@ window.Lenis = Lenis;
 
   // Three beats: the day in the grass and then in a storm; Saekhi sorts it into a week; Saekhi carries it.
   var skipBtn = document.getElementById("skip"), headA = document.getElementById("headA"), headM = document.getElementById("headM"), headB = document.getElementById("headB");
-  var pinEl = document.querySelector(".storm .pin"), atEnd = false;
+  var pinEl = document.querySelector(".storm .pin"), atEnd = false, factsEl = document.getElementById("facts");
   function beat(el, inAt, outAt, p) {
     var i = smooth(inAt, inAt + 0.08, p), o = outAt == null ? 0 : smooth(outAt, outAt + 0.08, p), v = i * (1 - o);
     el.style.opacity = String(v); el.style.transform = "translateY(" + ((1 - i) * 30 - o * 30) + "px)";
@@ -224,6 +225,8 @@ window.Lenis = Lenis;
     land.setLift(lift);
     var a = 1 - smooth(0.08, 0.16, lift);
     headA.style.opacity = String(a); headA.style.transform = "translateY(" + (-(1 - a) * 30) + "px)";
+    factsEl.style.opacity = String(a); factsEl.style.pointerEvents = a > 0.5 ? "auto" : "none";
+    headA.style.pointerEvents = a > 0.5 ? "auto" : "none";
     beat(headM, 0.26, 0.6, lift);
     var b = beat(headB, 0.76, null, lift);
     headB.style.pointerEvents = b > 0.5 ? "auto" : "none";
@@ -239,36 +242,58 @@ window.Lenis = Lenis;
      day it names in the next five days; a thing that names no day, or a later
      one, waits beside the week and is never placed on a guess. Nothing typed
      leaves the page. */
-  var brain = null, mess = document.getElementById("mess"), messIn = document.getElementById("messIn"), messNote = document.getElementById("messNote");
+  var brain = null;
   function loadBrain() {
     if (brain) return brain;
     var src = ["", "brain", "brain.js"].join("/");
     brain = import(/* @vite-ignore */ src).then(function (m) { return m.default({ module_or_path: "/brain/brain_bg.wasm" }).then(function () { return m; }); });
     return brain;
   }
-  messIn.addEventListener("focus", function () { loadBrain(); }, { once: true });
-  mess.addEventListener("submit", function (e) {
-    e.preventDefault();
-    var parts = messIn.value.split(/[,\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10);
-    if (!parts.length) { messNote.textContent = "Type a few things, separated by commas."; return; }
-    var btn = mess.querySelector("button"); btn.disabled = true; messNote.textContent = "Sorting…";
+  /* Try it: the reader's own words, read by the core's intentionRead and laid
+     into their next five days. A thing that names no day, or a later one,
+     stays to one side - never placed on a guess. Nothing leaves the page. */
+  var dform = document.getElementById("dform"), din = document.getElementById("din"), dweek = document.getElementById("dweek"), dnote = document.getElementById("dnote");
+  function esc2(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function sortDemo() {
+    var parts = din.value.split(/[,\n;]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 12);
+    if (!parts.length) { dnote.textContent = "Type a few things, separated by commas."; return; }
+    var btn = dform.querySelector("button"); btn.disabled = true; dweek.classList.add("busy");
     loadBrain().then(function (m) {
-      var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), off = -now.getTimezoneOffset(), placed = 0;
-      var list = parts.map(function (text) {
+      var now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), off = -now.getTimezoneOffset();
+      var days = [0, 1, 2, 3, 4].map(function (k) { var d = new Date(start + k * 86400000 + 3600000); return { name: k === 0 ? "Today" : k === 1 ? "Tomorrow" : d.toLocaleDateString([], { weekday: "long" }), date: d.toLocaleDateString([], { day: "numeric", month: "short" }), items: [] }; });
+      var aside = [], list = [];
+      parts.forEach(function (text) {
         var r = null; try { r = JSON.parse(m.intentionRead(text, now.getTime(), off)); } catch (err) { r = null; }
-        var when = r && (r.planned_ms || r.due_ms), title = r && r.title ? r.title : text, day = -1;
-        if (when) { day = Math.floor((when - start) / 86400000); if (day < 0 || day > 4) day = -1; }
-        if (day >= 0) placed++;
-        return [title, day];
+        var when = r && (r.planned_ms || r.due_ms), title = r && r.title ? r.title : text, k = -1;
+        if (when) { k = Math.floor((when - start) / 86400000); if (k < 0 || k > 4) k = -1; }
+        var it = { title: title, heard: r && r.said, when: when, allDay: r && r.all_day, due: r && r.deadline };
+        if (k >= 0) days[k].items.push(it); else aside.push(it);
+        list.push([title, k]);
       });
-      land2.sortWeek(list);
-      var loose = list.length - placed;
-      messNote.textContent = placed + " placed in your next five days" + (loose ? ", " + loose + " with no day said, kept to one side." : ".");
-    }).catch(function () { messNote.textContent = "Saekhi's reader didn't load. Try again in a moment."; })
-      .then(function () { btn.disabled = false; });
+      days.forEach(function (d) { d.items.sort(function (x, y) { return (x.allDay ? 0 : x.when) - (y.allDay ? 0 : y.when); }); });
+      var n = 0;
+      function card(it) {
+        var t = it.due ? '<span class="tag due">Due</span>' : it.allDay ? '<span class="tag">All day</span>' : '<span class="tm">' + new Date(it.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + "</span>";
+        return '<li style="--d:' + (n++ * 70) + 'ms">' + (it.when ? t : "") + '<b>' + esc2(it.title) + "</b>" + (it.heard ? '<small>heard \u201c' + esc2(it.heard) + "\u201d</small>" : "") + "</li>";
+      }
+      dweek.innerHTML = '<div class="dcols">' + days.map(function (d) {
+        return '<div class="dcol' + (d.items.length ? "" : " empty") + '"><h4>' + d.name + "<span>" + d.date + "</span></h4><ul>" + d.items.map(card).join("") + "</ul></div>";
+      }).join("") + "</div>" + (aside.length ? '<div class="daside"><h4>No day said</h4><ul>' + aside.map(card).join("") + "</ul></div>" : "");
+      var placed = list.length - aside.length;
+      dnote.textContent = placed + " of " + list.length + " placed in your next five days" + (aside.length ? "; " + aside.length + " kept to one side, because " + (aside.length > 1 ? "they name" : "it names") + " no day Saekhi can place." : ".");
+      land2.sortWeek && land2.sortWeek(list);
+    }).catch(function () { dnote.textContent = "Saekhi's engine didn't load. Try again in a moment."; })
+      .then(function () { btn.disabled = false; dweek.classList.remove("busy"); });
+  }
+  dform.addEventListener("submit", function (e) { e.preventDefault(); sortDemo(); });
+  document.querySelectorAll("#dchips button").forEach(function (b) {
+    b.addEventListener("click", function () { din.value = (din.value.trim() ? din.value.trim().replace(/,\s*$/, "") + ", " : "") + b.textContent; b.disabled = true; sortDemo(); });
   });
+  // the sample runs by itself the first time the demo comes near the screen
+  new IntersectionObserver(function (es, ob) { if (es[0].isIntersecting) { ob.disconnect(); sortDemo(); } }, { rootMargin: "300px 0px" }).observe(document.getElementById("try"));
 
   /* Apply a persona: words, problems and theme */
+  var picker = document.getElementById("picker") || document.createElement("div");
   var chip = document.getElementById("whoChip"), menu = document.getElementById("whoMenu"), toastEl = document.getElementById("toast"), toastTimer = 0;
   var NAMES = { general: "Everyone", student: "College student", engineer: "Engineer", manager: "Manager" };
   var TOLD = { general: "This page is about everyone again", student: "This page is now a college student's", engineer: "This page is now an engineer's", manager: "This page is now a manager's" };
@@ -360,7 +385,7 @@ window.Lenis = Lenis;
   addEventListener("scroll", progress, { passive: true }); progress();
   /* The visitor's own time, read from the browser's clock only. */
   function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
-  function tick() { var d = new Date(); document.getElementById("kicker").textContent = d.toLocaleDateString([], { weekday: "long" }) + " · " + hm(d); }
+  function tick() { var d = new Date(); document.getElementById("kicker").textContent = d.toLocaleDateString([], { weekday: "long" }) + ", " + hm(d); }
   tick(); setInterval(tick, 20000);
   /* What it does, what is being built, what is next, and the fair questions:
      all from src/content/home.ts, the one inventory the guide reads too. */
@@ -375,7 +400,7 @@ window.Lenis = Lenis;
       var n = b.textContent;
       b.addEventListener("click", function () { var open = b.closest(".acard").classList.toggle("open"); b.setAttribute("aria-expanded", open ? "true" : "false"); b.textContent = open ? "Show less" : n; if (window.ScrollTrigger) ScrollTrigger.refresh(); });
     });
-    ["allCount", "roadNow"].forEach(function (id) { var el = document.getElementById(id); el.textContent = EVERYTHING_COUNT; if (el.dataset.count) el.dataset.count = EVERYTHING_COUNT; });
+    ["allCount", "roadNow", "factCount"].forEach(function (id) { var el = document.getElementById(id); el.textContent = EVERYTHING_COUNT; if (el.dataset.count) el.dataset.count = EVERYTHING_COUNT; });
     document.getElementById("roadBuild").innerHTML = BUILDING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
     document.getElementById("roadNext").innerHTML = COMING.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
     var qs = document.getElementById("qs"), have = {};
