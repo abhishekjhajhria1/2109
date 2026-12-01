@@ -21,6 +21,30 @@ const cases = [
 ];
 let ok = 0;
 let total = cases.length;
+
+// Whose day the home page follows (story.js), from the network a visit comes from.
+const { storyFor } = await import("../story.js");
+const stories = [
+  [{ asOrganization: "Indian Institute of Technology Bombay", city: "Mumbai" }, "student"],
+  [{ asOrganization: "ERNET India", city: "Delhi" }, "student"],
+  [{ asOrganization: "University of Delhi" }, "student"],
+  [{ asOrganization: "Infosys Limited", city: "Mysuru" }, "work"],
+  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "work"],
+  [{ asOrganization: "Bharti Airtel Ltd.", city: "Jaipur" }, "everyone"],
+  [{ asOrganization: "Google LLC", city: "Lucknow" }, "everyone"],
+  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "work"],
+  [{}, "everyone"],
+];
+for (const [cf, want] of stories) {
+  const got = storyFor(cf).who, pass = got === want;
+  total++; ok += pass;
+  console.log(pass ? "pass" : "FAIL", "story", JSON.stringify(cf), "->", got);
+}
+{
+  const r = await worker.fetch(new Request("https://saekhi.com/api/story"), env), j = await r.json();
+  const pass = j.who === "everyone" && r.headers.get("cache-control") === "private, no-store";
+  total++; ok += pass; console.log(pass ? "pass" : "FAIL", "/api/story ->", JSON.stringify(j), r.headers.get("cache-control"));
+}
 for (const [u, want] of cases) {
   const r = await worker.fetch(new Request(u), env);
   const got = r.status === 301 ? `301 ${r.headers.get("location")}` : await r.text();
