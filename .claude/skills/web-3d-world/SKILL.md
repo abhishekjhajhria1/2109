@@ -77,11 +77,23 @@ Motion the camera stays on the meadow and the veil fades the sky in.
 
 ## Budget
 
-- Desktop: 200k blades, 1,800 trees, terrain 240x160, shadows only for the
-  blocks (updated every other frame), DPR capped at 1.5 (1.25 on big screens).
-- Phone: 70k blades, 700 trees, terrain 150x100, no depth of field.
-- `adapt()` steps down when 45 of 90 frames take over 24 ms: blur off, then
-  DPR x0.75, then half the grass. Measure before adding more.
+Sharp, not soft, since 1 Dec 2026 (the owner: *"Make everything super sharp
+crisp and extra High quality"*):
+- The scene is drawn into a **4x multisampled, half-float** buffer (the
+  composer's render target), so cube edges and blades are clean and the
+  sky's gradient does not band. **No depth-of-field blur.** Grain 0.016 by
+  day, 0.026 at night: enough to dither the gradient, not enough to fog it.
+- Resolution up to **2x** the CSS pixels (1.5x above 1.7 MP of window, 1.25x
+  above 2.6 MP). Shadow map 4096 on desktop, 2048 on a phone, updated every
+  other frame and only while the cloud is in view. Flowers drawn at 256 px
+  with the GPU's full anisotropic filtering.
+- Desktop 200k blades; phone 70k.
+- `adapt()` steps down when 45 of 90 frames take over 24 ms: multisampling
+  off, then resolution x0.75, then half the grass. The canvas carries
+  `data-quality` (3 full, 0 lowest). Tested by faking 30 ms frames with a
+  threshold of 3 frames: all three steps fire in order, no errors, the scene
+  keeps drawing. Frames slower than 200 ms are not counted, so software
+  WebGL in this container never triggers it on its own.
 - The world is a lazy import; the page works before it arrives (the veil is
   the sky meanwhile). The core's reader (`public/brain/`) loads only when Try
   it comes near.

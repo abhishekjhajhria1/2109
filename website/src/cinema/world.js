@@ -15,13 +15,13 @@
 //
 // Cost: one WebGL context. While only sky is in view the meadow is not drawn
 // and the loop stops, drawing a frame only when the scroll moves; fewer
-// blades and no depth of field on a phone; a plain sky when WebGL is missing.
+// blades on a phone; 4x multisampling and up to 2x resolution, stepped down
+// on a machine that draws it slowly; a plain sky when WebGL is missing.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { BokehPass } from "three/examples/jsm/postprocessing/BokehPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { lightAt, SUNRISE, SUNSET } from "./daylight.js";
@@ -131,7 +131,7 @@ var GRASS_FS = [
 
 // Grain, a soft vignette, and a little warmth in the shadows - the film.
 var FILM = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.045 }, uVig: { value: 0.22 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.016 }, uVig: { value: 0.18 } },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
   fragmentShader: [
     "uniform sampler2D tDiffuse; uniform float uTime, uGrain, uVig; varying vec2 vUv;",
@@ -148,9 +148,10 @@ var FILM = {
   ].join("\n")
 };
 
+var maxAniso = 8;
 function flowerTexture(gold) {
-  var c = document.createElement("canvas"); c.width = c.height = 128;
-  var g = c.getContext("2d"); g.translate(64, 64);
+  var c = document.createElement("canvas"); c.width = c.height = 256;
+  var g = c.getContext("2d"); g.translate(128, 128); g.scale(2, 2);
   var petals = gold ? 5 : 16;
   for (var i = 0; i < petals; i++) {
     g.rotate(Math.PI * 2 / petals);
@@ -160,7 +161,7 @@ function flowerTexture(gold) {
   }
   var core = g.createRadialGradient(0, 0, 0, 0, 0, 16); core.addColorStop(0, "#ffd34d"); core.addColorStop(1, "#e2a21a");
   g.fillStyle = core; g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fill();
-  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso; return t;
 }
 
 // The cloud: cells of a grid inside a few soft lobes, flat underneath, only
@@ -199,6 +200,7 @@ export function createWorld(canvas) {
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: "high-performance" }); }
   catch (e) { return { ok: false }; }
   var small = Math.min(innerWidth, innerHeight) < 700 || innerWidth < 700;
+  maxAniso = renderer.capabilities.getMaxAnisotropy();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
@@ -213,7 +215,7 @@ export function createWorld(canvas) {
 
   // lights
   var sunL = new THREE.DirectionalLight(0xffffff, 3);
-  sunL.castShadow = true; sunL.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+  sunL.castShadow = true; sunL.shadow.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096);
   var sc = sunL.shadow.camera; sc.left = -5; sc.right = 5; sc.top = 5; sc.bottom = -5; sc.near = 1; sc.far = 40;
   sunL.shadow.bias = -0.0004; sunL.shadow.normalBias = 0.02; sunL.shadow.radius = 4; sunL.shadow.blurSamples = 12;
   scene.add(sunL); scene.add(sunL.target);
@@ -313,12 +315,14 @@ export function createWorld(canvas) {
   var Rb = rng(7), delay = [];
   for (var b = 0; b < N; b++) delay.push(Rb() * 0.35 + (cells[b].y + 1) * 0.08);
 
-  // post: bloom on the sun, a long lens's blur in front, film
-  var composer = new EffectComposer(renderer);
+  // post: bloom on the sun, then film
+  // Sharp, not soft (1 Dec 2026, the owner: "Make everything super sharp crisp
+  // and extra High quality"): the scene is drawn into a 4x multisampled,
+  // half-float buffer, so cube edges and grass blades are clean and the sky's
+  // gradient does not band; the long lens's blur is gone; the grain is light.
+  var msaa = 4, composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: msaa }));
   composer.addPass(new RenderPass(scene, camera));
   var bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.4, 0.96); composer.addPass(bloom);
-  var bokeh = null;
-  if (!small) { bokeh = new BokehPass(scene, camera, { focus: 16.5, aperture: 0.0006, maxblur: 0.006 }); composer.addPass(bokeh); }
   composer.addPass(new OutputPass());
   var film = new ShaderPass(FILM); composer.addPass(film);
 
@@ -367,7 +371,6 @@ export function createWorld(canvas) {
     camera.lookAt(look); camera.updateProjectionMatrix();
     cloudC.copy(F.cloud); cloudS = F.s;
     if (lastFrame !== view) { lastFrame = view; aimSun(); }
-    if (bokeh) bokeh.uniforms.focus.value = camera.position.distanceTo(cloudC);
   }
   // the key light follows the cloud, wherever this framing puts it
   function aimSun() {
@@ -376,7 +379,7 @@ export function createWorld(canvas) {
   }
   function resize() {
     var r = canvas.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    var dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : (W * H > 1500000 ? 1.25 : 1.5)) * dprCap;
+    var dpr = Math.min(window.devicePixelRatio || 1, W * H > 2600000 ? 1.25 : W * H > 1700000 ? 1.5 : 2) * dprCap;
     renderer.setPixelRatio(dpr); renderer.setSize(W, H, false); composer.setPixelRatio(dpr); composer.setSize(W, H);
     bloom.resolution.set(W / 2, H / 2); moteU.uPx.value = H * dpr / 900;
     frameCamera(); render();
@@ -402,7 +405,7 @@ export function createWorld(canvas) {
     envGround.material.color.copy(lin(L.lit)).lerp(lin(L.hor), 0.5).multiplyScalar(0.25);
     if (envRT) envRT.dispose(); envRT = pmrem.fromScene(envScene, 0.04); scene.environment = envRT.texture;
     skyU.uDisc.value = disc;
-    film.uniforms.uGrain.value = sun.moon ? 0.06 : 0.045;
+    film.uniforms.uGrain.value = sun.moon ? 0.026 : 0.016;
   }
 
   var pointer = new THREE.Vector2(9, 9), hasPointer = false, ray = new THREE.Raycaster(), offs3 = new Float32Array(N * 3), cursorK = 0;
@@ -463,16 +466,14 @@ export function createWorld(canvas) {
     grassU.uShadowK.value = (sun.moon ? 0.25 : 0.6) * (1 - scatterK(0) * 0.8);
   }
 
-  // Up in the sky only the sky is drawn: the meadow, the motes and the blur
+  // Up in the sky only the sky is drawn: the meadow and the motes
   // are switched off, and the cloud once it has slid out of the frame.
-  var bokehOK = true;
   function render() {
     if (!W) return;
     if (!still) { lean.x += (lean.tx - lean.x) * 0.04; lean.y += (lean.ty - lean.y) * 0.04; intro = Math.min(1, intro + 1 / 150); }
     placeCamera();
     var meadow = lift < 0.97, cloudSeen = lift < 0.9;
     grass.visible = daisies.visible = cups.visible = ground.visible = motes.visible = meadow; blocks.visible = cloudSeen;
-    if (bokeh) bokeh.enabled = bokehOK && meadow;
     if (lift < 0.5) cursorOnHill();
     skyU.uStars.value = L.stars * (1 - 0.45 * lift);
     grassU.uCam.value.copy(camera.position); grassU.uTime.value = t; skyU.uTime.value = t; film.uniforms.uTime.value = t; moteU.uTime.value = t;
@@ -480,8 +481,8 @@ export function createWorld(canvas) {
     composer.render();
     renderer.shadowMap.needsUpdate = false;
   }
-  // If this machine draws it slowly, step down quietly: the blur first, then
-  // the resolution, then half the grass. Measured, never guessed.
+  // If this machine draws it slowly, step down quietly: the multisampling
+  // first, then the resolution, then half the grass. Measured, never guessed.
   var last = 0, frames2 = 0, slow = 0, level = 0, dprCap = 1;
   function adapt(now) {
     if (last) { var dt = now - last; if (dt < 200) { frames2++; if (dt > 24) slow++; } }
@@ -489,10 +490,10 @@ export function createWorld(canvas) {
     if (frames2 >= 90) {
       if (slow > 45 && level < 3) {
         level++;
-        if (level === 1 && bokeh) bokehOK = false;
+        if (level === 1) { composer.renderTarget1.samples = composer.renderTarget2.samples = 0; composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); }
         else if (level === 2) { dprCap = 0.75; resize(); }
         else if (level === 3) { blade.instanceCount = Math.floor(count / 2); }
-        if (level === 1 && !bokeh) level = 2, dprCap = 0.75, resize();
+        canvas.setAttribute("data-quality", String(3 - level));
       }
       frames2 = 0; slow = 0;
     }
