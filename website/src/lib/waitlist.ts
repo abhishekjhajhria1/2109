@@ -9,22 +9,22 @@ import { useEffect, useState } from "react";
  */
 export const SHOW_FROM = 50;
 
-export type Platform = "android" | "iphone";
 export type Joined = { ok: true; position: number; count: number; already: boolean };
-export type Failed = { ok: false; error: "email" | "platform" | "not-ready" | "offline" | "failed" | string };
+export type Failed = { ok: false; error: "email" | "not-ready" | "offline" | "failed" | string };
 
 /** When the list cannot be reached, the same thing goes by email instead. */
-export function joinByMail(email: string, platform: Platform) {
-  const body = `Please add me to the Saekhi waitlist.\n\nEmail: ${email}\nPhone: ${platform === "iphone" ? "iPhone" : "Android"}\n`;
+export function joinByMail(email: string) {
+  const body = `Please add me to the Saekhi waitlist.\n\nEmail: ${email}\n`;
   return `mailto:hello@saekhi.com?subject=${encodeURIComponent("Saekhi waitlist")}&body=${encodeURIComponent(body)}`;
 }
 
-export async function join(email: string, platform: Platform, beta: boolean): Promise<Joined | Failed> {
+/** Join with an email alone (since 2 Dec 2026, ADR-0188: the owner, "just ask for email"). */
+export async function join(email: string): Promise<Joined | Failed> {
   try {
     const r = await fetch("/api/waitlist", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, platform, beta }),
+      body: JSON.stringify({ email }),
     });
     const body = await r.json().catch(() => null);
     if (body && typeof body === "object" && "ok" in body) return body as Joined | Failed;

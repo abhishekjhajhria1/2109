@@ -256,17 +256,23 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
 | Route | What it does |
 |---|---|
 | `GET /api/waitlist` | `{ ok, count }`, cached 30 seconds |
-| `POST /api/waitlist` | Join: `email`, `platform` (`android` or `iphone`), `beta` (Android only). JSON from the page, or a plain form post without scripts, which comes back to `/?waitlist=<position>#join`. Answers `{ ok, position, count, already }`; joining again keeps your place |
+| `POST /api/waitlist` | Join with `email` alone (since 2 Dec 2026, ADR-0188). `platform` (`android` or `iphone`) and `beta` are still accepted from a page cached from before, never required. JSON from the page, or a plain form post without scripts, which comes back to `/?waitlist=<position>#join`. Answers `{ ok, position, count, already }`; joining again keeps your place |
 | `GET /api/waitlist/export` | Everyone, as CSV, with `Authorization: Bearer <WAITLIST_ADMIN_TOKEN>`; without that secret set, the route does not exist |
 
-- **Kept:** the address, the phone, the beta wish, when. No name, IP address,
-  location or cookie. The privacy page says so ("The waitlist on this
-  website").
+- **Kept:** the address and when. People who joined before 2 Dec 2026 also
+  gave the phone and the beta wish, which stay with their row. No name, IP
+  address, location or cookie. The privacy page says so ("The waitlist on
+  this website").
+- **To read it:** the Cloudflare dashboard, *Storage & Databases*, *D1*,
+  `saekhi-waitlist`, *Console*: `SELECT email, joined_at FROM waitlist`. No
+  email is sent to anyone when someone joins.
 - **Guarded by:** an origin check (only this site's pages may post), a
   hidden field that anything filling it in is told *yes* and kept nowhere,
   a 2 KB body limit, and the HTML standard's email pattern. A spreadsheet
   formula in an address is defused in the CSV.
-- **The table makes itself** on the first request; there is no migration.
+- **The table makes itself** on the first request. A table made before 2 Dec
+  2026 (when the phone was required) is rebuilt once on its first request,
+  every row and place kept, in one D1 batch (`LOOSEN` in `waitlist.js`).
 - **The database** is `saekhi-waitlist`, id `0acf0a04-a8aa-462a-97b1-f65cffb96c54`
   in `wrangler.jsonc`. The first deploy from master made it (Wrangler 4.45 and
   later create a named D1 binding that has no id); the id was added on 2 Dec
@@ -282,7 +288,7 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
   or the export route once `npx wrangler secret put WAITLIST_ADMIN_TOKEN` is
   set: `curl -H "Authorization: Bearer $TOKEN" https://saekhi.com/api/waitlist/export -o waitlist.csv`.
 - **Tested:** `npm run test:worker` runs the routes against `node:sqlite`
-  standing in for D1 (47 checks with the host routing and /api/story).
+  standing in for D1 (48 checks with the host routing, /api/story and the rebuild of an old table).
 
 ## Where everything comes from
 

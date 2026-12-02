@@ -63,8 +63,21 @@ function d1() {
     first: async () => db.prepare(sql).get(...args) ?? null,
     all: async () => ({ results: db.prepare(sql).all(...args) }),
     run: async () => (db.prepare(sql).run(...args), { success: true }),
+    _exec: () => db.prepare(sql).run(...args),
   });
-  return { raw: db, prepare: (sql) => statement(sql) };
+  // D1's batch: every statement or none, in one transaction
+  const batch = async (list) => {
+    db.exec("BEGIN");
+    try {
+      list.forEach((st) => st._exec());
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+    return list.map(() => ({ success: true }));
+  };
+  return { raw: db, prepare: (sql) => statement(sql), batch };
 }
 const SITE = "https://saekhi.com";
 const post = (body, { origin = SITE, type = "application/json" } = {}) =>
@@ -80,19 +93,19 @@ const checks = [
   ["no database yet: the count says so", () => worker.fetch(new Request(`${SITE}/api/waitlist`), env), '503 {"ok":false,"error":"not-ready"}'],
   ["no database yet: a join says so", () => worker.fetch(post({ email: "a@b.co", platform: "android" }), env), '503 {"ok":false,"error":"not-ready"}'],
   ["an empty list counts 0", () => worker.fetch(new Request(`${SITE}/api/waitlist`), live), '200 {"ok":true,"count":0}'],
-  ["the first to join is #1", () => worker.fetch(post({ email: " Asha@Example.com ", platform: "android", beta: true }), live), '200 {"ok":true,"position":1,"count":1,"already":false}'],
-  ["joining again keeps your place", () => worker.fetch(post({ email: "asha@example.com", platform: "iphone" }), live), '200 {"ok":true,"position":1,"count":1,"already":true}'],
-  ["the next is #2", () => worker.fetch(post({ email: "ravi@example.in", platform: "iphone" }), live), '200 {"ok":true,"position":2,"count":2,"already":false}'],
-  ["not an address", () => worker.fetch(post({ email: "ravi@", platform: "iphone" }), live), '400 {"ok":false,"error":"email"}'],
+  ["the first to join is #1, with only an email", () => worker.fetch(post({ email: " Asha@Example.com " }), live), '200 {"ok":true,"position":1,"count":1,"already":false}'],
+  ["joining again keeps your place", () => worker.fetch(post({ email: "asha@example.com" }), live), '200 {"ok":true,"position":1,"count":1,"already":true}'],
+  ["a page cached from before may still say which phone", () => worker.fetch(post({ email: "ravi@example.in", platform: "iphone" }), live), '200 {"ok":true,"position":2,"count":2,"already":false}'],
+  ["not an address", () => worker.fetch(post({ email: "ravi@" }), live), '400 {"ok":false,"error":"email"}'],
   ["no such phone", () => worker.fetch(post({ email: "x@example.com", platform: "nokia" }), live), '400 {"ok":false,"error":"platform"}'],
   ["the hidden field is told yes and kept nowhere", () => worker.fetch(post({ email: "bot@example.com", platform: "android", website: "http://spam" }), live), '200 {"ok":true,"position":0}'],
   ["another site may not add to it", () => worker.fetch(post({ email: "x@example.com", platform: "android" }, { origin: "https://evil.example" }), live), '403 {"ok":false,"error":"origin"}'],
   ["too much is refused", () => worker.fetch(post({ email: "x@example.com", platform: "android", pad: "x".repeat(3000) }), live), '413 {"ok":false,"error":"too-big"}'],
   ["not JSON", () => worker.fetch(post("{nope"), live), '400 {"ok":false,"error":"bad-request"}'],
-  ["a form without scripts comes back to the page", () => worker.fetch(post("email=meera%40example.org&platform=android&beta=on", { type: "application/x-www-form-urlencoded" }), live), `303 ${SITE}/?waitlist=3#join`],
-  ["a bad form comes back with why", () => worker.fetch(post("email=nope&platform=android", { type: "application/x-www-form-urlencoded" }), live), `303 ${SITE}/?waitlist=email#join`],
+  ["a form without scripts comes back to the page", () => worker.fetch(post("email=meera%40example.org", { type: "application/x-www-form-urlencoded" }), live), `303 ${SITE}/?waitlist=3#join`],
+  ["a bad form comes back with why", () => worker.fetch(post("email=nope", { type: "application/x-www-form-urlencoded" }), live), `303 ${SITE}/?waitlist=email#join`],
   ["only GET and POST", () => worker.fetch(new Request(`${SITE}/api/waitlist`, { method: "DELETE" }), live), '405 {"ok":false,"error":"method"}'],
-  ["an address a spreadsheet would run joins", () => worker.fetch(post({ email: "=1+1@example.com", platform: "android" }), live), '200 {"ok":true,"position":4,"count":4,"already":false}'],
+  ["an address a spreadsheet would run joins", () => worker.fetch(post({ email: "=1+1@example.com" }), live), '200 {"ok":true,"position":4,"count":4,"already":false}'],
   ["the count", () => worker.fetch(new Request(`${SITE}/api/waitlist`), live), '200 {"ok":true,"count":4}'],
   ["www moves to saekhi.com", () => worker.fetch(new Request("https://www.saekhi.com/api/waitlist"), live), "301 "],
   ["no token set: no export", () => worker.fetch(new Request(`${SITE}/api/waitlist/export`), live), '404 {"ok":false,"error":"not-found"}'],
@@ -102,7 +115,7 @@ const checks = [
     () => worker.fetch(new Request(`${SITE}/api/waitlist/export`, { headers: { authorization: "Bearer s3cret-token" } }), { ...live, WAITLIST_ADMIN_TOKEN: "s3cret-token" }),
     (got) => {
       const rows = got.replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, "T").split("\r\n");
-      return rows[0] === "200 email,platform,android_beta,joined_at" && rows[1] === "asha@example.com,iphone,yes,T" && rows[2] === "ravi@example.in,iphone,no,T" && rows[3] === "meera@example.org,android,yes,T" && rows[4] === "'=1+1@example.com,android,no,T" && rows.length === 6;
+      return rows[0] === "200 email,platform,android_beta,joined_at" && rows[1] === "asha@example.com,,no,T" && rows[2] === "ravi@example.in,iphone,no,T" && rows[3] === "meera@example.org,,no,T" && rows[4] === "'=1+1@example.com,,no,T" && rows.length === 6;
     },
   ],
 ];
@@ -122,6 +135,24 @@ const left = db.raw.prepare("select count(*) as n from waitlist where email like
 total++;
 ok += left === 0;
 console.log(left === 0 ? "pass" : "FAIL", "waitlist: the hidden-field join left no row");
+
+// A list made before 2 Dec 2026, when the phone was required: the first request
+// rebuilds the table once, keeping every row and its place, and an email alone joins.
+{
+  const { _reset } = await import("../waitlist.js");
+  _reset();
+  const old = d1();
+  old.raw.exec(`CREATE TABLE waitlist (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
+    platform TEXT NOT NULL CHECK (platform IN ('android', 'iphone')), beta INTEGER NOT NULL DEFAULT 0, joined_at TEXT NOT NULL)`);
+  old.raw.exec(`INSERT INTO waitlist (email, platform, beta, joined_at) VALUES ('first@example.com', 'android', 1, '2026-11-02T10:00:00Z'), ('second@example.com', 'iphone', 0, '2026-11-03T10:00:00Z')`);
+  const r = await read(await worker.fetch(post({ email: "third@example.com" }), { ...env, WAITLIST: old }));
+  const rows = old.raw.prepare("SELECT id, email, platform, beta FROM waitlist ORDER BY id").all().map((x) => `${x.id}:${x.email}:${x.platform}:${x.beta}`).join(" ");
+  const sql = old.raw.prepare("SELECT sql FROM sqlite_master WHERE name = 'waitlist'").get().sql;
+  const pass = r === '200 {"ok":true,"position":3,"count":3,"already":false}' && rows === "1:first@example.com:android:1 2:second@example.com:iphone:0 3:third@example.com:null:0" && !/platform TEXT NOT NULL/.test(sql);
+  total++;
+  ok += pass;
+  console.log(pass ? "pass" : "FAIL", "waitlist: a list from before 2 Dec keeps everyone, and an email alone joins ->", r, rows);
+}
 
 console.log(`${ok}/${total}`);
 process.exit(ok === total ? 0 : 1);

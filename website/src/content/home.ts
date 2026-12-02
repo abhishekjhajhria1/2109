@@ -455,6 +455,6 @@ export const FAQ = [
     q: "Why not a calendar or a to-do app?",
     a: "Use them too. But they only hold what you type in, and they don't move when your day does. Saekhi takes things in as they arrive from any app, finds their dates and times, and keeps today's plan in front of you. Re-planning the whole day when one thing moves is what I'm building next.",
   },
-  { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist, pick your phone, and we'll write once when it's there." },
+  { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist with your email, and we'll write once when it's there." },
   { q: "How do you say Saekhi?", a: "SAY-khee: the founder's nickname." },
 ];

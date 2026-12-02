@@ -8,22 +8,34 @@
 //   GET  /api/waitlist/export   everyone, as CSV, for the launch email - only
 //                               with `Authorization: Bearer <WAITLIST_ADMIN_TOKEN>`
 //
-// What is kept is only what the launch email needs: the address, which store
-// to tell them about, whether they also asked for the Android beta now, and
-// when they joined. No name, no IP address, no country, no tracking. The
-// privacy page says so (privacy.html, "The waitlist").
+// What is kept is only what the launch email needs: the address and when they
+// joined. Since 2 Dec 2026 the form asks for nothing else (the owner: "don't
+// ask user for there device they have just ask for email", ADR-0188); people
+// who joined before then also said which phone and whether they wanted the
+// Android beta, and that stays with their row. No name, no IP address, no
+// country, no tracking. The privacy page says so (privacy.html, "The waitlist").
 //
 // Until the D1 binding exists (wrangler.jsonc, `WAITLIST`), every route
 // answers 503 "not-ready" and the page offers to send the same thing by email
 // instead, so the form never loses what someone typed.
 
-const TABLE = `CREATE TABLE IF NOT EXISTS waitlist (
+const COLUMNS = `(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   email TEXT NOT NULL UNIQUE,
-  platform TEXT NOT NULL CHECK (platform IN ('android', 'iphone')),
+  platform TEXT CHECK (platform IS NULL OR platform IN ('android', 'iphone')),
   beta INTEGER NOT NULL DEFAULT 0,
   joined_at TEXT NOT NULL
 )`;
+const TABLE = `CREATE TABLE IF NOT EXISTS waitlist ${COLUMNS}`;
+// Until 2 Dec 2026 the phone was required (platform TEXT NOT NULL). SQLite cannot
+// loosen a column in place, so a table made then is rebuilt once, every row and
+// id kept, in one batch (D1 runs a batch as a single transaction).
+const LOOSEN = [
+  `CREATE TABLE waitlist_v2 ${COLUMNS}`,
+  "INSERT INTO waitlist_v2 (id, email, platform, beta, joined_at) SELECT id, email, platform, beta, joined_at FROM waitlist",
+  "DROP TABLE waitlist",
+  "ALTER TABLE waitlist_v2 RENAME TO waitlist",
+];
 
 /** The address a browser's own `type=email` accepts (the HTML standard), lowercased. */
 const EMAIL =
@@ -35,13 +47,14 @@ const MAX_BODY = 2048;
 // is no migration to remember: a new database works on its first request.
 let made = null;
 function ready(db) {
-  made ??= db
-    .prepare(TABLE)
-    .run()
-    .catch((e) => {
-      made = null;
-      throw e;
-    });
+  made ??= (async () => {
+    await db.prepare(TABLE).run();
+    const t = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'waitlist'").first();
+    if (t && /platform TEXT NOT NULL/i.test(t.sql)) await db.batch(LOOSEN.map((q) => db.prepare(q)));
+  })().catch((e) => {
+    made = null;
+    throw e;
+  });
   return made;
 }
 
@@ -102,16 +115,18 @@ async function join(request, db, url) {
 
   const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
   if (email.length > 254 || !EMAIL.test(email)) return done({ ok: false, error: "email" }, 400);
-  const platform = typeof input.platform === "string" ? input.platform.toLowerCase() : "";
-  if (!PLATFORMS.includes(platform)) return done({ ok: false, error: "platform" }, 400);
+  // The form asks only for the address now. A page cached from before may still
+  // send which phone; that is kept if it is one we know, and never required.
+  const platform = typeof input.platform === "string" && input.platform !== "" ? input.platform.toLowerCase() : null;
+  if (platform !== null && !PLATFORMS.includes(platform)) return done({ ok: false, error: "platform" }, 400);
   const beta = platform === "android" && (input.beta === true || input.beta === "on" || input.beta === "1") ? 1 : 0;
 
   let already = false;
   let row = await db.prepare("SELECT id FROM waitlist WHERE email = ?").bind(email).first();
   if (row) {
     already = true;
-    // Someone who joins again may have changed phones, or now wants the beta.
-    await db.prepare("UPDATE waitlist SET platform = ?, beta = MAX(beta, ?) WHERE id = ?").bind(platform, beta, row.id).run();
+    // Someone who joins again from an older page may have changed phones, or now wants the beta.
+    if (platform !== null) await db.prepare("UPDATE waitlist SET platform = ?, beta = MAX(beta, ?) WHERE id = ?").bind(platform, beta, row.id).run();
   } else {
     try {
       row = await db
@@ -156,7 +171,7 @@ async function exportList(request, env, db) {
   if (!db) return json({ ok: false, error: "not-ready" }, 503);
   await ready(db);
   const { results } = await db.prepare("SELECT email, platform, beta, joined_at FROM waitlist ORDER BY id").all();
-  const lines = ["email,platform,android_beta,joined_at", ...results.map((r) => [r.email, r.platform, r.beta ? "yes" : "no", r.joined_at].map(cell).join(","))];
+  const lines = ["email,platform,android_beta,joined_at", ...results.map((r) => [r.email, r.platform ?? "", r.beta ? "yes" : "no", r.joined_at].map(cell).join(","))];
   return new Response(lines.join("\r\n") + "\r\n", {
     headers: {
       "content-type": "text/csv; charset=utf-8",
