@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Loader2, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Lens } from "./Lens";
 import { act } from "@/lib/act";
-import { SHOW_FROM, announce, formatCount, join, joinByMail, useWaitlistCount, type Platform } from "@/lib/waitlist";
+import { SHOW_FROM, announce, formatCount, join, joinByMail, useWaitlistCount } from "@/lib/waitlist";
 
 type Shown =
   | { kind: "idle" }
@@ -12,19 +11,16 @@ type Shown =
   | { kind: "bad-email" }
   | { kind: "unreachable" };
 
-const STORE: Record<Platform, string> = { android: "the Play Store", iphone: "the App Store" };
-
 /**
- * The waitlist form (the owner, 1 Nov 2026). An email, which phone, and - on
- * Android - whether they want the beta now. It posts to /api/waitlist
+ * The waitlist form (the owner, 1 Nov 2026). An email and nothing else since
+ * 2 Dec 2026 (the owner: "don't ask user for there device they have just ask
+ * for email", ADR-0188). It posts to /api/waitlist
  * (website/waitlist.js); without scripts the same form posts as a plain form
  * and the page comes back with ?waitlist=... to say how it went. If the list
  * cannot be reached, nothing typed is lost: the same details go by email.
  */
 export function WaitlistForm({ className }: { className?: string }) {
   const [email, setEmail] = useState("");
-  const [platform, setPlatform] = useState<Platform>("android");
-  const [beta, setBeta] = useState(false);
   const [shown, setShown] = useState<Shown>({ kind: "idle" });
   const result = useRef<HTMLDivElement>(null);
   const count = useWaitlistCount();
@@ -47,7 +43,7 @@ export function WaitlistForm({ className }: { className?: string }) {
     e.preventDefault();
     if (shown.kind === "sending") return;
     setShown({ kind: "sending" });
-    const r = await join(email, platform, platform === "android" && beta);
+    const r = await join(email);
     if (r.ok) {
       if (r.count) announce(r.count);
       act({ kind: "joined" });
@@ -72,8 +68,7 @@ export function WaitlistForm({ className }: { className?: string }) {
           .
         </p>
         <p className="mx-auto mt-3 max-w-md leading-relaxed text-muted-foreground">
-          We'll write once, on the day Saekhi is in {STORE[platform]}.
-          {platform === "android" && beta && " Your beta invite comes sooner, by email."}
+          We'll write once, on the day Saekhi is in the Play Store and the App Store.
         </p>
       </div>
     );
@@ -94,25 +89,7 @@ export function WaitlistForm({ className }: { className?: string }) {
         </label>
       </div>
 
-      <fieldset className="relative flex rounded-full bg-foreground/[0.05] p-1">
-        <legend className="sr-only">Which phone do you have?</legend>
-        <Lens index={platform === "android" ? 0 : 1} />
-        {(["android", "iphone"] as Platform[]).map((p) => (
-          <label
-            key={p}
-            data-lens-item=""
-            className={cn(
-              "relative z-10 flex min-h-10 flex-1 cursor-pointer items-center justify-center rounded-full text-sm font-medium transition-colors duration-300 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary",
-              platform === p ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <input type="radio" name="platform" value={p} checked={platform === p} onChange={() => setPlatform(p)} className="sr-only" />
-            {p === "android" ? "Android" : "iPhone"}
-          </label>
-        ))}
-      </fieldset>
-
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="waitlist-email">
           Your email
         </label>
@@ -144,25 +121,12 @@ export function WaitlistForm({ className }: { className?: string }) {
         </button>
       </div>
 
-      {platform === "android" && (
-        <label className="mt-3 flex cursor-pointer items-start gap-3 px-2 text-sm leading-snug text-muted-foreground">
-          <input
-            type="checkbox"
-            name="beta"
-            checked={beta}
-            onChange={(e) => setBeta(e.target.checked)}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-[hsl(228_59%_49%)]"
-          />
-          <span>Also send me the free Android beta now. It needs Android 13 or newer.</span>
-        </label>
-      )}
-
       <div aria-live="polite">
         {shown.kind === "bad-email" && <p className="mt-3 px-2 text-sm text-[hsl(4_70%_42%)]">That doesn't look like an email address. Check it and try again.</p>}
         {shown.kind === "unreachable" && (
           <div className="mt-3 rounded-2xl bg-white/80 px-4 py-3 text-sm leading-relaxed text-foreground/85">
             Couldn't reach the list just now. What you typed is still here: send it to us by email instead, and you're on it.
-            <a href={joinByMail(email, platform)} className="mt-2 flex w-fit items-center gap-2 font-medium text-indigo underline underline-offset-4">
+            <a href={joinByMail(email)} className="mt-2 flex w-fit items-center gap-2 font-medium text-indigo underline underline-offset-4">
               <Mail className="h-4 w-4" aria-hidden="true" /> Send it by email
             </a>
           </div>
@@ -170,7 +134,7 @@ export function WaitlistForm({ className }: { className?: string }) {
       </div>
 
       <p id="waitlist-note" className="mt-3 px-2 pb-1 text-[0.8rem] leading-relaxed text-muted-foreground">
-        Only your email and which phone. Never shared, never sold.{" "}
+        Only your email. Never shared, never sold.{" "}
         {count !== null && count >= SHOW_FROM && <>{formatCount(count)} are already waiting. </>}
         <a href="/privacy#waitlist" className="underline underline-offset-2 hover:text-foreground">
           How it's kept

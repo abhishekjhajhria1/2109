@@ -27,8 +27,8 @@ export default function Contact() {
             <p className="eyebrow mt-6">Students</p>
             <h2 className="mt-3 text-3xl">Join the waitlist, or the beta</h2>
             <p className="mt-3 leading-relaxed text-muted-foreground">
-              Join the waitlist, and tick the box for the Android beta if you want it now: Android 13 or newer, on a 64-bit
-              phone. Or write and tell us what you are studying.
+              Join the waitlist with your email, and we write once when Saekhi is in the stores. For the Android beta now
+              (Android 13 or newer, on a 64-bit phone), write and tell us what you are studying.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button href="/#join" arrow>

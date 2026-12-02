@@ -439,10 +439,9 @@ window.Lenis = Lenis;
 
 
 
-/* The waitlist: the same contract as src/lib/waitlist.ts. Without scripts the
+/* The waitlist: the same contract as src/lib/waitlist.ts. Only an email (ADR-0188). Without scripts the
    form posts as a plain form and the page comes back with ?waitlist=... */
 (function () {
-  var store = { android: "the Play Store", iphone: "the App Store" };
   var main = document.getElementById("wl");
   function sayIn(form, text, kind) { var note = form.querySelector(".note"); note.textContent = text; note.className = "note" + (kind ? " " + kind : ""); }
   var say = function (text, kind) { if (main) sayIn(main, text, kind); };
@@ -459,14 +458,12 @@ window.Lenis = Lenis;
     e.preventDefault();
     var btn = form.querySelector("button");
     var email = form.email.value.trim();
-    var platform = form.querySelector('input[name="platform"]:checked').value;
-    var beta = platform === "android" && form.beta.checked;
     if (form.website.value) return;
     btn.disabled = true; say("Adding you…");
     try {
-      var r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email, platform: platform, beta: beta }) });
+      var r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: email }) });
       var b = await r.json().catch(function () { return null; });
-      if (b && b.ok) say((b.already ? "You're already on the list" : "You're on the list") + (b.position ? ", #" + b.position : "") + ". We'll write once, on the day Saekhi is in " + store[platform] + "." + (beta ? " Your beta invite comes sooner." : ""), "ok");
+      if (b && b.ok) say((b.already ? "You're already on the list" : "You're on the list") + (b.position ? ", #" + b.position : "") + ". We'll write once, on the day Saekhi is in the Play Store and the App Store.", "ok");
       else if (b && b.error === "email") say("That email doesn't look right. Try again?", "err");
       else say("The list couldn't be reached. Write to hello@saekhi.com and we'll add you.", "err");
     } catch (err) {

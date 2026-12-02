@@ -6,7 +6,7 @@ import { WaitlistForm } from "@/components/site/Waitlist";
  * The last page: the way in. Since 1 Nov 2026 the waitlist (the owner: "we
  * need an waitlist count so when we are on playstore and app store we can
  * mail our waitlist"), under the same sunrise the page opened on, so it ends
- * where it began. The free Android beta is one tick in the same form.
+ * where it began. The form asks only for an email (ADR-0188).
  */
 export function Join() {
   return (
