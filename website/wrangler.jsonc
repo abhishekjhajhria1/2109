@@ -24,11 +24,12 @@
     // A missing page shows dist/404.html with a real 404 status.
     "not_found_handling": "404-page"
   },
-  // The waitlist (waitlist.js): one table in D1. There is no database_id on
-  // purpose. Since Wrangler 4.45, a deploy that finds a binding with a name
-  // and no id makes the database itself (or finds the one it made before),
-  // so the first deploy after this line creates "saekhi-waitlist" and every
-  // later deploy keeps using it. If you ever create it by hand instead, add
-  // "database_id" here. Without the binding, the form offers email instead.
-  "d1_databases": [{ "binding": "WAITLIST", "database_name": "saekhi-waitlist" }]
+  // The waitlist (waitlist.js): one table in D1. The first deploy from master
+  // made "saekhi-waitlist" itself (Wrangler 4.45 and later do, for a binding
+  // with a name and no id), and its id is written here since 2 Dec 2026:
+  // Cloudflare's builds of every other branch run `wrangler versions upload`,
+  // which refuses a D1 binding without one. The id is an identifier, not a
+  // secret - nothing can reach the database without the account's token.
+  // Without the binding, the form offers email instead.
+  "d1_databases": [{ "binding": "WAITLIST", "database_name": "saekhi-waitlist", "database_id": "0acf0a04-a8aa-462a-97b1-f65cffb96c54" }]
 }
