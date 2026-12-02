@@ -267,13 +267,13 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
   a 2 KB body limit, and the HTML standard's email pattern. A spreadsheet
   formula in an address is defused in the CSV.
 - **The table makes itself** on the first request; there is no migration.
-- **The database makes itself too.** The binding has a name and no
-  `database_id`: since Wrangler 4.45 a deploy creates `saekhi-waitlist` (or
-  finds it) and keeps using it. If the deploy's token may not create
-  databases, Wrangler deploys without the binding, and then the form says it
-  could not reach the list and offers to send the same thing by email -
-  nothing typed is lost. Create the database by hand then (dashboard,
-  *Storage & Databases*, *D1*, name `saekhi-waitlist`) and add its id here.
+- **The database** is `saekhi-waitlist`, id `0acf0a04-a8aa-462a-97b1-f65cffb96c54`
+  in `wrangler.jsonc`. The first deploy from master made it (Wrangler 4.45 and
+  later create a named D1 binding that has no id); the id was added on 2 Dec
+  2026 because Cloudflare's builds of every other branch run `wrangler
+  versions upload`, which refuses a D1 binding without one. If the binding is
+  ever missing, the form says it could not reach the list and offers to send
+  the same thing by email - nothing typed is lost.
 - **The count on the page** shows only from `SHOW_FROM` (50) in
   `src/lib/waitlist.ts`; below that the hero says what joining gets you.
 - **To get the list:** the dashboard's D1 console
@@ -282,7 +282,7 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
   or the export route once `npx wrangler secret put WAITLIST_ADMIN_TOKEN` is
   set: `curl -H "Authorization: Bearer $TOKEN" https://saekhi.com/api/waitlist/export -o waitlist.csv`.
 - **Tested:** `npm run test:worker` runs the routes against `node:sqlite`
-  standing in for D1 (37 checks with the host routing).
+  standing in for D1 (47 checks with the host routing and /api/story).
 
 ## Where everything comes from
 
