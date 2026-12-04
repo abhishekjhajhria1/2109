@@ -13,6 +13,7 @@ export function boot(Page: ComponentType) {
     reveal();
     pauseOffscreen();
     smoothScroll();
+    linksIntoDetails();
   };
   // A page the browser readied in the background (speculation rules) waits
   // until it is actually shown, so nothing plays to an empty room.
@@ -62,4 +63,56 @@ function pauseOffscreen() {
 function smoothScroll() {
   if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   new Lenis({ lerp: 0.1, wheelMultiplier: 1, anchors: { offset: -84 }, autoRaf: true });
+}
+
+/**
+ * A link to a line inside a <details> - a note's "Source 8" pointing into the
+ * Sources at the foot - opens the list at once and brings the line to the
+ * middle of the screen. Left to the browser, the list opened but the page
+ * stayed put: it scrolled while the list still had no height, since a list
+ * grows open (details::details-content in index.css). The same happens when
+ * a page is opened at #s8, or its address changes to it.
+ */
+function linksIntoDetails() {
+  const land = (hash: string) => {
+    let id = "";
+    try {
+      id = decodeURIComponent(hash.slice(1));
+    } catch {
+      return false;
+    }
+    const target = id ? document.getElementById(id) : null;
+    const details = target?.closest("details");
+    if (!target || !details) return false;
+    // Open without the grow, so the line has its place before the page moves.
+    details.classList.add("at-once");
+    details.open = true;
+    requestAnimationFrame(() => {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ block: "center", behavior: still ? "instant" : "smooth" });
+      requestAnimationFrame(() => details.classList.remove("at-once"));
+    });
+    return true;
+  };
+
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target instanceof Element ? e.target.closest("a[href^='#']") : null;
+    const hash = a?.getAttribute("href");
+    if (!hash || !land(hash)) return;
+    e.preventDefault();
+    // Lenis (smoothScroll), listening on the window, would scroll to where the line was while the list was shut.
+    e.stopPropagation();
+    if (location.hash !== hash) history.pushState(null, "", hash);
+  });
+  window.addEventListener("hashchange", () => land(location.hash));
+
+  // Opened at #s8: once the page is drawn and its type has loaded, so the line does not move after.
+  if (!location.hash) return;
+  const hash = location.hash;
+  let tries = 0;
+  const attempt = () => {
+    if (location.hash === hash && !land(hash) && ++tries < 60) requestAnimationFrame(attempt);
+  };
+  (document.fonts?.ready ?? Promise.resolve()).then(() => requestAnimationFrame(attempt));
 }

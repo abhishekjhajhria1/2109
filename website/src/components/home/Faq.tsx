@@ -31,7 +31,7 @@ export function Faq({ all }: { all?: boolean }) {
                 {q}
                 <span
                   aria-hidden="true"
-                  className="absolute right-1.5 top-1/2 -mt-1.5 h-3 w-3 transition-transform duration-300 ease-[cubic-bezier(0.2,0.7,0.1,1)] group-open:rotate-45"
+                  className="absolute right-1.5 top-1/2 -mt-1.5 h-3 w-3 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.2,0.7,0.1,1)] group-open:rotate-45"
                 >
                   <span className="absolute left-0 top-1/2 h-px w-3 bg-foreground" />
                   <span className="absolute left-1/2 top-0 h-3 w-px bg-foreground" />

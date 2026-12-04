@@ -320,7 +320,7 @@
   }
   .bar .how {
     font-size: 13.5px;
-    color: hsl(var(--muted-foreground));
+    color: rgb(243 237 227 / 0.7);
     text-decoration: none;
     transition: color 0.25s var(--ease-out);
   }
@@ -534,7 +534,7 @@
   }
   .foot p,
   .foot small {
-    color: hsl(var(--faint));
+    color: rgb(243 237 227 / 0.5);
     font-size: 14.5px;
   }
   .foot small {
@@ -551,12 +551,12 @@
     font-variation-settings: normal;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: hsl(var(--faint));
+    color: rgb(243 237 227 / 0.5);
     margin-bottom: 4px;
   }
   .foot nav a {
     text-decoration: none;
-    color: hsl(var(--muted-foreground));
+    color: rgb(243 237 227 / 0.7);
     font-size: 15.5px;
     transition: color 0.25s var(--ease-out);
   }
@@ -771,6 +771,11 @@ details::details-content {
 }
 details[open]::details-content {
   block-size: auto;
+}
+/* A link to a source opens the list without the grow, so the page can scroll
+   straight to the line it names (linksIntoDetails in boot.ts). */
+details.at-once::details-content {
+  transition: none;
 }
 
 /* A first screen that arrives in order: label, headline, then the rest.
