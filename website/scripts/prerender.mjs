@@ -24,7 +24,12 @@ for (const file of Object.keys(PAGES)) {
   const path = `${root}dist/${file}`;
   const html = readFileSync(path, "utf8");
   if (!html.includes("<!--app-->")) throw new Error(`${file}: no <!--app--> to fill`);
-  writeFileSync(path, html.replace("</title>", `</title>\n${preload}`).replace("<!--app-->", await render(file)));
+  // React 18.3.1's renderToPipeableStream pads its 2048-byte chunks with NUL
+  // when a multi-byte character falls on the boundary, and writes the padding
+  // out. It is only padding, so drop it: a NUL makes grep call the page binary,
+  // and inside an attribute it would read as U+FFFD.
+  const app = (await render(file)).replaceAll("\u0000", "");
+  writeFileSync(path, html.replace("</title>", `</title>\n${preload}`).replace("<!--app-->", app));
   console.log(`prerendered ${file}`);
 }
 rmSync(`${root}dist-ssr`, { recursive: true, force: true });

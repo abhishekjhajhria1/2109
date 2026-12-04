@@ -21,24 +21,28 @@ const COMPANY = [
  * `illustrated={false}` and drop that sentence. A page with sources lists
  * them under it. It never links to the investor note. The film's grain, one
  * still tile over the whole page, comes with it, as it does on the home page.
- * `links` changes nothing (the investor note still passes it): every page has
- * the same foot.
+ * Every page has the same foot. `base` goes in front of each root-relative
+ * link: the investor note passes "https://saekhi.com", because on
+ * investors.saekhi.com "/" is the note itself and "/#join" would never reach
+ * the waitlist.
  */
 export function Footer({
   sources,
   illustrated = true,
+  base = "",
 }: {
   sources?: Source[];
   illustrated?: boolean;
-  links?: { href: string; label: string }[];
+  base?: string;
 }) {
+  const to = (href: string) => (href.startsWith("/") ? base + href : href);
   return (
     <>
       <footer className="foot">
         <div className="container">
           <div className="cols">
             <div>
-              <a className="wordmark" href="/" aria-label="Saekhi, home">
+              <a className="wordmark" href={to("/")} aria-label="Saekhi, home">
                 Saekhi
               </a>
               <p>A personal assistant on your phone. It takes care of the day, so your head can do the work.</p>
@@ -55,7 +59,7 @@ export function Footer({
               <nav key={title} aria-label={title}>
                 <h3>{title}</h3>
                 {links.map((l) => (
-                  <a key={l.href} href={l.href}>
+                  <a key={l.href} href={to(l.href)}>
                     {l.label}
                   </a>
                 ))}
@@ -68,7 +72,8 @@ export function Footer({
               <summary className="cursor-pointer text-sm text-faint transition-colors hover:text-foreground">Sources</summary>
               <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-faint">
                 {sources.map((s) => (
-                  <li key={s.id} id={s.id}>
+                  // Numbered by its id, so a page that lists only Source 8 shows it as 8, as its link says.
+                  <li key={s.id} id={s.id} value={Number(s.id.slice(1)) || undefined}>
                     {s.text}{" "}
                     <a
                       href={s.href}

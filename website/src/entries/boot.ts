@@ -31,7 +31,9 @@ function reveal() {
         io.unobserve(e.target);
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+    // Anything that touches the screen rises in at once: a tall pane just under
+    // a page's still would otherwise wait, blank, for the reader to scroll.
+    { rootMargin: "0px", threshold: 0.01 },
   );
   const watch = () => document.querySelectorAll("[data-reveal]:not(.in)").forEach((el) => io.observe(el));
   // Once is enough: every pane is in the prerendered HTML, and hydrating a

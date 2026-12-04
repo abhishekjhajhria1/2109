@@ -415,7 +415,7 @@ function Field() {
               type="button"
               aria-pressed={w.id === who}
               onClick={() => setWho(w.id)}
-              className={cn("btn min-h-11 gap-2 px-[18px] text-sm font-medium", w.id !== who && "line")}
+              className={cn("btn gap-2 px-[18px] text-sm font-medium", w.id !== who && "line")}
             >
               {w.label} <span className="tabular-nums opacity-60">{w.n}</span>
             </button>

@@ -98,7 +98,7 @@ export default function Investors() {
         <Round />
         <Close />
       </main>
-      <Footer sources={SOURCES} links={[{ href: "https://saekhi.com/", label: "saekhi.com" }]} />
+      <Footer sources={SOURCES} base="https://saekhi.com" />
     </>
   );
 }

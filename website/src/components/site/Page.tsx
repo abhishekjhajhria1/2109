@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Nav } from "./Nav";
-import { Footer } from "./Footer";
+import { Footer, type Source } from "./Footer";
 
 export const SITE_LINKS = [
   { href: "/", label: "Home" },
@@ -11,7 +11,7 @@ export const SITE_LINKS = [
 ];
 
 /** A page's still from the film, in public/assets/film-2/stills/: NAME-d (1600x900) and NAME-m (506x900, portrait phones). */
-export type Still = "guide" | "work" | "privacy" | "contact" | "notfound" | "investors";
+export type Still = "guide" | "work" | "privacy" | "contact" | "model" | "investors";
 
 const STILLS = "/assets/film-2/stills";
 // Portrait phones get the tall cut; everything else the wide one. The same
@@ -40,7 +40,8 @@ export function StillPicture({ name }: { name: Still }) {
  * A plain page of saekhi.com: the bar, a still from the film with the page's
  * label, headline and one line over it at the bottom left (as the home
  * page's stills set theirs) and, if the page has one, the one thing to do
- * under the line (`action`), then the page's own body, if it has one.
+ * under the line (`action`), then the page's own body, if it has one. A page
+ * whose body cites a source passes it in `sources`, and the foot lists it.
  */
 export function Page({
   eyebrow,
@@ -48,6 +49,7 @@ export function Page({
   lede,
   action,
   still,
+  sources,
   children,
 }: {
   eyebrow: string;
@@ -55,6 +57,7 @@ export function Page({
   lede?: ReactNode;
   action?: ReactNode;
   still: Still;
+  sources?: Source[];
   children?: ReactNode;
 }) {
   return (
@@ -73,7 +76,7 @@ export function Page({
         </section>
         {children}
       </main>
-      <Footer />
+      <Footer sources={sources} />
     </>
   );
 }
