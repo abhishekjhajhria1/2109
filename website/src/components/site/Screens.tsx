@@ -24,7 +24,7 @@ export function Notice({
   tag?: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl bg-white/90 p-3 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]">
+    <div className="rounded-2xl bg-white p-3 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.35)]">
       <div className="flex items-center gap-1.5 text-[10px] text-ink-soft">
         <span className="grid h-4 w-4 place-items-center rounded-[5px] bg-ink text-paper">
           <Mark className="h-3.5 w-3.5" />

@@ -31,8 +31,6 @@ const WAYS = [
 
 /** A smaller headline, as the home page's promises set theirs (film.css .promises b): Newsreader 400 at its text size. */
 const HEAD = "font-display font-normal tracking-normal [font-variation-settings:'opsz'_24]";
-/** A label inside a section: the film's small capitals, in ivory - the section's own label is the one in gold. */
-const SUB_KICK = "text-[11.5px] font-medium uppercase leading-[1.2] tracking-[0.24em] text-muted-foreground";
 
 const VOICES = [
   {
@@ -100,7 +98,7 @@ export function BackOnTrack() {
   const v = VOICES.find((x) => x.id === voice) ?? VOICES[0];
 
   return (
-    <section id="back" className="lazy-section relative border-t py-[clamp(84px,14vh,160px)]" aria-labelledby="back-title">
+    <section id="back" className="lazy-section after" aria-labelledby="back-title">
       <div className="container">
         <SectionHead
           eyebrow="Back on track"
@@ -120,7 +118,7 @@ export function BackOnTrack() {
           </Reveal>
           <div>
             <Reveal className="border-t pt-6">
-              <p className={SUB_KICK}>You said when. It holds you to it.</p>
+              <p className="sub-kick">You said when. It holds you to it.</p>
               <p className="mt-5 font-display text-[clamp(28px,3vw,42px)] leading-[1.1]">
                 “9 of 15, and never once on a Wednesday.”
               </p>
@@ -144,7 +142,7 @@ export function BackOnTrack() {
         <Reveal className="mt-[clamp(72px,10vw,128px)] border-t pt-[clamp(40px,6vw,72px)]">
           <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-24">
             <div>
-              <p className={SUB_KICK}>Your voice</p>
+              <p className="sub-kick">Your voice</p>
               <h3 className="mt-5 text-[clamp(28px,3.2vw,44px)] leading-[1.06]">Plain by default. Tough love, if you ask for it.</h3>
               <p className="mt-5 max-w-[34rem] leading-relaxed text-muted-foreground">
                 Pick how Saekhi talks to you, in a calm moment, and change it whenever you like. Roast is never switched on for
@@ -177,10 +175,7 @@ export function BackOnTrack() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  // A notification is opaque on a phone: on the black page the
-                  // card's own 90% white would let the black through and dim
-                  // its grey line below 4.5:1, so each card is drawn solid.
-                  className="space-y-2.5 text-ink [&>div]:bg-white"
+                  className="space-y-2.5 text-ink"
                 >
                   <Notice title="Bayes' rule" body={v.nudge} time="16:10" />
                   <Notice title="This evening" body={v.evening} time="22:30" />

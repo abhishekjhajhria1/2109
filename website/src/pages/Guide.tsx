@@ -32,10 +32,8 @@ export default function Guide() {
         <HomeScreen />
         <BackOnTrack />
         <Faq all />
-        {/* The how-to sits under a hairline, as every section above it does. */}
-        <div className="border-t">
-          <Prose toc={GUIDE_TOC} html={GUIDE_HTML} />
-        </div>
+        {/* The how-to sits under a hairline, as every section above it does (Prose is a .after). */}
+        <Prose toc={GUIDE_TOC} html={GUIDE_HTML} />
       </Page>
     </LazyMotion>
   );

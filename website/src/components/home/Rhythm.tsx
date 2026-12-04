@@ -30,8 +30,6 @@ const CAREFUL = [
 
 /** A smaller headline, as the home page's promises set theirs (film.css .promises b): Newsreader 400 at its text size. */
 const HEAD = "font-display font-normal tracking-normal [font-variation-settings:'opsz'_24]";
-/** A label inside a section: the film's small capitals, in ivory - the section's own label is the one in gold. */
-const SUB_KICK = "text-[11.5px] font-medium uppercase leading-[1.2] tracking-[0.24em] text-muted-foreground";
 
 const KIND: Record<Block["kind"], LucideIcon> = { rest: Coffee, walk: Footprints, break: Pause, work: BookOpen };
 
@@ -78,7 +76,7 @@ export function Rhythm() {
   const head = plan.reasons.length ? plan.reasons : [`A full evening: about ${plan.minutes} minutes.`];
 
   return (
-    <section id="rhythm" className="lazy-section relative border-t py-[clamp(84px,14vh,160px)]" aria-labelledby="rhythm-title">
+    <section id="rhythm" className="lazy-section after" aria-labelledby="rhythm-title">
       <div className="container">
         <SectionHead
           eyebrow="It plans around your life"
@@ -155,7 +153,7 @@ export function Rhythm() {
         </div>
 
         <Reveal className="mt-[clamp(72px,10vw,128px)]">
-          <p className={SUB_KICK}>Careful, by design</p>
+          <p className="sub-kick">Careful, by design</p>
         </Reveal>
         <ul className="mt-7 grid gap-x-[clamp(28px,4vw,64px)] sm:grid-cols-2 lg:grid-cols-3">
           {CAREFUL.map((c, i) => (

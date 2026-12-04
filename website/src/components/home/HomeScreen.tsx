@@ -130,7 +130,7 @@ function Home() {
 
 export function HomeScreen() {
   return (
-    <section id="widgets" className="lazy-section relative overflow-x-clip border-t py-[clamp(84px,14vh,160px)]" aria-labelledby="widgets-title">
+    <section id="widgets" className="lazy-section after overflow-x-clip" aria-labelledby="widgets-title">
       <div className="container">
         <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-24">
           <div>

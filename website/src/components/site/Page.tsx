@@ -39,20 +39,23 @@ export function StillPicture({ name }: { name: Still }) {
 /**
  * A plain page of saekhi.com: the bar, a still from the film with the page's
  * label, headline and one line over it at the bottom left (as the home
- * page's stills set theirs), then the page's own body.
+ * page's stills set theirs) and, if the page has one, the one thing to do
+ * under the line (`action`), then the page's own body, if it has one.
  */
 export function Page({
   eyebrow,
   title,
   lede,
+  action,
   still,
   children,
 }: {
   eyebrow: string;
   title: ReactNode;
   lede?: ReactNode;
+  action?: ReactNode;
   still: Still;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -65,6 +68,7 @@ export function Page({
             <p className="kick">{eyebrow}</p>
             <h1>{title}</h1>
             {lede && <div className="lede">{lede}</div>}
+            {action && <div className="acts">{action}</div>}
           </div>
         </section>
         {children}
@@ -74,10 +78,13 @@ export function Page({
   );
 }
 
-/** A long page with its contents beside it on wide screens. */
+/**
+ * A long page with its contents beside it on wide screens, under a hairline
+ * with the home page's room above and below (.after).
+ */
 export function Prose({ toc, html }: { toc: [string, string][]; html: string }) {
   return (
-    <section className="pb-24 pt-16 md:pt-24">
+    <section className="after">
       <div className="container grid gap-12 lg:grid-cols-[240px_1fr] lg:gap-20">
         <nav aria-label="On this page" className="hidden lg:block">
           <ul className="toc sticky top-28">
@@ -88,7 +95,7 @@ export function Prose({ toc, html }: { toc: [string, string][]; html: string }) 
             ))}
           </ul>
         </nav>
-        <div className="prose-page max-w-2xl text-[1.0625rem] [&>h2:first-child]:mt-0" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="prose-page max-w-2xl text-[1.0625rem]" dangerouslySetInnerHTML={{ __html: html }} />
       </div>
     </section>
   );

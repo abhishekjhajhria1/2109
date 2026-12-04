@@ -11,7 +11,7 @@ import { FAQ, FAQ_HOME } from "@/content/home";
 export function Faq({ all }: { all?: boolean }) {
   const items = all ? FAQ : FAQ.filter((f) => FAQ_HOME.includes(f.q));
   return (
-    <section id="faq" className="lazy-section relative overflow-x-clip border-t py-[clamp(84px,14vh,160px)]" aria-labelledby="faq-title">
+    <section id="faq" className="lazy-section after overflow-x-clip" aria-labelledby="faq-title">
       <div className="container grid gap-12 lg:grid-cols-[1fr_1.4fr]">
         <div>
           <SectionHead eyebrow="Questions" title={<span id="faq-title">Fair questions.</span>} />

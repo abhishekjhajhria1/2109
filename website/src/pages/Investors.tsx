@@ -20,11 +20,14 @@ import { cn } from "@/lib/utils";
  * owner has not set.
  *
  * Since 4 Dec 2026 it wears the home page's look (src/film/film.css): it
- * opens on its still from the film, then reads like the sections after the
- * film - hairline rules and space instead of boxes, Newsreader headlines,
+ * opens on its still from the film, with the label, headline, the founder's
+ * opening and the two ways in over it in the shared header's order, then
+ * reads like the sections after the film (section.after: a hairline and
+ * room above each) - rules and space instead of boxes, Newsreader headlines,
  * ivory on black. Gold marks only what Saekhi has done (a gold dot) and the
  * one thing to do; a problem, a hire not made yet or a milestone still ahead
- * is a hollow ivory ring.
+ * is a hollow ivory ring. The words are the founder's and did not change
+ * with the look: every one is as it was before the restyle, in the same order.
  */
 
 const WRITE = "mailto:hello@saekhi.com?subject=Saekhi%20pre-seed";
@@ -109,21 +112,34 @@ function Opening() {
   ];
   return (
     <>
-      {/* The still from the film, with the note's label, its headline and the
-          two ways in over it. The whole first screen, as the home page's first
-          still is: the note is the investors host's only page. */}
-      <section className="page-still min-h-[100vh] min-h-[100svh]">
+      {/* The still from the film with the note's label, its headline, the
+          founder's opening and the two ways in over it, in the order the note
+          has always had them - the shared page header (Page.tsx), on the whole
+          first screen as the home page's first still is: the note is the
+          investors host's only page. */}
+      <section className="page-still min-h-screen min-h-svh" aria-labelledby="note-title">
         <StillPicture name="investors" />
         <div className="shade" aria-hidden="true" />
-        {/* A dark shade a little higher than the shared one: on a phone the
-            headline climbs past the middle of the picture. */}
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-2/3 bg-gradient-to-t from-background/60 to-transparent" />
+        {/* The note's words climb higher over its still than any other page's
+            (the founder's opening is a paragraph, not a line), so a little more
+            dark comes up behind them: from the foot, on the words' side only
+            from a tablet up, so the rest of the picture keeps its light. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[80%] bg-gradient-to-t from-background/75 via-background/40 to-transparent md:[mask-image:linear-gradient(to_right,#000_40%,transparent_78%)]"
+        />
         <div className="words">
           <p className="kick">A note for investors &middot; Pre-seed &middot; October 2026</p>
-          <h1>
+          <h1 id="note-title">
             Your AI that turns a goal into a plan, and a plan into&nbsp;<em className="text-gold-hot">progress.</em>
           </h1>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <p className="lede">
+            I'm Abhishek. Saekhi is for college students: it turns a goal into a road, fits each day's step around everything
+            else their week throws at them, teaches it and keeps it learned. It catches what comes at them from everywhere and
+            keeps up when things change. Fifteen students use it every day. I'm raising $125k to go full time, hire one
+            engineer, and take it across Indian campuses, and with those students into their first jobs.
+          </p>
+          <div className="acts">
             <Button href={WRITE} size="lg" arrow>
               Write to me
             </Button>
@@ -134,27 +150,19 @@ function Opening() {
         </div>
       </section>
 
-      <section className="pb-24 pt-14 md:pb-36 md:pt-24">
+      {/* The four numbers under the still, as /work sets its own. */}
+      <div className="pb-[clamp(84px,14vh,160px)] pt-[clamp(36px,5vw,60px)]">
         <div className="container">
-          <Reveal>
-            <p className="max-w-[40rem] text-[clamp(18px,1.6vw,21px)] leading-[1.6] text-muted-foreground">
-              I'm Abhishek. Saekhi is for college students: it turns a goal into a road, fits each day's step around everything
-              else their week throws at them, teaches it and keeps it learned. It catches what comes at them from everywhere and
-              keeps up when things change. Fifteen students use it every day. I'm raising $125k to go full time, hire one
-              engineer, and take it across Indian campuses, and with those students into their first jobs.
-            </p>
-          </Reveal>
-
-          <ul className={cn("mt-14 grid grid-cols-2 lg:grid-cols-4 md:mt-20", COLS)}>
+          <ul className={cn("grid grid-cols-2 lg:grid-cols-4", COLS)}>
             {proof.map((p, i) => (
-              <Reveal as="li" key={i} delay={i * 80} className="border-t pb-4 pt-5">
+              <Reveal as="li" key={i} delay={i * 80} className="border-t pb-4 pt-[22px]">
                 <p className="font-display text-[clamp(44px,5.2vw,76px)] leading-none">{p.value}</p>
-                <p className="mt-3 text-[14.5px] leading-snug text-muted-foreground">{p.text}</p>
+                <p className="mt-3 text-[clamp(14px,1.2vw,15.5px)] leading-snug text-muted-foreground">{p.text}</p>
               </Reveal>
             ))}
           </ul>
         </div>
-      </section>
+      </div>
     </>
   );
 }
@@ -189,7 +197,7 @@ function Problem() {
     },
   ];
   return (
-    <section id="problem" className="section border-t" aria-labelledby="problem-title">
+    <section id="problem" className="after" aria-labelledby="problem-title">
       <div className="container">
         <SectionHead eyebrow="The problem" title={<span id="problem-title">A student's week doesn't go to plan.</span>} />
         <ol className={cn("mt-14 grid md:grid-cols-3", COLS)}>
@@ -226,7 +234,7 @@ const MAP = [
 function Gap() {
   const axis = cn("absolute text-[10px] sm:text-[11px] font-medium uppercase leading-none tracking-[0.16em] text-faint");
   return (
-    <section className="section border-t" aria-labelledby="gap-title">
+    <section className="after" aria-labelledby="gap-title">
       <div className="container grid gap-14 lg:grid-cols-2 lg:items-center lg:gap-20">
         <div>
           <SectionHead
@@ -314,7 +322,7 @@ function Product() {
     { name: "review-answer", cap: "Back before it fades.", sub: "What they learned returns just before they'd forget it.", alt: "A review card with its answer and four grades, each showing when the card comes back." },
   ];
   return (
-    <section id="product" className="section border-t" aria-labelledby="product-title">
+    <section id="product" className="after" aria-labelledby="product-title">
       <div className="container">
         <SectionHead eyebrow="What it does" title={<span id="product-title">Catch it. Plan it. Keep up.</span>} />
         {/* One ruled list, as the home page's verbs: what works now, then what is being built and what comes next. */}
@@ -362,7 +370,7 @@ function Product() {
 
 function UsersNow() {
   return (
-    <section className="section border-t" aria-labelledby="users-title">
+    <section className="after" aria-labelledby="users-title">
       <div className="container grid gap-12 lg:grid-cols-[auto_1fr] lg:gap-24">
         <Reveal>
           <p className="font-display text-[8rem] leading-[0.9] md:text-[11rem]">
@@ -422,7 +430,7 @@ function WhyNow() {
     },
   ];
   return (
-    <section className="section border-t" aria-labelledby="now-title">
+    <section className="after" aria-labelledby="now-title">
       <div className="container">
         <SectionHead eyebrow="Why now" title={<span id="now-title">This couldn't have worked two years ago.</span>} />
         <ul className={cn("mt-14 grid md:grid-cols-2", COLS)}>
@@ -451,7 +459,7 @@ function Money() {
     },
   ];
   return (
-    <section className="section border-t" aria-labelledby="money-title">
+    <section className="after" aria-labelledby="money-title">
       <div className="container">
         <SectionHead eyebrow="How it makes money" title={<span id="money-title">Free where it costs us nothing.</span>} />
         {/* Three steps on one ruled line, an arrow in each gap between them. */}
@@ -484,7 +492,7 @@ function Team() {
     ["A growth and content lead", "after the seed round. Until then, campus pilots and short videos are mine."],
   ];
   return (
-    <section id="team" className="section border-t" aria-labelledby="team-title">
+    <section id="team" className="after" aria-labelledby="team-title">
       <div className="container">
         <SectionHead eyebrow="Team" title={<span id="team-title">Built by someone who lived it.</span>} />
         <div className="mt-14 grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
@@ -525,7 +533,7 @@ function Team() {
         </div>
 
         <Reveal className="mt-16 md:mt-24">
-          <p className="eyebrow">The gaps I can't fill alone: the first hire, and the three after it</p>
+          <p className="sub-kick">The gaps I can't fill alone: the first hire, and the three after it</p>
           <ol className={cn("mt-6 grid md:grid-cols-2 lg:grid-cols-4", COLS)}>
             {hires.map(([who, why], i) => (
               <li key={who} className="border-t pb-6 pt-5">
@@ -556,7 +564,7 @@ const BUDGET = [
 function Round() {
   const total = BUDGET.reduce((s, b) => s + b.amount, 0);
   return (
-    <section id="round" className="section border-t" aria-labelledby="round-title">
+    <section id="round" className="after" aria-labelledby="round-title">
       <div className="container">
         <SectionHead
           eyebrow="The round"
@@ -630,7 +638,7 @@ function Round() {
 
 function Close() {
   return (
-    <section className="section border-t text-center">
+    <section className="after text-center">
       <div className="container">
         <Reveal>
           <h2 className="mx-auto max-w-[16em] text-[clamp(32px,4.4vw,60px)] leading-[1.06]">

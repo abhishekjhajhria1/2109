@@ -441,8 +441,15 @@
       linear-gradient(to top, rgb(5 6 8 / 0.82) 0%, rgb(5 6 8 / 0.4) 24%, rgb(5 6 8 / 0) 50%),
       linear-gradient(to bottom, rgb(5 6 8 / 0.6), rgb(5 6 8 / 0) 26%);
   }
+  /* Over a page's still the shade is deeper at the bottom left, where the
+     words sit, so every line reaches 4.5:1 over the brightest part of the
+     picture behind it (measured on each page at 1440x900 and 390x844). */
   .page-still .shade {
     z-index: 1;
+    background:
+      linear-gradient(to top, rgb(5 6 8 / 0.86) 0%, rgb(5 6 8 / 0.62) 30%, rgb(5 6 8 / 0) 68%),
+      linear-gradient(to right, rgb(5 6 8 / 0.45), rgb(5 6 8 / 0) 55%),
+      linear-gradient(to bottom, rgb(5 6 8 / 0.6), rgb(5 6 8 / 0) 26%);
   }
   .page-still .words {
     position: relative;
@@ -453,6 +460,24 @@
   .page-still .words > * {
     max-width: 44rem;
   }
+  /* Words that climb high over the picture (the long headline on /work, a
+     phone's narrow column) take a little more shade with them: a soft dark
+     field behind the words alone, fading in above the label and out to the
+     right, so the line nearest a bright part of a still still reads at
+     4.5:1 and the rest of the picture keeps its light. */
+  .page-still .words::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    bottom: 0;
+    top: -72px;
+    width: min(100%, calc(44rem + var(--gut) + 18vw));
+    pointer-events: none;
+    background: linear-gradient(to top, rgb(5 6 8 / 0.3), rgb(5 6 8 / 0.3) calc(100% - 72px), rgb(5 6 8 / 0));
+    -webkit-mask-image: linear-gradient(to right, #000 70%, transparent);
+    mask-image: linear-gradient(to right, #000 70%, transparent);
+  }
   .page-still h1 {
     margin-top: 16px;
     font-size: clamp(34px, 5.4vw, 72px);
@@ -462,6 +487,31 @@
     margin-top: 14px;
     max-width: 32rem;
     font-size: clamp(15.5px, 1.3vw, 18px);
+  }
+  /* The one thing to do, under the line, where the home page's stills put
+     their button (.still .btn in film.css). */
+  .page-still .acts {
+    margin-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* ---- A section after the header (film.css section.after) ----
+     Generous space and a hairline above, as each of the home page's sections
+     after the film begins. */
+  .after {
+    position: relative;
+    padding-block: clamp(84px, 14vh, 160px);
+    border-top: 1px solid hsl(var(--border));
+  }
+  /* A label inside a section: the film's small capitals, in ivory - the
+     section's own label (.kick) is the one in gold. */
+  .sub-kick {
+    font: 500 11.5px/1.2 theme("fontFamily.sans");
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
   }
 
   /* ---- The foot (film.css .foot) ---- */
@@ -504,15 +554,13 @@
     color: hsl(var(--faint));
     margin-bottom: 4px;
   }
-  .foot nav a,
-  .foot .mail {
+  .foot nav a {
     text-decoration: none;
     color: hsl(var(--muted-foreground));
     font-size: 15.5px;
     transition: color 0.25s var(--ease-out);
   }
-  .foot nav a:hover,
-  .foot .mail:hover {
+  .foot nav a:hover {
     color: hsl(var(--foreground));
   }
 
@@ -540,12 +588,23 @@
     text-wrap: pretty;
   }
 
-  /* ---- A long page of words (Prose in Page.tsx): the guide's how-to, the privacy policy ---- */
+  /* ---- A long page of words (Prose in Page.tsx): the guide's how-to, the privacy policy ----
+     Read as the home page's after-film sections are: each part under a
+     hairline with room above it, and a list as rows between hairlines (the
+     film's .verbs and .promises), numbered in small figures when the order
+     matters - no bullets. */
   .prose-page h2 {
-    margin: 3.5rem 0 0.9rem;
+    margin: clamp(56px, 7vw, 88px) 0 18px;
+    padding-top: clamp(28px, 3vw, 40px);
+    border-top: 1px solid hsl(var(--border));
     scroll-margin-top: 7rem;
     font-size: clamp(28px, 3vw, 40px);
     line-height: 1.08;
+  }
+  .prose-page > h2:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
   }
   .prose-page p,
   .prose-page li {
@@ -557,20 +616,36 @@
   }
   .prose-page ul,
   .prose-page ol {
-    margin-top: 0.9rem;
-    padding-left: 1.25rem;
+    list-style: none;
+    padding-left: 0;
+    margin-top: 22px;
+    counter-reset: item;
   }
-  .prose-page ul {
-    list-style: disc;
-  }
-  .prose-page ol {
-    list-style: decimal;
+  .prose-page ul > li,
+  .prose-page ol > li {
+    padding: 16px 0 18px;
+    border-top: 1px solid hsl(var(--border));
   }
   .prose-page li + li {
-    margin-top: 0.6rem;
+    margin-top: 0;
   }
-  .prose-page li::marker {
+  .prose-page ol > li {
+    position: relative;
+    padding-left: 2.5rem;
+    counter-increment: item;
+  }
+  .prose-page ol > li::before {
+    content: counter(item, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: calc(16px + 0.45em);
+    font: 500 11.5px/1.2 theme("fontFamily.sans");
+    letter-spacing: 0.16em;
     color: hsl(var(--faint));
+  }
+  .prose-page ul + p,
+  .prose-page ol + p {
+    margin-top: 1rem;
   }
   .prose-page a {
     color: hsl(var(--foreground));
@@ -632,19 +707,6 @@
 .js [data-reveal].in {
   opacity: 1;
   transform: none;
-}
-
-/* The S, written by a pen when the page opens. */
-.pen-nib {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.js .pen-nib {
-  animation: pen-write 1.5s cubic-bezier(0.65, 0, 0.35, 1) 0.25s both;
-}
-@keyframes pen-write {
-  from { stroke-dashoffset: 1; }
-  to { stroke-dashoffset: 0; }
 }
 
 /* A strip that slides left forever, and stops on hover. */

@@ -57,8 +57,8 @@ const CHAPTERS = [
 ];
 
 // The film's measures (film.css), so the chapters read as the home page's sections do.
-/** section.after: generous space, a hairline above. */
-const SECTION = "border-t py-[clamp(84px,14vh,160px)]";
+/** section.after: generous space, a hairline above (.after in index.css). */
+const SECTION = "after";
 /** .lede: the chapter's headline, Newsreader set light. */
 const LEDE = "font-display h-section max-w-[16em] text-balance";
 /** .sub: the line under it. */

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -36,20 +35,6 @@ export function Status({ state = "live", className }: { state?: State; className
         )}
       />
       {LABEL[state]}
-    </span>
-  );
-}
-
-/** A short label in a hairline frame. */
-export function Pill({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-2 rounded-[2px] px-3 py-1 text-xs font-medium text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.13)]",
-        className,
-      )}
-    >
-      {children}
     </span>
   );
 }

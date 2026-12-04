@@ -26,22 +26,20 @@ piece of the app drawn outside a phone). From 1 Nov to 3 Dec 2026 the pages
 were a bright page in the manner of sarvam.ai, with a cool sunrise and liquid
 glass; that look is gone.
 
-A 3D glass sun (a WebGL shader) was built and turned down on 1 Nov 2026; the
-owner asked for "interacting elements of mobile app" instead, which is what
-**Try it** is. Built the way Lovable builds a site, which
-the owner asked for on 29 Oct 2026:
+The home page is plain HTML (below). The other pages are built the way
+Lovable builds a site, which the owner asked for on 29 Oct 2026:
 Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons and
 Framer Motion; a design system of tokens first; then one section at a time,
-each checked in a browser. Every page is **prerendered** to full HTML at build
-time, so it reads completely without JavaScript (search engines, link
+each checked in a browser. Every one of them is **prerendered** to full HTML
+at build time, so it reads completely without JavaScript (search engines, link
 previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | itself, with `src/entries/cinema.js`, `src/cinema/cinema.css`, `src/cinema/world.js` and `src/cinema/daylight.js` | **The home page since 22 Nov 2026** (q-site-redo), **opening and footer redone in real 3D on 30 Nov 2026** (dec-site-landscape): a WebGL scene (three.js, from npm) of a hill of 200,000 grass blades moving in the wind, daisies and a sky lit by the hour, where the day's blocks lie tumbled in the grass under *Your day is too much to carry.* and rise into one cloud of blocks floating above the hill as you scroll (*Saekhi carries it.*); the footer is the hill and the cloud again, with the name, a line and the links over the sky, laid out like the picture the owner sent. The opening tells it in three beats as you scroll (owner, 30 Nov: "let the cloud cubes fly from ground and become the bars of tasks and then merge into a bigger cube shape that's under build"): the day's blocks lie in the grass (*Your day is too much to carry.*), fly up on an arc into the week's bars, one column a day (*Saekhi sorts it.*), and merge into one big cube that is still being built (*Saekhi carries it.*) - a faint outline shows its finished shape, and its top layers are a crew of blocks that circle above it, drop into place one by one, hold, lift off and place again, every eleven seconds; under Reduce Motion the cube stands part-built and still. A tap scatters the cube into a storm and it rebuilds itself, and in the footer it does so on its own every thirteen seconds. A dozen blocks carry the chosen kind of week's own things ("Lab record", "PR review", "QBR deck"), as labels that follow them: loose in the storm, one to a row on the front of their day under Mon to Fri, gone when the cloud forms. The footer's **What's on your plate?** box sorts the visitor's own things: each line goes through the core's `intentionRead` (`public/brain/`, a committed copy of the extension's WASM build, fetched only when the box is used, about 600 KB compressed), lands on the day it names in the next five days, and anything that names no day, or a later one, waits beside the week under *No day said* - never placed on a guess; nothing typed leaves the page; the cloud scatters, sorts, holds about seven seconds and floats back (known-traps: the box only works in a built site, not `npm run dev`). The scene is held to the owner's reference picture (30 Nov): one hill and one sky and nothing else - mountains, woods, sky clouds and birds were tried and taken out again, because they pulled the eye off the cloud - the sun low at the left edge of the hill all day, raking warm light across the grass, big soft sugar-cube blocks in a dense cloud turned a little so their sides show, its soft shadow on the hill, a long lens that softens the flowers in front, buttercups among the daisies, and a grade and grain after tone mapping. How to work on it: the `web-3d-world` skill. As you scroll the camera rises out of the grass and pulls back to the floating cloud (Primland's glide, Oryzo's depth); it leans toward the cursor, the grass parts where the cursor touches the hill and the cloud's blocks drift aside from it; gusts of wind cross the meadow as bands of light; pollen floats in a low sun and fireflies come out at night; the page opens on one slow camera move. Rounded blocks with soft shadows between them, light from the whole sky, the cloud's shadow on the grass, grass that glows when the sun is low behind it, bloom on the sun, a long lens's blur in front, film grain. The light follows the visitor's own clock - dawn, noon, a gold evening, a starry night with a moon - and the page is light from 6:00 to 18:59 and dark otherwise; Auto, Day and Night in the bar override it, kept on the device (`saekhi-light`), set before first paint by a line in the head. A phone gets fewer blades and no blur; a slow machine steps itself down (blur, then resolution, then half the grass); no WebGL leaves a plain sky colour behind the words. A role now changes only the accent. No purple anywhere. Below the opening, one calm cinematic scroll for every visitor: it shows a college student, an engineer and a manager in each pinned day (*Three weeks. One Saekhi.*), and only then offers *Want to see your own week?* - or the role switch in the bar, from anywhere - which makes the rest that person's page: headline, pain line, colours (a theme per role on `:root[data-who]`, final palette still open), how the particle storm moves, the marquee, the load statement, the sideways week, their working day (calendar, pings and the busy reply, what if), four of their problems with what Saekhi does, the roadmap count, a trust strip, six fair questions and the closing line. Every join button opens the same form in a `<dialog>` sheet where the visitor is (a link to the form at the end without one); a progress hairline, *skip ahead* past the opening, and day markers on the sideways week. One typeface, Inter Tight, self-hosted. GSAP + ScrollTrigger and Lenis from npm. The waitlist form in the close posts to `/api/waitlist` as `src/lib/waitlist.ts` does. Plain HTML, not React: the content is in the file, so it reads without scripts; `scripts/prerender.mjs` leaves it alone. The old React home (`src/pages/Home.tsx`) was removed; its section components stay for the guide where it uses them |
+| `index.html` | itself, with `src/entries/film.js`, `src/film/film.css`, `src/film/player.js`, `src/film/tomorrow.js` and the words in `src/content/film.ts` | **The home page since 4 Dec 2026** (dec-site-model-film), the look the owner approved as the last one for the website: a scroll film in black stone, ivory and one lamp-gold. Seven pre-rendered shots (`public/assets/film-2/`) play on one canvas as the visitor scrolls - a scale model of a student's district where the day's places ask one after another and Saekhi's line of gold light draws through the streets connecting them, then five places at full size in the hours of the day - with the words pinned to the places they belong to, an hour rail, and at each chapter's rest a button to see the same place without Saekhi. Under reduced motion, Save-Data or no scripts no frames load and the page shows stills. After the film: *What's on your mind tomorrow?*, one field where each line the visitor types is read by the real core compiled to WebAssembly (`public/brain/`, loaded only when the field is first focused; nothing typed leaves the page) and laid on the gold line at the time it names - a line that names no time is never placed on a guess; then what Saekhi is (what the beta does, counted from `EVERYTHING`), on your phone and not in a cloud, fair questions, and the waitlist form, which posts to `/api/waitlist`. Whose day the film follows: below. Plain HTML, not React: the content is in the file, so it reads without scripts; `scripts/prerender.mjs` leaves it alone. Before it the home page was a cinematic scroll in plain HTML (q-site-redo, 22 Nov 2026; its opening and foot a three.js meadow from 30 Nov, dec-site-landscape) and, before that, a React page (`Home.tsx`, removed) whose sections the guide still uses |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
-| `work.html` | `src/pages/Work.tsx` | **For engineers and managers** (19 Nov 2026), set as a long editorial read in ink and paper with no glass or frost (the owner asked for nothing app-like): 01 tick what slipped in your week, each tick lighting what Saekhi does about it; 02 the cost, three sourced numbers on a dark band; 03 everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN` in `src/content/work.ts`), then Building now and Next; 04 the 65 roadmaps as an index with an All / Engineers / Managers filter, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); 05 how it is built. Linked from the home page (`AtWork.tsx`), the nav and the footer |
-| `guide.html` | `src/pages/Guide.tsx` | Getting started: everything the beta does, counted (`Everything.tsx`, from `EVERYTHING`), and where to find it |
+| `work.html` | `src/pages/Work.tsx` | **For engineers and managers** (19 Nov 2026), a long editorial read with no glass or frost (the owner asked for nothing app-like), since 4 Dec 2026 in the film's look - its own still, then black, ivory and gold: 01 tick what slipped in your week, each tick lighting what Saekhi does about it; 02 the cost, three sourced numbers on a dark band; 03 everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN` in `src/content/work.ts`), then Building now and Next; 04 the 65 roadmaps as an index with an All / Engineers / Managers filter, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); 05 how it is built. Linked from the bar and the foot of every page |
+| `guide.html` | `src/pages/Guide.tsx` | Everything Saekhi does: the whole list, counted (`Everything.tsx`, from `EVERYTHING`), the evening that plans around how you are (`Rhythm.tsx`), the home-screen widgets (`HomeScreen.tsx`), getting back on track (`BackOnTrack.tsx`), every question (`Faq.tsx`), then how to use each part (`Prose`, words in `src/content/pages.ts`) |
 | `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
 | `contact.html` | `src/pages/Contact.tsx` | One address, `hello@saekhi.com`; the waitlist, the beta and ideas |
 | `404.html` | `src/pages/NotFound.tsx` | Served for any path that is not a file |
@@ -58,37 +56,34 @@ previews, slow phones) and React takes over the same markup.
   skill in one read;
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav` and `Footer`
-  (the home page's bar and foot), `Page` (the still, label, headline and line
-  that open a page, and `Prose` for a long page with its contents), `Logo`
-  (the S, written by a pen), `Phone` (an Android phone drawn in code,
+  (the home page's bar and foot - one foot, word for word, on every page),
+  `Page` (the still, label, headline, line and, if the page has one, the one
+  thing to do, that open a page; and `Prose` for a long page with its
+  contents), `Logo` (`Mark`, the S), `Phone` (an Android phone drawn in code,
   so a screen in it can move: metal rim, thin bezel, punch-hole, sized in
   `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
-  `HorizonMark` (Saekhi Horizon's sun over a line), `Sunrise` (the glow at
-  the top of a page, and the `Ornament` above a headline), `Hero`,
-  `GoalToPlan` (a goal becoming a road and a day), `Waitlist` (the form),
-  `Playground` (Try it), `Lens` (the glass that slides under a chosen tab or
-  toggle, and `flyGlass`, the chip of glass that flies into Try it's Today),
-  `Depth` (tilt toward the mouse), `Screens`, `Reveal`, `CountUp`,
-  `Student` (the glass student who lives in the corner of the home page and
-  acts out each section; sections tell it what happened through
-  `src/lib/act.ts`).
+  `Screens` (a notification as Android draws it, and the morning plan),
+  `Section` (`SectionHead` and the numbered `Ref` to a source), `Reveal`,
+  `CountUp`. `src/components/ui/` - `Button` and `Status` (works now, a gold
+  dot; building now or next, a hollow ivory ring).
 - The headline face is `@fontsource-variable/newsreader/opsz.css` (Newsreader
   with its optical-size axis, as the home page sets it); `scripts/prerender.mjs`
   preloads its Latin file and Geist's on every prerendered page.
-  `src/fonts/newsreader-display.woff2`, the subset the light pages used, is no
-  longer loaded by anything.
-- `waitlist.js` (beside `worker.js`) and `src/lib/waitlist.ts` - the
-  waitlist, below.
-- `src/components/home/` - the home page's sections; `src/pages/` - the pages.
-- **A trap:** do not delay a home section's `import()` to hydrate it later
-  (tried 30 Oct 2026). A section whose lazy chunk is still pending when
-  `LazyMotion`'s features arrive gets a context update before it has
-  hydrated; React throws error #421, deletes the prerendered HTML and shows
-  nothing until the chunk loads - nine sections vanished for four seconds.
-  The same race happened on a plain cold load (1 Nov 2026) with one
-  `LazyMotion` around the page, so since then each lazy section brings its
-  own `LazyMotion` inside its own Suspense boundary (`section()` in
-  `Home.tsx`). Keep it that way.
+- `waitlist.js` (beside `worker.js`) - the waitlist, below. The home page's
+  form posts to it from `src/entries/film.js`. `src/lib/waitlist.ts`, the
+  React side the earlier home page used, is imported by nothing now;
+  `film.js` keeps its contract (an email, nothing else).
+- `src/components/home/` - the guide's sections (they were the React home
+  page's until 22 Nov 2026); `src/pages/` - the pages.
+- **A trap** (the React home page, 30 Oct - 1 Nov 2026): do not delay a
+  section's `import()` to hydrate it later. A section whose lazy chunk is
+  still pending when `LazyMotion`'s features arrive gets a context update
+  before it has hydrated; React throws error #421, deletes the prerendered
+  HTML and shows nothing until the chunk loads - nine sections vanished for
+  four seconds. The same race happened on a plain cold load with one
+  `LazyMotion` around the page. A page that lazy-loads a section must give
+  it its own `LazyMotion` inside its own Suspense boundary. No page does
+  today: the guide loads its sections with the page.
 - **A trap:** `cn()` (tailwind-merge) reads `accent-word` and `hl-sweep`-like
   classes starting `accent-` as the CSS `accent-color` utility and keeps only
   the last; build the highlighter's class string by hand.
@@ -115,60 +110,36 @@ previews, slow phones) and React takes over the same markup.
   `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` to see
   it as a phone does - but do not measure frame times that way, because that
   renders the blur in software and every frame looks slow.
-- **A trap for speed:** every home section below the first screen has
+- **A trap for speed:** a long section below the first screen has
   `lazy-section` (`content-visibility: auto`), so the browser lays it out
-  and paints it only as it comes near. Without it on the newer sections the
-  first load spent a second laying out the whole page: Lighthouse mobile
-  (measured) went from 71-77 to 94-95 when it was added. Add it to any new
-  section below the hero.
-- **A trap:** a lazy section must never sit inside the hero's `LazyMotion` -
-  that is the #421 race above. That is why Try it is its own section, not a
-  part of the hero.
-- **The student** (`Student.tsx`) is not in the prerendered HTML: `Home.tsx`
-  fetches it after the page has loaded and the browser is idle, so it costs
-  nothing on the way to the first screen. Its role comes from the section in
-  the middle of the screen (a `main > section`'s id; the hero has none and is
-  `top`; the footer is `end`), and its reactions from window events sent by
-  `act()` (`src/lib/act.ts`) - the hero's problem line, a chip landing in Try
-  it's Today, a See it work tab, joining the list. A new section gets a line
-  in `ROLES`; a section with no line keeps the hero's. Every line is the
-  student's own voice and must be as true as the page: what is being built
-  says so.
-- **A trap:** the student's 3D is a chain of `transform-style: preserve-3d`.
-  `opacity` below 1, `filter`, `overflow` or `mask` on any element in that
-  chain flattens it, and the ring stops passing behind the head. Fade a layer,
-  never a wrapper.
+  and paints it only as it comes near. Without it on the React home page's
+  newer sections the first load spent a second laying out the whole page:
+  Lighthouse mobile (measured) went from 71-77 to 94-95 when it was added.
+  Add it to any new long section below a page's header.
 - **A trap, measured:** an animation on a shape *inside* an SVG runs on the
-  main thread and redraws its whole layer every frame. The student's first
-  version kept a 4x-slowed phone's main thread three quarters busy that way.
-  Anything that loops moves a whole `<svg>` layer instead (the head's shake,
-  each little effect is its own `<svg>`), eyes blink and dart by timer, a
-  flinch is a Web Animation on the head layer, and the student holds still
-  while the page scrolls and when it goes quiet.
+  main thread and redraws its whole layer every frame. The glass student the
+  React home page had (deleted 4 Dec 2026) kept a 4x-slowed phone's main
+  thread three quarters busy that way. Anything that loops moves a whole
+  `<svg>` layer instead.
 - **A trap:** a CSS animation on an SVG element replaces its `transform`
   attribute for as long as it runs. Put the attribute on a `<g>` and animate
   the child, or the shape jumps to the corner.
-- **A trap:** `Tilt` (`Depth.tsx`) makes its group a 3D layer only on a
-  mouse. A 3D layer with `will-change` is redrawn whole every frame a demo
-  inside it moves; on phones that cost frames and bought nothing.
+- **A trap:** a 3D layer with `will-change` is redrawn whole every frame
+  something inside it moves; on phones that cost frames and bought nothing.
 - **A trap:** a `hidden` attribute does not hide an element with a display
-  utility (`grid`, `flex`): the class wins. The tab panels set the class too.
+  utility (`grid`, `flex`): the class wins. Set the class too.
 - **A trap:** a component that measures its group must find the group from
-  its own element (`Lens` reads its `parentElement`), not from a ref the
-  group hands it. React attaches a parent's ref *after* its children's
-  layout effects run, so on the first render the ref was still empty and the
-  lens was missing under the opening tab until the first tap (1 Nov 2026).
+  its own element (its `parentElement`), not from a ref the group hands it.
+  React attaches a parent's ref *after* its children's layout effects run,
+  so on the first render the ref is still empty (1 Nov 2026, a glass lens
+  under a tab, since deleted).
 - **A trap for speed:** never read a size (`offsetWidth`,
   `getBoundingClientRect`) inside a section the browser is skipping
   (`content-visibility`): it lays the whole section out just to answer.
-  Three lenses doing that from their observers were three 60-70 ms tasks on
-  a throttled load (1 Nov 2026). `Lens` asks
+  Three components doing that from their observers were three 60-70 ms tasks
+  on a throttled load (1 Nov 2026). Ask
   `checkVisibility({ contentVisibilityAuto: true })` first, which answers
-  without laying anything out, and measures as the group nears the screen.
-- **A trap:** an animated custom property (`@property --gx`, the glint) is
-  declared `inherits: false`. Inherited, every frame restyled everything
-  inside the pane. And white light does not show on white glass: the glint
-  carries the page's own cool tints either side of a white core.
+  without laying anything out, and measure as the group nears the screen.
 - `public/` - files served as they are: icons, the share image, `mark.svg`, the
   app's screenshots, `robots.txt`, `sitemap.xml`.
 
@@ -284,8 +255,9 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
   versions upload`, which refuses a D1 binding without one. If the binding is
   ever missing, the form says it could not reach the list and offers to send
   the same thing by email - nothing typed is lost.
-- **The count on the page** shows only from `SHOW_FROM` (50) in
-  `src/lib/waitlist.ts`; below that the hero says what joining gets you.
+- **No page shows the count** today. `src/lib/waitlist.ts` still holds the
+  rule the earlier home page kept: only from `SHOW_FROM` (50), and below
+  that what joining gets you instead.
 - **To get the list:** the dashboard's D1 console
   (`SELECT email, platform, beta FROM waitlist`), or
   `npx wrangler d1 execute saekhi-waitlist --remote --command "SELECT ..."`,
@@ -297,14 +269,16 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
 ## Whose day the home page shows
 
 `GET /api/story` (`story.js`) answers `{ who, why }`: `student` (`campus`),
-`work` (`office`) or `everyone` (`default`). The home page film tells that
-visitor's day with the words in `src/content/film.ts`, and the visitor can
-choose another, kept only in their own browser.
+`work` (`office`) or `student` (`default`). The home page film tells that
+visitor's day with the words in `src/content/film.ts`. Since 4 Dec 2026 the
+site picks and leans to students (dec-site-no-chooser): there is no chooser
+on the page.
 
 - **It reads one thing:** `request.cf.asOrganization`, the name of the
   network Cloudflare passes with every request. A university or institute
   network means a student; a company's own network means someone at work; a
-  home or mobile provider, a cloud or a VPN means anyone.
+  home or mobile provider, a cloud, a VPN or nothing at all means a
+  student's day.
 - **The city is not used** (since 4 Dec 2026, when the list of office cities
   went): a city says nothing about who someone is.
 - **Nothing is kept:** nothing asked, stored or logged, and the answer is
@@ -325,14 +299,17 @@ choose another, kept only in their own browser.
   `*-pixel-light-100.png` you need, resize to 900 px wide (sharp on a
   phone's screen; 540 looked soft), and **put the
   goldens back** (`git checkout -- app/test/shots`), because goldens rendered
-  on Linux are not committed. The hero's phone and the *Plan* and *Keep up*
-  screens are drawn in code in the app's own type and colours, because they
-  move or show a notification.
-- **The fonts** are the app's own, Fraunces and IBM Plex Sans (both under the
-  SIL Open Font License 1.1), self-hosted through `@fontsource`, so a visit
+  on Linux are not committed. A screen that moves or shows a notification
+  (`Screens.tsx`, and the guide's evening and widgets) is drawn in code in
+  the app's own type and colours instead.
+- **The fonts** are Newsreader and Geist on the pages, and the app's own
+  Fraunces and IBM Plex Sans inside the drawn phones (all four under the SIL
+  Open Font License 1.1), self-hosted through `@fontsource`, so a visit
   tells nobody else anything.
-- **The colours** are the app's tokens (`app/lib/design/tokens.dart`),
-  copied into `src/index.css`: change them there when the app's change.
+- **The colours** are the film's (`src/film/film.css`), copied into
+  `src/index.css`; inside the drawn phones they are the app's tokens
+  (`app/lib/design/tokens.dart`, `.phone-screen` and `.app-paper` in
+  `src/index.css`): change those there when the app's change.
 
 ## The rule for words
 

@@ -41,7 +41,7 @@ function NotYet({ text, now }: { text: string; now?: boolean }) {
  */
 export function Everything() {
   return (
-    <section id="everything" className="relative border-t py-[clamp(84px,14vh,160px)]" aria-labelledby="everything-title">
+    <section id="everything" className="after" aria-labelledby="everything-title">
       <div className="container">
         <SectionHead
           eyebrow="What it does"

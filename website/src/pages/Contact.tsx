@@ -27,7 +27,7 @@ export default function Contact() {
         </>
       }
     >
-      <section className="border-t border-border py-[clamp(84px,14vh,160px)]">
+      <section className="after">
         <div className="container grid gap-x-[clamp(28px,4vw,64px)] md:grid-cols-2">
           <Reveal>
             <div id="beta">

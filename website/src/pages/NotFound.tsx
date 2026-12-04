@@ -14,16 +14,8 @@ export default function NotFound() {
       still="notfound"
       eyebrow="404"
       title="Nothing kept here."
-      lede={
-        <>
-          <p>This page does not exist, or it moved.</p>
-          {/* Block-level, so the 24px above it is the film's and no line box adds to it. */}
-          <Button href="/" className="mt-6 flex w-fit">
-            Back to the start
-          </Button>
-        </>
-      }
-      children={null}
+      lede="This page does not exist, or it moved."
+      action={<Button href="/">Back to the start</Button>}
     />
   );
 }

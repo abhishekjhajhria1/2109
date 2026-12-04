@@ -1,25 +1,37 @@
 export type Source = { id: string; text: string; href: string; site: string };
 
-const PRODUCT = [
-  { href: "/", label: "Home" },
+const SAEKHI = [
+  { href: "/guide", label: "Everything it does" },
+  { href: "/work", label: "For engineers and managers" },
   { href: "/#join", label: "Join the waitlist" },
 ];
-const MORE = [
-  { href: "/work", label: "For engineers and managers" },
-  { href: "/guide", label: "Guide" },
-  { href: "/privacy", label: "Privacy" },
+const COMPANY = [
   { href: "/contact", label: "Contact" },
+  { href: "/privacy", label: "Privacy" },
+  { href: "mailto:hello@saekhi.com", label: "hello@saekhi.com" },
 ];
 
 /**
- * The same foot on every page of saekhi.com, the home page's (.foot in
- * src/film/film.css): the wordmark and a line, then two short columns of
- * links under small capitals, on the black ground under a hairline. A page
- * with sources lists them under it. It never links to the investor note.
- * The film's grain, one still tile over the whole page, comes with it, as it
- * does on the home page.
+ * One site, one foot: the home page's, word for word (the <footer class="foot">
+ * in index.html, .foot in src/film/film.css). The wordmark, the line and the
+ * small print, then two short columns of links under small capitals - Saekhi
+ * and Company - on the black ground under a hairline. Every page opens on a
+ * still from the film, so the small print says the people in it are
+ * illustrations, as the home page's does; a page without a still would pass
+ * `illustrated={false}` and drop that sentence. A page with sources lists
+ * them under it. It never links to the investor note. The film's grain, one
+ * still tile over the whole page, comes with it, as it does on the home page.
+ * `links` changes nothing (the investor note still passes it): every page has
+ * the same foot.
  */
-export function Footer({ sources }: { sources?: Source[]; links?: { href: string; label: string }[] }) {
+export function Footer({
+  sources,
+  illustrated = true,
+}: {
+  sources?: Source[];
+  illustrated?: boolean;
+  links?: { href: string; label: string }[];
+}) {
   return (
     <>
       <footer className="foot">
@@ -29,19 +41,20 @@ export function Footer({ sources }: { sources?: Source[]; links?: { href: string
               <a className="wordmark" href="/" aria-label="Saekhi, home">
                 Saekhi
               </a>
-              <p>Your AI that turns a goal into a plan, and a plan into progress.</p>
-              <a href="mailto:hello@saekhi.com" className="mail mt-3 inline-block">
-                hello@saekhi.com
-              </a>
-              <small>&copy; 2026 Saekhi &middot; Made in India</small>
+              <p>A personal assistant on your phone. It takes care of the day, so your head can do the work.</p>
+              <small>
+                {illustrated && "The people in the film are illustrations. "}&copy; 2026 Saekhi &middot; Made in India
+              </small>
             </div>
-            {[
-              ["Saekhi", PRODUCT],
-              ["More", MORE],
-            ].map(([title, links]) => (
-              <nav key={title as string} aria-label={title as string}>
-                <h3>{title as string}</h3>
-                {(links as typeof PRODUCT).map((l) => (
+            {(
+              [
+                ["Saekhi", SAEKHI],
+                ["Company", COMPANY],
+              ] as const
+            ).map(([title, links]) => (
+              <nav key={title} aria-label={title}>
+                <h3>{title}</h3>
+                {links.map((l) => (
                   <a key={l.href} href={l.href}>
                     {l.label}
                   </a>
