@@ -224,23 +224,6 @@ export const BEATS: { time: string; label: string; title: string; body: string; 
   },
 ];
 
-export const PROMISES = [
-  {
-    title: "Nothing is kept without your tap.",
-    body: "Not a screenshot, not the clipboard, not a page. You see it, then you choose.",
-  },
-  {
-    title: "Every signal starts off.",
-    body: "Sleep, steps, screen time, which apps: each needs your yes, and each can be turned off again.",
-  },
-  { title: "Everything stays on your phone.", body: "Saekhi works offline. No analytics, no ads, no tracking." },
-  { title: "No streaks, no guilt.", body: "Nothing counts how many days in a row. Miss a week and nothing is lost." },
-  {
-    title: "Saekhi can always say why.",
-    body: "Every suggestion comes from your own record, and when something is out of reach, Saekhi says so plainly.",
-  },
-];
-
 /**
  * Everything Saekhi does in the beta today, counted on the page. Each line is
  * built and checked against the guide and the ADRs (30 Oct 2026; recounted
@@ -432,12 +415,12 @@ export const FAQ = [
   },
   {
     q: "Does Saekhi watch what I do?",
-    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, your calendar's busy hours, what you copy, and messages while you're busy. Each is read on your phone, never sent, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
+    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, your calendar's busy hours, what you copy, and messages while you're busy. Each is read on your phone and can be turned off again. Saekhi sends none of it unless you connect an AI app to Your day, which can say a busy hour, a short night, your screen time or a workout, or turn on busy replies, which can tell the people you picked when you're free. Nothing on your screen is read unless you ask Saekhi to keep it.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {
     q: "Does Saekhi read my messages or my screen?",
-    a: "Your screen, only when you hand it over: a share, a selection, a screen you ask to keep, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting on your calendar, the gym, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere. A message's words never make Saekhi do anything on its own.",
+    a: "Your screen, only when you hand it over: a share, a selection, a screen you ask to keep. A link is kept as you share it; anything else is saved only when you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows, to tell you afterwards. It stays on your phone and is never sent anywhere. It is shown for a day, and Done or turning this off deletes it. A reply goes out when you tap one; with Tell them you're busy on, the people you picked get your own short line, at most once a busy stretch. A message's words never make Saekhi do anything on its own.",
   },
   {
     q: "Who is Saekhi for?",
@@ -449,7 +432,7 @@ export const FAQ = [
   },
   {
     q: "What will Saekhi Horizon see?",
-    a: "Only what a question needs: a short brief about your road and your week, never your notes or what you kept unless you choose to send a passage. It is off until you turn it on, and off again whenever you like. Whether it costs anything will be said clearly before it is switched on.",
+    a: "The same as your own AI key: what you ask it about. That is a question, with the passages from your notes and saved pages that answer it and their titles; a note to draft cards from; a saved item's title and address; or a topic to explain. Each goes with a short note on what you are studying and how it is going. Our relay passes it to the AI model it uses, now Mistral Small 3.1 run by Cloudflare, and keeps nothing you asked. It is off until you turn it on, and off again whenever you like. Whether it costs anything will be said clearly before it is switched on.",
   },
   {
     q: "Why not a calendar or a to-do app?",
