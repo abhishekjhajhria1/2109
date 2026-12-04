@@ -178,7 +178,7 @@ export const FILM: Record<Persona, FilmWords> = {
         problem: "Back-to-back meetings, messages piling",
         who: "Neha, analyst",
         done: "Her chosen few heard when she's free",
-        from: "While you're busy, the people you pick hear when you're free, once",
+        from: "While you're busy, the people you pick hear when you're free, once each",
       },
       p1: {
         id: "work-p1",
@@ -220,7 +220,7 @@ export const FILM: Record<Persona, FilmWords> = {
     s2: S2,
     s3: {
       headline: "From every app, into one day.",
-      line: "Share the email, the screenshot or the voice note and Saekhi finds the time, puts it in today's plan and rings at the time you said.",
+      line: "Share the email or the screenshot, or just say it, and Saekhi finds the time, puts it in today's plan and rings at the time you said.",
     },
     court: COURT,
     fork: FORK,

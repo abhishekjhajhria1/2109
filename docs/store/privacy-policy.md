@@ -46,8 +46,9 @@ with what each one sees.
   are on when you hold the power button, is read on your phone. An image is
   deleted once it has been read. When Saekhi reads the text of a screen, it
   skips password fields; a picture is read as it shows, including a
-  password left visible in it. A link you share is kept as you share it;
-  anything else is saved only when you tap *Keep*. When you share several
+  password left visible in it. Anything you share with a link in it is kept
+  as you share it: the link, with the words around it as its title. Anything
+  else is saved only when you tap *Keep*. When you share several
   images at once, each is read only when its own review opens, ten at most
   per share.
 - **Pictures you choose, and a folder you link.** *From your photos* opens
@@ -77,7 +78,8 @@ with what each one sees.
   you grant and can take back in Android's settings; nothing leaves the phone.
 - **Words you select.** *Keep in Saekhi* in another app's selection menu
   hands over only the words you selected, when you choose it; nothing is
-  changed in that app.
+  changed in that app. Words with a link in them are kept at once, as a
+  shared link is; the rest wait for *Keep*.
 - **The clipboard.** Read only while Saekhi is open, only if you allowed it,
   and nothing is saved unless you tap *Keep*.
 - **Other apps' voice typing, if Saekhi is your phone's assistant.** Android
@@ -99,7 +101,8 @@ with what each one sees.
   Saekhi reads the last three hours of Android's app usage to find which app
   is in front and since when, to tell you when you have stayed in an app you
   named longer than you said. Only the start of the stretch it last told you
-  about is kept, on your phone, and nothing is sent.
+  about is kept, on your phone, with the apps and minutes you set, and
+  Android's backup carries them with your settings. Nothing is sent.
 - **Your calendar's busy times**, only if you turned on *Plan around your
   calendar*: when each event starts and ends, never its name, place or who
   is there. Read on your phone to plan around and not kept, except today's

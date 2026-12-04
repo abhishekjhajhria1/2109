@@ -24,7 +24,7 @@ const CAREFUL = [
   { title: "No nudge you didn't ask for", body: "If you never said when you study, Saekhi never nudges you to." },
   { title: "Nudges that listen", body: "They start rare, grow only when you act on them, and a kind you keep ignoring stops." },
   { title: "Every signal starts off", body: "Sleep, steps, screen time, which apps: each only after your yes, and each can be turned off." },
-  { title: "Read, used, never kept", body: "Sleep from Health Connect, steps and apps are read on your phone to plan the day, and never written down." },
+  { title: "Read, used, not kept", body: "Sleep from Health Connect, steps and apps are read on your phone to plan the day, and not kept. An AI app you connect to Your day sees only what they changed." },
   { title: "It checks itself", body: "From your own reviews it finds out whether short nights cost your recall, and says so only with enough evidence." },
 ];
 
