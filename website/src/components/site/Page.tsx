@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Nav } from "./Nav";
 import { Footer } from "./Footer";
-import { Ornament, Sunrise } from "./Sunrise";
 
 export const SITE_LINKS = [
   { href: "/", label: "Home" },
@@ -11,19 +10,61 @@ export const SITE_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** A plain page of saekhi.com: the nav, a headline, then its own body. */
-export function Page({ eyebrow, title, lede, children }: { eyebrow: string; title: ReactNode; lede?: ReactNode; children: ReactNode }) {
+/** A page's still from the film, in public/assets/film-2/stills/: NAME-d (1600x900) and NAME-m (506x900, portrait phones). */
+export type Still = "guide" | "work" | "privacy" | "contact" | "notfound" | "investors";
+
+const STILLS = "/assets/film-2/stills";
+// Portrait phones get the tall cut; everything else the wide one. The same
+// query as the home page's <picture> and each page's preload in its <head>.
+const PORTRAIT = "(orientation: portrait) and (max-width: 699px)";
+
+/**
+ * A still from the film, full bleed, under a dark shade so the words read. The
+ * picture is decoration (the words say everything), so it has no alt text,
+ * and the header is black underneath it, so a still that is not there yet
+ * still looks right.
+ */
+export function StillPicture({ name }: { name: Still }) {
+  return (
+    <picture aria-hidden="true">
+      <source type="image/avif" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.avif`} />
+      <source type="image/webp" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.webp`} />
+      <source type="image/avif" srcSet={`${STILLS}/${name}-d.avif`} />
+      {/* fetchpriority in lower case: React 18 passes it through as written. */}
+      <img src={`${STILLS}/${name}-d.webp`} alt="" width={1600} height={900} decoding="async" {...{ fetchpriority: "high" }} />
+    </picture>
+  );
+}
+
+/**
+ * A plain page of saekhi.com: the bar, a still from the film with the page's
+ * label, headline and one line over it at the bottom left (as the home
+ * page's stills set theirs), then the page's own body.
+ */
+export function Page({
+  eyebrow,
+  title,
+  lede,
+  still,
+  children,
+}: {
+  eyebrow: string;
+  title: ReactNode;
+  lede?: ReactNode;
+  still: Still;
+  children: ReactNode;
+}) {
   return (
     <>
       <Nav links={SITE_LINKS} cta={{ href: "/#join", label: "Join the waitlist" }} />
       <main id="main">
-        <section className="relative isolate overflow-hidden pb-14 pt-36 text-center md:pb-20 md:pt-44">
-          <Sunrise />
-          <div className="container">
-            <Ornament className="mx-auto text-indigo/60" />
-            <p className="eyebrow mt-5">{eyebrow}</p>
-            <h1 className="mx-auto mt-5 max-w-4xl text-[2.9rem] leading-[1.02] tracking-[-0.03em] [font-weight:370] md:text-[4.5rem]">{title}</h1>
-            {lede && <div className="lede mx-auto mt-6 max-w-2xl">{lede}</div>}
+        <section className="page-still">
+          <StillPicture name={still} />
+          <div className="shade" aria-hidden="true" />
+          <div className="words">
+            <p className="kick">{eyebrow}</p>
+            <h1>{title}</h1>
+            {lede && <div className="lede">{lede}</div>}
           </div>
         </section>
         {children}
@@ -36,20 +77,18 @@ export function Page({ eyebrow, title, lede, children }: { eyebrow: string; titl
 /** A long page with its contents beside it on wide screens. */
 export function Prose({ toc, html }: { toc: [string, string][]; html: string }) {
   return (
-    <section className="pb-24">
+    <section className="pb-24 pt-16 md:pt-24">
       <div className="container grid gap-12 lg:grid-cols-[240px_1fr] lg:gap-20">
         <nav aria-label="On this page" className="hidden lg:block">
-          <ul className="sticky top-28 space-y-2.5 border-l pl-5 text-sm">
+          <ul className="toc sticky top-28">
             {toc.map(([id, label]) => (
               <li key={id}>
-                <a href={`#${id}`} className="text-muted-foreground transition-colors hover:text-foreground">
-                  {label}
-                </a>
+                <a href={`#${id}`}>{label}</a>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="prose-page max-w-2xl text-lg [&>h2:first-child]:mt-0" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="prose-page max-w-2xl text-[1.0625rem] [&>h2:first-child]:mt-0" dangerouslySetInnerHTML={{ __html: html }} />
       </div>
     </section>
   );

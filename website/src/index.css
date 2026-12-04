@@ -1,44 +1,29 @@
 /* The design system. Every colour, shadow and motion value the site uses is a
    token here; components name tokens and never a raw value.
 
-   Since 1 Nov 2026 (the owner: "Make the website looks like sarvam ai website
-   please redo everything ... may glass morphism and liquid glass elements"):
-   a bright, quiet page in the manner of sarvam.ai - an off-white ground, a
-   light serif headline set tight (Newsreader), plain body text (Geist), dark
-   pill buttons, hairlines, big rounded panels - with Saekhi's own idea on top:
-   first light over the horizon (Saekhi Horizon's mark, HorizonMark.tsx) at
-   the top of each page, rising when the page opens. Cool colours only -
-   periwinkle, lavender, a little aqua - since the owner said "The orange is
-   way to much ... make the website cool not this saturated".
+   Since 4 Dec 2026 every page wears the home page's look (src/film/film.css is
+   the reference, and its values are copied here, never re-invented): a black
+   ground, stone for the few raised panels, ivory type, and one gold -
+   Saekhi's light - used only for what Saekhi has done and for the one action
+   that matters (a gold dot, an underline, a focus ring), never as decoration
+   or a large fill. A problem or a not-yet is a hollow ivory ring; done is a
+   gold dot. Headlines are Newsreader at its display optical size, set light
+   (300) and a little tight; everything else is Geist. Buttons are ivory
+   with black words and a 2px corner, or a plain ivory hairline. No purple,
+   violet, indigo, lavender or magenta anywhere (rule-no-purple), no
+   gradients except a dark shade over a picture, no glass on content - the
+   bar at the top is the one place a blur is allowed. Dark only.
 
-   Real glass (blur) follows Apple's Liquid Glass rule (the glass-and-depth
-   skill): it is for things that float - the nav, the panes of Try it, the
-   tab bar, the waitlist card. Big panels that sit still over soft light are
-   frosted without a blur (.frost), which costs nothing. It turns solid
-   for anyone who has asked for less transparency, and where the browser has
-   no backdrop blur. Inside the drawn phones the app keeps its own paper, ink
-   and IBM Plex Sans (app/lib/design/tokens.dart). */
+   Inside the drawn phones (Phone.tsx) the app keeps its own paper, ink, Saekhi
+   blue and IBM Plex Sans (app/lib/design/tokens.dart): .phone-screen and
+   .app-paper put the app's light tokens back for everything inside them. */
 
 @import "@fontsource-variable/geist/index.css";
+@import "@fontsource-variable/newsreader/opsz.css";
 @import "@fontsource-variable/fraunces/wght.css";
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-500.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
-
-/* Newsreader, cut to the display optical size, the headline weights and the
-   characters the site sets (scripts/make-headline-font.py): 42 KB instead of
-   129 KB, because the biggest headline is what a slow phone waits for. */
-@font-face {
-  font-family: "Newsreader Display";
-  src: url("./fonts/newsreader-display.woff2") format("woff2");
-  font-weight: 340 460;
-  font-style: normal;
-  /* optional, not swap: it is preloaded, so it is nearly always here for the
-     first paint; when it is not (a slow first visit), the headline stays in
-     the fallback serif for that visit rather than jumping and pushing the
-     buttons down when the face arrives (CLS 0.17 measured, 1 Nov 2026). */
-  font-display: optional;
-}
 
 @tailwind base;
 @tailwind components;
@@ -46,98 +31,78 @@
 
 @layer base {
   :root {
-    --background: 60 9% 98%;        /* #FAFAF8, the page */
-    --foreground: 234 14% 12%;      /* #1A1B24, ink */
-    --surface: 0 0% 100%;
-    --surface-2: 240 10% 96%;       /* #F3F3F7 */
-    --border: 240 9% 89%;           /* #E1E1E8, a hairline */
-    --muted-foreground: 233 8% 38%; /* #595C6B */
-    --primary: 228 59% 49%;         /* Saekhi blue, #3451C7 - the app's accent */
-    --primary-bright: 230 62% 45%;
-    --primary-foreground: 0 0% 100%;
-    --indigo: 238 60% 36%;          /* labels and links: deep indigo ink */
-    --navy: 233 32% 15%;            /* the dark pill button */
-    /* The sunrise. */
-    /* The light. Saffron until 1 Nov 2026, when the owner said "The orange
-       is way to much ... make the website cool not this saturated": now
-       a cool, quiet dawn - periwinkle, lavender, a breath of aqua. The token
-       names stay; "sun" is the accent the light leans toward. */
-    --sun: 256 62% 64%;             /* soft violet: the far end of a gradient */
-    --sun-soft: 236 90% 90%;        /* the pale glow at the top of a page */
-    --dawn: 224 80% 86%;            /* the sky either side, Saekhi blue lifted */
-    --dusk: 262 64% 89%;            /* lavender */
-    --mist: 190 60% 88%;            /* a little aqua, for coolness */
+    /* The film's materials (film.css), as HSL triplets so Tailwind can add an alpha. */
+    --background: 220 23% 2.5%;       /* #050608, the ground */
+    --foreground: 37.5 40% 92.2%;     /* #f3ede3, ivory ink */
+    --surface: 225 15.4% 5.1%;        /* #0b0c0f, stone: a raised panel */
+    --surface-2: 228 12.2% 8%;        /* #121317, stone, one step up */
+    --border: 0 0% 14.1%;             /* the hairline: ivory at .13 on the ground */
+    --muted-foreground: 38.2 6.2% 65.3%; /* ivory at .7 on the ground: secondary words */
+    --faint: 40 2.5% 47.5%;           /* ivory at .5: tertiary words, a not-yet */
+    --gold: 35.1 84.3% 67.5%;         /* #f2b866, Saekhi's light */
+    --gold-hot: 36.4 100% 88%;        /* #ffe7c2, the light at its brightest */
+    /* The accent is the gold. --primary-bright is the hot gold the film sets
+       the one word that matters in a headline in. */
+    --primary: var(--gold);
+    --primary-bright: var(--gold-hot);
+    --primary-foreground: 220 23% 2.5%;
+    /* What works now is done: gold. What is being built is not yet: ivory. */
+    --live: var(--gold);
+    --coming: var(--foreground);
     /* The app's own colours, for the drawn phones (tokens.dart). */
     --paper: 40 33% 97%;
     --ink: 213 13% 14%;
     --ink-soft: 213 8% 42%;
     --ink-line: 40 14% 88%;
-    --live: 151 72% 24%;            /* works now */
-    --coming: 32 100% 36%;          /* building now */
     --coral: 24 75% 38%;
     --amber: 44 100% 24%;
     --mint: 151 60% 30%;
-    --rose: 327 43% 45%;
     --sky: 205 70% 40%;
-    --violet: 255 45% 50%;
-    /* Words that were once written in pen now take the page's own tones. */
-    --redpen: 18 80% 42%;
-    --pencil: 233 6% 46%;
-    --highlighter: 228 90% 90%;
-    --sticky: 0 0% 100%;
-    --tape: 240 10% 92%;
-    --rule: 240 9% 89%;
     --hoodie: 228 62% 92%;
     --scrap: 46 90% 88%;
     --chat: 120 38% 93%;
     --hair: 213 13% 14%;
     --skin: 40 33% 97%;
-    --gradient-aurora: radial-gradient(60% 70% at 50% 0%, hsl(var(--sun-soft) / 0.55), transparent 70%),
-      radial-gradient(40% 60% at 12% 10%, hsl(var(--dawn) / 0.7), transparent 70%),
-      radial-gradient(40% 60% at 88% 10%, hsl(var(--dawn) / 0.7), transparent 70%);
-    --gradient-cta: linear-gradient(hsl(var(--navy)), hsl(var(--navy)));
-    --gradient-text: linear-gradient(100deg, hsl(var(--indigo)) 10%, hsl(var(--primary)) 60%, hsl(262 60% 55%) 100%);
-    --shadow-glow: 0 20px 60px -24px hsl(var(--primary) / 0.45);
-    --shadow-card: 0 1px 2px rgb(20 24 60 / 0.04), 0 8px 24px -16px rgb(20 24 60 / 0.16);
     --shadow-phone:
-      0 1px 2px rgb(20 24 60 / 0.2), 0 8px 16px -6px rgb(20 24 60 / 0.2),
-      0 32px 56px -22px rgb(20 24 60 / 0.4), 0 64px 96px -48px hsl(228 60% 38% / 0.35);
-    --radius: 1.25rem;
-    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    /* Glass. */
-    --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.46));
-    --glass-rim: rgb(255 255 255 / 0.75);
-    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.3),
-      0 1px 2px rgb(20 24 60 / 0.06), 0 14px 36px -16px rgb(20 24 60 / 0.24);
-    --glass-blur: blur(18px) saturate(1.8);
+      0 1px 2px rgb(0 0 0 / 0.4), 0 8px 16px -6px rgb(0 0 0 / 0.5),
+      0 32px 56px -22px rgb(0 0 0 / 0.7), 0 64px 96px -48px rgb(0 0 0 / 0.8);
+    /* The film's glow round a lit gold line or dot. */
+    --glow: 0 0 6px 1px rgb(255 214 150 / 0.9), 0 0 26px 4px rgb(242 160 70 / 0.42), 0 0 80px 10px rgb(242 140 50 / 0.16);
+    --radius: 2px;
+    --gut: clamp(16px, 4.4vw, 56px);
+    --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
+    color-scheme: dark;
   }
 
-  /* The one dark panel: the night before the sunrise, for the part about
-     how Saekhi thinks. Everything inside reads its colours from these. */
+  /* The app's own light theme, wherever the app is drawn: inside a drawn
+     phone, and on a piece of the app drawn outside one (a Quick Settings
+     tile, a widget) - put .app-paper on that. Every page token goes back to
+     the value the app uses, so a screen looks as the app does. */
+  .phone-screen,
+  .app-paper {
+    --background: 40 33% 97%;
+    --foreground: 213 13% 14%;
+    --surface: 0 0% 100%;
+    --surface-2: 37 24% 92%;
+    --border: 38 18% 85%;
+    --muted-foreground: 215 8% 32%;
+    --faint: 213 8% 42%;
+    --primary: 228 59% 49%;          /* Saekhi blue, #3451C7 - the app's accent */
+    --primary-bright: 228 59% 49%;
+    --primary-foreground: 0 0% 100%;
+    --live: 151 89% 17%;
+    --coming: 44 100% 27%;
+    --radius: 1.25rem;
+    color-scheme: light;
+    color: hsl(var(--ink));
+  }
+
+  /* A band one step up from the ground: stone, with hairlines above and below. */
   .band-ink {
-    --background: 236 42% 7%;
-    --foreground: 230 30% 96%;
-    --surface: 236 30% 11%;
-    --surface-2: 236 26% 15%;
-    --border: 236 20% 22%;
-    --muted-foreground: 232 18% 72%;
-    --primary-bright: 228 100% 82%;
-    --indigo: 228 100% 84%;
-    --live: 141 60% 72%;
-    --coming: 36 95% 66%;
-    --redpen: 24 100% 70%;
-    --pencil: 232 14% 64%;
-    --highlighter: 228 62% 40%;
-    --gradient-text: linear-gradient(100deg, hsl(230 30% 96%) 20%, hsl(228 100% 82%) 100%);
-    --shadow-card: 0 12px 28px -14px rgb(0 0 0 / 0.7);
-    --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.04));
-    --glass-rim: rgb(255 255 255 / 0.14);
-    --glass-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 20px 40px -20px rgb(0 0 0 / 0.6);
-    --hoodie: 228 28% 26%;
-    --skin: 40 9% 17%;
-    color-scheme: dark;
-    color: hsl(var(--foreground));
+    --background: 225 15.4% 5.1%;
+    --surface: 228 12.2% 8%;
     background: hsl(var(--background));
+    color: hsl(var(--foreground));
   }
 
   /* The drawn phone (Phone.tsx). Every size is a share of the phone's own
@@ -191,27 +156,16 @@
     pointer-events: none;
     background: linear-gradient(116deg, rgb(255 255 255 / 0.18) 0%, rgb(255 255 255 / 0.05) 22%, transparent 38%);
   }
-  /* A drawn phone shows the app's light theme wherever it sits. */
   .phone-screen {
     border-radius: 12.2cqw;
-    --surface: 0 0% 100%;
-    --surface-2: 37 24% 92%;
-    --border: 38 18% 85%;
-    --muted-foreground: 215 8% 32%;
-    --primary-bright: 228 59% 49%;
-    --live: 151 89% 17%;
-    --coming: 44 100% 27%;
-    --scrap: 46 90% 88%;
-    --chat: 120 38% 93%;
-    color-scheme: light;
-    color: hsl(var(--ink));
   }
 
   * {
     @apply border-border;
   }
   html {
-    color-scheme: light;
+    color-scheme: dark;
+    background: hsl(var(--background));
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;
@@ -219,28 +173,33 @@
   body {
     @apply relative font-sans text-foreground antialiased;
     background-color: hsl(var(--background));
-    font-feature-settings: "ss01", "cv11";
-    text-rendering: optimizeLegibility;
+    font-size: 17px;
+    line-height: 1.55;
     overflow-x: clip;
   }
   ::selection {
-    background: hsl(var(--primary) / 0.22);
+    background: hsl(var(--gold) / 0.3);
     color: inherit;
   }
   h1, h2, h3 {
     @apply font-display text-balance;
-    font-weight: 400;
-    letter-spacing: -0.025em;
+    font-weight: 300;
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.018em;
   }
-  /* A headline is set light, as a book's would be, whatever weight a
-     component asks of the body face. */
+  h1 em, h2 em {
+    font-style: italic;
+    font-weight: 300;
+  }
+  /* A headline is set light, as the film's are, whatever weight a component
+     asks of the body face; a bold one is one step up, never heavy. */
   :is(h1, h2, h3):is(.font-bold, .font-extrabold, .font-semibold) {
-    font-weight: 430;
+    font-weight: 400;
   }
   :focus-visible {
-    outline: 2px solid hsl(var(--primary));
+    outline: 1.5px solid hsl(var(--gold));
     outline-offset: 3px;
-    border-radius: 8px;
+    border-radius: 2px;
   }
   a,
   button,
@@ -251,318 +210,415 @@
 }
 
 @layer components {
-  /* A section's label: small capitals in indigo ink. */
-  .eyebrow {
-    @apply inline-flex items-center gap-2 text-[0.75rem] font-medium uppercase leading-none tracking-[0.2em];
-    color: hsl(var(--indigo));
+  /* Display type outside a headline gets the headline's cut. */
+  .font-display {
+    font-weight: 300;
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.018em;
+  }
+  /* A section's label: the film's small capitals, in gold (.kick in film.css). */
+  .eyebrow,
+  .kick {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font: 500 11.5px/1.2 theme("fontFamily.sans");
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: hsl(var(--gold));
   }
   .section {
     @apply relative py-24 md:py-36;
   }
   .h-section {
-    @apply font-display text-[2.4rem] leading-[1.04] md:text-[3.5rem];
+    font-size: clamp(32px, 4.4vw, 60px);
+    line-height: 1.06;
   }
   .lede {
-    @apply text-lg leading-relaxed text-muted-foreground md:text-xl md:leading-relaxed;
+    color: hsl(var(--muted-foreground));
+    font-size: clamp(16px, 1.3vw, 18px);
+    line-height: 1.55;
   }
-  /* The word that matters in a headline: in Saekhi blue. Nothing else. */
-  .accent-word {
-    color: hsl(var(--primary-bright));
-  }
+  /* The word that matters in a headline: the hot gold, as the film's em. Nothing else. */
+  .accent-word,
   .text-gradient {
-    background: var(--gradient-text);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    color: hsl(var(--gold-hot));
   }
-  /* A panel on the page: a hairline, a big soft corner, almost no shadow. */
+  /* A raised panel: stone and a hairline, a 2px corner, no shadow. */
   .card {
-    @apply relative rounded-[var(--radius)] border bg-surface;
-    box-shadow: var(--shadow-card);
+    @apply relative border bg-surface;
+    border-radius: var(--radius);
   }
   .hairline {
-    background: linear-gradient(90deg, transparent, hsl(var(--border)), transparent);
+    background: hsl(var(--border));
     height: 1px;
   }
 
-  /* ---- Glass ----
-     .glass: frosted, with a bright rim on top where the light catches it.
-     .liquid: the same, plus a sheen across the top that moves with the
-     pointer (boot.ts sets --lx), the way light slides over a curved pane. */
+  /* Glass and frost belonged to the light page (1-30 Nov 2026). On the black
+     page there is nothing behind a pane to blur, and the film's rule is no
+     glass on content, so a pane that still names them is a plain hairline
+     panel, and the soft light pooled behind them is gone. */
   .glass,
-  .liquid {
-    background: var(--glass-fill);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    border: 1px solid var(--glass-rim);
-    box-shadow: var(--glass-shadow);
-  }
-  .liquid {
-    position: relative;
-    isolation: isolate;
-  }
-  .liquid::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-      radial-gradient(120% 90% at var(--lx, 30%) -30%, rgb(255 255 255 / 0.65), transparent 55%),
-      linear-gradient(180deg, rgb(255 255 255 / 0.25), transparent 40%);
-    mix-blend-mode: soft-light;
-  }
-  .liquid::after {
-    /* The rim: brighter at the top-left, where the light comes from. */
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    pointer-events: none;
-    background: linear-gradient(150deg, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.15) 40%, rgb(255 255 255 / 0.1) 70%, rgb(255 255 255 / 0.6));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  }
-  .band-ink .liquid::after {
-    background: linear-gradient(150deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.04) 40%, rgb(255 255 255 / 0.03) 70%, rgb(255 255 255 / 0.16));
-  }
-  .band-ink .liquid::before {
-    background: radial-gradient(120% 90% at var(--lx, 30%) -30%, rgb(255 255 255 / 0.12), transparent 55%);
-    mix-blend-mode: normal;
-  }
-
-  /* .frost: glass for big panels that sit still over soft light (the owner,
-     1 Nov 2026: "We may use glass morphism"). What is behind them is already
-     a soft gradient - blurring it would change nothing a reader can see - so
-     the frost is drawn, not computed: a white pane, a bright rim and an inner
-     highlight, with no backdrop-filter, and it costs nothing while scrolling.
-     Real blur (.glass, .liquid) stays for what floats over moving content. */
+  .liquid,
   .frost {
     position: relative;
-    background: linear-gradient(160deg, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.52));
-    border: 1px solid rgb(255 255 255 / 0.85);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 1px 2px rgb(20 24 60 / 0.05), 0 28px 56px -30px rgb(20 24 60 / 0.28);
+    background: hsl(var(--surface));
+    border: 1px solid hsl(var(--border));
+    box-shadow: none;
   }
-  .band-ink .frost {
-    background: linear-gradient(160deg, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.03));
-    border-color: rgb(255 255 255 / 0.12);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 28px 56px -30px rgb(0 0 0 / 0.7);
-  }
-  /* Soft light behind frosted panels: the sunrise's colours, pooled. */
   .pool {
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    border-radius: 9999px;
-    background: radial-gradient(closest-side, var(--pool, hsl(var(--dawn) / 0.75)), transparent);
+    display: none;
   }
-  .pool-sun { --pool: hsl(var(--sun-soft) / 0.7); }
-  .pool-dusk { --pool: hsl(var(--dusk) / 0.7); }
 
-  /* The sunrise behind a page's first screen (Aurora.tsx). Plain gradients,
-     painted once - no blur filter, nothing that costs a frame. */
-  .sunrise {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
+  /* ---- The bar (film.css .bar): the wordmark, a few links, the one action ----
+     It turns solid once the page has scrolled - the one place glass is allowed. */
+  .skip {
+    position: fixed;
+    left: 12px;
+    top: -60px;
+    z-index: 60;
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+    padding: 10px 14px;
+    border-radius: 2px;
+    font-weight: 550;
+    text-decoration: none;
+  }
+  .skip:focus {
+    top: 12px;
+  }
+  .bar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2.4vw, 28px);
+    height: 68px;
+    padding: env(safe-area-inset-top) var(--gut) 0;
+    background: linear-gradient(to bottom, rgb(5 6 8 / 0.7), rgb(5 6 8 / 0));
+    transition: background 0.4s var(--ease-out);
+  }
+  .bar.solid {
+    background: rgb(5 6 8 / 0.86);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 1px 0 rgb(243 237 227 / 0.13);
+  }
+  .wordmark {
+    font-family: theme("fontFamily.display");
+    font-variation-settings: "opsz" 72;
+    font-weight: 400;
+    font-size: 16px;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: hsl(var(--foreground));
+  }
+  .bar .wordmark {
+    margin-right: auto;
+  }
+  .bar .how {
+    font-size: 13.5px;
+    color: hsl(var(--muted-foreground));
+    text-decoration: none;
+    transition: color 0.25s var(--ease-out);
+  }
+  .bar .how:hover,
+  .bar .how[aria-current] {
+    color: hsl(var(--foreground));
+  }
+  .bar .links {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 2.4vw, 28px);
+  }
+  /* Five links fit beside the wordmark and the button from about 720px; below
+     that the bar keeps the wordmark and the one action, and the foot has every link. */
+  @media (max-width: 719px) {
+    .bar .links {
+      display: none;
+    }
+  }
+  .bar .btn {
+    min-height: 38px;
+    padding: 0 15px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .bar .btn .long {
+    display: none;
+  }
+  @media (min-width: 640px) {
+    .bar .btn .long {
+      display: inline;
+    }
+    .bar .btn .short {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .bar.solid {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: hsl(var(--background));
+    }
+  }
+
+  /* ---- Buttons (film.css .btn and .btn.line) ----
+     Ivory with black words, a 2px corner; the other way is an ivory hairline. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    font: 600 15px/1 theme("fontFamily.sans");
+    letter-spacing: -0.003em;
+    text-decoration: none;
+    white-space: nowrap;
+    color: hsl(var(--background));
+    background: hsl(var(--foreground));
+    border: 0;
+    border-radius: 2px;
+    padding: 0 22px;
+    min-height: 48px;
+    transition: transform 0.18s var(--ease-out), background 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+  }
+  .btn:hover {
+    background: #fff8ec;
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn.line {
+    background: none;
+    color: hsl(var(--foreground));
+    box-shadow: inset 0 0 0 1px rgb(243 237 227 / 0.3);
+  }
+  .btn.line:hover {
+    box-shadow: inset 0 0 0 1px rgb(243 237 227 / 0.6);
+  }
+
+  /* ---- A page's header: a still from the film, full bleed (film.css .still) ---- */
+  .page-still {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 78vh;
+    min-height: 78svh;
     overflow: hidden;
-    pointer-events: none;
+    /* Black under the picture, so a still not there yet still looks right. */
+    background: hsl(var(--background));
   }
-  .sunrise-sky {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    width: max(1600px, 140%);
-    height: 100%;
-    transform: translateX(-50%);
-    background:
-      radial-gradient(34% 50% at 50% 0%, hsl(232 88% 84% / 0.9), hsl(var(--sun-soft) / 0.7) 42%, transparent 72%),
-      radial-gradient(26% 46% at 26% 16%, hsl(var(--dawn) / 0.85), transparent 72%),
-      radial-gradient(26% 46% at 74% 16%, hsl(var(--dusk) / 0.9), transparent 72%),
-      radial-gradient(40% 60% at 6% 44%, hsl(var(--mist) / 0.6), transparent 70%),
-      radial-gradient(40% 60% at 94% 44%, hsl(var(--dusk) / 0.6), transparent 70%);
+  @media (min-width: 700px) {
+    .page-still {
+      min-height: 72vh;
+      min-height: 72svh;
+    }
   }
-  .sunrise-fade {
+  .page-still picture,
+  .page-still img {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 0%, hsl(var(--background) / 0.35) 34%, hsl(var(--background) / 0.86) 62%, hsl(var(--background)) 86%);
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
-  .js .sunrise-sky {
-    animation: sunrise 2.6s var(--ease-out) both;
+  /* A picture that fails to load gets a pseudo-element, which a loaded one
+     never does: it covers the browser's broken-image frame with the black. */
+  .page-still img::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    background: hsl(var(--background));
   }
-  @keyframes sunrise {
-    from {
-      opacity: 0.35;
-      transform: translate3d(-50%, 14%, 0) scale(0.92);
+  .shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, rgb(5 6 8 / 0.82) 0%, rgb(5 6 8 / 0.4) 24%, rgb(5 6 8 / 0) 50%),
+      linear-gradient(to bottom, rgb(5 6 8 / 0.6), rgb(5 6 8 / 0) 26%);
+  }
+  .page-still .shade {
+    z-index: 1;
+  }
+  .page-still .words {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 0 var(--gut) clamp(36px, 8vh, 80px);
+  }
+  .page-still .words > * {
+    max-width: 44rem;
+  }
+  .page-still h1 {
+    margin-top: 16px;
+    font-size: clamp(34px, 5.4vw, 72px);
+    line-height: 1.04;
+  }
+  .page-still .lede {
+    margin-top: 14px;
+    max-width: 32rem;
+    font-size: clamp(15.5px, 1.3vw, 18px);
+  }
+
+  /* ---- The foot (film.css .foot) ---- */
+  .foot {
+    border-top: 1px solid hsl(var(--border));
+    padding-block: 56px calc(40px + env(safe-area-inset-bottom));
+  }
+  .foot .cols {
+    display: grid;
+    gap: 36px;
+  }
+  @media (min-width: 760px) {
+    .foot .cols {
+      grid-template-columns: 1.3fr 1fr 1fr;
     }
-    to {
-      opacity: 1;
-      transform: translate3d(-50%, 0, 0) scale(1);
-    }
+  }
+  .foot .wordmark {
+    display: inline-block;
+    margin-bottom: 14px;
+  }
+  .foot p,
+  .foot small {
+    color: hsl(var(--faint));
+    font-size: 14.5px;
+  }
+  .foot small {
+    display: block;
+    margin-top: 14px;
+  }
+  .foot nav {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  .foot nav h3 {
+    font: 500 11px/1.4 theme("fontFamily.sans");
+    font-variation-settings: normal;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: hsl(var(--faint));
+    margin-bottom: 4px;
+  }
+  .foot nav a,
+  .foot .mail {
+    text-decoration: none;
+    color: hsl(var(--muted-foreground));
+    font-size: 15.5px;
+    transition: color 0.25s var(--ease-out);
+  }
+  .foot nav a:hover,
+  .foot .mail:hover {
+    color: hsl(var(--foreground));
+  }
+
+  /* The film's grain: one still tile over everything, never moving (film.css .grain). */
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
 
   /* Notes and sources: small numbered links. */
   .ref {
     @apply ml-0.5 align-super text-[0.65em] font-semibold underline underline-offset-2;
-    color: hsl(var(--primary-bright));
-    text-decoration-color: hsl(var(--primary-bright) / 0.4);
+    color: hsl(var(--foreground));
+    text-decoration-color: hsl(var(--gold) / 0.5);
+  }
+  .ref:hover {
+    text-decoration-color: hsl(var(--gold));
   }
   p {
     text-wrap: pretty;
   }
+
+  /* ---- A long page of words (Prose in Page.tsx): the guide's how-to, the privacy policy ---- */
   .prose-page h2 {
-    @apply mb-3 mt-14 scroll-mt-28 text-3xl md:text-[2.25rem];
+    margin: 3.5rem 0 0.9rem;
+    scroll-margin-top: 7rem;
+    font-size: clamp(28px, 3vw, 40px);
+    line-height: 1.08;
   }
-  .prose-page p, .prose-page li {
-    @apply leading-relaxed text-muted-foreground;
+  .prose-page p,
+  .prose-page li {
+    color: hsl(var(--muted-foreground));
+    line-height: 1.65;
   }
-  .prose-page p + p { @apply mt-4; }
-  .prose-page ul { @apply mt-3 list-disc space-y-2 pl-5; }
-  .prose-page a { @apply text-primary-bright underline decoration-primary-bright/40 underline-offset-4 hover:decoration-primary-bright; }
-  .prose-page b, .prose-page strong { @apply font-semibold text-foreground; }
-  .prose-page ol { @apply mt-3 list-decimal space-y-2 pl-5; }
-  .prose-page em { @apply text-foreground/90; }
+  .prose-page p + p {
+    margin-top: 1rem;
+  }
+  .prose-page ul,
+  .prose-page ol {
+    margin-top: 0.9rem;
+    padding-left: 1.25rem;
+  }
+  .prose-page ul {
+    list-style: disc;
+  }
+  .prose-page ol {
+    list-style: decimal;
+  }
+  .prose-page li + li {
+    margin-top: 0.6rem;
+  }
+  .prose-page li::marker {
+    color: hsl(var(--faint));
+  }
+  .prose-page a {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--gold) / 0.5);
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.25s var(--ease-out);
+  }
+  .prose-page a:hover {
+    text-decoration-color: hsl(var(--gold));
+  }
+  .prose-page b,
+  .prose-page strong {
+    font-weight: 550;
+    color: hsl(var(--foreground));
+  }
+  .prose-page em {
+    color: hsl(var(--foreground) / 0.9);
+  }
+  /* A label from the app (a button, a setting), in the app's own face. */
   .prose-page .kbd {
-    @apply whitespace-nowrap rounded-md border bg-surface-2 px-1.5 py-0.5 font-app text-[0.85em] text-foreground;
+    @apply whitespace-nowrap font-app;
+    padding: 0.1em 0.45em;
+    border-radius: 2px;
+    font-size: 0.85em;
+    color: hsl(var(--foreground));
+    background: hsl(var(--surface-2));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
   }
-}
-
-/* ---- Glass that moves (1 Nov 2026, the owner: "Add glass elements and
-   animations involving glass elements") ---- */
-
-/* The lens under a chosen tab or toggle (Lens.tsx): a bright pane with a rim
-   where the light catches it. */
-.lens-pill {
-  border-radius: 9999px;
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.98), rgb(255 255 255 / 0.74));
-  border: 1px solid rgb(255 255 255 / 0.95);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 -1px 0 rgb(255 255 255 / 0.5),
-    0 1px 2px rgb(20 24 60 / 0.1),
-    0 8px 20px -10px rgb(20 24 60 / 0.4);
-}
-
-/* A chip of glass flying into the app's Today (flyGlass, Lens.tsx). */
-.fly-chip {
-  position: fixed;
-  z-index: 60;
-  pointer-events: none;
-  white-space: nowrap;
-  border-radius: 9999px;
-  padding: 0.45rem 0.85rem;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: hsl(var(--ink));
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.66));
-  border: 1px solid rgb(255 255 255 / 0.95);
-  -webkit-backdrop-filter: blur(12px) saturate(1.8);
-  backdrop-filter: blur(12px) saturate(1.8);
-  box-shadow: inset 0 1px 0 #fff, 0 14px 30px -12px hsl(var(--primary) / 0.55);
-  will-change: transform, opacity;
-}
-
-/* A glint: a band of light that runs across a pane of glass once, the first
-   time it comes into view (boot.ts adds .in). The band is part of the pane's
-   own background, so it sits under the words. */
-@property --gx {
-  syntax: "<percentage>";
-  /* Not inherited: each frame restyles the pane alone, not all inside it. */
-  inherits: false;
-  initial-value: -40%;
-}
-.glint {
-  /* White light alone does not show on white glass, so the band carries the
-     page's own cool tints either side of a white core, like light through
-     the edge of a pane. */
-  --glint: rgb(255 255 255 / 0.95);
-  --glint-a: hsl(var(--dawn) / 0.75);
-  --glint-b: hsl(var(--dusk) / 0.7);
-  background:
-    linear-gradient(
-      105deg,
-      transparent calc(var(--gx) - 18%),
-      var(--glint-a) calc(var(--gx) - 7%),
-      var(--glint) var(--gx),
-      var(--glint-b) calc(var(--gx) + 7%),
-      transparent calc(var(--gx) + 18%)
-    ),
-    var(--glass-fill);
-}
-.band-ink .glint {
-  --glint: rgb(255 255 255 / 0.18);
-  --glint-a: hsl(var(--dawn) / 0.1);
-  --glint-b: hsl(var(--dusk) / 0.1);
-}
-.glint.in {
-  animation: glint 1.5s cubic-bezier(0.45, 0, 0.2, 1) var(--glint-delay, 0.15s);
-}
-@keyframes glint {
-  from { --gx: -40%; }
-  to { --gx: 140%; }
-}
-
-/* The nav as liquid glass, the way iOS 26 treats its bar: it draws in to a
-   slimmer pill while you read down the page, and springs back out when you
-   scroll up. */
-nav.lens {
-  transition:
-    max-width 0.65s cubic-bezier(0.34, 1.32, 0.5, 1),
-    height 0.5s cubic-bezier(0.34, 1.32, 0.5, 1),
-    background-color 0.5s,
-    box-shadow 0.5s;
-}
-
-/* Where the browser cannot blur what is behind, glass is simply a pane. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass, .liquid { background: rgb(255 255 255 / 0.94); }
-  .band-ink .glass, .band-ink .liquid { background: hsl(236 30% 13%); }
-}
-/* Asked for less transparency: every pane is solid, and the sheen goes. */
-@media (prefers-reduced-transparency: reduce) {
-  .glass, .liquid, .fly-chip {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: hsl(var(--surface));
+  /* The contents beside a long page. */
+  .toc {
+    border-left: 1px solid hsl(var(--border));
   }
-  .liquid::before { display: none; }
-}
-
-/* The nav's lens (Nav.tsx, boot.ts): on a desktop Chromium, which can run an
-   SVG filter on what is behind an element, the glass also bends the page at
-   its edges, as a real pane of curved glass would. Elsewhere it stays the
-   frosted pane above. */
-.lens-on .lens {
-  -webkit-backdrop-filter: url(#saekhi-lens) blur(10px) saturate(1.9);
-  backdrop-filter: url(#saekhi-lens) blur(10px) saturate(1.9);
-}
-
-/* The headline's road (Hero.tsx): "where you are" sits on a dotted trail,
-   and the line under "where you're going" draws itself in, word by word. */
-.road-here {
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-  text-decoration-color: hsl(var(--indigo) / 0.4);
-  text-decoration-thickness: 0.055em;
-  text-underline-offset: 0.17em;
-}
-.road-there {
-  background-image: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--sun)));
-  background-repeat: no-repeat;
-  background-position: 0 96%;
-  background-size: 100% 0.055em;
-  padding-bottom: 0.05em;
-}
-.js .road-there {
-  background-size: 0% 0.055em;
-  transition: background-size 0.55s var(--ease-out);
-  transition-delay: calc((var(--i, 6) - 6) * 140ms);
-}
-.js .road-there.in {
-  background-size: 100% 0.055em;
+  .toc a {
+    display: block;
+    padding: 0.35rem 0 0.35rem 1.25rem;
+    margin-left: -1px;
+    border-left: 1px solid transparent;
+    font-size: 14px;
+    line-height: 1.4;
+    color: hsl(var(--faint));
+    text-decoration: none;
+    transition: color 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+  }
+  .toc a:hover {
+    color: hsl(var(--foreground));
+    border-left-color: hsl(var(--foreground) / 0.5);
+  }
 }
 
 /* Things rise in as they scroll into view - only when scripts run, so a page
@@ -591,7 +647,7 @@ nav.lens {
   to { stroke-dashoffset: 0; }
 }
 
-/* The marquee of ways in (Hero.tsx): slides left forever, stops on hover. */
+/* A strip that slides left forever, and stops on hover. */
 @keyframes slide {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }
@@ -607,7 +663,6 @@ nav.lens {
   mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
 }
 
-/* The chips floating round the hero bob, each on its own time. */
 @keyframes bob {
   0%, 100% { transform: translate3d(0, 0, 0); }
   50% { transform: translate3d(0, -10px, 0); }
@@ -623,7 +678,7 @@ nav.lens {
 
 /* ---- Feel ---- */
 
-/* Going from page to page crossfades, with the nav staying where it is. */
+/* Going from page to page crossfades. */
 @view-transition {
   navigation: auto;
 }
@@ -632,11 +687,11 @@ nav.lens {
   animation-duration: 0.35s;
   animation-timing-function: var(--ease-out);
 }
-/* The nav is NOT given a view-transition-name, though it would then stay put
-   between pages: a name makes it a "backdrop root", and glass inside a
-   backdrop root sees nothing behind it to blur (1 Nov 2026, the nav came out
-   clear as a window). The same goes for any filter, opacity below 1 or mask
-   on an ancestor of a pane of glass - see website/README.md. */
+/* The bar is NOT given a view-transition-name, though it would then stay put
+   between pages: a name makes it a "backdrop root", and its blur would then
+   see nothing behind it (1 Nov 2026, the nav came out clear as a window). The
+   same goes for any filter, opacity below 1 or mask on an ancestor of a
+   blurred element - see website/README.md. */
 
 /* The mouse wheel glides (Lenis, boot.ts). */
 html.lenis {
@@ -656,10 +711,9 @@ details[open]::details-content {
   block-size: auto;
 }
 
-/* The hero arrives in order: label, headline word by word, then the rest.
-   Opacity and movement only: a blur here cost the first paint on a slow
-   phone, and a filter left on an ancestor stops glass inside it from seeing
-   the page behind (a "backdrop root"). */
+/* A first screen that arrives in order: label, headline, then the rest.
+   Opacity and movement only: a filter left on an ancestor stops the bar's
+   blur from seeing the page behind (a "backdrop root"). */
 @keyframes rise-in {
   /* Not quite 0: a headline at 0 does not count as drawn. */
   from {
@@ -733,260 +787,9 @@ details[open]::details-content {
   html { scroll-behavior: auto; }
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
   .marquee { animation: none; }
-  .glint.in { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
 }
-
-/* ---- The student who lives on the page (Student.tsx) ----
-   A figure of glass in five flat layers at different depths in one 3D scene,
-   so it turns with the pointer and its parts move against each other.
-   Transform and opacity only, so it costs the compositor and not the page. */
-.student {
-  --w: 104px;
-  position: fixed;
-  right: 10px;
-  bottom: max(8px, env(safe-area-inset-bottom));
-  z-index: 40;
-  width: var(--w);
-  pointer-events: none;
-  animation: st-arrive 0.9s cubic-bezier(0.3, 1.35, 0.5, 1) both;
-  transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.3, 1.2, 0.5, 1);
-}
-@media (min-width: 640px) {
-  .student { --w: 132px; right: 16px; bottom: 12px; }
-}
-@media (min-width: 1024px) {
-  .student { --w: 158px; right: 22px; bottom: 14px; }
-}
-.st-hidden { opacity: 0; transform: translateY(48px); }
-@keyframes st-arrive {
-  from { opacity: 0; transform: translateY(36px) scale(0.55); }
-  60% { opacity: 1; }
-  to { opacity: 1; transform: none; }
-}
-
-.st-hit {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  pointer-events: auto;
-  -webkit-tap-highlight-color: transparent;
-  transform-origin: 100% 100%;
-  transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
-}
-.st-tucked .st-hit { transform: scale(0.84); }
-/* Quiet, it stops moving: the ring, the little things and the breathing
-   wait until it has something to say again. */
-.st-tucked .st-orb,
-.st-tucked .st-fxl > *,
-.st-tucked .st-float,
-.st-tucked .st-tilt { animation-play-state: paused; }
-/* And it holds still while the page scrolls (Student.tsx adds the class). */
-.st-scrolling .st-scene * { animation-play-state: paused !important; }
-@media (max-width: 639px) {
-  /* On a phone, it tucks itself half off the edge while it isn't talking. */
-  .st-tucked .st-hit { transform: translateX(50%) rotate(-14deg); }
-}
-.st-hidden .st-hit { pointer-events: none; }
-
-.st-scene {
-  position: relative;
-  width: var(--w);
-  height: calc(var(--w) * 1.2);
-  perspective: 640px;
-}
-.st-float,
-.st-tilt {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-}
-.st-float { animation: st-breathe 4.4s ease-in-out infinite; }
-.st-tilt {
-  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-@media (pointer: coarse) {
-  .st-tilt { animation: st-sway 9s ease-in-out infinite; }
-}
-.st-layer {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.st-fade { transition: opacity 0.35s ease; }
-
-/* Joints spring, so a change of role is the figure moving, not a cut. */
-.st-joint {
-  transform-box: view-box;
-  transform-origin: 0 0;
-  transition: transform 0.75s cubic-bezier(0.34, 1.32, 0.5, 1), opacity 0.4s ease;
-}
-.st-head,
-.st-body {
-  transform-box: view-box;
-  transition: transform 0.75s cubic-bezier(0.34, 1.32, 0.5, 1);
-}
-.st-head { transform-origin: 100px 112px; }
-.st-body { transform-origin: 100px 238px; }
-/* Anything that moves all the time moves a whole layer - an <svg> of its
-   own - so the compositor does it. An animation on a shape inside an SVG is
-   redrawn on the main thread every frame: the first version of the student
-   kept a slow phone's main thread three quarters busy doing that. Inside the
-   SVGs only short transitions run, and the few loops left (the mouth, the
-   voice bars, the scan, the wave) run only while it is talking. */
-.st-headl { transform-origin: 50% 46%; }
-.st-jitter { animation: st-jitter 2.6s ease-in-out infinite; }
-.st-fxl { position: absolute; inset: 0; transform: translateZ(30px); }
-
-/* Eyes: blinks and glances are set by timers (useEyes), and only transition. */
-/* No transition: a blink and a glance are instant in real eyes too, and an
-   instant change is one redraw where a glide is a dozen. */
-.st-eye { transform-box: fill-box; transform-origin: center; transform: scaleY(var(--blink, 1)); }
-.st-pupil {
-  transform: translate(
-    calc(var(--gx, 0px) + var(--dx, 0px) + var(--lx, 0) * var(--f, 0) * 2.6px),
-    calc(var(--gy, 0px) + var(--dy, 0px) + var(--ly, 0) * var(--f, 0) * 2px)
-  );
-}
-.st-talk { transform-box: fill-box; transform-origin: center; animation: st-talk 0.36s ease-in-out infinite alternate; }
-.st-sweat { animation: st-sweat 1.8s ease-in infinite; }
-.st-scribble { animation: st-scribble 0.5s steps(2) infinite; }
-.st-glow { animation: st-glow 2.2s ease-in-out infinite; }
-.st-rise { animation: st-rise 3.4s ease-in-out infinite both; }
-.st-scan { animation: st-scan 1.8s ease-in-out infinite; }
-.st-bar { transform-box: fill-box; transform-origin: center; animation: st-bar 0.8s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.17s); }
-.st-wave { animation: st-wave-fx 1.4s ease-out infinite; }
-.st-bob-q { animation: st-bob-q 1.6s ease-in-out infinite; }
-.st-pop { animation: st-pop 3.6s cubic-bezier(0.3, 1.4, 0.5, 1) infinite both; }
-.st-flash { animation: st-flash 0.7s ease-out; }
-.st-confetti { transform-box: view-box; transform-origin: 100px 34px; animation: st-confetti 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
-.st-waving .st-wave-arm { transform-box: view-box; transform-origin: 0 0; animation: st-wave-arm 1.1s ease-in-out infinite; }
-
-/* What swirls round its head: a real ring in 3D, passing behind the head. */
-.st-ring {
-  --R: calc(var(--w) * 0.5);
-  position: absolute;
-  left: 50%;
-  top: 21%;
-  width: 0;
-  height: 0;
-  transform-style: preserve-3d;
-  transition: transform 0.85s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.6s ease;
-}
-.st-ring-on { transform: translateZ(10px); }
-/* Gone, not only invisible, once it has flown in: a hidden ring is not drawn at all. */
-.st-ring-in {
-  transform: translate3d(0, calc(var(--w) * 0.48), 14px) scale(0.06);
-  opacity: 0;
-  visibility: hidden;
-  transition: transform 0.85s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.6s ease, visibility 0s linear 0.85s;
-}
-/* Tipped back, so the near side of the ring passes over the hair, not the face. */
-.st-ring-tilt { transform-style: preserve-3d; transform: rotateX(-24deg) rotateZ(-6deg); }
-.st-orb {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-style: preserve-3d;
-  transform: rotateY(var(--a)) translateZ(var(--R)) rotateY(calc(var(--a) * -1));
-  animation: st-orbit 9s linear infinite;
-  animation-delay: var(--d);
-}
-.st-chip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  padding: 5px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  color: hsl(var(--indigo));
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(255 255 255 / 0.68));
-  border: 1px solid #fff;
-  box-shadow: inset 0 1px 0 #fff, 0 8px 18px -8px hsl(var(--primary) / 0.6);
-}
-.st-chip-label { display: none; }
-@media (min-width: 1024px) {
-  .st-chip { padding: 4px 9px 4px 6px; }
-  .st-chip-label { display: inline; }
-}
-
-/* What it says: a bubble of glass beside it. */
-.st-say {
-  position: absolute;
-  right: calc(var(--w) * 0.56);
-  bottom: calc(var(--w) * 1.02);
-  width: max-content;
-  max-width: min(15rem, calc(100vw - 2.5rem));
-  padding: 0.6rem 0.85rem;
-  border-radius: 1.1rem 1.1rem 0.35rem 1.1rem;
-  font-size: 13.5px;
-  font-weight: 500;
-  line-height: 1.35;
-  color: hsl(var(--foreground));
-  background: linear-gradient(180deg, rgb(255 255 255 / 0.97), rgb(255 255 255 / 0.84));
-  border: 1px solid #fff;
-  box-shadow: inset 0 1px 0 #fff, 0 14px 32px -14px hsl(var(--primary) / 0.55), 0 1px 2px rgb(20 24 60 / 0.08);
-  transform-origin: 100% 100%;
-  pointer-events: none;
-}
-@media (min-width: 1024px) and (pointer: fine) {
-  .st-say {
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.94), rgb(255 255 255 / 0.82));
-    -webkit-backdrop-filter: blur(14px) saturate(1.6);
-    backdrop-filter: blur(14px) saturate(1.6);
-  }
-}
-.st-say-on { animation: st-say-in 0.55s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
-.st-say-off { opacity: 0; transform: translateY(6px) scale(0.92); transition: opacity 0.3s ease, transform 0.3s ease; }
-
-@keyframes st-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-@keyframes st-sway { 0%, 100% { transform: rotateY(-9deg) rotateX(2deg); } 50% { transform: rotateY(9deg) rotateX(-2deg); } }
-@keyframes st-orbit {
-  from { transform: rotateY(0deg) translateZ(var(--R)) rotateY(0deg); }
-  to { transform: rotateY(360deg) translateZ(var(--R)) rotateY(-360deg); }
-}
-/* The head layer sits at translateZ(10px) (Student.tsx); its moves keep it there. */
-@keyframes st-jitter { 0%, 100% { transform: translateZ(10px) rotate(0deg); } 20% { transform: translateZ(10px) rotate(-3deg); } 40% { transform: translateZ(10px) rotate(2.5deg); } 60% { transform: translateZ(10px) rotate(-2deg); } 80% { transform: translateZ(10px) rotate(1.5deg); } }
-@keyframes st-talk { from { transform: scaleY(0.35); } to { transform: scaleY(1.15); } }
-@keyframes st-sweat { 0% { transform: translateY(-3px); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(9px); opacity: 0; } }
-@keyframes st-scribble { 0% { transform: translate(0, 0); } 50% { transform: translate(1px, -1.5px); } }
-@keyframes st-glow { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.06); } }
-@keyframes st-rise { 0% { transform: translateY(8px); opacity: 0; } 30%, 70% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
-@keyframes st-scan { 0% { transform: translateY(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateY(20px); opacity: 0; } }
-@keyframes st-bar { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
-@keyframes st-wave-fx { 0% { opacity: 0; transform: translateX(-4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(4px); } }
-@keyframes st-bob-q { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
-@keyframes st-pop { 0% { transform: scale(0); opacity: 0; } 12%, 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(0.9); opacity: 0; } }
-@keyframes st-flash { from { fill-opacity: 0.4; } to { fill-opacity: 1; } }
-@keyframes st-confetti {
-  from { transform: translate(0, 0) rotate(0deg) scale(0.4); opacity: 1; }
-  to { transform: translate(var(--cx), calc(var(--cy) + 40px)) rotate(260deg) scale(1); opacity: 0; }
-}
-@keyframes st-wave-arm { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(22deg); } }
-@keyframes st-say-in { from { opacity: 0; transform: translateY(8px) scale(0.86); } to { opacity: 1; transform: none; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .student, .student * { animation: none !important; transition-duration: 0s !important; }
-}
-@media print {
-  .student { display: none; }
-}
-/* With a ring swirling over its head, what it says sits higher. */
-.student[data-role="top"] .st-say,
-.student[data-role="gap"] .st-say { bottom: calc(var(--w) * 1.24); }

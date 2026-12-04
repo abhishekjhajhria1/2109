@@ -2,12 +2,11 @@ import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The sunrise behind a page's first screen (1 Nov 2026). sarvam.ai opens on a
- * glow over the page; Saekhi's is first light over the horizon - Horizon's
- * own mark (HorizonMark.tsx) - in cool, quiet colours (the owner, 1 Nov
- * 2026: "The orange is way to much ... make the website cool not this
- * saturated"), with faint rings spreading like light over water. It rises once when the page opens. Plain gradients and one SVG,
- * painted once, so it costs nothing while the page scrolls.
+ * The sunrise behind a page's first screen, from the light page (1 Nov-3 Dec
+ * 2026). No page draws it since 4 Dec 2026, when every page took the home
+ * page's film look (a still from the film under each page's headline, Page.tsx)
+ * and its CSS went from index.css; only the old home sections nothing renders
+ * (Hero.tsx, Join.tsx) still import it.
  */
 export function Sunrise({ className, rings = true }: { className?: string; rings?: boolean }) {
   const id = useId().replace(/:/g, "");

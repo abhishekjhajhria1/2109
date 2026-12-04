@@ -6,20 +6,25 @@ links to it (the owner, 29 Oct 2026). It is separate from `site/`, which is
 the content host the app downloads syllabus bundles from (ADR-0082) and must
 stay a plain file server.
 
-Since 1 Nov 2026 it looks the way sarvam.ai does, which the owner asked for
-("Make the website looks like sarvam ai website please redo everything ...
-may glass morphism and liquid glass elements"): a bright off-white page, a
-light serif headline set tight (Newsreader), plain body text (Geist), dark
-pill buttons, hairlines and big rounded panels - and Saekhi's own idea on
-top: **first light** at the top of each page (`Sunrise.tsx`), Saekhi
-Horizon's sun over the line, in cool colours - periwinkle, lavender, a little
-aqua. It was saffron until the owner said "The orange is way to much ...
-make the website cool not this saturated". **Liquid glass** (real blur) is
-kept for what floats: the nav (which on desktop Chromium also bends the page
-at its rim, an SVG lens), the panes of Try it, the tab bar, the waitlist
-card. Big panels that sit still over soft light are **frosted** without a
-blur (`.frost` over `.pool`), which costs nothing. Inside the drawn phones the
-app keeps its own paper, ink, Fraunces and IBM Plex. Light only.
+Since 4 Dec 2026 every page looks like the home page's scroll film, which the
+owner approved as the last look for the website: a black ground (`#050608`),
+stone for the few raised panels, ivory type, and one gold (`#f2b866`) used
+only for what Saekhi has done and for the one action that matters - a gold
+dot, an underline, a focus ring - while a problem or a not-yet is a hollow
+ivory ring. Headlines are Newsreader at its display optical size, set light;
+everything else is Geist. Buttons are ivory with black words and a 2px
+corner, or an ivory hairline. Each page opens on **a still from the film**,
+full bleed under a dark shade (`Page.tsx`, from
+`public/assets/film-2/stills/<name>-d` and `-m`), with the page's label,
+headline and line at its bottom left. The bar and the foot are the home
+page's. `src/film/film.css` is the reference: `src/index.css` copies its
+values. No purple anywhere, no gradients except a dark shade over a picture,
+and no glass on content - the bar's blur once the page scrolls is the only
+one. Dark only. Inside the drawn phones the app keeps its own paper, ink,
+Saekhi blue, Fraunces and IBM Plex (`.phone-screen`, and `.app-paper` for a
+piece of the app drawn outside a phone). From 1 Nov to 3 Dec 2026 the pages
+were a bright page in the manner of sarvam.ai, with a cool sunrise and liquid
+glass; that look is gone.
 
 A 3D glass sun (a WebGL shader) was built and turned down on 1 Nov 2026; the
 owner asked for "interacting elements of mobile app" instead, which is what
@@ -52,8 +57,10 @@ previews, slow phones) and React takes over the same markup.
   questions, the sources) so it can be checked against the `positioning`
   skill in one read;
   `pages.ts` holds the guide and the privacy policy word for word.
-- `src/components/site/` - the parts every page shares: `Nav`, `Footer`,
-  `Logo` (the S, written by a pen), `Phone` (an Android phone drawn in code,
+- `src/components/site/` - the parts every page shares: `Nav` and `Footer`
+  (the home page's bar and foot), `Page` (the still, label, headline and line
+  that open a page, and `Prose` for a long page with its contents), `Logo`
+  (the S, written by a pen), `Phone` (an Android phone drawn in code,
   so a screen in it can move: metal rim, thin bezel, punch-hole, sized in
   `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
   `HorizonMark` (Saekhi Horizon's sun over a line), `Sunrise` (the glow at
@@ -65,11 +72,11 @@ previews, slow phones) and React takes over the same markup.
   `Student` (the glass student who lives in the corner of the home page and
   acts out each section; sections tell it what happened through
   `src/lib/act.ts`).
-- `src/fonts/newsreader-display.woff2` - the headline face, cut from
-  Newsreader by `scripts/make-headline-font.py` (display optical size,
-  weights 340-460, the characters the site sets): 42 KB instead of 129 KB.
-  It is preloaded and set `font-display: optional`, so a slow first visit
-  keeps the fallback serif instead of the headline jumping when it lands.
+- The headline face is `@fontsource-variable/newsreader/opsz.css` (Newsreader
+  with its optical-size axis, as the home page sets it); `scripts/prerender.mjs`
+  preloads its Latin file and Geist's on every prerendered page.
+  `src/fonts/newsreader-display.woff2`, the subset the light pages used, is no
+  longer loaded by anything.
 - `waitlist.js` (beside `worker.js`) and `src/lib/waitlist.ts` - the
   waitlist, below.
 - `src/components/home/` - the home page's sections; `src/pages/` - the pages.
@@ -89,11 +96,8 @@ previews, slow phones) and React takes over the same markup.
   a shorthand that resets `text-wrap-mode` - so a `whitespace-nowrap` set on a
   parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).
 - `src/entries/` - one client entry per page. `boot.ts` is what every page
-  runs: hydration (section by section on the home page), the rise-in on
-  scroll, pausing loops off-screen, Lenis for the mouse wheel, the sheen
-  on liquid glass following the mouse, a glint across each pane of glass the
-  first time it is seen, and turning the nav's lens on where it
-  works. `src/entry-server.tsx` and `scripts/prerender.mjs`
+  runs: hydration, the rise-in on scroll, pausing loops off-screen and
+  Lenis for the mouse wheel. `src/entry-server.tsx` and `scripts/prerender.mjs`
   - the prerender, which waits for every lazy section so each page is
   complete HTML.
 - **How it is kept smooth** is in `docs/store/website-prompt.md` (Feel): what
