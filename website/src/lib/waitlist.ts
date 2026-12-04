@@ -6,8 +6,13 @@ import { useEffect, useState } from "react";
  * SHOW_FROM it is not shown at all - "4 people are waiting" says less than
  * nothing - and the page says what joining gets you instead. Change the
  * number here; it is the only place it lives.
+ *
+ * 100 since 4 Dec 2026, when the investor note's count of daily users gave way
+ * to this one (the owner: "Show it From 100+ and it'll grow if we'll have more
+ * waitlist"). The note is the only page that shows it; below 100 it shows no
+ * number at all, never "100+".
  */
-export const SHOW_FROM = 50;
+export const SHOW_FROM = 100;
 
 export type Joined = { ok: true; position: number; count: number; already: boolean };
 export type Failed = { ok: false; error: "email" | "not-ready" | "offline" | "failed" | string };

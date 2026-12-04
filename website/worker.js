@@ -10,6 +10,8 @@
 //   /investors/ so it can be checked before it goes live.
 //
 // - /api/waitlist on saekhi.com (and a preview) is the waitlist, waitlist.js.
+//   The investors host answers only its GET, the count, which the note shows
+//   from 100 (src/lib/waitlist.ts); joining and the export stay on saekhi.com.
 // - /api/story says whose day the home page follows, from the kind of
 //   network a visit comes from (story.js). Nothing is kept.
 //
@@ -40,6 +42,9 @@ export default {
       return env.ASSETS.fetch(request);
     }
 
+    if (url.pathname === "/api/waitlist" && request.method === "GET") {
+      return waitlist(request, env, url);
+    }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       url.pathname = "/investors/";
       return env.ASSETS.fetch(new Request(url, request));

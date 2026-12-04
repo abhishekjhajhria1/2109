@@ -9,15 +9,19 @@ import { CountUp } from "@/components/site/CountUp";
 import { Status } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SHOW_FROM, useWaitlistCount } from "@/lib/waitlist";
 
 /*
  * The note for investors, served only at investors.saekhi.com and never
  * linked from saekhi.com (the owner, 29 Oct 2026). Every claim follows the
- * `investor-pitch` and `positioning` skills. The round is $125k for about
- * eighteen months (the owner, 30 Oct 2026: "I'd like to go for a 125k pre
- * seed round", then "$125k (Recommended)"); its lines are costed in that
- * skill. What the round gets us is said as milestones, with no target the
- * owner has not set.
+ * `investor-pitch` and `positioning` skills.
+ *
+ * Since 4 Dec 2026 it states no count of users and no ask - no amount, no
+ * budget, no round section - and investors write in (the owner: "remove
+ * numbers and just show how many people have given email for waitlist", then
+ * "Remove the ask let investors contact us"). Its one count of people is the
+ * live waitlist, shown from 100 (useShownCount below). The raise itself is
+ * still $125k (dec-raise-125k); only the note stops saying it.
  *
  * Since 4 Dec 2026 it wears the home page's look (src/film/film.css): it
  * opens on its still from the film, with the label, headline, the founder's
@@ -27,7 +31,7 @@ import { cn } from "@/lib/utils";
  * ivory on black. Gold marks only what Saekhi has done (a gold dot) and the
  * one thing to do; a problem, a hire not made yet or a milestone still ahead
  * is a hollow ivory ring. The words are the founder's and did not change
- * with the look: every one is as it was before the restyle, in the same order.
+ * with the look; the only ones taken out since are the numbers and the ask.
  */
 
 const WRITE = "mailto:hello@saekhi.com?subject=Saekhi%20pre-seed";
@@ -40,15 +44,13 @@ const SOURCES: Source[] = [
   { id: "s5", text: "Snap acquires Saturn, a social calendar app for high school and college students. TechCrunch, 20 June 2025.", href: "https://techcrunch.com/2025/06/20/snap-acquires-saturn-a-social-calendar-app-for-high-school-and-college-students/", site: "techcrunch.com" },
   { id: "s6", text: "2025 App Store Award winners: Tiimo is the iPhone App of the Year.", href: "https://daringfireball.net/2025/12/2025_app_store_award_winners", site: "daringfireball.net" },
   { id: "s7", text: "Our estimate: 20 requests a day, each about 3,000 tokens in and 500 out, at the list price of a small current model (Claude Haiku 5.5: $0.10 per million tokens in, $0.50 out).", href: "https://platform.claude.com/docs/en/about-claude/pricing", site: "Anthropic pricing" },
-  { id: "s8", text: "Google for Startups Cloud Program, AI tier.", href: "https://cloud.google.com/startup/ai", site: "cloud.google.com/startup/ai" },
-  { id: "s9", text: "All India Survey on Higher Education 2021-22, Ministry of Education, Government of India.", href: "https://education.gov.in/sites/upload_files/mhrd/files/statistics-new/AISHE%20Book_2021-22_4.pdf", site: "education.gov.in" },
+  { id: "s8", text: "All India Survey on Higher Education 2021-22, Ministry of Education, Government of India.", href: "https://education.gov.in/sites/upload_files/mhrd/files/statistics-new/AISHE%20Book_2021-22_4.pdf", site: "education.gov.in" },
 ];
 
 const LINKS = [
   { href: "#problem", label: "Problem" },
   { href: "#product", label: "Product" },
   { href: "#team", label: "Team" },
-  { href: "#round", label: "The round" },
 ];
 
 /* The type of this page, from film.css. A small headline (a point in a list)
@@ -95,7 +97,6 @@ export default function Investors() {
         <WhyNow />
         <Money />
         <Team />
-        <Round />
         <Close />
       </main>
       <Footer sources={SOURCES} base="https://saekhi.com" />
@@ -103,12 +104,26 @@ export default function Investors() {
   );
 }
 
+/**
+ * The live waitlist count, or null below SHOW_FROM (100) or while it can't be
+ * read. Since 4 Dec 2026 it is the note's one count of people (the owner:
+ * "remove numbers and just show how many people have given email for
+ * waitlist"); the note states no ask, so investors write in.
+ */
+function useShownCount() {
+  const n = useWaitlistCount();
+  return n !== null && n >= SHOW_FROM ? n : null;
+}
+
 function Opening() {
+  const waiting = useShownCount();
+  // The waitlist's cell arrives after the page has loaded, when the count is
+  // read; the others are in the prerendered HTML. Each keeps its own key, so
+  // the cells already shown stay as they are when it joins them.
   const proof = [
-    { value: <CountUp to={125} prefix="$" suffix="k" />, text: "pre-seed, for about eighteen months of runway" },
-    { value: <CountUp to={15} />, text: "students use Saekhi every day, in a private Android beta" },
-    { value: <CountUp to={43.3} suffix="M" decimals={1} />, text: <>students in Indian higher education<Ref n={9} /></> },
-    { value: <CountUp to={33} suffix="¢" />, text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
+    ...(waiting !== null ? [{ key: "waitlist", late: true, value: <CountUp to={waiting} />, text: "people have joined the waitlist" }] : []),
+    { key: "students", late: false, value: <CountUp to={43.3} suffix="M" decimals={1} />, text: <>students in Indian higher education<Ref n={8} /></> },
+    { key: "cost", late: false, value: <CountUp to={33} suffix="¢" />, text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
   ];
   return (
     <>
@@ -129,15 +144,14 @@ function Opening() {
           className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[80%] bg-gradient-to-t from-background/75 via-background/40 to-transparent md:[mask-image:linear-gradient(to_right,#000_40%,transparent_78%)]"
         />
         <div className="words">
-          <p className="kick">A note for investors &middot; Pre-seed &middot; October 2026</p>
+          <p className="kick">A note for investors &middot; Pre-seed</p>
           <h1 id="note-title">
             Your AI that turns a goal into a plan, and a plan into&nbsp;<em className="text-gold-hot">progress.</em>
           </h1>
           <p className="lede">
             I'm Abhishek. Saekhi is for college students: it turns a goal into a road, fits each day's step around everything
             else their week throws at them, teaches it and keeps it learned. It catches what comes at them from everywhere and
-            keeps up when things change. Fifteen students use it every day. I'm raising $125k to go full time, hire one
-            engineer, and take it across Indian campuses, and with those students into their first jobs.
+            keeps up when things change.
           </p>
           <div className="acts">
             <Button href={WRITE} size="lg" arrow>
@@ -150,16 +164,30 @@ function Opening() {
         </div>
       </section>
 
-      {/* The four numbers under the still, as /work sets its own. */}
+      {/* The numbers under the still, as /work sets its own: two, or three
+          once the waitlist count shows, the columns following so no gap is left. */}
       <div className="pb-[clamp(84px,14vh,160px)] pt-[clamp(36px,5vw,60px)]">
         <div className="container">
-          <ul className={cn("grid grid-cols-2 lg:grid-cols-4", COLS)}>
-            {proof.map((p, i) => (
-              <Reveal as="li" key={i} delay={i * 80} className="border-t pb-4 pt-[22px]">
-                <p className="font-display text-[clamp(44px,5.2vw,76px)] leading-none">{p.value}</p>
-                <p className="mt-3 text-[clamp(14px,1.2vw,15.5px)] leading-snug text-muted-foreground">{p.text}</p>
-              </Reveal>
-            ))}
+          <ul className={cn("grid grid-cols-2", proof.length > 2 && "lg:grid-cols-3", COLS)}>
+            {proof.map((p, i) => {
+              const inner = (
+                <>
+                  <p className="font-display text-[clamp(44px,5.2vw,76px)] leading-none">{p.value}</p>
+                  <p className="mt-3 text-[clamp(14px,1.2vw,15.5px)] leading-snug text-muted-foreground">{p.text}</p>
+                </>
+              );
+              // boot.ts looks for data-reveal once, at load, so a cell that
+              // arrives later is drawn plain: its number still counts up.
+              return p.late ? (
+                <li key={p.key} className="border-t pb-4 pt-[22px]">
+                  {inner}
+                </li>
+              ) : (
+                <Reveal as="li" key={p.key} delay={i * 80} className="border-t pb-4 pt-[22px]">
+                  {inner}
+                </Reveal>
+              );
+            })}
           </ul>
         </div>
       </div>
@@ -369,23 +397,27 @@ function Product() {
 }
 
 function UsersNow() {
+  const waiting = useShownCount();
   return (
     <section className="after" aria-labelledby="users-title">
-      <div className="container grid gap-12 lg:grid-cols-[auto_1fr] lg:gap-24">
-        <Reveal>
-          <p className="font-display text-[8rem] leading-[0.9] md:text-[11rem]">
-            <CountUp to={15} />
-          </p>
-          <p className="mt-5 flex items-center gap-3 text-muted-foreground">
-            <Dot />
-            students, every day
-          </p>
-        </Reveal>
+      <div className={cn("container grid gap-12", waiting !== null && "lg:grid-cols-[auto_1fr] lg:gap-24")}>
+        {/* Plain, not a Reveal: it arrives after load, when boot.ts has stopped looking. */}
+        {waiting !== null && (
+          <div>
+            <p className="font-display text-[8rem] leading-[0.9] md:text-[11rem]">
+              <CountUp to={waiting} />
+            </p>
+            <p className="mt-5 flex items-center gap-3 text-muted-foreground">
+              <Dot />
+              on the waitlist
+            </p>
+          </div>
+        )}
         <div>
-          <SectionHead eyebrow="Who uses it" title={<span id="users-title">Fifteen students, every day.</span>} />
+          <SectionHead eyebrow="Who uses it" title={<span id="users-title">Students, every day.</span>} />
           <Reveal className={cn("mt-6 max-w-2xl space-y-4", BODY)}>
             <p>
-              Fifteen students open Saekhi every day in a private Android beta. Back in September, I described Saekhi by its
+              Students open Saekhi every day in a private Android beta. Back in September, I described Saekhi by its
               engine. Since then I've spent my time listening to the people using it, and the same three things keep coming up:
               planning the day with reminders that actually ring, keeping the things that come at them from everywhere, and
               getting through placement season. So that's where Saekhi goes first.
@@ -510,7 +542,7 @@ function Team() {
               <p>
                 I'm a recent graduate, and I've lived this: classes, deadlines and exam prep all at once, and now a 9-to-7 job on
                 top. I built Saekhi myself on nights and weekends, using AI tools to work at the pace of a small team: a Rust core,
-                the Android app and a browser extension. In the last six weeks alone I shipped the assistant, reminders you answer
+                the Android app and a browser extension. Recently I shipped the assistant, reminders you answer
                 from the notification, tasks from what you say, and keeping anything from any app.
               </p>
               <p className="text-foreground">
@@ -545,91 +577,6 @@ function Team() {
               </li>
             ))}
           </ol>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-/* The budget is drawn in ivory alone, a step fainter for each smaller line,
-   and the buffer - what we didn't plan for - as a hollow outline. */
-const BUDGET = [
-  { name: "People", amount: 82, tone: "bg-foreground/90", note: "Me and one AI and backend engineer, both full time from the first month, remote in India" },
-  { name: "AI and hardware", amount: 15, tone: "bg-foreground/60", note: "Cloud AI for students, paid by use, servers, and Android test phones from budget to flagship" },
-  { name: "Growth", amount: 10, tone: "bg-foreground/40", note: "Pilots on campuses through two placement seasons, and short videos" },
-  { name: "Company", amount: 8, tone: "bg-foreground/25", note: "Setting the company up the way our investors need it, with legal and accounting" },
-  { name: "Buffer", amount: 10, tone: "shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.55)]", note: "For what we didn't plan for" },
-];
-
-function Round() {
-  const total = BUDGET.reduce((s, b) => s + b.amount, 0);
-  return (
-    <section id="round" className="after" aria-labelledby="round-title">
-      <div className="container">
-        <SectionHead
-          eyebrow="The round"
-          title={<span id="round-title">$125k, for about eighteen months.</span>}
-          lede="Two of us, remote in India, with no office, so nearly all of it goes into people and the product. There are no GPUs to buy: the AI on the phone costs us nothing to run, and at our size paying for cloud AI by use costs far less than owning or renting servers for it."
-        />
-
-        <Reveal className="mt-14 max-w-4xl">
-          <div className="flex h-3 w-full gap-[3px]" aria-hidden="true">
-            {BUDGET.map((b, i) => (
-              <span
-                key={b.name}
-                className={cn("grow-x h-full rounded-[1px]", b.tone)}
-                style={{ flex: `${b.amount} 1 0%`, ["--d" as string]: `${i * 120}ms` }}
-              />
-            ))}
-          </div>
-          <table className="mt-8 w-full text-left">
-            <caption className="sr-only">Where the $125k goes</caption>
-            <tbody>
-              {BUDGET.map((b) => (
-                <tr key={b.name} className="border-t">
-                  <th scope="row" className="py-4 pr-4 align-top font-normal">
-                    <span className="flex items-center gap-3 font-medium text-foreground">
-                      <span className={cn("h-2.5 w-2.5 shrink-0 rounded-[1px]", b.tone)} aria-hidden="true" />
-                      {b.name}
-                    </span>
-                    <span className="mt-1 block pl-[22px] text-sm leading-relaxed text-muted-foreground">{b.note}</span>
-                  </th>
-                  <td className="py-4 text-right align-top font-display text-[26px] leading-tight tabular-nums">${b.amount}k</td>
-                </tr>
-              ))}
-              <tr className="border-t border-foreground/30">
-                <th scope="row" className="pt-5 text-lg font-medium">
-                  Total
-                </th>
-                <td className="pt-5 text-right font-display text-[clamp(34px,3.4vw,46px)] leading-none tabular-nums">${total}k</td>
-              </tr>
-            </tbody>
-          </table>
-        </Reveal>
-
-        <Reveal className="mt-12 max-w-3xl leading-relaxed text-muted-foreground">
-          We'll also apply for startup cloud credits; Google's program alone offers funded AI startups up to $350k.
-          <Ref n={8} /> Whatever they cover goes back into runway.
-        </Reveal>
-
-        <Reveal className="mt-16 md:mt-24">
-          <h3 className={H3_LARGE}>What it gets us</h3>
-          <ul className={cn("mt-8 grid md:grid-cols-2", COLS)}>
-            {[
-              <>Saekhi Horizon switched on: answers in depth, and a road from any goal, reshaped around each student's week</>,
-              <>Re-planning when things move, and a clear &ldquo;this can wait&rdquo; when there's too much</>,
-              <>Saekhi on the Play Store, out of private beta</>,
-              <>
-                Two placement seasons of campus pilots, and the numbers a seed round needs: how many use it every day, how much
-                of their week it holds, and how many stay once placements are over
-              </>,
-            ].map((t, i) => (
-              <li key={i} className="flex gap-4 border-t py-5 leading-relaxed">
-                <Ring className="mt-[0.55em]" />
-                <span>{t}</span>
-              </li>
-            ))}
-          </ul>
         </Reveal>
       </div>
     </section>

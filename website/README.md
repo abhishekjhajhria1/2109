@@ -215,9 +215,10 @@ link with `.html` costs a visitor a redirect. Old `.html` links still work.
 **The one script**, `worker.js`, decides by host. On `investors.saekhi.com`
 the root serves `investors/index.html`, `/assets/` and the icons are shared
 with the main site, and any other path redirects to the same path on
-`saekhi.com`. On `saekhi.com`, `/investors/` redirects to the investors host,
-so the note is never a page of the introduction. On any other host (a
-`workers.dev` preview) it only serves files. `npm run test:worker` checks every
+`saekhi.com`, except `GET /api/waitlist`, the count the note shows. On
+`saekhi.com`, `/investors/` redirects to the investors host, so the note is
+never a page of the introduction. On any other host (a `workers.dev` preview)
+it serves the files, the note at `/investors/`, and the two `/api/` routes. `npm run test:worker` checks every
 case; CI runs it with the build.
 `www.saekhi.com` redirects to `saekhi.com`.
 
@@ -255,9 +256,12 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
   versions upload`, which refuses a D1 binding without one. If the binding is
   ever missing, the form says it could not reach the list and offers to send
   the same thing by email - nothing typed is lost.
-- **No page shows the count** today. `src/lib/waitlist.ts` still holds the
-  rule the earlier home page kept: only from `SHOW_FROM` (50), and below
-  that what joining gets you instead.
+- **The investor note shows the count**, and no other page does: only from
+  `SHOW_FROM` (100, since 4 Dec 2026, the owner: "Show it From 100+ and it'll
+  grow if we'll have more waitlist") in `src/lib/waitlist.ts`. Below that it
+  shows no number at all. The investors host answers `GET /api/waitlist`
+  itself, so the note reads the count from its own address; joining and the
+  export are only on `saekhi.com`.
 - **To get the list:** the dashboard's D1 console
   (`SELECT email, platform, beta FROM waitlist`), or
   `npx wrangler d1 execute saekhi-waitlist --remote --command "SELECT ..."`,
@@ -323,7 +327,7 @@ system and the mistakes not to repeat.
 
 **Still to fill in** (each is visible on the page in square brackets):
 
-- the investor note: the number of campuses and the daily-user target the
-  round aims for, and a yes from each advisor named there before it is sent
-  to anyone;
+- the investor note: a yes from each advisor named there before it is sent
+  to anyone (since 4 Dec 2026 it states no user count and no ask, the
+  owner's call);
 - the privacy policy: the minimum age.

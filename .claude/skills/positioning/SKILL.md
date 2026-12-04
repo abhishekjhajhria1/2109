@@ -221,7 +221,7 @@ things in as they arrive and keeping the plan current on its own.
 
 | Claim | Source |
 |---|---|
-| 15 students use Saekhi every day | The owner, October 2026. **Not on saekhi.com** since 30 Oct 2026, the owner's call (`dec-site-no-count`); the investor note and emails are the owner's choice each time |
+| 15 students use Saekhi every day | The owner, October 2026. **Not on saekhi.com** since 30 Oct 2026, the owner's call (`dec-site-no-count`); **not on the investor note** since 4 Dec 2026 either (`dec-investor-note-no-numbers`), which shows the live waitlist count from 100 instead; emails are the owner's choice each time |
 | 43.3M students in Indian higher education | AISHE 2021-22 |
 | About 33 cents of cloud AI per active student a month | Our estimate; state the assumption (20 requests a day, ~3,000 tokens in and 500 out, Claude Haiku 5.5 list price) |
 | Test counts | Measure on the day; never copy an old number |

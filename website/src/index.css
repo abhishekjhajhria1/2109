@@ -810,16 +810,6 @@ details.at-once::details-content {
   animation-play-state: paused !important;
 }
 
-/* Bars that grow from the left once their card is seen. */
-.js [data-reveal] .grow-x {
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 1.2s var(--ease-out) var(--d, 0ms);
-}
-.js [data-reveal].in .grow-x {
-  transform: none;
-}
-
 /* Below the first screen, a section is laid out and painted only as it
    comes near. */
 .lazy-section {
@@ -854,7 +844,6 @@ details.at-once::details-content {
   @view-transition {
     navigation: none;
   }
-  .js [data-reveal] .grow-x { transform: none; }
   html { scroll-behavior: auto; }
   .js [data-reveal] { opacity: 1; transform: none; transition: none; }
   .marquee { animation: none; }

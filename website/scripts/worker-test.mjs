@@ -113,6 +113,13 @@ const checks = [
   ["an address a spreadsheet would run joins", () => worker.fetch(post({ email: "=1+1@example.com" }), live), '200 {"ok":true,"position":4,"count":4,"already":false}'],
   ["the count", () => worker.fetch(new Request(`${SITE}/api/waitlist`), live), '200 {"ok":true,"count":4}'],
   ["www moves to saekhi.com", () => worker.fetch(new Request("https://www.saekhi.com/api/waitlist"), live), "301 "],
+  ["the investor note reads the count on its own host", () => worker.fetch(new Request("https://investors.saekhi.com/api/waitlist"), live), '200 {"ok":true,"count":4}'],
+  [
+    "the investors host cannot join",
+    () => worker.fetch(new Request("https://investors.saekhi.com/api/waitlist", { method: "POST", headers: { "content-type": "application/json", origin: "https://investors.saekhi.com" }, body: JSON.stringify({ email: "inv@example.com" }) }), live),
+    "301 ", // the export check below still finds four rows, so nothing joined
+  ],
+  ["nor export", () => worker.fetch(new Request("https://investors.saekhi.com/api/waitlist/export", { headers: { authorization: "Bearer s3cret-token" } }), { ...live, WAITLIST_ADMIN_TOKEN: "s3cret-token" }), "301 "],
   ["no token set: no export", () => worker.fetch(new Request(`${SITE}/api/waitlist/export`), live), '404 {"ok":false,"error":"not-found"}'],
   ["the wrong token", () => worker.fetch(new Request(`${SITE}/api/waitlist/export`, { headers: { authorization: "Bearer nope" } }), { ...live, WAITLIST_ADMIN_TOKEN: "s3cret-token" }), '401 {"ok":false,"error":"unauthorized"}'],
   [
