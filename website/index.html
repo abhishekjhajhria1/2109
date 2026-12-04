@@ -20,7 +20,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- The film plays only for those who want motion and can afford the bytes; everyone else gets five stills
      with the same words (reduced motion, Save-Data, or no scripts at all). Decided here, before the first paint. -->
-<script>(function(){var r=document.documentElement;r.classList.add("js");var c=navigator.connection,sd=c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||""));if(!sd&&!matchMedia("(prefers-reduced-motion: reduce)").matches)r.classList.add("film-on");try{var w=localStorage.getItem("saekhi-story-who");if(w==="student"||w==="work"||w==="everyone")r.setAttribute("data-who",w)}catch(e){}})()</script>
+<script>(function(){var r=document.documentElement;r.classList.add("js");var c=navigator.connection,sd=c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||""));if(!sd&&!matchMedia("(prefers-reduced-motion: reduce)").matches)r.classList.add("film-on")})()</script>
 <link rel="preload" as="image" type="image/avif" href="/assets/film-1/stills/poster-m.avif" media="(orientation: portrait) and (max-width: 699px)" fetchpriority="high">
 <link rel="preload" as="image" type="image/avif" href="/assets/film-1/stills/poster-d.avif" media="not all and (orientation: portrait) and (max-width: 699px)" fetchpriority="high">
 <script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/investors*"}}]},"eagerness":"conservative"}]}</script>
@@ -30,15 +30,6 @@
 <a class="skip" href="#what">Skip the film</a>
 <header class="bar" id="bar">
   <a class="wordmark" href="#top" aria-label="Saekhi, back to the top">Saekhi</a>
-  <div class="who">
-    <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span id="whoName">For everyone</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
-    <div class="menu" id="whoMenu" role="group" aria-label="Whose day the page follows" hidden>
-      <p>Whose day should the film follow?</p>
-      <button type="button" data-who="student" aria-pressed="false">A student's</button>
-      <button type="button" data-who="work" aria-pressed="false">Someone at work</button>
-      <button type="button" data-who="everyone" aria-pressed="true">Anyone's</button>
-    </div>
-  </div>
   <a class="btn" href="#join"><span class="long">Join the waitlist</span><span class="short">Join</span></a>
 </header>
 

@@ -23,8 +23,8 @@ let ok = 0;
 let total = cases.length;
 
 // Whose day the home page follows (story.js), from the network a visit comes
-// from. The city never decides it (4 Dec 2026): a home or mobile network in a
-// city full of offices is still anyone, and a campus there is still a student.
+// from. Students first (dec-site-no-chooser, 4 Dec 2026): only a company's own
+// network turns it to a working day; the city never decides it.
 const { storyFor } = await import("../story.js");
 const stories = [
   [{ asOrganization: "Indian Institute of Technology Bombay", city: "Mumbai" }, "student"],
@@ -33,12 +33,12 @@ const stories = [
   [{ asOrganization: "Indian Institute of Science", city: "Bengaluru" }, "student"],
   [{ asOrganization: "Infosys Limited", city: "Mysuru" }, "work"],
   [{ asOrganization: "Tata Consultancy Services Limited", city: "Pune" }, "work"],
-  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "everyone"],
-  [{ asOrganization: "Bharti Airtel Ltd.", city: "Jaipur" }, "everyone"],
-  [{ asOrganization: "Google LLC", city: "Lucknow" }, "everyone"],
-  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "everyone"],
-  [{ city: "Gurugram" }, "everyone"],
-  [{}, "everyone"],
+  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "student"],
+  [{ asOrganization: "Bharti Airtel Ltd.", city: "Jaipur" }, "student"],
+  [{ asOrganization: "Google LLC", city: "Lucknow" }, "student"],
+  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "student"],
+  [{ city: "Gurugram" }, "student"],
+  [{}, "student"],
 ];
 for (const [cf, want] of stories) {
   const got = storyFor(cf).who, pass = got === want;
@@ -47,7 +47,7 @@ for (const [cf, want] of stories) {
 }
 {
   const r = await worker.fetch(new Request("https://saekhi.com/api/story"), env), j = await r.json();
-  const pass = j.who === "everyone" && r.headers.get("cache-control") === "private, no-store";
+  const pass = j.who === "student" && r.headers.get("cache-control") === "private, no-store";
   total++; ok += pass; console.log(pass ? "pass" : "FAIL", "/api/story ->", JSON.stringify(j), r.headers.get("cache-control"));
 }
 for (const [u, want] of cases) {

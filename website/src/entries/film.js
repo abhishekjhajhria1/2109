@@ -12,13 +12,10 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
 // ------------------------------------------------------------------ whose day
-// The visitor's own choice is kept in their browser; without one, /api/story
-// guesses from the kind of network (story.js) and the guess is not kept.
-const KEY = "saekhi-story-who";
-const NAME = { student: "For students", work: "For work", everyone: "For everyone" };
-let who = root.getAttribute("data-who");
-let chose = !!who;
-if (!NAME[who]) who = "everyone";
+// The site picks for the visitor and leans to students (dec-site-no-chooser,
+// 4 Dec 2026): a student's day, unless /api/story (story.js) sees a company's
+// own network. Nothing is asked and nothing is stored.
+let who = "student";
 
 function words() { return FILM[who]; }
 function apply() {
@@ -28,36 +25,13 @@ function apply() {
     const text = path === "illustrations" ? ILLUSTRATIONS : path.split(".").reduce((o, k) => (o ? o[k] : undefined), w);
     if (typeof text === "string" && el.textContent !== text) el.textContent = text;
   }
-  $("#whoName").textContent = NAME[who];
-  for (const b of $$("#whoMenu [data-who]")) b.setAttribute("aria-pressed", String(b.dataset.who === who));
   film?.refresh();
 }
 
-const chip = $("#whoChip"), menu = $("#whoMenu");
-function openMenu(open) {
-  menu.hidden = !open;
-  chip.setAttribute("aria-expanded", String(open));
-  if (open) $("[aria-pressed='true']", menu)?.focus();
-}
-chip.addEventListener("click", () => openMenu(menu.hidden));
-menu.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-who]");
-  if (!b) return;
-  who = b.dataset.who; chose = true;
-  try { localStorage.setItem(KEY, who); } catch {}
-  apply();
-  openMenu(false);
-  chip.focus();
-});
-addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { openMenu(false); chip.focus(); } });
-addEventListener("pointerdown", (e) => { if (!menu.hidden && !e.target.closest(".who")) openMenu(false); });
-
-if (!chose) {
-  fetch("/api/story", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((b) => { if (!chose && b && NAME[b.who] && b.who !== who) { who = b.who; apply(); } })
-    .catch(() => {});
-}
+fetch("/api/story", { cache: "no-store" })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((b) => { if (b && b.who === "work" && who !== "work") { who = "work"; apply(); } })
+  .catch(() => {});
 
 // ------------------------------------------------------------------ the film
 const bar = $("#bar"), filmEl = $("#film"), note = $("#noteIll"), cue = $("#cue");

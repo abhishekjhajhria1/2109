@@ -10,8 +10,10 @@
 //   check it; a card whose line leaves EVERYTHING leaves the film. Nothing
 //   here is Building now or Next: no re-planning the whole day.
 // - `problem` is under six words, `done` under eight.
-// - Three kinds of visitor, guessed by /api/story (story.js) and changeable
-//   on the page: a student's day, a working day, anyone's day.
+// - The site picks for the visitor (dec-site-no-chooser, 4 Dec 2026): a
+//   student's day, or a working day when /api/story (story.js) sees a
+//   company's own network. There is no chooser on the page; the `everyone`
+//   set is no longer shown and goes when the film's words are rewritten.
 // - The people are illustrations, and the page says so (ILLUSTRATIONS).
 
 export type Persona = "student" | "work" | "everyone";
