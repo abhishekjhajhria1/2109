@@ -4,12 +4,11 @@ import { Button } from "@/components/ui/button";
 import { BETA_MAIL } from "@/lib/utils";
 
 // The contact page in the home page's look (src/film/film.css): the film's
-// still under the address, then the two ways in as one editorial row - a
-// hairline above each, small capitals, a Newsreader headline and the words in
-// ivory at .7, as the home page's .verbs and .promises are set. No boxes and no
-// icons. The gold is only the address's underline, the one thing to do here.
-const group = "border-t border-border py-[clamp(22px,3vw,34px)]";
-
+// still under the address, then a hairline where the still ends (as each
+// section.after begins) and the two ways in side by side - small capitals, a
+// Newsreader headline and the words in ivory at .7, as the home page's .verbs
+// are set; on a phone a hairline between them. No boxes and no icons. The gold
+// is the small capitals and the address's underline, the one thing to do here.
 export default function Contact() {
   return (
     <Page
@@ -28,15 +27,15 @@ export default function Contact() {
         </>
       }
     >
-      <section className="pb-[clamp(84px,14vh,160px)] pt-[clamp(56px,9vh,96px)]">
+      <section className="border-t border-border py-[clamp(84px,14vh,160px)]">
         <div className="container grid gap-x-[clamp(28px,4vw,64px)] md:grid-cols-2">
-          <Reveal className={group}>
+          <Reveal>
             <div id="beta">
               <p className="kick">Students</p>
               <h2 className="mt-[18px] text-[clamp(30px,3.4vw,46px)] leading-[1.05]">Join the waitlist, or the beta</h2>
               <p className="mt-3 max-w-[34rem] text-muted-foreground">
                 Join the waitlist with your email, and we write once when Saekhi is in the stores. For the Android beta now
-                (Android 13 or newer, on a 64-bit phone), write and tell us what you are studying.
+                (Android 13 or newer, on a <span className="whitespace-nowrap">64-bit</span> phone), write and tell us what you are studying.
               </p>
               <div className="mt-[26px] flex flex-wrap gap-2.5">
                 <Button href="/#join" arrow>
@@ -48,7 +47,7 @@ export default function Contact() {
               </div>
             </div>
           </Reveal>
-          <Reveal delay={80} className={group}>
+          <Reveal delay={80} className="max-md:mt-[clamp(22px,3vw,34px)] max-md:border-t max-md:border-border max-md:pt-[clamp(22px,3vw,34px)]">
             <div id="feedback">
               <p className="kick">Everyone else</p>
               <h2 className="mt-[18px] text-[clamp(30px,3.4vw,46px)] leading-[1.05]">Ideas, bugs, partnerships</h2>
