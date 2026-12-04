@@ -109,13 +109,15 @@ function Opening() {
   ];
   return (
     <>
-      {/* The still from the film, with the note's label, its headline and the two ways in over it. */}
-      <section className="page-still">
+      {/* The still from the film, with the note's label, its headline and the
+          two ways in over it. The whole first screen, as the home page's first
+          still is: the note is the investors host's only page. */}
+      <section className="page-still min-h-[100vh] min-h-[100svh]">
         <StillPicture name="investors" />
         <div className="shade" aria-hidden="true" />
         {/* A dark shade a little higher than the shared one: on a phone the
             headline climbs past the middle of the picture. */}
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-3/4 bg-gradient-to-t from-background/70 to-transparent" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 z-[1] h-2/3 bg-gradient-to-t from-background/60 to-transparent" />
         <div className="words">
           <p className="kick">A note for investors &middot; Pre-seed &middot; October 2026</p>
           <h1>
