@@ -443,13 +443,17 @@
   }
   /* Over a page's still the shade is deeper at the bottom left, where the
      words sit, so every line reaches 4.5:1 over the brightest part of the
-     picture behind it (measured on each page at 1440x900 and 390x844). */
+     picture behind it (measured on each page at 1440x900 and 390x844). The
+     top layer is a little deeper than the plain .shade's, for the bar's
+     links: the light behind "Home" on /work held it to 4.6:1 at .6, and at
+     .66 every bar word's 5th-percentile pixel is 4.96:1 or more on every
+     page, at 1920, 1440, 1280, 1024, 800 and 390 wide (4 Dec 2026). */
   .page-still .shade {
     z-index: 1;
     background:
       linear-gradient(to top, rgb(5 6 8 / 0.86) 0%, rgb(5 6 8 / 0.62) 30%, rgb(5 6 8 / 0) 68%),
       linear-gradient(to right, rgb(5 6 8 / 0.45), rgb(5 6 8 / 0) 55%),
-      linear-gradient(to bottom, rgb(5 6 8 / 0.6), rgb(5 6 8 / 0) 26%);
+      linear-gradient(to bottom, rgb(5 6 8 / 0.66), rgb(5 6 8 / 0) 26%);
   }
   .page-still .words {
     position: relative;
