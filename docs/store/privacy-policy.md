@@ -18,10 +18,11 @@ studying with someone, connectors, your own AI key, Saekhi Horizon, busy
 replies, texts you ask for, and pairing your browser. You can turn each of
 them off. Reporting an AI answer sends that answer, only when you tap it.
 What our hosts keep for these, you can delete from the app or by writing to
-us; a report about an AI answer is kept for 90 days, and Horizon's count of
-your answers for two days. A reply or text already sent, and what an AI
-provider or AI app has already received, we cannot take back. A few things the phone fetches from the
-internet are listed below, with what each one sees.
+us; a report about an AI answer is kept for 90 days, and our relay's daily
+counts of your answers and reports for two days. A reply or text already
+sent, and what an AI provider or AI app has already received, we cannot take
+back. A few things the phone fetches from the internet are listed below,
+with what each one sees.
 
 ## What stays on your phone
 
@@ -101,9 +102,12 @@ internet are listed below, with what each one sees.
   about is kept, on your phone, and nothing is sent.
 - **Your calendar's busy times**, only if you turned on *Plan around your
   calendar*: when each event starts and ends, never its name, place or who
-  is there. Read on your phone to plan around and not kept, except today's,
-  which are kept on your phone while *Messages while you're busy* is on, so
-  it knows when you are busy. An AI app connected to *Your day* sees each
+  is there. Read on your phone to plan around and not kept, except today's
+  still to come: they stay on your phone in the copy the home-screen widgets
+  draw from, replaced as the day changes, and while *Messages while you're
+  busy* is on they are also kept with its settings, so it knows when you are
+  busy, and Android's backup carries them with those settings. An AI app
+  connected to *Your day* sees each
   one as Busy, with its time and length.
 - **Sleep sensed by the phone**, only if you turned on *No watch? Let the
   phone tell*: Google's Sleep API tells Saekhi when the phone thinks you
@@ -139,10 +143,11 @@ internet are listed below, with what each one sees.
 ## What can leave your phone, and only if you turn it on
 
 1. **Studying with someone.** If you study with someone, our host [party
-   host address] keeps your email (to sign you in, with a code sent by our
-   mail provider, Brevo), your phone's public key, the name you offer, the
-   names of groups you make, who you study with, your codes, and the boxes
-   you share, each with the day it was sealed, which the person it is for
+   host address] keeps your email (to sign you in, with a code our mail
+   provider, Brevo, sends to that address under its own terms), your phone's
+   public key, the name you offer, the names of groups you make or join, who
+   you study with or share with (one person, a group or a guardian), when
+   your account and each of these began, your codes, and the boxes you share, each with the day it was sealed, which the person it is for
    sees. A box says which topics you have met, and how well you hold them if
    you chose that. It is sealed on your phone so that only the person you
    shared it with can open it; the host cannot read it. Delete your account
@@ -197,8 +202,10 @@ internet are listed below, with what each one sees.
    deletes them.
 5. **Reporting an AI answer.** *Report this answer*, under an AI answer from
    Horizon or from your own key, sends our relay that answer, the reason you
-   chose, what it was for and which AI gave it, without that random number. We keep a report for 90 days, so we can look into it, and then it
-   is deleted.
+   chose, what it was for and which AI gave it, with that random number so
+   no one sends too many; the relay counts your reports for the day and
+   deletes that count after two days. We keep the report itself for 90 days,
+   without that number, so we can look into it, and then it is deleted.
 6. **Busy replies.** If you also turn on *Tell them you're busy*, Saekhi
    replies for you when someone you picked writes while you are busy: at
    most once to each person in each busy stretch, through the app they wrote
@@ -209,10 +216,11 @@ internet are listed below, with what each one sees.
    one's name and number, from Android's contact picker) and your sentence
    are kept on your phone with your settings, and are never sent to us. With
    *Messages while you're busy* on, you can also tap a reply yourself under
-   a message in *While you were busy* on Today: it goes at once to that
-   person through the app they wrote from, as a message from you; if that
-   app no longer offers a reply, it opens written in WhatsApp for someone on
-   your list, or is copied for you to paste.
+   a message in *While you were busy*, under *Needs you* on Today: it goes at
+   once to that person through the app they wrote from, as a message from
+   you; if that app no longer offers a reply, it opens written in WhatsApp
+   for someone on your list with a number, or goes to Android's share sheet
+   if Saekhi cannot use the number, and is otherwise copied for you to paste.
 7. **Texts you ask for.** If Saekhi is your phone's assistant and you turn on
    *Send texts for me*, a message Saekhi drafts for someone on your list who
    has a number can go as an SMS from your phone. It goes when you tap *Text*
@@ -224,7 +232,7 @@ internet are listed below, with what each one sees.
    number Saekhi cannot use, the words go to Android's share sheet, or to
    your email app for an email, and you choose where they go.
 8. **Your browser.** If you pair Saekhi's browser extension with your phone
-   (Settings, Connectors, *Your browser*, after the same six digits show on
+   (Settings, Connectors, *Pair a browser*, after the same six digits show on
    both screens), the two swap everything Saekhi has recorded on each, such
    as your notes, saves and reviews, sealed, straight over the Wi-Fi network
    they share, and only while the app is open. It passes through no server of
