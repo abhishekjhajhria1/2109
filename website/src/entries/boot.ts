@@ -74,6 +74,45 @@ function smoothScroll() {
  * a page is opened at #s8, or its address changes to it.
  */
 function linksIntoDetails() {
+  let flight = 0;
+
+  /** Scroll the line to the middle, and keep aiming at it until it holds still. */
+  const bring = (target: Element) => {
+    const mine = ++flight;
+    const behavior: ScrollBehavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+    const aim = () => target.scrollIntoView({ block: "center", behavior });
+    const where = () => target.getBoundingClientRect().top + window.scrollY;
+    // A section below the first screen is laid out only as it comes near
+    // (.lazy-section), so one the page passes on the way can grow and move
+    // the line. The reader's own scroll ends the chase.
+    const done = new AbortController();
+    const stop = () => done.abort();
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
+      window.addEventListener(type, stop, { passive: true, signal: done.signal });
+    }
+    let at = where();
+    let y = window.scrollY;
+    let calm = 0;
+    let frames = 0;
+    const follow = () => {
+      if (done.signal.aborted || mine !== flight || ++frames > 300) return stop();
+      const now = where();
+      if (Math.abs(now - at) > 1) {
+        at = now;
+        calm = 0;
+        aim();
+      } else if (window.scrollY === y) {
+        if (++calm > 12) return stop();
+      } else {
+        calm = 0;
+      }
+      y = window.scrollY;
+      requestAnimationFrame(follow);
+    };
+    aim();
+    requestAnimationFrame(follow);
+  };
+
   const land = (hash: string) => {
     let id = "";
     try {
@@ -88,8 +127,7 @@ function linksIntoDetails() {
     details.classList.add("at-once");
     details.open = true;
     requestAnimationFrame(() => {
-      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      target.scrollIntoView({ block: "center", behavior: still ? "instant" : "smooth" });
+      bring(target);
       requestAnimationFrame(() => details.classList.remove("at-once"));
     });
     return true;
@@ -107,7 +145,7 @@ function linksIntoDetails() {
   });
   window.addEventListener("hashchange", () => land(location.hash));
 
-  // Opened at #s8: once the page is drawn and its type has loaded, so the line does not move after.
+  // Opened at #s8: once the page is drawn and its type has loaded.
   if (!location.hash) return;
   const hash = location.hash;
   let tries = 0;
