@@ -6,7 +6,7 @@
 <title>Saekhi - your week, carried</title>
 <meta name="description" content="Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, reminds you at the right moment, keeps up when things change, and helps you do your best and keep improving. Made for students, useful to anyone with a full day. Built in India.">
 <link rel="canonical" href="https://saekhi.com/">
-<meta name="theme-color" content="#08111f">
+<meta name="theme-color" content="#050608">
 <meta property="og:site_name" content="Saekhi">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://saekhi.com/">
@@ -21,121 +21,189 @@
 <!-- The film plays only for those who want motion and can afford the bytes; everyone else gets five stills
      with the same words (reduced motion, Save-Data, or no scripts at all). Decided here, before the first paint. -->
 <script>(function(){var r=document.documentElement;r.classList.add("js");var c=navigator.connection,sd=c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||""));if(!sd&&!matchMedia("(prefers-reduced-motion: reduce)").matches)r.classList.add("film-on")})()</script>
-<link rel="preload" as="image" type="image/avif" href="/assets/film-1/stills/poster-m.avif" media="(orientation: portrait) and (max-width: 699px)" fetchpriority="high">
-<link rel="preload" as="image" type="image/avif" href="/assets/film-1/stills/poster-d.avif" media="not all and (orientation: portrait) and (max-width: 699px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/avif" href="/assets/film-2/stills/poster-m.avif" media="(orientation: portrait) and (max-width: 699px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/avif" href="/assets/film-2/stills/poster-d.avif" media="not all and (orientation: portrait) and (max-width: 699px)" fetchpriority="high">
 <script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/investors*"}}]},"eagerness":"conservative"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Saekhi","url":"https://saekhi.com/","logo":"https://saekhi.com/apple-touch-icon.png","email":"hello@saekhi.com","founder":{"@type":"Person","name":"Abhishek Jhajhria"}},{"@type":"SoftwareApplication","name":"Saekhi","operatingSystem":"Android 13 or newer","applicationCategory":"LifestyleApplication","description":"A personal assistant on your phone: it catches what comes at you from every app, plans your day, keeps up when things move, and helps you keep getting better.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}]}</script>
 </head>
 <body>
-<a class="skip" href="#what">Skip the film</a>
+<a class="skip" href="#tomorrow">Skip the film</a>
 <header class="bar" id="bar">
   <a class="wordmark" href="#top" aria-label="Saekhi, back to the top">Saekhi</a>
+  <a class="how" href="#tomorrow">Try it</a>
   <a class="btn" href="#join"><span class="long">Join the waitlist</span><span class="short">Join</span></a>
 </header>
 
 <main id="top">
-<!-- The film: one sticky stage; the section's height is the scroll the film takes (src/film/player.js). -->
-<section class="film" id="film" aria-label="Saekhi, in five scenes">
+<!-- The film: one sticky stage; the section's height is the scroll the film takes (src/film/player.js).
+     A scale model of a student's day, then five places at full size, in the order of the day. -->
+<section class="film" id="film" aria-label="Saekhi, a day in seven shots">
   <div class="stage" id="stage">
     <picture aria-hidden="true">
-      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/poster-m.avif">
-      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/poster-m.webp">
-      <source type="image/avif" srcset="/assets/film-1/stills/poster-d.avif">
-      <img src="/assets/film-1/stills/poster-d.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/poster-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/poster-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/poster-d.avif">
+      <img src="/assets/film-2/stills/poster-d.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
     </picture>
     <canvas id="screen" aria-hidden="true"></canvas>
-    <div class="veil" aria-hidden="true"></div>
+    <img class="without" id="without" alt="" aria-hidden="true" decoding="async">
+    <div class="shade" aria-hidden="true"></div>
+    <div class="places" id="places" aria-hidden="true"></div>
     <div class="cards" id="cards" aria-hidden="true"></div>
-    <div class="white" id="white" aria-hidden="true"></div>
+    <div class="dip" id="dip" aria-hidden="true"></div>
     <div class="beat" data-beat="s1">
-      <h1 data-w="s1.headline">Your week is too much to carry.</h1>
-      <p data-w="s1.line">Saekhi is a personal assistant on your phone, for anyone with a full day.</p>
+      <h1 data-w="s1.headline">Your semester is too much to carry.</h1>
+      <p data-w="s1.line">Saekhi is a personal assistant on your phone, made for the week a student actually has.</p>
     </div>
+    <div class="beat" data-beat="q"><h2 data-w="q.headline">Every place wants something from you.</h2></div>
     <div class="beat" data-beat="s2"><h2 data-w="s2.headline">Saekhi carries it.</h2></div>
     <div class="beat" data-beat="s3">
       <h2 data-w="s3.headline">From every app, into one day.</h2>
-      <p data-w="s3.line">Share the photo, the chat or the note and Saekhi finds the time, puts it in today's plan and rings at the time you said.</p>
+      <p data-w="s3.line">Share the message from the class group and Saekhi finds the time, puts it in today's plan and rings at the time you said.</p>
+    </div>
+    <div class="beat" data-beat="court">
+      <h2 data-w="court.headline">One thing next, and the reason why.</h2>
+      <p data-w="court.line">And every reminder answered Done or Later, right from the notification.</p>
+    </div>
+    <div class="beat" data-beat="fork">
+      <h2 data-w="fork.headline">What can wait, when the day won't fit.</h2>
+      <p data-w="fork.line">And never what's due today.</p>
     </div>
     <div class="beat" data-beat="s4">
       <h2 data-w="s4.headline">Do your best, and keep improving.</h2>
-      <p data-w="s4.line">Saekhi sizes your goals to your real weeks, checks in once a week, and brings back what you learn just before you'd forget it.</p>
+      <p data-w="s4.line">Saekhi keeps your phone quiet for the block you planned, lays the road to your exam, and brings back what you learn just before you'd forget it.</p>
     </div>
-    <div class="beat" data-beat="s5">
-      <h2 data-w="s5.headline">Less on your mind. More in it.</h2>
-      <p data-w="s5.line">Join the waitlist with your email, and we write once, when Saekhi is in the stores.</p>
-      <a class="btn" href="#join">Join the waitlist</a>
+    <div class="beat title" data-beat="s5">
+      <div class="name"><b>Saekhi</b><p class="kick">A personal assistant on your phone</p></div>
+      <div class="after-line">
+        <h2 data-w="s5.headline">Less on your mind. More in it.</h2>
+        <p data-w="s5.line">Join the waitlist with your email, and we write once, when Saekhi is in the stores.</p>
+        <div class="acts"><a class="btn" href="#join">Join the waitlist</a><a class="btn line" href="#tomorrow">Try it on tomorrow</a></div>
+        <a class="again" href="#top">Watch it again</a>
+      </div>
     </div>
+    <nav class="rail" id="rail" aria-label="The day, by the hour">
+      <a href="#film" data-part="m1"><span>The day</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="a1"><span>8:05</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="c1"><span>12:40</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="f1"><span>1:15</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="l1"><span>3:00</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="n1"><span>11:30</span><i aria-hidden="true"></i></a>
+    </nav>
+    <button class="hold" id="hold" type="button" inert><i aria-hidden="true"></i>Hold: this place without Saekhi</button>
     <p class="note-ill" id="noteIll" data-w="illustrations">The people in the film are illustrations.</p>
-    <i class="cue" id="cue" aria-hidden="true"></i>
+    <i class="cue" id="cue" aria-hidden="true">SCROLL</i>
   </div>
 </section>
 
-<!-- The same five beats as stills: shown instead of the film under reduced motion, Save-Data or no scripts. -->
-<ol class="stills" aria-label="Saekhi, in five scenes">
+<!-- The same film as seven stills: shown instead of it under reduced motion, Save-Data or no scripts. -->
+<ol class="stills" aria-label="Saekhi, a day in seven stills">
   <li class="still">
     <picture>
-      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-1-m.avif">
-      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-1-m.webp">
-      <source type="image/avif" srcset="/assets/film-1/stills/beat-1-d.avif">
-      <img src="/assets/film-1/stills/beat-1-d.webp" alt="A white twisting tower at blue hour, its windows lit, above a long pool, with a city skyline behind." width="1600" height="900">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/model-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/model-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/model-d.avif">
+      <img src="/assets/film-2/stills/model-d.webp" alt="A scale model of a student's district on a black stone plinth at night: hostel, chai stall, metro viaduct, college, canteen, library and coaching tower, with brass streets." width="1600" height="900">
     </picture>
-    <div class="veil" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
     <div class="words">
-      <h1 data-w="s1.headline">Your week is too much to carry.</h1>
-      <p data-w="s1.line">Saekhi is a personal assistant on your phone, for anyone with a full day.</p>
+      <h1 data-w="s1.headline">Your semester is too much to carry.</h1>
+      <p data-w="s1.line">Saekhi is a personal assistant on your phone, made for the week a student actually has.</p>
     </div>
   </li>
   <li class="still">
     <picture>
-      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-2-m.avif">
-      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-2-m.webp">
-      <source type="image/avif" srcset="/assets/film-1/stills/beat-2-d.avif">
-      <img src="/assets/film-1/stills/beat-2-d.webp" alt="Moving along the pool toward the tower's lit door." width="1600" height="900" loading="lazy">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/lit-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/lit-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/lit-d.avif">
+      <img src="/assets/film-2/stills/lit-d.webp" alt="The same model from above, a line of gold light drawn through its streets from place to place." width="1600" height="900" loading="lazy">
     </picture>
-    <div class="veil" aria-hidden="true"></div>
-    <div class="words"><h2 data-w="s2.headline">Saekhi carries it.</h2></div>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words"><h2 data-w="q.headline">Every place wants something from you.</h2><p data-w="s2.headline">Saekhi carries it.</p></div>
   </li>
   <li class="still">
     <picture>
-      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-3-m.avif">
-      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-3-m.webp">
-      <source type="image/avif" srcset="/assets/film-1/stills/beat-3-d.avif">
-      <img src="/assets/film-1/stills/beat-3-d.webp" alt="Inside, a tall white atrium. A soft warm light crosses it; amber sheets of paper drift around people on the balconies, and where the light has passed they settle into neat white stacks." width="1600" height="900" loading="lazy">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/arcade-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/arcade-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/arcade-d.avif">
+      <img src="/assets/film-2/stills/arcade-d.webp" alt="A long concrete arcade in the monsoon rain, wet black stone underfoot, a gold line running down a brass inlay to a phone and a page lying in line with it." width="1600" height="900" loading="lazy">
     </picture>
-    <div class="veil" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
     <div class="words">
       <h2 data-w="s3.headline">From every app, into one day.</h2>
-      <p data-w="s3.line">Share the photo, the chat or the note and Saekhi finds the time, puts it in today's plan and rings at the time you said.</p>
+      <p data-w="s3.line">Share the message from the class group and Saekhi finds the time, puts it in today's plan and rings at the time you said.</p>
     </div>
   </li>
   <li class="still">
     <picture>
-      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-4-m.avif">
-      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-4-m.webp">
-      <source type="image/avif" srcset="/assets/film-1/stills/beat-4-d.avif">
-      <img src="/assets/film-1/stills/beat-4-d.webp" alt="Seen from behind her shoulder, a student at a table on a balcony, her papers in one white stack, getting on with the first thing." width="1600" height="900" loading="lazy">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/court-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/court-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/court-d.avif">
+      <img src="/assets/film-2/stills/court-d.webp" alt="A brick court open to a noon sky, seen from above: round openings in the walls, a stair's shadow on the black floor, and the gold line with two pages squared onto it." width="1600" height="900" loading="lazy">
     </picture>
-    <div class="veil" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="court.headline">One thing next, and the reason why.</h2>
+      <p data-w="court.line">And every reminder answered Done or Later, right from the notification.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/fork-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/fork-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/fork-d.avif">
+      <img src="/assets/film-2/stills/fork-d.webp" alt="A street under concrete beams striped with sun. The gold line goes on; a branch of plain brass turns aside to a page set down at the end of a stone table." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="fork.headline">What can wait, when the day won't fit.</h2>
+      <p data-w="fork.line">And never what's due today.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/canyon-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/canyon-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/canyon-d.avif">
+      <img src="/assets/film-2/stills/canyon-d.webp" alt="A canyon of books: terraced shelves rise on both sides to a slot of sky, and the gold line climbs a stair at the far end into the light." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
     <div class="words">
       <h2 data-w="s4.headline">Do your best, and keep improving.</h2>
-      <p data-w="s4.line">Saekhi sizes your goals to your real weeks, checks in once a week, and brings back what you learn just before you'd forget it.</p>
+      <p data-w="s4.line">Saekhi keeps your phone quiet for the block you planned, lays the road to your exam, and brings back what you learn just before you'd forget it.</p>
     </div>
   </li>
   <li class="still">
     <picture>
-      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-5-m.avif">
-      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-1/stills/beat-5-m.webp">
-      <source type="image/avif" srcset="/assets/film-1/stills/beat-5-d.avif">
-      <img src="/assets/film-1/stills/beat-5-d.webp" alt="The atrium from above, calm, every balcony softly lit." width="1600" height="900" loading="lazy">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/terrace-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/terrace-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/terrace-d.avif">
+      <img src="/assets/film-2/stills/terrace-d.webp" alt="A roof terrace at night over a city of warm lights. The gold line crosses the floor and opens into one level line along the parapet." width="1600" height="900" loading="lazy">
     </picture>
-    <div class="veil" aria-hidden="true"></div>
+    <div class="shade" aria-hidden="true"></div>
     <div class="words">
       <h2 data-w="s5.headline">Less on your mind. More in it.</h2>
-      <p data-w="s5.line">Join the waitlist with your email, and we write once, when Saekhi is in the stores.</p>
+        <p data-w="s5.line">Join the waitlist with your email, and we write once, when Saekhi is in the stores.</p>
       <a class="btn" href="#join">Join the waitlist</a>
     </div>
   </li>
 </ol>
+
+<section class="after tomorrow" id="tomorrow" aria-labelledby="tmTitle">
+  <div class="wrap">
+    <p class="kick">Your turn</p>
+    <h2 class="lede" id="tmTitle">What's on your mind <em>tomorrow?</em></h2>
+    <p class="sub">Type one thing at a time. The reader inside the Saekhi app finds the time in it and lays it on the line.</p>
+    <form class="field" autocomplete="off">
+      <label class="sr" for="tmIn">One thing on your mind tomorrow</label>
+      <input id="tmIn" type="text" enterkeyhint="done" placeholder="Call home at 9 pm" maxlength="140" spellcheck="false">
+    </form>
+    <p class="hint">Or try <button type="button" data-try="Pay the hostel fee by Friday">Pay the hostel fee by Friday</button> or <button type="button" data-try="Lab viva tomorrow at 11">Lab viva tomorrow at 11</button></p>
+    <ol class="day" aria-label="Your tomorrow, as Saekhi read it"></ol>
+    <p class="status" aria-live="polite"></p>
+    <p class="small">This runs in your browser. Nothing you type is sent anywhere or kept.</p>
+  </div>
+</section>
 
 <section class="after" id="what" aria-labelledby="whatTitle">
   <div class="wrap">
@@ -144,10 +212,10 @@
     <div class="does">
       <figure>
         <picture>
-          <source type="image/avif" srcset="/assets/film-1/stills/beat-4-m.avif">
-          <img src="/assets/film-1/stills/beat-4-m.webp" alt="" width="506" height="900" loading="lazy" decoding="async">
+          <source type="image/avif" srcset="/assets/film-2/stills/canyon-m.avif">
+          <img src="/assets/film-2/stills/canyon-m.webp" alt="" width="506" height="900" loading="lazy" decoding="async">
         </picture>
-        <figcaption>From the film. The people in it are illustrations.</figcaption>
+        <figcaption>From the film: the book canyon, 3:00 pm.</figcaption>
       </figure>
       <div>
         <ol class="verbs">
@@ -196,7 +264,7 @@
       <details><summary>Does it read my messages or my screen?</summary><p>Your screen, only when you hand it over, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting, the gym, Study mode or your sleep hours and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere.</p></details>
       <details><summary>Is it a chatbot?</summary><p>No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can type what you need in Ask, and it offers the change for one tap.</p></details>
       <details><summary>Why not a calendar or a to-do app?</summary><p>Use them too. But they only hold what you type in. Saekhi takes things in as they arrive from any app, finds their dates and times, plans the day around your classes or meetings, and keeps today's plan in front of you.</p></details>
-      <details><summary>Who is it for?</summary><p>Anyone with a full day. It started with college students, and on the first day it asks whether you study, work or both, and plans around the answer.</p></details>
+      <details><summary>Who is it for?</summary><p>Students first: it started with college students. It is useful to anyone with a full day, and on the first day it asks whether you study, work or both, and plans around the answer.</p></details>
     </div>
   </div>
 </section>

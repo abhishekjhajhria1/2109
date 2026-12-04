@@ -1,9 +1,11 @@
 // saekhi.com's home page: the scroll film, whose day it follows, the waitlist.
 // The film itself is src/film/player.js; the words are src/content/film.ts.
 import "@fontsource-variable/geist";
+import "@fontsource-variable/newsreader/opsz.css";
 import "../film/film.css";
 import Lenis from "lenis";
 import { startFilm } from "../film/player.js";
+import { startTomorrow } from "../film/tomorrow.js";
 import { FILM, ILLUSTRATIONS } from "../content/film";
 import { EVERYTHING_COUNT } from "../content/home";
 
@@ -34,24 +36,46 @@ fetch("/api/story", { cache: "no-store" })
   .catch(() => {});
 
 // ------------------------------------------------------------------ the film
-const bar = $("#bar"), filmEl = $("#film"), note = $("#noteIll"), cue = $("#cue");
+const bar = $("#bar"), filmEl = $("#film"), note = $("#noteIll"), cue = $("#cue"), rail = $("#rail");
 let film = null;
 if (root.classList.contains("film-on")) {
   film = startFilm({
     section: filmEl,
     canvas: $("#screen"),
-    white: $("#white"),
+    veil: $("#dip"),
     cardsLayer: $("#cards"),
+    placesLayer: $("#places"),
     beats: Object.fromEntries($$(".film .beat").map((el) => [el.dataset.beat, el])),
+    rail,
+    hold: $("#hold"),
+    without: $("#without"),
     words,
+    places: () => words().places,
     onBeat(pos) {
       // the illustrations line stands beside the named cards, while they are on screen
-      note.classList.toggle("on", pos.part === "s1" || pos.part === "s3" || pos.part === "s4");
+      note.classList.toggle("on", ["a1", "c1", "f1", "l1"].includes(pos.part));
       cue.style.opacity = pos.p > 0.04 ? "0" : "1";
     },
   });
+  // the visitor's own hour on the rail: the last chapter whose hour has come (their clock; nothing is sent)
+  const HOURS = { m1: 0, a1: 485, c1: 760, f1: 795, l1: 900, n1: 1410 };
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  let here = "m1";
+  for (const [part, at] of Object.entries(HOURS)) if (m >= at) here = part;
+  const a = rail?.querySelector(`[data-part="${here}"]`);
+  if (a) { const n = document.createElement("em"); n.className = "now"; n.textContent = "now"; a.appendChild(n); a.setAttribute("aria-label", `${a.textContent.replace("now", "").trim()}, your hour now`); }
+  // a jump to any hour of the day
+  for (const el of $$("[data-part]", rail)) {
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      const y = film.jump(el.dataset.part);
+      if (lenis) lenis.scrollTo(y, { duration: 1.4 });
+      else scrollTo({ top: y, behavior: "smooth" });
+    });
+  }
 }
 apply();
+startTomorrow($("#tomorrow"));
 
 // the header turns solid once the film is behind the visitor
 function header() {
@@ -68,7 +92,7 @@ if (film && matchMedia("(pointer: fine)").matches) {
   const loop = (t) => { lenis.raf(t); requestAnimationFrame(loop); };
   requestAnimationFrame(loop);
 }
-for (const a of $$('a[href^="#"]')) {
+for (const a of $$('a[href^="#"]:not([data-part])')) {
   a.addEventListener("click", (e) => {
     const id = a.getAttribute("href").slice(1);
     const target = id === "top" ? document.body : document.getElementById(id);

@@ -142,7 +142,7 @@ and the `constellation` AVD already exists, and
 | Build or fix a drag, swipe, sheet or hold | `gestures` (then `apple-feel` for the Flutter side) |
 | Look up Apple's spring values, momentum projection, materials or type tracking | `apple-design` |
 | Turn the owner's design corrections into written rules | `learn-taste` (only when asked) |
-| Touch the 3D world on saekhi.com (three.js), or make it look richer or less poorly built | `web-3d-world` |
+| Bring real-time 3D (three.js) back to saekhi.com - the home page is a pre-rendered film since 4 Dec 2026 (`website/src/film/`) | `web-3d-world` |
 
 `taste` and `ship-check` are the two most often skipped and the two most often
 needed: one decides whether the work should exist, the other whether it is

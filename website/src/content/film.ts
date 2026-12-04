@@ -1,8 +1,11 @@
-// The words of the home page film (dec-site-masterpiece-film, 4 Dec 2026): a
-// white twisting tower at blue hour, then a white atrium where Saekhi, a soft
-// warm-white light, settles people's problems. Every word the film says is
-// here, in one place, so it can be read against the `positioning` skill and
-// against EVERYTHING in home.ts in one sitting.
+// The words of the home page film (dec-site-model-film, 4 Dec 2026): a scale
+// model of a student's district on a black stone plinth, where the day's places
+// ask one after another and Saekhi's line of lamp-gold light draws through the
+// streets connecting them; then five full-size spaces in the hours of the day -
+// the monsoon arcade (8:05), the noon court (12:40), the pergola street where
+// the line forks (1:15), the book canyon (3:00), the night terrace (11:30).
+// Every word the film says is here, in one place, so it can be read against the
+// `positioning` skill and against EVERYTHING in home.ts in one sitting.
 //
 // The rules these words keep:
 // - A card's `done` is something the beta does today. `from` names the line
@@ -12,17 +15,17 @@
 // - `problem` is under six words, `done` under eight.
 // - The site picks for the visitor (dec-site-no-chooser, 4 Dec 2026): a
 //   student's day, or a working day when /api/story (story.js) sees a
-//   company's own network. There is no chooser on the page; the `everyone`
-//   set is no longer shown and goes when the film's words are rewritten.
+//   company's own network. There is no chooser on the page.
+// - A place in the model is a name and an hour, never a claim.
 // - The people are illustrations, and the page says so (ILLUSTRATIONS).
 
-export type Persona = "student" | "work" | "everyone";
+export type Persona = "student" | "work";
 
-/** Where a card is pinned in the film: two lit windows of the tower in the
- *  opening (w1, w2), three people on balconies in the atrium, cleared in this
- *  order as Saekhi's light passes (p0, p1, p2), and one person at a table
- *  whose problems settle (student) - a young woman in the film, so her card
- *  names a woman in every set. */
+/** Where a card is pinned in the film: the message and the screenshot on the
+ *  arcade's wet floor (w1, w2), the report and the call home in the noon court
+ *  (p0, p1), the piece the fork sets aside on the pergola street (p2), and the
+ *  card back on the line in the book canyon (student) - a young woman's, so her
+ *  card names a woman in every set. */
 export type Anchor = "w1" | "w2" | "p0" | "p1" | "p2" | "student";
 
 export type Card = {
@@ -39,20 +42,41 @@ export type Card = {
 
 export type Beat = { headline: string; line?: string };
 
+/** A place in the model: its name and hour as the line reaches it; `min` is
+ *  minutes after midnight, for marking the visitor's own hour (their clock). */
+export type Place = { id: string; label: string; time: string; min: number };
+
 export type FilmWords = {
   cards: Record<Anchor, Card>;
+  places: Place[];
   s1: Required<Beat>;
+  q: Beat;
   s2: Beat;
   s3: Required<Beat>;
+  court: Required<Beat>;
+  fork: Beat;
   s4: Required<Beat>;
   s5: Required<Beat>;
 };
 
 export const ANCHORS: Anchor[] = ["w1", "w2", "p0", "p1", "p2", "student"];
 
+/** The chapters on the hour rail. */
+export const RAIL = [
+  { part: "m1", label: "The day" },
+  { part: "a1", label: "8:05" },
+  { part: "c1", label: "12:40" },
+  { part: "f1", label: "1:15" },
+  { part: "l1", label: "3:00" },
+  { part: "n1", label: "11:30" },
+];
+
 export const ILLUSTRATIONS = "The people in the film are illustrations.";
 
 const S2: Beat = { headline: "Saekhi carries it." };
+const Q: Beat = { headline: "Every place wants something from you." };
+const COURT = { headline: "One thing next, and the reason why.", line: "And every reminder answered Done or Later, right from the notification." };
+const FORK: Beat = { headline: "What can wait, when the day won't fit.", line: "And never what's due today." };
 const S5 = {
   headline: "Less on your mind. More in it.",
   line: "Join the waitlist with your email, and we write once, when Saekhi is in the stores.",
@@ -104,15 +128,28 @@ export const FILM: Record<Persona, FilmWords> = {
         from: "What you learn comes back just before you'd forget it",
       },
     },
+    places: [
+      { id: "hostel", label: "Hostel", time: "6:40 am", min: 400 },
+      { id: "chai", label: "Chai stall", time: "7:30 am", min: 450 },
+      { id: "metro", label: "Metro", time: "8:05 am", min: 485 },
+      { id: "college", label: "College", time: "9:30 am", min: 570 },
+      { id: "canteen", label: "Canteen", time: "1:15 pm", min: 795 },
+      { id: "library", label: "Library", time: "3:00 pm", min: 900 },
+      { id: "coaching", label: "Coaching", time: "6:00 pm", min: 1080 },
+      { id: "night", label: "Back home", time: "11:30 pm", min: 1410 },
+    ],
     s1: {
       headline: "Your semester is too much to carry.",
       line: "Saekhi is a personal assistant on your phone, made for the week a student actually has.",
     },
+    q: Q,
     s2: S2,
     s3: {
       headline: "From every app, into one day.",
       line: "Share the message from the class group and Saekhi finds the time, puts it in today's plan and rings at the time you said.",
     },
+    court: COURT,
+    fork: FORK,
     s4: {
       headline: "Do your best, and keep improving.",
       line: "Saekhi keeps your phone quiet for the block you planned, lays the road to your exam, and brings back what you learn just before you'd forget it.",
@@ -165,79 +202,31 @@ export const FILM: Record<Persona, FilmWords> = {
         from: "What you learn comes back just before you'd forget it",
       },
     },
+    places: [
+      { id: "hostel", label: "Home", time: "7:00 am", min: 420 },
+      { id: "chai", label: "Chai stall", time: "8:00 am", min: 480 },
+      { id: "metro", label: "Metro", time: "8:40 am", min: 520 },
+      { id: "college", label: "Office", time: "9:30 am", min: 570 },
+      { id: "canteen", label: "Canteen", time: "1:15 pm", min: 795 },
+      { id: "library", label: "Meeting rooms", time: "3:00 pm", min: 900 },
+      { id: "coaching", label: "Evening class", time: "7:00 pm", min: 1140 },
+      { id: "night", label: "Back home", time: "11:30 pm", min: 1410 },
+    ],
     s1: {
       headline: "Your sprint is too much to carry.",
       line: "Saekhi is a personal assistant on your phone, for a working day that never stays the way it started.",
     },
+    q: Q,
     s2: S2,
     s3: {
       headline: "From every app, into one day.",
       line: "Share the email, the screenshot or the voice note and Saekhi finds the time, puts it in today's plan and rings at the time you said.",
     },
+    court: COURT,
+    fork: FORK,
     s4: {
       headline: "Do your best, and keep improving.",
       line: "Saekhi keeps your phone quiet for the block you planned, lays the road to the role you want, and brings back what you learn just before you'd forget it.",
-    },
-    s5: S5,
-  },
-
-  everyone: {
-    cards: {
-      w1: {
-        id: "everyone-w1",
-        problem: "School circular in a screenshot",
-        who: "Meera, a parent",
-        done: "The fee and due date pulled out",
-        from: "Pulls the deadlines, meeting links, forms, numbers and fees out of a screenshot or PDF, each one tap from use",
-      },
-      w2: {
-        id: "everyone-w2",
-        problem: "Dentist date lost in chat",
-        who: "Sana, freelance designer",
-        done: "Sent to the calendar in one tap",
-        from: "Dates go to your calendar in one tap",
-      },
-      p0: {
-        id: "everyone-p0",
-        problem: "Money gone, no idea where",
-        who: "Rohan, runs a shop",
-        done: "Each spend said, then one tap",
-        from: "A spending log: say “spent 120 on lunch” and tap",
-      },
-      p1: {
-        id: "everyone-p1",
-        problem: "Shift ran two hours over",
-        who: "A day like Asha's",
-        done: "What didn't get done moved to tomorrow",
-        from: "What didn't get done moves to tomorrow",
-      },
-      p2: {
-        id: "everyone-p2",
-        problem: "Call Mum, again forgotten",
-        who: "Dev, new in the city",
-        done: "Said once; a task at 6 pm",
-        from: "“Remind me to call Mum at 6” becomes a task at 6 pm",
-      },
-      student: {
-        id: "everyone-student",
-        problem: "Night-class notes keep slipping",
-        who: "Nisha, learning on the side",
-        done: "Cards from his notes, back on time",
-        from: "Cards made from your notes, linked back to them",
-      },
-    },
-    s1: {
-      headline: "Your week is too much to carry.",
-      line: "Saekhi is a personal assistant on your phone, for anyone with a full day.",
-    },
-    s2: S2,
-    s3: {
-      headline: "From every app, into one day.",
-      line: "Share the photo, the chat or the note and Saekhi finds the time, puts it in today's plan and rings at the time you said.",
-    },
-    s4: {
-      headline: "Do your best, and keep improving.",
-      line: "Saekhi sizes your goals to your real weeks, checks in once a week, and brings back what you learn just before you'd forget it.",
     },
     s5: S5,
   },
