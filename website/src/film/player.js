@@ -247,9 +247,28 @@ export function startFilm({ section, canvas, veil, cardsLayer, placesLayer, beat
       el.querySelector("b").textContent = done ? w.done : w.problem;
       el.querySelector("span").textContent = done ? "Saekhi" : w.who;
       const cw = el.offsetWidth || 220, ch = el.offsetHeight || 52;
-      const left = clamp(at[0] - 12, 10, W - cw - 10);
-      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(clamp(at[1] - ch - 28, 72, H - ch - 10))}px)`;
+      let left = clamp(at[0] - 12, 10, W - cw - 10);
+      let top = clamp(at[1] - ch - 28, 72, H - ch - 10), drop = 26;
+      // a card never sits on the words of the beat on screen. Beside the words if it fits (its stem still
+      // drops at the piece's x); otherwise above them (on a phone the words span the width), where its stem
+      // shortens or goes when the piece it belongs to is no longer just below it
+      const lines = wordsLines();
+      const hits = (x, y) => lines.filter((r) => x < r.right + 14 && x + cw > r.left - 14 && y < r.bottom + 10 && y + ch + drop > r.top - 10);
+      const hit = hits(left, top);
+      if (hit.length) {
+        const beside = Math.max(...hit.map((r) => r.right)) + 22;
+        const room = W - (W > 900 ? 150 : 10); // the hour rail stands at the right on a wide screen
+        if (beside + cw <= room && beside - at[0] < 200 && !hits(beside, top).length) left = beside;
+        else {
+          top = Math.min(...lines.map((r) => r.top)) - ch - 18;
+          const gap = at[1] - (top + ch);
+          drop = gap > 0 && gap <= 48 ? gap : 0;
+          if (top < 72) { el.classList.remove("on"); continue; }
+        }
+      }
+      el.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
       el.style.setProperty("--stem", `${Math.round(at[0] - left)}px`);
+      el.style.setProperty("--drop", `${Math.round(drop)}px`);
     }
   }
 
@@ -334,13 +353,27 @@ export function startFilm({ section, canvas, veil, cardsLayer, placesLayer, beat
   }
 
   // ---------------------------------------------------------------- the words of each beat
+  let shown = null; // the beat most on screen, whose box the cards keep clear of
   function beatsAt(pos) {
+    let best = 0; shown = null;
     for (const [id, el] of Object.entries(beats)) {
       const v = BEATS[id] ? BEATS[id](pos.part, pos.t) : 0;
       el.style.opacity = v.toFixed(3);
       el.style.visibility = v > 0.01 ? "visible" : "hidden";
       el.inert = v < 0.5;
+      if (v > 0.3 && v > best && !el.classList.contains("title")) { best = v; shown = el; }
     }
+  }
+  // the lines of type themselves, not the beat's box: a card may sit beside a short headline line
+  const range = document.createRange();
+  function wordsLines() {
+    if (!shown) return [];
+    const s = canvas.getBoundingClientRect(), out = [];
+    for (const el of shown.querySelectorAll("h1, h2, p")) {
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) out.push({ left: r.left - s.left, right: r.right - s.left, top: r.top - s.top, bottom: r.bottom - s.top });
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- each frame of the page
@@ -368,9 +401,11 @@ export function startFilm({ section, canvas, veil, cardsLayer, placesLayer, beat
     want = { shot, f: Math.round(f) };
     draw(shot, f);
     veil.style.opacity = dark.toFixed(3);
+    // cards and places sit above the words' dark pool, so the dip to black fades them itself
+    cardsLayer.style.opacity = placesLayer.style.opacity = (1 - dark).toFixed(3);
+    beatsAt(pos);
     cards(shot, f);
     placesAt(shot, f);
-    beatsAt(pos);
     railAt(pos);
     holdAt(pos);
     onBeat?.(pos);

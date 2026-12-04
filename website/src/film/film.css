@@ -90,7 +90,7 @@ p { margin: 0; text-wrap: pretty; }
 
 /* pinned words: a card is a line of type over the film, never a box. Hollow ring = what landed on someone;
    gold dot = what Saekhi did. A hairline stem drops to the piece it belongs to. */
-.cards, .places { position: absolute; inset: 0; pointer-events: none; }
+.cards, .places { position: absolute; inset: 0; pointer-events: none; z-index: 3; } /* above the words' dark pool */
 .fcard {
   position: absolute; left: 0; top: 0; max-width: min(270px, 64vw);
   display: grid; grid-template-columns: 10px auto; column-gap: 11px; align-items: start;
@@ -105,7 +105,7 @@ p { margin: 0; text-wrap: pretty; }
 .fcard span { grid-column: 2; margin-top: 6px; font: 500 10.5px/1.2 var(--f-b); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); }
 .fcard.done span { color: var(--gold); }
 .fcard::after {
-  content: ""; position: absolute; left: var(--stem, 4px); top: 100%; width: 1px; height: 26px; margin-left: 0;
+  content: ""; position: absolute; left: var(--stem, 4px); top: 100%; width: 1px; height: var(--drop, 26px); margin-left: 0;
   background: linear-gradient(to bottom, rgba(243, 237, 227, 0.55), rgba(243, 237, 227, 0));
 }
 @media (max-width: 600px) { .fcard b { font-size: 16.5px; } }
@@ -130,8 +130,15 @@ p { margin: 0; text-wrap: pretty; }
 /* the words of each beat */
 .beat {
   position: absolute; left: var(--gut); right: var(--gut); bottom: calc(clamp(72px, 12vh, 120px) + env(safe-area-inset-bottom));
-  max-width: 36rem; opacity: 0; visibility: hidden;
+  max-width: 36rem; opacity: 0; visibility: hidden; isolation: isolate;
 }
+/* a soft dark pool behind the words, never a box: it follows the words wherever a beat sits, so a bright frame
+   (the pergola's tables, the canyon's shelves) cannot take their contrast below 4.5:1 */
+.beat::before {
+  content: ""; position: absolute; inset: -22% -16% -26% -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 68% at 44% 54%, rgba(5, 6, 8, 0.68) 0%, rgba(5, 6, 8, 0.6) 50%, rgba(5, 6, 8, 0.3) 78%, rgba(5, 6, 8, 0) 100%);
+}
+.beat.title::before { content: none; }
 .beat h1, .beat h2 { margin-top: 18px; font-size: clamp(36px, 5.2vw, 72px); line-height: 1.03; }
 .beat p { margin-top: 18px; font-size: clamp(15.5px, 1.3vw, 17.5px); line-height: 1.55; color: var(--ink-2); max-width: 31em; }
 .beat[data-beat="s1"] { top: calc(clamp(120px, 18vh, 170px) + env(safe-area-inset-top)); bottom: auto; max-width: 46rem; opacity: 1; visibility: visible; }
@@ -182,7 +189,7 @@ p { margin: 0; text-wrap: pretty; }
   .rail a { grid-template-columns: 1fr; justify-items: center; row-gap: 6px; padding: 6px 2px; font-size: 9.5px; letter-spacing: 0.08em; }
   .rail a i { grid-row: 1; }
   .rail a .now { position: static; transform: none; margin: 0; }
-  .beat { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .beat { bottom: calc(146px + env(safe-area-inset-bottom)); }
   .note-ill { bottom: calc(64px + env(safe-area-inset-bottom)); }
   .cue { display: none; }
 }
@@ -200,7 +207,7 @@ p { margin: 0; text-wrap: pretty; }
 .hold i { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 10px 2px rgba(242, 184, 102, 0.7); transition: all 0.18s; }
 .hold.down { box-shadow: inset 0 0 0 1px rgba(243, 237, 227, 0.7); }
 .hold.down i { background: none; box-shadow: inset 0 0 0 1px rgba(243, 237, 227, 0.85); }
-@media (max-width: 900px) { .hold { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+@media (max-width: 900px) { .hold { bottom: calc(86px + env(safe-area-inset-bottom)); } }
 
 /* ------------------------------------------------------------------ the stills, for reduced motion, Save-Data and no scripts */
 .stills { margin: 0; padding: 0; list-style: none; }
