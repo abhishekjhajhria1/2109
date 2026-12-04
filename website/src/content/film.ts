@@ -19,7 +19,8 @@ export type Persona = "student" | "work" | "everyone";
 /** Where a card is pinned in the film: two lit windows of the tower in the
  *  opening (w1, w2), three people on balconies in the atrium, cleared in this
  *  order as Saekhi's light passes (p0, p1, p2), and one person at a table
- *  whose problems settle (student). */
+ *  whose problems settle (student) - a young woman in the film, so her card
+ *  names a woman in every set. */
 export type Anchor = "w1" | "w2" | "p0" | "p1" | "p2" | "student";
 
 export type Card = {
@@ -96,8 +97,8 @@ export const FILM: Record<Persona, FilmWords> = {
       student: {
         id: "student-student",
         problem: "Quant slipping before CAT",
-        who: "Arjun, preparing for CAT",
-        done: "Cards back just before he'd forget",
+        who: "Ishita, preparing for CAT",
+        done: "Cards back just before she'd forget",
         from: "What you learn comes back just before you'd forget it",
       },
     },
@@ -157,8 +158,8 @@ export const FILM: Record<Persona, FilmWords> = {
       student: {
         id: "work-student",
         problem: "SQL slipping, new data role",
-        who: "Aman, first job",
-        done: "Back just before he'd forget it",
+        who: "Zoya, in her first job",
+        done: "Back just before she'd forget it",
         from: "What you learn comes back just before you'd forget it",
       },
     },
@@ -218,7 +219,7 @@ export const FILM: Record<Persona, FilmWords> = {
       student: {
         id: "everyone-student",
         problem: "Night-class notes keep slipping",
-        who: "Arjun, learning on the side",
+        who: "Nisha, learning on the side",
         done: "Cards from his notes, back on time",
         from: "Cards made from your notes, linked back to them",
       },
