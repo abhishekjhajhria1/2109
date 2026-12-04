@@ -153,7 +153,7 @@ export function HomeScreen() {
                 <span className="min-w-0 flex-1">
                   <span className={`${HEAD} block text-[21px] leading-[1.2] text-foreground/80`}>A calendar widget</span>
                   <span className="mt-1.5 block text-[15px] leading-relaxed text-muted-foreground">
-                    Your day's plan and the dates Saekhi found, on a calendar on your home screen. The app's next step.
+                    Today's plan, classes and gym, then what's due in the week ahead.
                   </span>
                 </span>
                 <Status state="next" className="mt-2" />

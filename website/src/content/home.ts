@@ -420,7 +420,7 @@ export const FAQ_HOME = [
 export const FAQ = [
   {
     q: "Can Saekhi do things for me?",
-    a: "Some today, and more soon. Saekhi plans your day, rings at the right moment, keeps what you hand over and brings back what you learned. Re-planning when things move, and reading your timetable, are what I'm building next. When something is out of reach, like booking a cab or paying fees, Saekhi says so plainly.",
+    a: "Some today, and more soon. Saekhi plans your day, rings at the right moment, keeps what you hand over and brings back what you learned. Re-planning the whole day when one thing moves is what I'm building next. When something is out of reach, like booking a cab or paying fees, Saekhi says so plainly.",
   },
   {
     q: "Is Saekhi a chatbot?",
@@ -432,12 +432,12 @@ export const FAQ = [
   },
   {
     q: "Does Saekhi watch what I do?",
-    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, your calendar's busy hours. Each is read on your phone to plan your day, never sent, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
+    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, your calendar's busy hours, what you copy, and messages while you're busy. Each is read on your phone, never sent, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {
     q: "Does Saekhi read my messages or my screen?",
-    a: "Your screen, only when you hand it over: a share, a selection, a screen you ask to keep, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting on your calendar, the gym, Study mode or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere. A message's words never make Saekhi do anything on its own.",
+    a: "Your screen, only when you hand it over: a share, a selection, a screen you ask to keep, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting on your calendar, the gym, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere. A message's words never make Saekhi do anything on its own.",
   },
   {
     q: "Who is Saekhi for?",

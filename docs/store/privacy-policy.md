@@ -79,17 +79,6 @@ the phone fetches from the internet are listed below, with what each one sees.
   Telegram, Signal, Instagram, Messenger and Discord, to tell you afterwards.
   That is kept on your phone for a day, then deleted, or when you tap
   *Done*; it is never sent anywhere. Android hides login codes from it.
-- **Busy replies**, only if you turned on *Tell them you're busy*: to the
-  people you picked from your contacts - never a group, an unknown number
-  or a business - Saekhi sends your own words with the time you are free,
-  once each while you are busy, through the app they wrote from. Saekhi
-  reads only the name and number of each person you pick; the list is kept
-  on your phone and never sent.
-- **Texts you ask for**, only if you turned on *Send texts for me* while
-  Saekhi is your phone's assistant: a message you asked Saekhi to send to
-  someone on your list goes as an SMS from your phone, after a few seconds
-  in which you can undo it. Otherwise a message opens in your own app for
-  you to send.
 - **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
   calendar app.
 - **Other apps' dictation, if Saekhi is your phone's assistant.** Android
@@ -100,18 +89,20 @@ the phone fetches from the internet are listed below, with what each one sees.
 
 ## What can leave your phone, and only if you turn it on
 
-1. **Studying with someone.** If you join a party, our host [party host
-   address] keeps your party code, who you study with, and the boxes you share.
+1. **Studying with someone.** If you study with someone, our host [party
+   host address] keeps your email (to sign you in, with a code sent by our
+   mail provider, Brevo), the name you offer, who you study with, your codes,
+   and the boxes you share.
    A box is sealed on your phone so that only the person you shared it with can
    open it; the host cannot read it. Delete your account in the app (*Delete
-   your account*) or at [deletion page URL], and the host deletes your code,
-   links and boxes.
+   your account*) or at [deletion page URL], and the host deletes all of it.
 2. **Connectors.** If you connect an AI app to what you studied, to your
    notes or to your day (what is left of today, the week ahead and what is
    due - never a calendar event's name or your exam's date) - each one a
    separate permission - an encrypted copy is kept on our
    connector host [connector host address] for the AI app you chose to read.
-   Turn a connector off and it is no longer offered.
+   The app you connected reads it under its own terms. Turn a connector off
+   and its copy is deleted from our host.
 3. **Your own AI key.** If you add a key for an AI provider (for example
    [providers offered]), the text you ask about is sent from your phone to that
    provider, under their terms, when you ask. Your key is kept in your phone's

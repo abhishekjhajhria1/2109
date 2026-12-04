@@ -66,7 +66,7 @@ function Kept() {
       <StatusBar />
       <div className="px-5 pt-6">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Your routine</p>
-        <p className="mt-1 font-serif text-[24px] leading-none tracking-tight">Mon to Thu, 6 pm</p>
+        <p className="mt-1 font-serif text-[24px] leading-none tracking-tight">Mon to Thu, evening</p>
       </div>
       <div className="mt-6 px-5">
         <p className="font-serif text-[44px] leading-none tracking-tight tabular-nums">9 of 15</p>
@@ -86,9 +86,6 @@ function Kept() {
         </span>
         <ChevronRight className="h-4 w-4 text-ink-soft" aria-hidden="true" />
       </div>
-      <p className="mt-auto px-5 pb-6 text-[11px] leading-snug text-ink-soft">
-        No bar, no ring, no percentage: a promise made smaller is a promise made true.
-      </p>
     </div>
   );
 }
