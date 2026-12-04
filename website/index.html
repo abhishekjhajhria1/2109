@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Saekhi - your week, carried</title>
-<meta name="description" content="Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day around your classes or meetings, keeps up when things move, and helps you keep getting better. Made for college students, useful to anyone with a full day. Free Android beta. Built in India.">
+<meta name="description" content="Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, reminds you at the right moment, keeps up when things change, and helps you do your best and keep improving. Made for students, useful to anyone with a full day. Built in India.">
 <link rel="canonical" href="https://saekhi.com/">
-<meta name="theme-color" content="#4c86c6">
+<meta name="theme-color" content="#050608">
 <meta property="og:site_name" content="Saekhi">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://saekhi.com/">
@@ -18,215 +18,297 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<script>(function(){var r=document.documentElement,c="auto";r.classList.add("js");try{var v=localStorage.getItem("saekhi-light");if(v==="day"||v==="night")c=v}catch(e){}var h=new Date().getHours(),n=h<6||h>=19;r.setAttribute("data-light",c==="auto"?(n?"night":"day"):c);r.setAttribute("data-light-choice",c)})()</script>
+<!-- The film plays only for those who want motion and can afford the bytes; everyone else gets five stills
+     with the same words (reduced motion, Save-Data, or no scripts at all). Decided here, before the first paint. -->
+<script>(function(){var r=document.documentElement;r.classList.add("js");var c=navigator.connection,sd=c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||""));if(!sd&&!matchMedia("(prefers-reduced-motion: reduce)").matches)r.classList.add("film-on")})()</script>
+<link rel="preload" as="image" type="image/avif" href="/assets/film-2/stills/poster-m.avif" media="(orientation: portrait) and (max-width: 699px)" fetchpriority="high">
+<link rel="preload" as="image" type="image/avif" href="/assets/film-2/stills/poster-d.avif" media="not all and (orientation: portrait) and (max-width: 699px)" fetchpriority="high">
 <script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/investors*"}}]},"eagerness":"conservative"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Saekhi","url":"https://saekhi.com/","logo":"https://saekhi.com/apple-touch-icon.png","email":"hello@saekhi.com","founder":{"@type":"Person","name":"Abhishek Jhajhria"}},{"@type":"SoftwareApplication","name":"Saekhi","operatingSystem":"Android 13 or newer","applicationCategory":"LifestyleApplication","description":"A personal assistant on your phone: it catches what comes at you from every app, plans your day, keeps up when things move, and helps you keep getting better.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}]}</script>
 </head>
 <body>
-<div class="bar wrap sky"><i class="prog" id="prog" aria-hidden="true"></i><div class="inner"><a class="logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
-  <div class="tools"><div class="who">
-    <button type="button" class="chip" id="whoChip" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu"><span class="x">Showing: </span><b id="whoName">Everyone</b> ▾</button>
-    <div class="whomenu" id="whoMenu" role="group" aria-label="Show the page for" hidden>
-      <p>Make this page about</p>
-      <button type="button" data-who="student">A college student</button>
-      <button type="button" data-who="engineer">An engineer</button>
-      <button type="button" data-who="manager">A manager</button>
-      <button type="button" data-who="general">Everyone</button>
+<a class="skip" href="#tomorrow">Skip the film</a>
+<header class="bar" id="bar">
+  <a class="wordmark" href="#top" aria-label="Saekhi, back to the top">Saekhi</a>
+  <a class="how" href="#tomorrow">Try it</a>
+  <a class="btn" href="#join"><span class="long">Join the waitlist</span><span class="short">Join</span></a>
+</header>
+
+<main id="top">
+<!-- The film: one sticky stage; the section's height is the scroll the film takes (src/film/player.js).
+     A scale model of a student's day, then five places at full size, in the order of the day. -->
+<section class="film" id="film" aria-label="Saekhi, a day in seven shots">
+  <div class="stage" id="stage">
+    <picture aria-hidden="true">
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/poster-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/poster-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/poster-d.avif">
+      <img src="/assets/film-2/stills/poster-d.webp" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
+    </picture>
+    <canvas id="screen" aria-hidden="true"></canvas>
+    <img class="without" id="without" alt="" aria-hidden="true" decoding="async">
+    <div class="shade" aria-hidden="true"></div>
+    <div class="places" id="places" aria-hidden="true"></div>
+    <div class="cards" id="cards" aria-hidden="true"></div>
+    <div class="dip" id="dip" aria-hidden="true"></div>
+    <div class="beat" data-beat="s1">
+      <h1 data-w="s1.headline">Your semester is too much to carry.</h1>
+      <p data-w="s1.line">Saekhi is a personal assistant on your phone, made for the week a student actually has.</p>
     </div>
-  </div>
-  <div class="light" role="group" aria-label="Day or night">
-    <button type="button" data-light-pick="auto" aria-pressed="true" title="Follow my clock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Auto</span></button>
-    <button type="button" data-light-pick="day" aria-pressed="false" title="Day"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg><span>Day</span></button>
-    <button type="button" data-light-pick="night" aria-pressed="false" title="Night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg><span>Night</span></button>
-  </div></div>
-</div></div>
-<p class="toast" id="toast" role="status" aria-live="polite"></p>
-
-<section class="storm" id="storm">
-  <div class="pin">
-    <canvas id="land" aria-hidden="true"></canvas>
-    <div class="wtags" id="tags1" aria-hidden="true"></div>
-    <div class="heads wrap"><div class="inner">
-      <div class="head head-a" id="headA">
-        <p class="kick" id="kicker">A personal assistant on your phone</p>
-        <h1 id="headline"><span class="split">Your day is</span> <span class="split c">too much</span><br><span class="split">to carry.</span></h1>
-        <p class="pain" id="pain">Classes, meetings, messages and promises, from a dozen apps.</p>
+    <div class="beat" data-beat="q"><h2 data-w="q.headline">Every place wants something from you.</h2></div>
+    <div class="beat" data-beat="s2"><h2 data-w="s2.headline">Saekhi carries it.</h2></div>
+    <div class="beat" data-beat="s3">
+      <h2 data-w="s3.headline">From every app, into one day.</h2>
+      <p data-w="s3.line">Share the message from the class group and Saekhi finds the time, puts it in today's plan and rings at the time you said.</p>
+    </div>
+    <div class="beat" data-beat="court">
+      <h2 data-w="court.headline">One thing next, and the reason why.</h2>
+      <p data-w="court.line">And every reminder answered Done or Later, right from the notification.</p>
+    </div>
+    <div class="beat" data-beat="fork">
+      <h2 data-w="fork.headline">What can wait, when the day won't fit.</h2>
+      <p data-w="fork.line">And never what's due today.</p>
+    </div>
+    <div class="beat" data-beat="s4">
+      <h2 data-w="s4.headline">Do your best, and keep improving.</h2>
+      <p data-w="s4.line">Saekhi keeps your phone quiet for the block you planned, lays the road to your exam, and brings back what you learn just before you'd forget it.</p>
+    </div>
+    <div class="beat title" data-beat="s5">
+      <div class="name"><b>Saekhi</b><p class="kick">A personal assistant on your phone</p></div>
+      <div class="after-line">
+        <h2 data-w="s5.headline">Less on your mind. More in it.</h2>
+        <p data-w="s5.line">Join the waitlist with your email, and we write once, when Saekhi is in the stores.</p>
+        <div class="acts"><a class="btn" href="#join">Join the waitlist</a><a class="btn line" href="#tomorrow">Try it on tomorrow</a></div>
+        <a class="again" href="#top">Watch it again</a>
       </div>
-      <div class="head head-m" id="headM">
-        <h1><span class="k">Saekhi</span> sorts it.</h1>
-        <p>Every message, deadline and promise, put in its place in your week.</p>
-      </div>
-      <div class="head head-b" id="headB">
-        <h1><span class="k">Saekhi</span> carries it.</h1>
-        <p id="carryLine">It catches what comes at you from every app, plans your day around it, and keeps up when things move.</p>
-        <a class="btn" href="#join">Join the waitlist <i>→</i></a>
-      </div>
-    </div></div>
-    <button type="button" class="scrollcue" id="skip">Scroll, or skip ahead<i></i></button>
-  </div>
-</section>
-
-<section class="marq" aria-label="Things that slip in a week">
-  <div class="track skew" id="m1"></div>
-  <div class="track rev skew" id="m2"></div>
-</section>
-
-<section class="say wrap">
-  <div class="inner">
-    <p class="label" style="margin-bottom:22px">Why it matters</p>
-    <p class="big" id="statement">A head holds about four things at once. A week hands you hundreds. It isn't you. It's the load, and Saekhi carries it so your head can do the work.</p>
-    <p class="src">Cowan, 2001: about four items in working memory. Harvard Business Review, 2022: nearly 1,200 app switches a day at work. PLOS ONE, 2020: most everyday slips are forgetting to do something.</p>
+    </div>
+    <nav class="rail" id="rail" aria-label="The day, by the hour">
+      <a href="#film" data-part="m1"><span>The day</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="a1"><span>8:05</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="c1"><span>12:40</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="f1"><span>1:15</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="l1"><span>3:00</span><i aria-hidden="true"></i></a>
+      <a href="#film" data-part="n1"><span>11:30</span><i aria-hidden="true"></i></a>
+    </nav>
+    <button class="hold" id="hold" type="button" inert><i aria-hidden="true"></i>Hold: this place without Saekhi</button>
+    <p class="note-ill" id="noteIll" data-w="illustrations">The people in the film are illustrations.</p>
+    <i class="cue" id="cue" aria-hidden="true">SCROLL</i>
   </div>
 </section>
 
-<section class="week" id="week">
-  <div class="head2 wrap"><div class="inner"><p class="label">A college student, an engineer and a manager</p><h2>Three weeks. One Saekhi.</h2></div></div>
-  <div class="htrack" id="htrack"></div>
-  <ol class="wdots" id="wdots" aria-hidden="true"><li>Mon</li><li>Tue</li><li>Wed</li><li>Thu</li><li>Fri</li></ol>
+<!-- The same film as seven stills: shown instead of it under reduced motion, Save-Data or no scripts. -->
+<ol class="stills" aria-label="Saekhi, a day in seven stills">
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/model-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/model-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/model-d.avif">
+      <img src="/assets/film-2/stills/model-d.webp" alt="A scale model of a student's district on a black stone plinth at night: hostel, chai stall, metro viaduct, college, canteen, library and coaching tower, with brass streets." width="1600" height="900">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h1 data-w="s1.headline">Your semester is too much to carry.</h1>
+      <p data-w="s1.line">Saekhi is a personal assistant on your phone, made for the week a student actually has.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/lit-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/lit-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/lit-d.avif">
+      <img src="/assets/film-2/stills/lit-d.webp" alt="The same model from above, a line of gold light drawn through its streets from place to place." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words"><h2 data-w="q.headline">Every place wants something from you.</h2><p data-w="s2.headline">Saekhi carries it.</p></div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/arcade-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/arcade-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/arcade-d.avif">
+      <img src="/assets/film-2/stills/arcade-d.webp" alt="A long concrete arcade in the monsoon rain, wet black stone underfoot, a gold line running down a brass inlay to a phone and a page lying in line with it." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="s3.headline">From every app, into one day.</h2>
+      <p data-w="s3.line">Share the message from the class group and Saekhi finds the time, puts it in today's plan and rings at the time you said.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/court-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/court-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/court-d.avif">
+      <img src="/assets/film-2/stills/court-d.webp" alt="A brick court open to a noon sky, seen from above: round openings in the walls, a stair's shadow on the black floor, and the gold line with two pages squared onto it." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="court.headline">One thing next, and the reason why.</h2>
+      <p data-w="court.line">And every reminder answered Done or Later, right from the notification.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/fork-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/fork-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/fork-d.avif">
+      <img src="/assets/film-2/stills/fork-d.webp" alt="A street under concrete beams striped with sun. The gold line goes on; a branch of plain brass turns aside to a page set down at the end of a stone table." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="fork.headline">What can wait, when the day won't fit.</h2>
+      <p data-w="fork.line">And never what's due today.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/canyon-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/canyon-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/canyon-d.avif">
+      <img src="/assets/film-2/stills/canyon-d.webp" alt="A canyon of books: terraced shelves rise on both sides to a slot of sky, and the gold line climbs a stair at the far end into the light." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="s4.headline">Do your best, and keep improving.</h2>
+      <p data-w="s4.line">Saekhi keeps your phone quiet for the block you planned, lays the road to your exam, and brings back what you learn just before you'd forget it.</p>
+    </div>
+  </li>
+  <li class="still">
+    <picture>
+      <source type="image/avif" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/terrace-m.avif">
+      <source type="image/webp" media="(orientation: portrait) and (max-width: 699px)" srcset="/assets/film-2/stills/terrace-m.webp">
+      <source type="image/avif" srcset="/assets/film-2/stills/terrace-d.avif">
+      <img src="/assets/film-2/stills/terrace-d.webp" alt="A roof terrace at night over a city of warm lights. The gold line crosses the floor and opens into one level line along the parapet." width="1600" height="900" loading="lazy">
+    </picture>
+    <div class="shade" aria-hidden="true"></div>
+    <div class="words">
+      <h2 data-w="s5.headline">Less on your mind. More in it.</h2>
+        <p data-w="s5.line">Join the waitlist with your email, and we write once, when Saekhi is in the stores.</p>
+      <a class="btn" href="#join">Join the waitlist</a>
+    </div>
+  </li>
+</ol>
+
+<section class="after tomorrow" id="tomorrow" aria-labelledby="tmTitle">
+  <div class="wrap">
+    <p class="kick">Your turn</p>
+    <h2 class="lede" id="tmTitle">What's on your mind <em>tomorrow?</em></h2>
+    <p class="sub">Type one thing at a time. The reader inside the Saekhi app finds the time in it and lays it on the line.</p>
+    <form class="field" autocomplete="off">
+      <label class="sr" for="tmIn">One thing on your mind tomorrow</label>
+      <input id="tmIn" type="text" enterkeyhint="done" placeholder="Call home at 9 pm" maxlength="140" spellcheck="false">
+    </form>
+    <p class="hint">Or try <button type="button" data-try="Pay the hostel fee by Friday">Pay the hostel fee by Friday</button> or <button type="button" data-try="Lab viva tomorrow at 11">Lab viva tomorrow at 11</button></p>
+    <ol class="day" aria-label="Your tomorrow, as Saekhi read it"></ol>
+    <p class="status" aria-live="polite"></p>
+    <p class="small">This runs in your browser. Nothing you type is sent anywhere or kept.</p>
+  </div>
 </section>
-<section class="yours wrap" id="yours">
-  <div class="inner">
-    <p class="label">Optional</p>
-    <h2>Want to see your own week?</h2>
-    <p class="yl">Pick one and the rest of the page becomes yours: your day, your problems, your roadmaps, your colours.</p>
-    <div class="picker" id="picker" role="group" aria-label="Show the week of">
+
+<section class="after" id="what" aria-labelledby="whatTitle">
+  <div class="wrap">
+    <h2 class="lede" id="whatTitle">A personal assistant on your phone. It takes care of the day, <em>and helps you do your best.</em></h2>
+    <p class="sub">Made for students, useful to anyone with a full day. Four things, all in the beta today.</p>
+    <div class="does">
+      <figure>
+        <picture>
+          <source type="image/avif" srcset="/assets/film-2/stills/canyon-m.avif">
+          <img src="/assets/film-2/stills/canyon-m.webp" alt="" width="506" height="900" loading="lazy" decoding="async">
+        </picture>
+        <figcaption>From the film: the book canyon, 3:00 pm.</figcaption>
+      </figure>
       <div>
-        <button type="button" data-who="student" aria-pressed="false">College student</button>
-        <button type="button" data-who="engineer" aria-pressed="false">Engineer</button>
-        <button type="button" data-who="manager" aria-pressed="false">Manager</button>
-        <button type="button" data-who="general" aria-pressed="true">Keep it general</button>
-      </div>
-    </div>
-    <a class="btn" href="#join" style="margin-top:26px">Or just join the waitlist <i>→</i></a>
-  </div>
-</section>
-
-<section class="corp wrap">
-  <div class="inner">
-    <div class="top">
-      <div><p class="label" id="corpLabel">For everyone in back-to-back meetings</p><h2 style="margin-top:14px" id="corpTitle">Back-to-back?<br><span>Built for that.</span></h2></div>
-      <p id="corpLead">Your calendar runs the day. Saekhi plans what's left around it, speaks for you while you're in a room, and weighs every new ask before you take it on.</p>
-    </div>
-  </div>
-  <div class="cal-scene" id="calScene">
-    <div class="cal-pin">
-      <div class="cal-grid">
-        <div class="cal panel" id="cal" aria-label="A day filling up"></div>
-        <div class="side">
-          <div class="pings panel" id="pings"><h3 id="pingsTitle">While you're in the 2 pm</h3>
-            <div class="reply" id="reply"><small>Sent for you, once, to the people you picked</small><span id="replyText">In a meeting till 3:30, will call you after.</span></div>
-          </div>
-          <div class="weigh panel"><h3>Before you say yes</h3><q id="ask">What if I start the vendor review, weekdays 2 hours a day?</q>
-            <div class="barrow"><span>Free time</span><span class="b"><i id="w1"></i></span></div>
-            <div class="barrow"><span>Gym</span><span class="b"><i id="w2"></i></span></div>
-            <div class="barrow"><span id="bar3">Time to learn</span><span class="b"><i id="w3"></i></span></div>
-            <p class="verdict" id="verdict">Your week, planned twice. You decide with the cost in front of you.</p>
-          </div>
-        </div>
+        <ol class="verbs">
+          <li>
+            <h3>Catches it.</h3>
+            <p>Share it from any app, hand over a screenshot or a PDF, or just say it. Saekhi finds the dates, times and places in what you keep.</p>
+          </li>
+          <li>
+            <h3>Plans it.</h3>
+            <p>A plan for today around what's due, one thing next with the reason why, and reminders you answer Done or Later right from the notification.</p>
+          </li>
+          <li>
+            <h3>Keeps up.</h3>
+            <p>Later is one tap. What didn't get done moves to tomorrow, and a quiet week loses nothing.</p>
+          </li>
+          <li>
+            <h3>Helps you do your best.</h3>
+            <p>What you learn comes back just before you'd forget it. Roadmaps for exams, careers and interview roles, and a quiet phone for the block you planned.</p>
+          </li>
+        </ol>
+        <p class="count"><span id="count">73</span> things it does in the beta today. <a href="/guide">See every one</a></p>
       </div>
     </div>
   </div>
-  <div class="roles" aria-label="Roadmaps"><div class="track" id="m3"></div></div>
-  <div class="inner cta-row"><a class="btn" href="#join">Join the waitlist <i>→</i></a><p id="rolesLine">65 roadmaps for engineers and managers. What you learn comes back just before you'd forget it.</p></div>
 </section>
 
-<section class="solve wrap">
-  <div class="inner">
-    <p class="label" id="solveLabel">Your problems, and what Saekhi does</p>
-    <h2 style="margin-top:14px" id="solveTitle">What it takes off your plate.</h2>
-    <div class="sgrid" id="sgrid"></div>
-    <div class="cta-row"><a class="btn ghost" href="#join">Get it when it's out <i>→</i></a><p>Every answer above works in the beta today.</p></div>
+<section class="after" id="yours" aria-labelledby="yoursTitle">
+  <div class="wrap">
+    <h2 class="lede" id="yoursTitle">AI on your phone, <em>the cloud if you ask.</em></h2>
+    <p class="sub">Saekhi reads the words in a screenshot, turns what you say into text and plans your day on the phone itself.</p>
+    <ul class="promises">
+      <li><b>Your notes live on your phone.</b><span>Saekhi works offline. No account needed.</span></li>
+      <li><b>What you share waits for you.</b><span>Tap Keep to save it. A link is kept at once, words and all.</span></li>
+      <li><b>Every signal starts off.</b><span>You turn each one on, and you can turn it off again.</span></li>
+      <li><b>No ads, analytics or tracking of ours.</b><span>Google's ML Kit tells Google how it performs.</span></li>
+    </ul>
   </div>
 </section>
 
-<section class="trust wrap" aria-label="What you can count on">
-  <div class="inner tgrid">
-    <div><b>Free in the beta</b><span>Android 13 or newer. No account needed.</span></div>
-    <div><b>Works offline</b><span>Everything stays on your phone.</span></div>
-    <div><b>Nothing kept without your tap</b><span>Every signal is off until you turn it on.</span></div>
-    <div><b>No ads, no tracking</b><span>No analytics, ever.</span></div>
-  </div>
-</section>
-
-<section class="nums wrap">
-  <div class="inner nrow">
-    <div><b data-count="73">73</b><span>things it does in the beta today</span></div>
-    <div><b data-count="65" id="roadNum">65</b><span id="roadLabel">roadmaps for your field</span></div>
-    <div><b>0</b><span>ads, trackers or analytics</span></div>
-  </div>
-</section>
-
-<section class="faq wrap" aria-labelledby="faqTitle">
-  <div class="inner">
-    <p class="label">Before you join</p>
-    <h2 id="faqTitle">Fair questions.</h2>
+<section class="after" id="faq" aria-labelledby="faqTitle">
+  <div class="wrap">
+    <h2 class="lede" id="faqTitle">Fair questions.</h2>
     <div class="qs">
       <details><summary>Is it free?</summary><p>Yes, during the beta. Anything that changes later will be said clearly, before it changes.</p></details>
       <details><summary>Which phones?</summary><p>The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist with your email, and we'll write once when it's there.</p></details>
-      <details><summary>Does it read my messages or my screen?</summary><p>Your screen, only when you hand it over, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting, the gym, Study mode or your sleep hours and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere.</p></details>
+      <details><summary>Does it read my messages or my screen?</summary><p>Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive, only if you turn on Messages while you're busy. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group.</p></details>
       <details><summary>Is it a chatbot?</summary><p>No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can type what you need in Ask, and it offers the change for one tap.</p></details>
       <details><summary>Why not a calendar or a to-do app?</summary><p>Use them too. But they only hold what you type in. Saekhi takes things in as they arrive from any app, finds their dates and times, plans the day around your classes or meetings, and keeps today's plan in front of you.</p></details>
-      <details><summary>Who is it for?</summary><p>Anyone with a full day. It started with college students, and on the first day it asks whether you study, work or both, and plans around the answer.</p></details>
+      <details><summary>Who is it for?</summary><p>Students first: it started with college students. It is useful to anyone with a full day, and on the first day it asks whether you study, work or both, and plans around the answer.</p></details>
     </div>
   </div>
 </section>
 
-<section class="close wrap" id="join">
-  <div class="inner">
-    <h2 id="closeLine">Less on your mind.<br><span>More in it.</span></h2>
-    <p>Free in the beta. Android 13 or newer. No account needed.</p>
+<section class="after join" id="join" aria-labelledby="joinTitle">
+  <div class="wrap">
+    <h2 class="lede" id="joinTitle">Get Saekhi first.</h2>
+    <p class="sub">Free in the beta. Android 13 or newer. No account needed.</p>
     <form class="wl" id="wl" action="/api/waitlist" method="post">
       <span class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></span>
       <div class="row">
         <label class="sr" for="wlEmail">Your email</label>
         <input type="email" id="wlEmail" name="email" required placeholder="you@example.com" autocomplete="email">
-        <button type="submit" id="magnet">Join the waitlist <i>→</i></button>
+        <button type="submit" class="btn">Join the waitlist</button>
       </div>
-      <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
+      <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store and the App Store. Nothing else.</p>
     </form>
   </div>
 </section>
+</main>
 
-<footer class="landfoot" id="foot">
-  <canvas id="land2" aria-hidden="true"></canvas>
-  <div class="wtags" id="tags2" aria-hidden="true"></div>
-  <form class="mess" id="mess" autocomplete="off">
-    <label for="messIn">What's on your plate? Saekhi sorts it into your next five days, right here in your browser.</label>
-    <div class="row">
-      <input id="messIn" name="mess" type="text" maxlength="240" placeholder="gym at 6, deck due friday, call mum tomorrow">
-      <button type="submit">Sort it</button>
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="wordmark" href="#top" aria-label="Saekhi, back to the top">Saekhi</a>
+      <p>A personal assistant on your phone. It takes care of the day, so your head can do the work.</p>
+      <small>The people in the film are illustrations. © 2026 Saekhi · Made in India</small>
     </div>
-    <p class="note" id="messNote" aria-live="polite">Nothing you type leaves this page. Tap the cloud to scatter it.</p>
-  </form>
-  <div class="lf wrap"><div class="inner">
-    <div class="lf-brand">
-      <a class="lf-logo" href="#storm" aria-label="Saekhi, back to the top">Saekhi<i></i></a>
-      <p>A personal assistant on your phone. It carries the day, so your head can do the work.</p>
-      <small>© 2026 Saekhi · Made in India</small>
-    </div>
-    <nav class="lf-cols" aria-label="More">
-      <div><h3>Saekhi</h3><a href="/guide">Everything it does</a><a href="/work">For engineers and managers</a><a href="#join">Join the waitlist</a></div>
-      <div><h3>Company</h3><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="mailto:hello@saekhi.com">hello@saekhi.com</a></div>
+    <nav aria-label="Saekhi">
+      <h3>Saekhi</h3>
+      <a href="/guide">Everything it does</a>
+      <a href="/work">For engineers and managers</a>
+      <a href="#join">Join the waitlist</a>
     </nav>
-  </div></div>
+    <nav aria-label="Company">
+      <h3>Company</h3>
+      <a href="/contact">Contact</a>
+      <a href="/privacy">Privacy</a>
+      <a href="mailto:hello@saekhi.com">hello@saekhi.com</a>
+    </nav>
+  </div>
 </footer>
+<div class="grain" aria-hidden="true"></div>
 
-
-<dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
-  <button type="button" class="x" id="sheetClose" aria-label="Close">×</button>
-  <h2 id="sheetTitle">Get Saekhi first.</h2>
-  <p class="sub">Free in the beta. Android 13 or newer. No account needed.</p>
-  <form class="wl" action="/api/waitlist" method="post">
-    <span class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></span>
-    <div class="row">
-      <label class="sr" for="wlEmail2">Your email</label>
-      <input type="email" id="wlEmail2" name="email" required placeholder="you@example.com" autocomplete="email">
-      <button type="submit">Join the waitlist <i>→</i></button>
-    </div>
-    <p class="note" aria-live="polite">We write once, when Saekhi is in the Play Store or App Store. Nothing else.</p>
-  </form>
-</dialog>
-
-<script type="module" src="/src/entries/cinema.js"></script>
+<script type="module" src="/src/entries/film.js"></script>
 </body>
 </html>

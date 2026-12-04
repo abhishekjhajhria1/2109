@@ -22,18 +22,23 @@ const cases = [
 let ok = 0;
 let total = cases.length;
 
-// Whose day the home page follows (story.js), from the network a visit comes from.
+// Whose day the home page follows (story.js), from the network a visit comes
+// from. Students first (dec-site-no-chooser, 4 Dec 2026): only a company's own
+// network turns it to a working day; the city never decides it.
 const { storyFor } = await import("../story.js");
 const stories = [
   [{ asOrganization: "Indian Institute of Technology Bombay", city: "Mumbai" }, "student"],
   [{ asOrganization: "ERNET India", city: "Delhi" }, "student"],
   [{ asOrganization: "University of Delhi" }, "student"],
+  [{ asOrganization: "Indian Institute of Science", city: "Bengaluru" }, "student"],
   [{ asOrganization: "Infosys Limited", city: "Mysuru" }, "work"],
-  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "work"],
-  [{ asOrganization: "Bharti Airtel Ltd.", city: "Jaipur" }, "everyone"],
-  [{ asOrganization: "Google LLC", city: "Lucknow" }, "everyone"],
-  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "work"],
-  [{}, "everyone"],
+  [{ asOrganization: "Tata Consultancy Services Limited", city: "Pune" }, "work"],
+  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "student"],
+  [{ asOrganization: "Bharti Airtel Ltd.", city: "Jaipur" }, "student"],
+  [{ asOrganization: "Google LLC", city: "Lucknow" }, "student"],
+  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "student"],
+  [{ city: "Gurugram" }, "student"],
+  [{}, "student"],
 ];
 for (const [cf, want] of stories) {
   const got = storyFor(cf).who, pass = got === want;
@@ -42,7 +47,7 @@ for (const [cf, want] of stories) {
 }
 {
   const r = await worker.fetch(new Request("https://saekhi.com/api/story"), env), j = await r.json();
-  const pass = j.who === "everyone" && r.headers.get("cache-control") === "private, no-store";
+  const pass = j.who === "student" && r.headers.get("cache-control") === "private, no-store";
   total++; ok += pass; console.log(pass ? "pass" : "FAIL", "/api/story ->", JSON.stringify(j), r.headers.get("cache-control"));
 }
 for (const [u, want] of cases) {
@@ -108,6 +113,13 @@ const checks = [
   ["an address a spreadsheet would run joins", () => worker.fetch(post({ email: "=1+1@example.com" }), live), '200 {"ok":true,"position":4,"count":4,"already":false}'],
   ["the count", () => worker.fetch(new Request(`${SITE}/api/waitlist`), live), '200 {"ok":true,"count":4}'],
   ["www moves to saekhi.com", () => worker.fetch(new Request("https://www.saekhi.com/api/waitlist"), live), "301 "],
+  ["the investor note reads the count on its own host", () => worker.fetch(new Request("https://investors.saekhi.com/api/waitlist"), live), '200 {"ok":true,"count":4}'],
+  [
+    "the investors host cannot join",
+    () => worker.fetch(new Request("https://investors.saekhi.com/api/waitlist", { method: "POST", headers: { "content-type": "application/json", origin: "https://investors.saekhi.com" }, body: JSON.stringify({ email: "inv@example.com" }) }), live),
+    "301 ", // the export check below still finds four rows, so nothing joined
+  ],
+  ["nor export", () => worker.fetch(new Request("https://investors.saekhi.com/api/waitlist/export", { headers: { authorization: "Bearer s3cret-token" } }), { ...live, WAITLIST_ADMIN_TOKEN: "s3cret-token" }), "301 "],
   ["no token set: no export", () => worker.fetch(new Request(`${SITE}/api/waitlist/export`), live), '404 {"ok":false,"error":"not-found"}'],
   ["the wrong token", () => worker.fetch(new Request(`${SITE}/api/waitlist/export`, { headers: { authorization: "Bearer nope" } }), { ...live, WAITLIST_ADMIN_TOKEN: "s3cret-token" }), '401 {"ok":false,"error":"unauthorized"}'],
   [

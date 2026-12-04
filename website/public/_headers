@@ -1,0 +1,7 @@
+# Cloudflare static assets: response headers by path.
+# The film's frames and stills live in a new folder for every version of the
+# film (/assets/film-1, /assets/film-2, ...), so a file at one path never
+# changes and may be kept for a year. Unhashed files elsewhere under /assets
+# (og.png, mark.svg) keep the default, so an update reaches people.
+/assets/film-*
+  Cache-Control: public, max-age=31536000, immutable

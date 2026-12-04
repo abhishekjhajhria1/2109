@@ -224,23 +224,6 @@ export const BEATS: { time: string; label: string; title: string; body: string; 
   },
 ];
 
-export const PROMISES = [
-  {
-    title: "Nothing is kept without your tap.",
-    body: "Not a screenshot, not the clipboard, not a page. You see it, then you choose.",
-  },
-  {
-    title: "Every signal starts off.",
-    body: "Sleep, steps, screen time, which apps: each needs your yes, and each can be turned off again.",
-  },
-  { title: "Everything stays on your phone.", body: "Saekhi works offline. No analytics, no ads, no tracking." },
-  { title: "No streaks, no guilt.", body: "Nothing counts how many days in a row. Miss a week and nothing is lost." },
-  {
-    title: "Saekhi can always say why.",
-    body: "Every suggestion comes from your own record, and when something is out of reach, Saekhi says so plainly.",
-  },
-];
-
 /**
  * Everything Saekhi does in the beta today, counted on the page. Each line is
  * built and checked against the guide and the ADRs (30 Oct 2026; recounted
@@ -317,7 +300,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A Sunday look back at your week",
       "Four home-screen widgets: today, the days ahead, your landscape, and one key to speak",
       "Nudges that learn: ignore a kind and it stops",
-      "While you're busy, the people you pick hear when you're free, once",
+      "While you're busy, the people you pick hear when you're free, once each",
       "Afterwards: who wrote, about what, and replies to send in a tap",
     ],
   },
@@ -420,7 +403,7 @@ export const FAQ_HOME = [
 export const FAQ = [
   {
     q: "Can Saekhi do things for me?",
-    a: "Some today, and more soon. Saekhi plans your day, rings at the right moment, keeps what you hand over and brings back what you learned. Re-planning when things move, and reading your timetable, are what I'm building next. When something is out of reach, like booking a cab or paying fees, Saekhi says so plainly.",
+    a: "Some today, and more soon. Saekhi plans your day, rings at the right moment, keeps what you hand over and brings back what you learned. Re-planning the whole day when one thing moves is what we're building next. When something is out of reach, like booking a cab or paying fees, Saekhi says so plainly.",
   },
   {
     q: "Is Saekhi a chatbot?",
@@ -432,12 +415,12 @@ export const FAQ = [
   },
   {
     q: "Does Saekhi watch what I do?",
-    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, your calendar's busy hours. Each is read on your phone to plan your day, never sent, and can be turned off again. Nothing on your screen is read unless you ask Saekhi to keep it.",
+    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, Stop the scroll, your calendar's busy hours, what you copy, messages while you're busy, and how you study. Each is read on your phone and can be turned off again. How you study is kept with your notes, so it goes where they go, such as Android's backup or a paired browser. Saekhi itself sends none of the rest unless you turn on one of two things. An AI app you connect to Your day can see a busy hour, a short night, your screen time or a workout. Busy replies can tell the people you picked when you're free. No other app's screen is read unless you ask Saekhi to keep it.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {
     q: "Does Saekhi read my messages or my screen?",
-    a: "Your screen, only when you hand it over: a share, a selection, a screen you ask to keep, and nothing is saved until you tap Keep. Your messages, only if you turn on Messages while you're busy: then, during a class, a meeting on your calendar, the gym, Study mode or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows, keeps it on your phone for a day to tell you afterwards, and never sends it anywhere. A message's words never make Saekhi do anything on its own.",
+    a: "Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive, only if you turn on Messages while you're busy. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group. A message's words never make Saekhi do anything on its own.",
   },
   {
     q: "Who is Saekhi for?",
@@ -449,11 +432,11 @@ export const FAQ = [
   },
   {
     q: "What will Saekhi Horizon see?",
-    a: "Only what a question needs: a short brief about your road and your week, never your notes or what you kept unless you choose to send a passage. It is off until you turn it on, and off again whenever you like. Whether it costs anything will be said clearly before it is switched on.",
+    a: "What you ask it about, as with your own AI key: a question, with the passages from your notes and saved pages that answer it and their titles; a note to draft cards from; a saved item's title and address; or a topic to explain. A short note on what you are studying and how it is going goes with each. Our relay passes it to the AI model it uses, now Mistral Small 3.1 run by Cloudflare, and keeps nothing you asked. It is off until you turn it on, and off again whenever you like. Whether it costs anything will be said clearly before it is switched on.",
   },
   {
     q: "Why not a calendar or a to-do app?",
-    a: "Use them too. But they only hold what you type in, and they don't move when your day does. Saekhi takes things in as they arrive from any app, finds their dates and times, and keeps today's plan in front of you. Re-planning the whole day when one thing moves is what I'm building next.",
+    a: "Use them too. But they only hold what you type in, and they don't move when your day does. Saekhi takes things in as they arrive from any app, finds their dates and times, and keeps today's plan in front of you. Re-planning the whole day when one thing moves is what we're building next.",
   },
   { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist with your email, and we'll write once when it's there." },
   { q: "How do you say Saekhi?", a: "SAY-khee: the founder's nickname." },

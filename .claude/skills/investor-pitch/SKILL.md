@@ -33,7 +33,7 @@ Never hide one; never headline one. Answer each in the place it comes up.
 |---|---|---|---|
 | **Solo founder** (Niko's first email: "Building solo?") | One point of failure; can't recruit | Eximius's list: proof of execution (a working product, six weeks of shipping), founder-market fit (lived the chaos), advisors (named, with consent), the gaps named and the hires that fill them, leverage (AI tools, pace of a small team) | Headline it ("Me for now") or pretend there's a team |
 | **Part-time** (a 9-to-7 job) | Not committed | Velocity while employed, and full time the day the round closes. Niko already knows about the job | Apologise, or leave it out |
-| **Small traction** (15 daily users) | No product-market fit | Depth: *daily* use, with no streaks, no ads, no notifications they didn't choose; what they use it for; what is measured next | Inflate, say "users" without "daily", or invent retention |
+| **Small traction** (15 daily users; since 4 Dec 2026 the note states no user count - see Proof below) | No product-market fit | Depth: *daily* use, with no streaks, no ads, no notifications they didn't choose; what they use it for; what is measured next | Inflate, say "users" without "daily", or invent retention |
 | **A crowded category** ("productivity", "planner") | Commoditised; easily copied | Not a planner: the assistant that does the organizing. The gap between planners and chatbots | Lead with "planner" |
 | **"No competitors"** | Didn't do the homework | Name Saturn, Tiimo, chat assistants and calendars; say what each does well and where Saekhi's bet sits | Claim nobody else is near it |
 | **No business model** | Can't make money | Free where it costs nothing (the phone does the work); paid where it costs (cloud AI), once re-planning ships; young professionals pay more | Write only "to be decided" |
@@ -51,13 +51,17 @@ Never hide one; never headline one. Answer each in the place it comes up.
 3. **The gap.** Planners wait to be filled in; chatbots wait to be asked.
 4. **What Saekhi does.** Catches, plans, keeps up, then grows, each tagged
    Live or Next, with real screens.
-5. **Proof.** Who uses it, for what, and what is measured next.
+5. **Proof.** Who uses it, for what, and what is measured next. Since 4 Dec
+   2026 the note gives no count of users; its one count of people is the
+   live waitlist, shown from 100 (`dec-investor-note-no-numbers`).
 6. **Who else is here.** Competitors, and the bet.
 7. **Why now.**
 8. **How it makes money.**
 9. **Team.** The founder's connection to the problem, velocity, advisors,
    and the gaps the first hires fill.
-10. **The round.** The budget line by line, and what it gets us.
+10. **The round** - in emails and decks only. Since 4 Dec 2026 the note
+    states no ask, no amount and no budget, and investors write in (the
+    owner: "Remove the ask let investors contact us").
 11. **Close,** in the founder's voice.
 
 ## Voice
@@ -81,6 +85,9 @@ Never hide one; never headline one. Answer each in the place it comes up.
   season".
 
 ## Budget (October 2026; change it here when it changes)
+
+Not on the investor note since 4 Dec 2026 (`dec-investor-note-no-numbers`);
+the raise itself still stands, for emails and conversations.
 
 $125k for about 18 months, two people remote in India, no office, no GPUs
 (the owner, 30 Oct 2026: *"I'd like to go for a 125k pre seed round"*, then

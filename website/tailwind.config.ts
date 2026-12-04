@@ -3,12 +3,16 @@ import animate from "tailwindcss-animate";
 
 // Every colour, shadow and gradient is a token from src/index.css. Components
 // use these names and never a raw value, so the whole look changes in one file.
+// Since 4 Dec 2026 the look is the home page's film (src/film/film.css): black,
+// stone, ivory and one gold. Inside the drawn phones the same names give the
+// app's own light theme (.phone-screen and .app-paper in index.css).
 const token = (name: string) => `hsl(var(--${name}) / <alpha-value>)`;
 
 export default {
   content: ["./*.html", "./investors/*.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    container: { center: true, padding: { DEFAULT: "1.25rem", md: "2rem" }, screens: { "2xl": "1240px" } },
+    // The same measure as the home page's .wrap: the film's gutter either side, 1240px at most.
+    container: { center: true, padding: { DEFAULT: "var(--gut)" }, screens: { "2xl": "1240px" } },
     extend: {
       colors: {
         background: token("background"),
@@ -16,40 +20,29 @@ export default {
         surface: { DEFAULT: token("surface"), 2: token("surface-2") },
         border: token("border"),
         muted: { foreground: token("muted-foreground") },
+        faint: token("faint"),
+        gold: { DEFAULT: token("gold"), hot: token("gold-hot") },
         primary: { DEFAULT: token("primary"), bright: token("primary-bright"), foreground: token("primary-foreground") },
         paper: token("paper"),
-        indigo: token("indigo"),
-        navy: token("navy"),
-        sun: { DEFAULT: token("sun"), soft: token("sun-soft") },
-        dawn: token("dawn"),
-        dusk: token("dusk"),
         ink: { DEFAULT: token("ink"), soft: token("ink-soft"), line: token("ink-line") },
         hoodie: token("hoodie"),
         scrap: token("scrap"),
         chat: token("chat"),
         live: token("live"),
-        redpen: token("redpen"),
-        highlighter: token("highlighter"),
-        sticky: token("sticky"),
-        tape: token("tape"),
-        pencil: token("pencil"),
-        rule: token("rule"),
         coming: token("coming"),
         chaos: {
           coral: token("coral"),
           amber: token("amber"),
           mint: token("mint"),
-          rose: token("rose"),
           sky: token("sky"),
-          violet: token("violet"),
         },
       },
       fontWeight: { bold: "600", extrabold: "650" },
       fontFamily: {
-        // Headlines: Newsreader, set light and tight (since 1 Nov 2026).
-        display: ['"Newsreader Display"', "Georgia", "serif"],
+        // Headlines: Newsreader at its display optical size, set light (the film's type).
+        display: ['"Newsreader Variable"', '"Iowan Old Style"', "Georgia", "serif"],
         // Everything else on the site: Geist.
-        sans: ['"Geist Variable"', "system-ui", "sans-serif"],
+        sans: ['"Geist Variable"', "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
         // Inside the drawn phones, the app's own faces: Fraunces and IBM Plex Sans.
         serif: ['"Fraunces Variable"', "Georgia", "serif"],
         app: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
@@ -59,14 +52,9 @@ export default {
       },
       borderRadius: { lg: "0.875rem", xl: "var(--radius)", "2xl": "1.5rem", "3xl": "2rem", "4xl": "2.5rem" },
       boxShadow: {
-        glow: "var(--shadow-glow)",
-        card: "var(--shadow-card)",
+        // The film's glow round a lit gold dot or line.
+        glow: "var(--glow)",
         phone: "var(--shadow-phone)",
-      },
-      backgroundImage: {
-        aurora: "var(--gradient-aurora)",
-        cta: "var(--gradient-cta)",
-        "text-fade": "var(--gradient-text)",
       },
       keyframes: {
         drift: {

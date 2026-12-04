@@ -10,8 +10,9 @@ const { PAGES, render } = await import(new URL("../dist-ssr/entry-server.js", im
 // The faces the first screen is set in, fetched with the page rather than
 // after the stylesheet asks: without this the headline is drawn in a fallback
 // face first and jumps when the real one lands.
-// Since 1 Nov 2026: Newsreader for the headline, Geist for everything else.
-const FIRST = [/^newsreader-display-.*\.woff2$/, /^geist-latin-wght-normal-.*\.woff2$/];
+// Since 4 Dec 2026, the film's type: Newsreader at its optical sizes for the
+// headline (@fontsource-variable/newsreader/opsz.css), Geist for everything else.
+const FIRST = [/^newsreader-latin-opsz-normal-.*\.woff2$/, /^geist-latin-wght-normal-.*\.woff2$/];
 const assets = readdirSync(`${root}dist/assets`);
 const preload = FIRST.map((re) => {
   const font = assets.find((f) => re.test(f));
@@ -23,7 +24,12 @@ for (const file of Object.keys(PAGES)) {
   const path = `${root}dist/${file}`;
   const html = readFileSync(path, "utf8");
   if (!html.includes("<!--app-->")) throw new Error(`${file}: no <!--app--> to fill`);
-  writeFileSync(path, html.replace("</title>", `</title>\n${preload}`).replace("<!--app-->", await render(file)));
+  // React 18.3.1's renderToPipeableStream pads its 2048-byte chunks with NUL
+  // when a multi-byte character falls on the boundary, and writes the padding
+  // out. It is only padding, so drop it: a NUL makes grep call the page binary,
+  // and inside an attribute it would read as U+FFFD.
+  const app = (await render(file)).replaceAll("\u0000", "");
+  writeFileSync(path, html.replace("</title>", `</title>\n${preload}`).replace("<!--app-->", app));
   console.log(`prerendered ${file}`);
 }
 rmSync(`${root}dist-ssr`, { recursive: true, force: true });

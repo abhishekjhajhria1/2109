@@ -1,22 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
-import {
-  BellOff,
-  BookOpen,
-  Clock,
-  Coffee,
-  Ear,
-  FlaskConical,
-  Footprints,
-  GraduationCap,
-  Lock,
-  Moon,
-  Pause,
-  Smartphone,
-  Smile,
-  ToggleLeft,
-  type LucideIcon,
-} from "lucide-react";
+import { BookOpen, Clock, Coffee, Footprints, GraduationCap, Moon, Pause, Smartphone, Smile, type LucideIcon } from "lucide-react";
 import { AppNav, Phone, StatusBar } from "@/components/site/Phone";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionHead } from "@/components/site/Section";
@@ -36,24 +20,27 @@ const CHOICES = [
 
 /** How Saekhi is careful, each a rule in the code (ADR-0103, 0138, 0141, 0073). */
 const CAREFUL = [
-  { icon: Moon, title: "Quiet at night", body: "Nothing is planned or rung between 11 pm and 7 am, or after 10:30 following a short night." },
-  { icon: BellOff, title: "No nudge you didn't ask for", body: "If you never said when you study, Saekhi never nudges you to." },
-  { icon: Ear, title: "Nudges that listen", body: "They start rare, grow only when you act on them, and a kind you keep ignoring stops." },
-  { icon: ToggleLeft, title: "Every signal starts off", body: "Sleep, steps, screen time, which apps: each only after your yes, and each can be turned off." },
-  { icon: Lock, title: "Read, used, never kept", body: "Sleep, steps and apps are read on your phone to plan the day, and never written down." },
-  { icon: FlaskConical, title: "It checks itself", body: "From your own reviews it finds out whether short nights cost your recall, and says so only with enough evidence." },
+  { title: "Quiet at night", body: "Nothing is planned or rung between 11 pm and 7 am, or after 10:30 following a short night." },
+  { title: "No nudge you didn't ask for", body: "If you never said when you study, Saekhi never nudges you to." },
+  { title: "Nudges that listen", body: "They start rare, grow only when you act on them, and a kind you keep ignoring stops." },
+  { title: "Every signal starts off", body: "Sleep, steps, screen time, which apps: each only after your yes, and each can be turned off." },
+  { title: "Read, used, not kept", body: "Sleep from Health Connect, steps and apps are read on your phone to plan the day, and not kept. An AI app you connect to Your day sees only what they changed." },
+  { title: "It checks itself", body: "From your own reviews it finds out whether short nights cost your recall, and says so only with enough evidence." },
 ];
+
+/** A smaller headline, as the home page's promises set theirs (film.css .promises b): Newsreader 400 at its text size. */
+const HEAD = "font-display font-normal tracking-normal [font-variation-settings:'opsz'_24]";
 
 const KIND: Record<Block["kind"], LucideIcon> = { rest: Coffee, walk: Footprints, break: Pause, work: BookOpen };
 
 function Segmented<K extends keyof DayInputs>({ c, value, set }: { c: Choice<K>; value: DayInputs[K]; set: (v: DayInputs[K]) => void }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-      <span className="flex items-center gap-2.5 text-sm font-medium">
-        <c.icon className="h-4 w-4 text-primary-bright" aria-hidden="true" />
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
+      <span className="flex items-center gap-3 text-[15px]">
+        <c.icon className="h-4 w-4 text-faint" aria-hidden="true" />
         {c.label}
       </span>
-      <div role="radiogroup" aria-label={c.label} className="flex rounded-full border bg-surface-2/70 p-1">
+      <div role="radiogroup" aria-label={c.label} className="flex rounded-[2px] p-[3px] shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.13)]">
         {c.options.map(([v, label]) => (
           <button
             key={String(v)}
@@ -62,8 +49,8 @@ function Segmented<K extends keyof DayInputs>({ c, value, set }: { c: Choice<K>;
             aria-checked={value === v}
             onClick={() => set(v)}
             className={cn(
-              "rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-200",
-              value === v ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+              "min-h-[36px] rounded-[1px] px-3 text-[13px] font-medium transition-colors duration-200",
+              value === v ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {label}
@@ -78,7 +65,10 @@ function Segmented<K extends keyof DayInputs>({ c, value, set }: { c: Choice<K>;
  * "It plans around your life" (the owner, 30 Oct 2026: show how Saekhi plans
  * the day by the reader's routine and how mindful it is). Set the evening's
  * facts and the phone re-plans it by the engine's own rules (lib/plan.ts);
- * then the rules that keep it careful.
+ * then the rules that keep it careful. Since 4 Dec 2026 in the film's page:
+ * the choices between hairlines, each a 2px frame with the chosen one in
+ * ivory, and the rules set as the home page's promises (film.css). The phone
+ * keeps the app's own light theme.
  */
 export function Rhythm() {
   const [d, setD] = useState<DayInputs>({ routine: 60, sleep: "full", screens: "light", steps: "moving", evening: "good", exam: "far" });
@@ -86,24 +76,26 @@ export function Rhythm() {
   const head = plan.reasons.length ? plan.reasons : [`A full evening: about ${plan.minutes} minutes.`];
 
   return (
-    <section id="rhythm" className="lazy-section section" aria-labelledby="rhythm-title">
+    <section id="rhythm" className="lazy-section after" aria-labelledby="rhythm-title">
       <div className="container">
         <SectionHead
           eyebrow="It plans around your life"
           title={
             <span id="rhythm-title">
-              Your day, planned around <span className="accent-word text-primary-bright">how you are.</span>
+              Your day, planned around <em className="text-gold-hot">how you are.</em>
             </span>
           }
           lede="If you let it, Saekhi notices how you slept, how long you've been on screens, how much you've moved and how yesterday felt, and plans your evening around it. Try it."
         />
 
-        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20">
-          <Reveal className="card divide-y px-6 py-3 md:px-8">
-            {CHOICES.map((c) => (
-              <Segmented key={c.key} c={c} value={d[c.key]} set={(v) => setD((x) => ({ ...x, [c.key]: v }))} />
-            ))}
-            <p className="py-4 text-sm leading-relaxed text-muted-foreground">
+        <div className="mt-[clamp(48px,7vw,88px)] grid items-start gap-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-24">
+          <Reveal>
+            <div className="divide-y border-y">
+              {CHOICES.map((c) => (
+                <Segmented key={c.key} c={c} value={d[c.key]} set={(v) => setD((x) => ({ ...x, [c.key]: v }))} />
+              ))}
+            </div>
+            <p className="mt-5 max-w-[34rem] text-sm leading-relaxed text-muted-foreground">
               Sleep, screens, steps and how the day felt are each off until you turn them on, and none of it leaves your phone.
             </p>
           </Reveal>
@@ -154,25 +146,20 @@ export function Rhythm() {
               </div>
               <AppNav active="today" />
             </Phone>
-            <p className="mt-4 text-center text-xs leading-relaxed text-muted-foreground">
+            <p className="mt-5 text-center text-xs leading-relaxed text-faint">
               An illustration, by the rules Saekhi's engine follows. Your own plan is worked out on your phone, from your own day.
             </p>
           </Reveal>
         </div>
 
-        <Reveal className="mt-20">
-          <p className="eyebrow">Careful, by design</p>
+        <Reveal className="mt-[clamp(72px,10vw,128px)]">
+          <p className="sub-kick">Careful, by design</p>
         </Reveal>
-        <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-7 grid gap-x-[clamp(28px,4vw,64px)] sm:grid-cols-2 lg:grid-cols-3">
           {CAREFUL.map((c, i) => (
-            <Reveal as="li" key={c.title} delay={(i % 3) * 70} className="card flex gap-4 p-6">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-bright">
-                <c.icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span>
-                <span className="block font-semibold">{c.title}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{c.body}</span>
-              </span>
+            <Reveal as="li" key={c.title} delay={(i % 3) * 70} className="border-t pb-7 pt-[22px]">
+              <span className={`${HEAD} block text-[22px] leading-[1.18]`}>{c.title}</span>
+              <span className="mt-2 block text-[15.5px] text-muted-foreground">{c.body}</span>
             </Reveal>
           ))}
         </ul>

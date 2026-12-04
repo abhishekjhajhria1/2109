@@ -5,6 +5,12 @@ description: How to build and judge the 3D world on saekhi.com (website/src/cine
 
 # The 3D world on saekhi.com
 
+> **The three.js world is no longer on the site (4 Dec 2026, `dec-site-model-film`).** The home page is now a
+> pre-rendered scroll film (Blender frames on a canvas, `website/src/film/player.js`), and
+> `website/src/cinema/` was removed, and with it the `three` package (`npm install three` brings it back).
+> This skill is kept for the lessons, in case real-time 3D returns; for the
+> film's look read `website/src/film/film.css` and the memory node.
+
 The owner judges this scene at a glance and has turned versions down in plain
 words: a flat canvas drawing was "nothing"; smooth green domes and sprite
 clouds were "very poorly built". Each lesson below came from one of those.
