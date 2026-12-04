@@ -22,17 +22,22 @@ const cases = [
 let ok = 0;
 let total = cases.length;
 
-// Whose day the home page follows (story.js), from the network a visit comes from.
+// Whose day the home page follows (story.js), from the network a visit comes
+// from. The city never decides it (4 Dec 2026): a home or mobile network in a
+// city full of offices is still anyone, and a campus there is still a student.
 const { storyFor } = await import("../story.js");
 const stories = [
   [{ asOrganization: "Indian Institute of Technology Bombay", city: "Mumbai" }, "student"],
   [{ asOrganization: "ERNET India", city: "Delhi" }, "student"],
   [{ asOrganization: "University of Delhi" }, "student"],
+  [{ asOrganization: "Indian Institute of Science", city: "Bengaluru" }, "student"],
   [{ asOrganization: "Infosys Limited", city: "Mysuru" }, "work"],
-  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "work"],
+  [{ asOrganization: "Tata Consultancy Services Limited", city: "Pune" }, "work"],
+  [{ asOrganization: "Reliance Jio Infocomm Limited", city: "Bengaluru" }, "everyone"],
   [{ asOrganization: "Bharti Airtel Ltd.", city: "Jaipur" }, "everyone"],
   [{ asOrganization: "Google LLC", city: "Lucknow" }, "everyone"],
-  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "work"],
+  [{ asOrganization: "Atria Convergence Technologies", city: "Hyderabad" }, "everyone"],
+  [{ city: "Gurugram" }, "everyone"],
   [{}, "everyone"],
 ];
 for (const [cf, want] of stories) {

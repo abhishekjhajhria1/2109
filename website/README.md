@@ -288,7 +288,25 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
   or the export route once `npx wrangler secret put WAITLIST_ADMIN_TOKEN` is
   set: `curl -H "Authorization: Bearer $TOKEN" https://saekhi.com/api/waitlist/export -o waitlist.csv`.
 - **Tested:** `npm run test:worker` runs the routes against `node:sqlite`
-  standing in for D1 (48 checks with the host routing, /api/story and the rebuild of an old table).
+  standing in for D1 (51 checks with the host routing, /api/story and the rebuild of an old table).
+
+## Whose day the home page shows
+
+`GET /api/story` (`story.js`) answers `{ who, why }`: `student` (`campus`),
+`work` (`office`) or `everyone` (`default`). The home page film tells that
+visitor's day with the words in `src/content/film.ts`, and the visitor can
+choose another, kept only in their own browser.
+
+- **It reads one thing:** `request.cf.asOrganization`, the name of the
+  network Cloudflare passes with every request. A university or institute
+  network means a student; a company's own network means someone at work; a
+  home or mobile provider, a cloud or a VPN means anyone.
+- **The city is not used** (since 4 Dec 2026, when the list of office cities
+  went): a city says nothing about who someone is.
+- **Nothing is kept:** nothing asked, stored or logged, and the answer is
+  `private, no-store`. The privacy page says so ("What this website looks
+  at").
+- **Tested** by `npm run test:worker`, one case per kind of network.
 
 ## Where everything comes from
 
