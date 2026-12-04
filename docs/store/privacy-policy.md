@@ -1,7 +1,7 @@
 # Saekhi - privacy policy (DRAFT)
 
-> **Draft, written from the code on 18 Oct 2026 for the owner to read, correct
-> and publish** (`docs/runbooks/ship-it.md`, stage 3). Nothing here is
+> **Draft, written from the code on 18 Oct 2026 (checked against it again on
+> 4 Dec 2026) for the owner to read, correct and publish** (`docs/runbooks/ship-it.md`, stage 3). Nothing here is
 > published until the owner puts it on the site. Every bracketed item is the
 > owner's to fill in. If the app changes what leaves the phone, this changes
 > in the same release.
@@ -12,10 +12,15 @@ Contact: [contact address].
 ## The short version
 
 Saekhi keeps your notes, what you save, and what you study **on your phone**.
-It has no analytics, no advertising and no tracking of its own. Four
-optional features send something off the phone, and only after you turn them
-on. You can turn each of them off, and delete what they sent. A few things
-the phone fetches from the internet are listed below, with what each one sees.
+It has no analytics, advertising or tracking of its own. A few optional
+features send something off the phone, and only after you turn them on:
+studying with someone, connectors, your own AI key, busy replies, texts you
+ask for, pairing your browser, and Saekhi Horizon. You can turn each of them
+off. What our hosts keep for them, you can delete from the app, except a
+report you send about an AI answer, which is kept for 90 days; a reply or
+text already sent, and what an AI provider or AI app has already received,
+we cannot take back. A few things the phone fetches from the internet are
+listed below, with what each one sees.
 
 ## What stays on your phone
 
@@ -45,8 +50,10 @@ the phone fetches from the internet are listed below, with what each one sees.
   it.
 - **Asking what you kept.** A question you type on your Desk is answered on
   your phone from your own notes and saved pages. If you turn on *Word
-  answers from your notes* and tap *Word this with your AI*, only the few
-  passages that answer cites are sent to the AI provider whose key you saved.
+  answers from your notes* and tap *Word this with your AI*, your question
+  and the passages that answer cites are sent, with a short note on what you
+  are studying and how it is going, to the AI provider whose key you saved;
+  nothing else you kept is sent.
 - **Scanning a page.** *Scan a page* opens Google Play services' document
   scanner, which takes the photo; Saekhi reads the scanned pages on your
   phone and keeps only the words you keep.
@@ -64,6 +71,11 @@ the phone fetches from the internet are listed below, with what each one sees.
   **today's screen time**, and **which apps** it went to (the top few, by
   name and minutes), each only if you turned it on. They are read on your
   phone to plan your day and are not kept, sent or shared.
+- **Stop the scroll**, only if you set it: about every quarter of an hour,
+  Saekhi reads the last three hours of Android's app usage to find which app
+  is in front and since when, to tell you when you have stayed in an app you
+  named longer than you said. Only the start of the stretch it last told you
+  about is kept, on your phone, and nothing is sent.
 - **Your calendar's busy times**, only if you turned on *Plan around your
   calendar*: when each event starts and ends, never its name, place or who
   is there. Read on your phone to plan around and not kept.
@@ -75,17 +87,19 @@ the phone fetches from the internet are listed below, with what each one sees.
   you're busy* and gave Saekhi notification access in Android's settings.
   During a class, the gym, a busy hour in your calendar, Study mode, a
   practice session or your sleep hours - **and at no other time** - Saekhi
-  reads who wrote and what the notification shows, from WhatsApp, Messages,
-  Telegram, Signal, Instagram, Messenger and Discord, to tell you afterwards.
-  That is kept on your phone for a day, then deleted, or when you tap
-  *Done*; it is never sent anywhere. Android hides login codes from it.
+  reads who wrote and what the notification shows, from WhatsApp, WhatsApp
+  Business, Messages, Telegram, Signal, Instagram, Messenger and Discord, to
+  tell you afterwards. It stays on your phone, is never sent anywhere, and is
+  shown for a day. Tapping *Done* or turning this off deletes it; otherwise a
+  message older than a day is deleted when the next one is kept. On Android
+  15 and newer, Android hides login codes from it.
 - **Dates in your notes.** Found on your phone. *Add to calendar* opens your own
   calendar app.
-- **Other apps' dictation, if Saekhi is your phone's assistant.** Android
-  routes the microphone button of other apps' keyboards through the
-  phone's assistant. While Saekhi holds that role, the words pass through it
-  to Android's own speech recogniser and back to the app you are typing in;
-  Saekhi keeps nothing of them.
+- **Other apps' voice typing, if Saekhi is your phone's assistant.** Android
+  may send other apps' voice input through it. Saekhi passes each request to
+  another speech recogniser on your phone, the on-device one where there is
+  one, and hands the words back to the app you are typing in. It keeps
+  nothing of them.
 
 ## What can leave your phone, and only if you turn it on
 
@@ -104,43 +118,80 @@ the phone fetches from the internet are listed below, with what each one sees.
    The app you connected reads it under its own terms. Turn a connector off
    and its copy is deleted from our host.
 3. **Your own AI key.** If you add a key for an AI provider (for example
-   [providers offered]), the text you ask about is sent from your phone to that
-   provider, under their terms, when you ask. Your key is kept in your phone's
-   secure keystore and is never sent to us.
-4. **Saekhi Horizon.** If you choose Horizon instead of your own key, the
-   text you ask about goes from your phone to our relay [Horizon address],
-   which passes it to the AI provider and returns the answer. The relay keeps
-   nothing you asked or were answered; it counts how many answers a random
-   number made on your phone used today, so no one uses more than their
-   share. If you tap *Report this answer*, the answer and the reason you
-   chose are kept for 90 days, without that number, so we can look into it.
+   [providers offered]), what you ask it about is sent from your phone to that
+   provider when you ask: a question with the passages from your notes and
+   saved pages that answer it, a note to draft cards from, a saved item's
+   title and address, or a topic to explain, each with a short note on what
+   you are studying and how it is going, such as your exam, the days left and
+   how well you hold that topic. What the provider receives is under their
+   terms, and we cannot delete it. Your key is kept on your phone, locked by
+   Android's keystore, and is never sent to us.
+4. **Busy replies.** If you also turn on *Tell them you're busy*, Saekhi
+   replies for you when someone you picked writes while you are busy: once
+   each busy stretch, through the app they wrote from, and never to a group.
+   The reply is your own sentence, or ours if you wrote none, with the time
+   you are free when Saekhi knows it; it never says where you are or anything
+   from their message. It reaches them as a message from you, and we cannot
+   take it back. The people you picked and your sentence are kept on your
+   phone with your settings, and are never sent to us.
+5. **Texts you ask for.** If Saekhi is your phone's assistant and you turn on
+   *Send texts for me*, a message Saekhi drafts for someone on your list who
+   has a number can go as an SMS from your phone. It goes when you tap *Text*
+   and their name, five seconds later unless you tap *Undo*. Once it has gone,
+   we cannot take it back. Otherwise the message opens, written, in your
+   messaging app for you to send.
+6. **Your browser.** If you pair Saekhi's browser extension with your phone
+   (Settings, Connectors, *Your browser*, after the same six digits show on
+   both screens), the two swap everything Saekhi has recorded on each, such
+   as your notes, saves and reviews, sealed, straight over the Wi-Fi network
+   they share, and only while the app is open. It passes through no server of
+   ours. Tap the browser there to forget it, and nothing more is swapped;
+   what it already has stays in that browser.
+7. **Saekhi Horizon.** [Every build made with `tools/build-apk.cjs` offers
+   Horizon, but its relay is not deployed yet (4 Dec 2026), so nothing reaches
+   it; the website lists this item from the day the relay is switched on.] If
+   you choose Horizon instead of your own key, what you ask about - the same
+   as with your own key, above - goes from your phone to our relay [Horizon
+   address], which passes it to the AI model it uses and returns the answer.
+   The relay keeps nothing you asked or were answered; it counts how many
+   answers a random number made on your phone used today, so no one uses
+   more than their share. *Report this answer*, under an AI answer from
+   Horizon or from your own key, sends that answer, the reason you chose and
+   which AI gave it to the same relay, where they are kept for 90 days,
+   without that number, so we can look into it.
 
 ## What the phone fetches, and what each fetch sees
 
-These are requests your phone makes; none of them carries your notes, your
-day or what you have learned.
+These are requests your phone makes, on its own or when you tap. None of
+them carries your notes, your day or what you have learned.
 
-- **The study material.** The roadmaps and questions for the exam you chose
-  come from our content host [content host address], which sees your phone's
-  IP address and which file was asked for.
-- **A link you share or keep.** Saekhi fetches that one page, once, so its
-  words can be searched on your phone. The site sees your phone's IP address
-  and the page asked for, as it would if you opened it.
-- **The voice model.** If you turn on speaking to Saekhi, the speech model
-  downloads once from Hugging Face (huggingface.co), which sees your phone's
-  IP address and the file asked for. After that, speech is turned into words
-  on your phone.
+- **The study material.** The roadmaps and questions for what you follow, and
+  the list of roadmaps you can choose from, come from our content host
+  [content host address]. It sees your phone's IP address and which file was
+  asked for, and so which roadmap you chose. Nothing else is sent with it.
+- **A link you share.** When you share a link to Saekhi, it fetches that one
+  page, once, unless it is a video, so its words can be searched on your
+  phone. The site sees your phone's IP address and the page asked for, as it
+  would if you opened it; no cookie or login is sent.
+- **A calendar link you paste.** When you tap *Read the link*, Saekhi
+  fetches it once to bring in your timetable or the months ahead. The site
+  that gave you the link sees your phone's IP address.
+- **The voice model.** If you use *Record a room*, the speech model you
+  choose there downloads once from Hugging Face (huggingface.co), which sees
+  your phone's IP address and the file asked for. After that, what you
+  record is turned into words on your phone.
 - **Reading text in pictures.** Saekhi reads text in screenshots, kept
-  screens and scans with Google's ML Kit, on your phone; the picture is never
-  sent. ML Kit itself sends Google information about the device, the app and
-  how ML Kit performed (for example the phone model, the app's version and
-  whether reading succeeded), as Google describes in its ML Kit terms. It
-  does not send the picture or its words.
+  screens and scans with Google's ML Kit, on your phone, and does not send
+  the picture. ML Kit itself sends Google information about the device, the
+  app and how ML Kit performed (for example the phone model, the app's
+  version and whether reading succeeded), as Google describes in its ML Kit
+  terms.
 
 ## What we never do
 
-We do not sell data, show ads, or use analytics or tracking SDKs of our own.
-We do not read other apps' screens without you asking each time, or their
+We do not sell data or show ads, and the app carries no analytics,
+advertising or tracking SDK. Google's ML Kit reports how it performs to
+Google, as the section above says. We do not read other apps' screens without you asking each time, or their
 notifications except as *Messages while you're busy* says above, after you
 turned it on.
 
