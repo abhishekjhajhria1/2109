@@ -1112,8 +1112,8 @@ async function main() {
     (await send(chrome, { cmd: "phone" })).why === "The phone answered 400.");
 
   // A 503: the listener could not take the call just then - Saekhi left the
-  // screen, it is taking other calls, or it is starting its core again after
-  // a failed write. Its body is for its own screen.
+  // screen, it is taking other calls, it could not save what came, or it is
+  // starting its core again after a panic. Its body is for its own screen.
   phone.refuseNext(
     "/link/v2/exchange",
     503,
@@ -1126,21 +1126,34 @@ async function main() {
     JSON.stringify(stopped));
 
   // The one 503 worded apart: the listener's fixed answer when its disk is
-  // full (`LinkListener._unsaved`). Only the reader can fix that, and the
+  // full (`LinkListener._full`). Only the reader can fix that, and the
   // phone's own screen says nothing about a call it was not looking at, so
   // the browser says it - in its own words, never the phone's sentence.
-  const OUT_OF_SPACE =
-    "The phone is out of space, so it could not keep what this browser sent. Free some space on it.";
+  const OUT_OF_SPACE = "The phone is out of space. Free some space on it, then try again.";
   phone.refuseNext(
     "/link/v2/exchange",
     503,
-    "this device could not save what came - free some space on it, then try again"
+    "this device is out of space - free some space on it, then try again"
   );
   const full = await send(chrome, { cmd: "reachPhone" });
   check("a phone out of space says so, in the browser's words",
     full.reached === false && full.answered === true && full.why === OUT_OF_SPACE &&
       (await send(chrome, { cmd: "phone" })).why === OUT_OF_SPACE,
     JSON.stringify(full));
+
+  // Any other failed write (`LinkListener._unsaved`) - a disk that failed,
+  // storage that went read-only - is nothing the reader can free space for,
+  // so it is the plain 503 sentence.
+  phone.refuseNext(
+    "/link/v2/exchange",
+    503,
+    "this device could not save what came - try again"
+  );
+  const unsaved = await send(chrome, { cmd: "reachPhone" });
+  check("a phone that could not save for another reason is told it could not answer, not to free space",
+    unsaved.reached === false && unsaved.answered === true &&
+      unsaved.why === "The phone could not answer just now. Try again in a moment.",
+    JSON.stringify(unsaved));
 
   // A 408: the listener gave up waiting for this browser's call to arrive.
   phone.refuseNext("/link/v2/exchange", 408, "that call took too long to arrive - try again");
@@ -1466,13 +1479,14 @@ async function main() {
 
   // ---- a save still being written when the phone answers ----
   //
-  // A call seals every op the brain holds, and a save's op is in the brain
-  // the moment the core commits it, before its write reaches the disk. A
-  // reach that stored its cursor as soon as the phone answered stored it past
-  // a write still running; when that write then failed, the brain was let
-  // go, the next brain gave the same position to its next op, and the cursor
-  // already past it never sent that op. Now the reach waits for every write
-  // running, then asks whether its brain is still alive (`writesSettled`).
+  // A call seals a page of the ops past the cursor, and a save's op is in the
+  // brain the moment the core commits it, before its write reaches the disk.
+  // A reach that stored its cursor as soon as the phone answered stored it
+  // past a write still running; when that write then failed, the brain was
+  // let go, the next brain gave the same position to its next op, and the
+  // cursor already past it never sent that op. Now the reach waits for every
+  // write running, then asks whether its brain is still alive
+  // (`writesSettled`).
 
   const holdSave = (hash) =>
     secondDevice.holdPut((op) => op.kind?.op === "capture_saved" && op.kind?.content_hash === hash);

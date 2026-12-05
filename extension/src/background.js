@@ -218,9 +218,10 @@ function keepOps(brain, ops) {
 
 /**
  * Waits until every write running now has settled, kept or failed. A call
- * seals every op the brain holds, and one still being written when the
- * answer comes can yet fail - so a reach waits here, then asks `alive`, before
- * it moves its cursor past what it sent.
+ * seals a page of the ops the brain holds past the cursor, and one of them
+ * may still be being written when the answer comes - and can yet fail - so a
+ * reach waits here, then asks `alive`, before it moves its cursor past what
+ * it sent.
  */
 const writesSettled = () => Promise.allSettled([...writes]);
 
@@ -870,10 +871,11 @@ async function toPhone(where, step, body, from) {
  * - A 423 is a phone not showing its code, which pairing needs.
  * - A 408 is a phone that stopped waiting for this browser's call to arrive.
  * - A 503 is a phone that could not take the call just then: Saekhi left the
- *   screen, it is taking other calls, or it is starting its core again after
- *   a failed write. Its body says which, in words for its own screen; one
- *   plain sentence here covers them all but a full disk, which only the
- *   reader can fix and the phone's own screen does not mention.
+ *   screen, it is taking other calls, it could not save what came, or it is
+ *   starting its core again after a panic. Its body says which, in words for
+ *   its own screen; one plain sentence here covers them all but a full disk,
+ *   which only the reader can fix and the phone's own screen does not
+ *   mention.
  */
 async function refusal(response, step, where) {
   const status = response.status;
@@ -900,14 +902,13 @@ async function refusal(response, step, where) {
     );
   }
   if (status === 408) return `The ${device} gave up waiting for what this browser sent. Try again.`;
-  // The phone's fixed answer when its disk is full (`LinkListener._unsaved`):
+  // The phone's fixed answer when its disk is full (`LinkListener._full`):
   // its own screen says nothing about a call it was not looking at, and this
-  // browser asks again every quarter hour, so the reader is told here.
-  if (status === 503 && body.startsWith("this device could not save what came")) {
-    return (
-      `The ${device} is out of space, so it could not keep what this browser ` +
-      `sent. Free some space on it.`
-    );
+  // browser asks again every quarter hour, so the reader is told here. Said
+  // for a pairing step too, where nothing was being kept, so it names only
+  // the space.
+  if (status === 503 && body.startsWith("this device is out of space")) {
+    return `The ${device} is out of space. Free some space on it, then try again.`;
   }
   if (status === 503) return `The ${device} could not answer just now. Try again in a moment.`;
   return `The ${device} answered ${status}.`;
@@ -1094,8 +1095,8 @@ async function reachOnce() {
       // Let go meanwhile by another write that failed: the call may have
       // carried an op the disk does not hold, and a cursor past it would skip
       // whatever the next brain records at its place. A write still running -
-      // a save made while the phone answered - is waited for first, since it
-      // can still fail.
+      // a save made just before this call, whose write had not finished when
+      // the phone answered - is waited for first, since it can still fail.
       await writesSettled();
       alive(brain);
       const kept = await keep({ mineAfter, theirsAfter, reachedAt, why: null, answered: false, say });

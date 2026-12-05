@@ -153,6 +153,35 @@ Future<String> _answeredUnread(
   }
 }
 
+/// A hello whose body stops part way, over a bare socket from [from] when
+/// given, so it holds one of the listener's places until its read deadline.
+/// [answer] is the status line that comes back then, and [letGo] says whether
+/// it has come yet.
+Future<({Future<String> answer, bool Function() letGo})> _hold(
+  int port, {
+  InternetAddress? from,
+}) async {
+  final Socket socket = await Socket.connect(
+    '127.0.0.1',
+    port,
+    sourceAddress: from,
+  );
+  addTearDown(socket.destroy);
+  socket.write(
+    'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+    'Content-Length: 1000\r\n\r\n{"pub',
+  );
+  await socket.flush();
+  bool answered = false;
+  final Future<String> answer = utf8.decoder
+      .bind(socket)
+      .first
+      .timeout(const Duration(seconds: 5))
+      .then((String first) => first.split('\r\n').first)
+      .whenComplete(() => answered = true);
+  return (answer: answer, letGo: () => answered);
+}
+
 /// A second device on the same network, as far as the listener can tell.
 final InternetAddress _elsewhere = InternetAddress('127.0.0.2');
 
@@ -752,67 +781,65 @@ void main() {
     final int port = listening.port!;
 
     // A body that stops part way holds the only place.
-    final Socket holding = await Socket.connect('127.0.0.1', port);
-    addTearDown(holding.destroy);
-    holding.write(
-      'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
-      'Content-Length: 1000\r\n\r\n{"pub',
+    final ({Future<String> answer, bool Function() letGo}) held = await _hold(
+      port,
     );
-    await holding.flush();
-    final Future<String> held = utf8.decoder
-        .bind(holding)
-        .first
-        .timeout(const Duration(seconds: 5));
     await Future<void>.delayed(const Duration(milliseconds: 200));
 
-    // The next, from another address - so it is the cap that turns it away,
-    // not the rule of one body at a time from each - is answered busy before
-    // a byte of its body is read.
+    // The next, from the same address - which may send more than one body at
+    // once, so it is the cap alone that turns it away - is answered busy
+    // before a byte of its body is read.
+    expect(
+      linkBodiesPerAddress,
+      greaterThan(1),
+      reason: 'the rule for one address would let a second in',
+    );
     expect(
       await _answeredUnread(
         port,
         'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
             'Content-Length: 1000000',
         '{"pub',
-        from: _elsewhere,
       ),
       contains('503'),
     );
+    expect(held.letGo(), isFalse, reason: 'the first still holds its place');
 
     // The first is let go at its deadline, and its place with it.
-    expect((await held).split('\r\n').first, contains('408'));
+    expect(await held.answer, contains('408'));
     final _App caller = _App('caller');
     addTearDown(caller.close);
     final Joining joining = await caller.caller.join(listening.state.code!);
     expect(listening.state.digits, joining.digits);
-  }, skip: _twoAddresses);
+  }, skip: hostCore ? false : noHostCore);
 
-  test('one address is read one body at a time, so a slow sender cannot hold '
-      'every place', () async {
+  test('one address is read at most two bodies at a time, so a slow sender '
+      'cannot hold every place', () async {
     final LinkListener listening = await phone.listen(
       readPatience: const Duration(seconds: 1),
     );
     listening.pairing = true;
     final int port = listening.port!;
-    expect(linkBodiesAtOnce, greaterThan(2), reason: 'places to spare');
-
-    // A body that stops part way holds one of the places.
-    final Socket holding = await Socket.connect('127.0.0.1', port);
-    addTearDown(holding.destroy);
-    holding.write(
-      'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
-      'Content-Length: 1000\r\n\r\n{"pub',
+    expect(linkBodiesPerAddress, 2);
+    expect(
+      linkBodiesAtOnce,
+      greaterThan(linkBodiesPerAddress),
+      reason: 'a place to spare, so only the rule for one address is met',
     );
-    await holding.flush();
-    bool letGo = false;
-    final Future<String> held = utf8.decoder
-        .bind(holding)
-        .first
-        .timeout(const Duration(seconds: 5))
-        .whenComplete(() => letGo = true);
-    await Future<void>.delayed(const Duration(milliseconds: 200));
 
-    // A second at once from the same address is answered busy before a byte
+    // Two bodies that stop part way, from one address, each hold a place:
+    // the browser and the app on one laptop share an address.
+    final ({Future<String> answer, bool Function() letGo}) first = await _hold(
+      port,
+    );
+    final ({Future<String> answer, bool Function() letGo}) second = await _hold(
+      port,
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(first.letGo(), isFalse, reason: 'the first is being read');
+    expect(second.letGo(), isFalse, reason: 'and so is the second');
+
+    // A third at once from the same address is answered busy before a byte
     // of its body is read, with places still free.
     expect(
       await _answeredUnread(
@@ -841,10 +868,12 @@ void main() {
       contains('200'),
     );
     expect(listening.state.askingPublic, other.public);
-    expect(letGo, isFalse, reason: 'the first still holds its place');
+    expect(first.letGo(), isFalse, reason: 'the two still hold their places');
+    expect(second.letGo(), isFalse);
 
-    // The first is let go at its deadline, and its address is read again.
-    expect((await held).split('\r\n').first, contains('408'));
+    // Both are let go at their deadline, and their address is read again.
+    expect(await first.answer, contains('408'));
+    expect(await second.answer, contains('408'));
     final _App caller = _App('caller');
     addTearDown(caller.close);
     final Joining joining = await caller.caller.join(listening.state.code!);
@@ -918,6 +947,121 @@ void main() {
     );
   }, skip: hostCore ? false : noHostCore);
 
+  test('a call the other device could not use is told from this side, in '
+      'plain words', () async {
+    // What answers at the pinned address: a listener's three fixed words for
+    // a call it could not use, each a 400. `LinkListener`'s own, copied - they
+    // are private to it.
+    const String didNotOpen =
+        'that call did not open here: it was changed on the way, or it is '
+        'from a device this one is not paired with';
+    const String unreadable =
+        "the other device's ops could not be read here, so none were taken";
+    const String unread = 'that call could not be read';
+    String answer = '';
+    final HttpServer refusing = await HttpServer.bind('127.0.0.1', 0);
+    addTearDown(() => refusing.close(force: true));
+    refusing.listen((HttpRequest request) async {
+      await request.drain<void>();
+      request.response
+        ..statusCode = HttpStatus.badRequest
+        ..headers.contentType = ContentType.text
+        ..write(answer);
+      await request.response.close();
+    });
+    other.brain.setTask(title: 'Gym at six', at: now);
+    final Set<String> otherBefore = other.ids();
+    final String public = phone.public;
+
+    /// Pins the laptop at the refusing address - [reached] before, or never -
+    /// and catches up with it once, answered [said].
+    Future<(Reach, Peer)> catchUp(String said, {required bool reached}) async {
+      answer = said;
+      other.keeper.forget(public);
+      other.keeper.pin(
+        Peer(
+          public: public,
+          name: 'Laptop',
+          kind: 'laptop',
+          at: now,
+          host: '127.0.0.1',
+          port: refusing.port,
+        ),
+      );
+      if (reached) {
+        other.keeper.update(
+          other.keeper
+              .peer(public)!
+              .caughtUp(mineAfter: 0, theirsAfter: 0, at: now),
+        );
+      }
+      final Reach reach = await other.caller.catchUp(public);
+      return (reach, other.keeper.peer(public)!);
+    }
+
+    const String changed =
+        'The laptop could not open what this phone sent: it was changed on '
+        'the way, or it is not the device this one paired with. Nothing was '
+        'taken.';
+    final (Reach strange, Peer strangePeer) = await catchUp(
+      didNotOpen,
+      reached: true,
+    );
+    expect(strange.reached, isFalse);
+    expect(strange.said, changed);
+    expect(strangePeer.why, changed);
+    expect(
+      strangePeer.unreachable,
+      isTrue,
+      reason: 'reached before, so another device may hold the address now',
+    );
+    final (Reach early, Peer earlyPeer) = await catchUp(
+      didNotOpen,
+      reached: false,
+    );
+    expect(early.said, changed);
+    expect(
+      earlyPeer.unreachable,
+      isFalse,
+      reason: 'never reached: a new code is not the remedy',
+    );
+
+    final (Reach older, Peer olderPeer) = await catchUp(
+      unreadable,
+      reached: true,
+    );
+    expect(older.reached, isFalse);
+    expect(
+      older.said,
+      "The laptop could not read this phone's changes, so it took none. "
+      'Update Saekhi on both.',
+    );
+    expect(olderPeer.unreachable, isFalse, reason: 'the laptop answered');
+
+    final (Reach unused, Peer unusedPeer) = await catchUp(
+      unread,
+      reached: true,
+    );
+    expect(unused.reached, isFalse);
+    expect(
+      unused.said,
+      'The laptop could not take what this phone sent. Try again.',
+    );
+    expect(unusedPeer.unreachable, isFalse, reason: 'the laptop answered');
+
+    for (final Peer after in <Peer>[
+      strangePeer,
+      earlyPeer,
+      olderPeer,
+      unusedPeer,
+    ]) {
+      expect(after.mineAfter, 0, reason: 'nothing was taken');
+      expect(after.theirsAfter, 0);
+    }
+    expect(other.ids(), otherBefore, reason: 'nothing came back');
+    expect(other.brain.poisoned, isFalse);
+  }, skip: hostCore ? false : noHostCore);
+
   test(
     'a listener that cannot write what came answers 503 in plain words, asks '
     'to be replaced, and moves no cursor',
@@ -935,10 +1079,11 @@ void main() {
       final Reach reach = await other.caller.catchUp(phoneKey);
 
       expect(reach.reached, isFalse);
+      // The phone's disk is full (`os error 28`), and only its reader can
+      // free space on it: said as that, not as a save that failed.
       expect(
         reach.said,
-        'The phone could not save what came. Free some space on it, then try '
-        'again.',
+        'The phone is out of space. Free some space on it, then try again.',
       );
       expect(phone.brain.poisoned, isTrue);
       expect(phone.ids(), phoneBefore, reason: 'nothing reached the file');
@@ -970,8 +1115,7 @@ void main() {
       expect(status, HttpStatus.serviceUnavailable);
       expect(
         body,
-        'this device could not save what came - free some space on it, then '
-        'try again',
+        'this device is out of space - free some space on it, then try again',
       );
       // Told once each answer is out, so by the second the first was told.
       expect(
@@ -1091,6 +1235,52 @@ void main() {
       final Peer after = other.keeper.peer(phone.public)!;
       expect(after.mineAfter, before.mineAfter);
       expect(after.theirsAfter, before.theirsAfter);
+    },
+    skip: !hostCore
+        ? noHostCore
+        : !fullDisk
+        ? noFullDisk
+        : false,
+  );
+
+  test(
+    'a catch-up on a core already stopped says so in words for a stop, not '
+    'for what came',
+    () async {
+      final Reach first = await pair();
+      expect(first.reached, isTrue, reason: first.said);
+      final Peer before = other.keeper.peer(phone.public)!;
+      final Set<String> phoneBefore = phone.ids();
+      int told = 0;
+      final LinkCaller caller = LinkCaller(
+        keeper: other.keeper,
+        brain: other.brain,
+        onChanged: () => told++,
+      );
+      addTearDown(caller.stop);
+      // Stopped by a write the disk refused, before the tap.
+      fillTheDiskUnder(other.log);
+      expect(
+        () => other.brain.noteMood('good', at: now),
+        throwsA(isA<BrainPoisoned>()),
+      );
+
+      final Reach reach = await caller.catchUp(phone.public);
+
+      expect(reach.reached, isFalse);
+      // Nothing came: the core refused before anything was sent.
+      expect(
+        reach.said,
+        'This phone is out of space. Free some space, then try again.',
+      );
+      expect(reach.said, isNot(contains('what came')));
+      expect(told, 1, reason: 'the view is asked to replace the core');
+      expect(phone.ids(), phoneBefore, reason: 'nothing was sent');
+      final Peer after = other.keeper.peer(phone.public)!;
+      expect(after.mineAfter, before.mineAfter);
+      expect(after.theirsAfter, before.theirsAfter);
+      expect(after.why, reach.said);
+      expect(after.unreachable, isFalse, reason: 'nothing was asked of it');
     },
     skip: !hostCore
         ? noHostCore

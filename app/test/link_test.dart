@@ -425,31 +425,94 @@ void main() {
 
   test("a core stopped part way is worded for the reader, never in the core's "
       'own words', () {
+    // The words of the call that stopped the handle: a write the disk
+    // refused for want of space, one it refused for another reason, and a
+    // panic.
     const String full =
         'the log file could not be used: No space left on device (os error '
         '28); nothing more will be done on this handle - open a new one, '
         'which replays what reached the file';
+    const String readOnly =
+        'the log file could not be used: Read-only file system (os error '
+        '30); nothing more will be done on this handle - open a new one, '
+        'which replays what reached the file';
+    const String panic =
+        'brain_link_take panicked; this is a bug in the core, not in the '
+        'caller';
+    String said(BrainPoisoned error, {required bool catchingUp}) => linkSaid(
+      error,
+      other: 'the phone',
+      self: 'tablet',
+      catchingUp: catchingUp,
+    );
+    const BrainPoisoned noSpace = BrainPoisoned(
+      'brain_link_take',
+      full,
+      unwritten: full,
+    );
+    const BrainPoisoned notWritable = BrainPoisoned(
+      'brain_link_take',
+      readOnly,
+      unwritten: readOnly,
+    );
+    const BrainPoisoned panicked = BrainPoisoned('brain_link_take', panic);
+
+    final Map<String, String> told = <String, String>{
+      for (final bool catchingUp in <bool>[true, false])
+        for (final BrainPoisoned error in <BrainPoisoned>[
+          noSpace,
+          notWritable,
+          panicked,
+        ])
+          '${error.message} / catchingUp: $catchingUp': said(
+            error,
+            catchingUp: catchingUp,
+          ),
+    };
     expect(
-      linkSaid(
-        const BrainPoisoned('brain_link_take', full, unwritten: full),
-        other: 'the phone',
-        self: 'tablet',
-        catchingUp: true,
-      ),
+      told.values.toSet(),
+      hasLength(6),
+      reason: 'six troubles, six sentences',
+    );
+    told.forEach((String what, String sentence) {
+      for (final String core in <String>[
+        'os error',
+        'log file',
+        'handle',
+        'panicked',
+        'bug',
+        'Read-only',
+        'No space left',
+      ]) {
+        expect(sentence, isNot(contains(core)), reason: what);
+      }
+    });
+
+    expect(
+      said(noSpace, catchingUp: true),
       'This tablet could not save what came. Free some space, then tap Catch '
       'up again.',
     );
     expect(
-      linkSaid(
-        const BrainPoisoned(
-          'brain_link_take',
-          'brain_link_take panicked; this is a bug in the core, not in the '
-              'caller',
-        ),
-        other: 'the phone',
-        catchingUp: true,
-      ),
+      said(notWritable, catchingUp: true),
+      'This tablet could not save what came. Tap Catch up again.',
+    );
+    expect(
+      said(panicked, catchingUp: true),
       'Saekhi stopped part way and is starting again. Tap Catch up once it is '
+      'open.',
+    );
+    expect(
+      said(noSpace, catchingUp: false),
+      'This tablet is out of space. Free some space, then try again.',
+    );
+    expect(
+      said(notWritable, catchingUp: false),
+      'Saekhi could not save on this tablet just now. Try again.',
+    );
+    expect(
+      said(panicked, catchingUp: false),
+      'Saekhi stopped part way and is starting again. Try again once it is '
       'open.',
     );
   });
@@ -459,6 +522,10 @@ void main() {
         'the log file could not be used: No space left on device (os error '
         '28); nothing more will be done on this handle - open a new one, '
         'which replays what reached the file';
+    const String readOnly =
+        'the log file could not be used: Read-only file system (os error '
+        '30); nothing more will be done on this handle - open a new one, '
+        'which replays what reached the file';
     // Every call after the one that stopped the handle says this; the Brain
     // keeps the write's own words beside it.
     const String stopped =
@@ -466,12 +533,20 @@ void main() {
         'into memory (a write to the log file that failed, say), so what it '
         'holds can no longer be trusted; open a new handle, which replays the '
         'log';
-    const BrainPoisoned unwritten = BrainPoisoned(
+    const BrainPoisoned noSpace = BrainPoisoned(
       'brain_link_find',
       stopped,
       unwritten: full,
     );
+    const BrainPoisoned notWritable = BrainPoisoned(
+      'brain_link_find',
+      stopped,
+      unwritten: readOnly,
+    );
     const BrainPoisoned panicked = BrainPoisoned('brain_link_find', stopped);
+    expect(noSpace.outOfSpace, isTrue);
+    expect(notWritable.outOfSpace, isFalse);
+    expect(notWritable.unwritten, isNotNull);
     String said(BrainPoisoned error, {required bool catchingUp}) => linkSaid(
       error,
       other: 'the phone',
@@ -479,22 +554,32 @@ void main() {
       catchingUp: catchingUp,
     );
 
-    // Pairing, or typing a device's new code: nothing came, and the next
-    // step is not Catch up.
+    // Pairing, typing a device's new code, or a catch-up stopped before
+    // anything came: nothing came, and the next step is not Catch up. Only a
+    // full disk is told to free space - freeing it would not help the rest.
     expect(
-      said(unwritten, catchingUp: false),
+      said(noSpace, catchingUp: false),
       'This tablet is out of space. Free some space, then try again.',
+    );
+    expect(
+      said(notWritable, catchingUp: false),
+      'Saekhi could not save on this tablet just now. Try again.',
     );
     expect(
       said(panicked, catchingUp: false),
       'Saekhi stopped part way and is starting again. Try again once it is '
       'open.',
     );
-    // A catch-up: something came, and Catch up is the next step.
+    // A catch-up with an answer to take: something came, and Catch up is the
+    // next step.
     expect(
-      said(unwritten, catchingUp: true),
+      said(noSpace, catchingUp: true),
       'This tablet could not save what came. Free some space, then tap Catch '
       'up again.',
+    );
+    expect(
+      said(notWritable, catchingUp: true),
+      'This tablet could not save what came. Tap Catch up again.',
     );
     expect(
       said(panicked, catchingUp: true),
@@ -502,10 +587,16 @@ void main() {
       'open.',
     );
     // Told as for pairing unless the caller says it is a catch-up.
-    expect(
-      linkSaid(unwritten, other: 'the phone', self: 'tablet'),
-      said(unwritten, catchingUp: false),
-    );
+    for (final BrainPoisoned error in <BrainPoisoned>[
+      noSpace,
+      notWritable,
+      panicked,
+    ]) {
+      expect(
+        linkSaid(error, other: 'the phone', self: 'tablet'),
+        said(error, catchingUp: false),
+      );
+    }
   });
 
   test('a stopped core says whether a write stopped it, and whether for want '

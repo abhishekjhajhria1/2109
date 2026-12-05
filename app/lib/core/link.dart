@@ -57,12 +57,18 @@ const Duration linkPatience = Duration(seconds: 30);
 /// memory a stranger chooses. The same number the server gives a blob.
 const int linkBodyCap = 64 * 1024 * 1024;
 
-/// The most bodies a listener reads at once, and never two at once from the
-/// same address. Past it a call is answered "busy" before a byte of it is
-/// read, so what a crowd can make it hold is this many times [linkBodyCap]
-/// and no more. Two of the reader's devices and a browser calling at the same
-/// moment is three.
+/// The most bodies a listener reads at once. Past it a call is answered
+/// "busy" before a byte of it is read, so what a crowd can make it hold is
+/// this many times [linkBodyCap] and no more. Two of the reader's devices
+/// and a browser calling at the same moment is three.
 const int linkBodiesAtOnce = 4;
+
+/// The most bodies a listener reads at once from one address: half of
+/// [linkBodiesAtOnce], so one device on the Wi-Fi that sends slowly can never
+/// hold every place. Two, not one, because two of the reader's own callers
+/// can share an address - the browser and the app on one laptop, or the
+/// browser pairing while its own catch-up runs.
+const int linkBodiesPerAddress = 2;
 
 /// The one role a pinned device has today: **one of the reader's own**, whose
 /// record and this one's are the same record. Only an own device may trade
@@ -616,6 +622,7 @@ class LinkListener extends ChangeNotifier {
     this.bodyCap = linkBodyCap,
     this.readPatience = linkPatience,
     this.bodiesAtOnce = linkBodiesAtOnce,
+    this.bodiesPerAddress = linkBodiesPerAddress,
   });
 
   /// This device's key and pins.
@@ -648,17 +655,22 @@ class LinkListener extends ChangeNotifier {
   /// test.
   final int bodiesAtOnce;
 
+  /// How many of those may come from one address: [linkBodiesPerAddress],
+  /// or fewer in a test.
+  final int bodiesPerAddress;
+
   /// Bodies being read or handled now, each counted until its answer is out.
   int _reading = 0;
 
-  /// The addresses a body is being read from now. **One at a time from each**:
-  /// every honest caller sends its next call only after the last answer - a
-  /// hello before its reveal, one page after another, the browser's reaches
-  /// one at a time - so a second body at once from the same address is
-  /// answered busy, and one device on the Wi-Fi cannot hold every place by
-  /// sending slowly. Somebody with many addresses on the same network still
-  /// can (ADR-0190 §8); so can anybody who jams the Wi-Fi itself.
-  final Set<String> _senders = <String>{};
+  /// How many bodies are being read now from each address. **At most
+  /// [bodiesPerAddress] from one**, so one device on the Wi-Fi cannot hold
+  /// every place by sending slowly. Each of the reader's callers sends its
+  /// next call only after the last answer - a hello before its reveal, one
+  /// page after another, the browser's reaches one at a time - and two of
+  /// them on one laptop still fit. Somebody with two addresses on the same
+  /// network can still keep the link busy (ADR-0190 §8); so can anybody who
+  /// jams the Wi-Fi itself.
+  final Map<String, int> _senders = <String, int>{};
 
   HttpServer? _server;
   String? _host;
@@ -874,13 +886,14 @@ class LinkListener extends ChangeNotifier {
         return await _refuse(request, HttpStatus.forbidden, _notPaired);
       }
       // Each body held is up to [bodyCap], and copied more than once on its
-      // way into the core, so only so many are read at once - and only one
-      // from each address ([_senders]).
-      if (_reading >= bodiesAtOnce || _senders.contains(sender)) {
+      // way into the core, so only so many are read at once - and only so
+      // many from each address ([_senders]).
+      final int fromHere = _senders[sender] ?? 0;
+      if (_reading >= bodiesAtOnce || fromHere >= bodiesPerAddress) {
         return await _refuse(request, HttpStatus.serviceUnavailable, _busy);
       }
       _reading++;
-      _senders.add(sender);
+      _senders[sender] = fromHere + 1;
       counted = true;
 
       final int generation = _generation;
@@ -920,7 +933,11 @@ class LinkListener extends ChangeNotifier {
       await _say(
         request,
         HttpStatus.serviceUnavailable,
-        stopped.unwritten != null ? _unsaved : _restarting,
+        stopped.outOfSpace
+            ? _full
+            : stopped.unwritten != null
+            ? _unsaved
+            : _restarting,
       );
       onChanged?.call();
     } on BrainError catch (refused) {
@@ -944,7 +961,12 @@ class LinkListener extends ChangeNotifier {
     } finally {
       if (counted) {
         _reading--;
-        _senders.remove(sender);
+        final int left = (_senders[sender] ?? 1) - 1;
+        if (left > 0) {
+          _senders[sender] = left;
+        } else {
+          _senders.remove(sender);
+        }
       }
     }
   }
@@ -1118,11 +1140,17 @@ class LinkListener extends ChangeNotifier {
   static const String _busy =
       'this device is taking other calls - try again in a moment';
 
-  /// The answer when the core could not write what a call brought: the
-  /// handle is stopped, and nothing it merged is on disk (ADR-0084).
+  /// The answer when the core could not write because the disk is full
+  /// (`os error 28`): the handle is stopped, and nothing it merged is on disk
+  /// (ADR-0084). The browser matches it to tell its reader, since the phone's
+  /// own screen says nothing about a call it was not looking at.
+  static const String _full =
+      'this device is out of space - free some space on it, then try again';
+
+  /// The answer when the core could not write for any other reason - a disk
+  /// that failed, storage that went read-only.
   static const String _unsaved =
-      'this device could not save what came - free some space on it, then '
-      'try again';
+      'this device could not save what came - try again';
 
   /// The answer when the core stopped on a panic and is being replaced.
   static const String _restarting =
@@ -1149,14 +1177,20 @@ class LinkListener extends ChangeNotifier {
 
   /// Sends one answer. A device that hung up before it gets none, and there
   /// is nobody to tell: the failure is let go rather than left unhandled.
+  ///
+  /// **Waited for only as long as a body may take to arrive.** A device that
+  /// left the Wi-Fi mid-answer acknowledges nothing, and the close would wait
+  /// on the network giving up, minutes later, holding its place in
+  /// [_senders] all that time. Past [readPatience] the place is given back;
+  /// the socket is left for the system to close.
   Future<void> _say(HttpRequest request, int status, String body) async {
     try {
       request.response.statusCode = status;
       request.response.headers.contentType = ContentType.text;
       request.response.write(body);
-      await request.response.close();
+      await request.response.close().timeout(readPatience);
     } on Object {
-      // The connection is gone.
+      // The connection is gone, or too slow to wait for.
     }
   }
 }
@@ -1240,9 +1274,10 @@ String _sentence(String said) {
 /// What went wrong, as a sentence the reader can act on, about [other] (`the
 /// phone`). [fresh] is true for a device never reached yet, where a refusal
 /// means the other screen has not said They match. [self] is what this device
-/// is (`phone`), for a sentence about it. [catchingUp] is true for a
-/// catch-up, where something came and the next step is Catch up; pairing and
-/// typing a code are told in words that fit them.
+/// is (`phone`), for a sentence about it. [catchingUp] is true once a
+/// catch-up has an answer to take, where something came and the next step is
+/// Catch up; pairing, typing a code, and a catch-up stopped before anything
+/// came are told in words that fit them.
 ///
 /// What is kept is the same every time and the sheet says it once: no cursor
 /// moves unless an answer was taken, so trying again costs nothing.
@@ -1278,9 +1313,10 @@ String linkSaid(
             'again.';
       case HttpStatus.serviceUnavailable:
         return switch (error.body) {
+          LinkListener._full =>
+            '$named is out of space. Free some space on it, then try again.',
           LinkListener._unsaved =>
-            '$named could not save what came. Free some space on it, then '
-                'try again.',
+            '$named could not save what came. Try again.',
           LinkListener._restarting =>
             '$named is starting Saekhi again. Try again once it is open.',
           LinkListener._busy =>
@@ -1290,23 +1326,44 @@ String linkSaid(
                 'then try again.',
         };
     }
+    // The listener's own fixed words for a call it could not use, told from
+    // this side: it was what this device sent that did not open or could not
+    // be read there.
+    switch (error.body) {
+      case LinkListener._didNotOpen:
+        return '$named could not open what this $self sent: it was changed on '
+            'the way, or it is not the device this one paired with. Nothing '
+            'was taken.';
+      case LinkListener._unreadable:
+        return "$named could not read this $self's changes, so it took none. "
+            'Update Saekhi on both.';
+      case LinkListener._unread:
+        return '$named could not take what this $self sent. Try again.';
+    }
     return _fromCore(error.body, other) ??
         '$named could not take this: ${_sentence(error.body)}';
   }
   // This device's own core stopped part way (ADR-0084). Its words are about a
   // handle and a log file, and the reader needs what to do.
   if (error is BrainPoisoned) {
-    if (!catchingUp) {
-      return error.unwritten != null
-          ? 'This $self is out of space. Free some space, then try again.'
+    if (error.unwritten == null) {
+      return catchingUp
+          ? 'Saekhi stopped part way and is starting again. Tap Catch up '
+                'once it is open.'
           : 'Saekhi stopped part way and is starting again. Try again once '
                 'it is open.';
     }
-    return error.unwritten != null
-        ? 'This $self could not save what came. Free some space, then tap '
-              'Catch up again.'
-        : 'Saekhi stopped part way and is starting again. Tap Catch up once '
-              'it is open.';
+    // Only a full disk is told to free space: a write can fail for other
+    // reasons too, and freeing space would not help those.
+    if (catchingUp) {
+      return error.outOfSpace
+          ? 'This $self could not save what came. Free some space, then tap '
+                'Catch up again.'
+          : 'This $self could not save what came. Tap Catch up again.';
+    }
+    return error.outOfSpace
+        ? 'This $self is out of space. Free some space, then try again.'
+        : 'Saekhi could not save on this $self just now. Try again.';
   }
   if (error is BrainError) {
     return _fromCore(error.message, other) ?? _sentence(error.message);
@@ -1588,6 +1645,9 @@ class LinkCaller {
     int took = 0;
     bool more = true;
     bool reached = false;
+    // Whether an answer came to take: a core stopped before then says so in
+    // words for a stop, not for what came.
+    bool taking = false;
     String? waiting;
     try {
       final String mine = _mine;
@@ -1620,6 +1680,7 @@ class LinkCaller {
 
         // Written through by the core before it answers, so the cursors
         // below never run ahead of what is on disk.
+        taking = true;
         final Map<String, dynamic> taken = _object(
           brain.linkTake(
             keeper.secret,
@@ -1661,7 +1722,7 @@ class LinkCaller {
         other: other,
         self: keeper.kind,
         fresh: firstTime,
-        catchingUp: true,
+        catchingUp: taking,
       );
       // The latest saved row, so a forget in the meantime stands - and only
       // the pin this run started from, never one made since.
