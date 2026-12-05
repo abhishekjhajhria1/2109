@@ -137,6 +137,13 @@ Full instructions, including how to read the service worker's console, are in
   `popup.cjs` now evaluates the module, which fails on a `ReferenceError`
   anywhere in it. The extraction commit's own message said "popup.js has no
   harness"; it does now.
+- **The phone link speaks v2 (ADR-0190).** `linkTake` takes the call's
+  ticket, as `brain.linkTake(secret, phone.public,
+  JSON.stringify(call.ticket), body)`; the old five-argument form is gone. Write `answer.taken` to IndexedDB
+  before saving `mine_after` and `theirs_after`. A 404 or 426 from the phone
+  means its Saekhi is older than v2: say *update Saekhi on the phone*, not
+  *open the app*. `answer.say` is the core's sentence when one side is waiting
+  on an update; show it as it is.
 - **Marking a page for later is a capture, never a bare url.** `remindHere`
   saves the page first and then asks when, because `ReminderSet` names a
   capture — reminding somebody about a page they never saved would put its

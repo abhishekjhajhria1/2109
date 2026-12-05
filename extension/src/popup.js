@@ -1757,13 +1757,27 @@ function pill(label, onClick) {
   return button;
 }
 
-/** What an exchange did, in the plainest words available. */
+/**
+ * What an exchange did, in the plainest words available - and, after it, the
+ * core's sentence when one side is waiting on an update (`say`), word for word.
+ */
 function exchanged(done) {
-  if (!done.sent && !done.took) return "Reached your phone. Nothing new either way.";
   const parts = [];
   if (done.sent) parts.push(`sent ${plural(done.sent, "entry", "entries")}`);
   if (done.took) parts.push(`took ${plural(done.took, "entry", "entries")}`);
-  return `Reached your phone: ${parts.join(", ")}.`;
+  const what = parts.length
+    ? `Reached your phone: ${parts.join(", ")}.`
+    : "Reached your phone. Nothing new either way.";
+  return done.say ? `${what} ${done.say}` : what;
+}
+
+/** Why an exchange failed. The core's refusals start in lower case. */
+function unreached(done) {
+  const why = done?.why ? done.why.charAt(0).toUpperCase() + done.why.slice(1) : null;
+  // The phone answered and said no, or the core would not take its answer:
+  // it was reached, so telling the reader to open the app would be wrong.
+  if (done?.answered && why) return /[.!?]$/.test(why) ? why : `${why}.`;
+  return `Could not reach it. ${done?.why ?? "It may not be open."} Open Saekhi on your phone, on this network.`;
 }
 
 async function renderPhone() {
@@ -1784,9 +1798,7 @@ async function renderPhone() {
         note.textContent = "Reaching your phone…";
         const done = await ask("reachPhone");
         button.disabled = false;
-        note.textContent = done?.reached
-          ? exchanged(done)
-          : `Could not reach it. ${done?.why ?? "It may not be open."} Open Saekhi on your phone, on this network.`;
+        note.textContent = done?.reached ? exchanged(done) : unreached(done);
       }),
       pill("Forget this phone", async () => {
         await ask("forgetPhone");
@@ -1796,7 +1808,9 @@ async function renderPhone() {
     const met = phone.reachedAt ? `last met at ${clockOf(phone.reachedAt)}` : "not met yet";
     note.textContent =
       `${phone.name} at ${phone.host}, ${met}. Everything you save crosses when both are on ` +
-      `the same network and the app is open on the phone.`;
+      `the same network and the app is open on the phone.` +
+      // The core's own sentence when one side waits on an update, as it said it.
+      (phone.say ? ` ${phone.say}` : "");
     return;
   }
 

@@ -525,6 +525,60 @@ async function ladderTests() {
     );
   }
 
+  // ---- the phone (ADR-0069, link v2 since ADR-0190) ----
+  //
+  // The core says when one side waits on an update (`say`), and the popup
+  // shows that sentence as it came. A phone that answered with a no was
+  // reached, so the reader is not told to go and open the app.
+
+  {
+    const older =
+      "The other device has an older Saekhi. Update Saekhi there to give it this device's changes.";
+    REPLIES.phone = {
+      paired: true, name: "Test phone", kind: "phone", host: "192.168.1.20", port: 47312,
+      reachedAt: null, why: null, say: older, pending: false,
+    };
+    await page.sandbox.renderPhone();
+    const note = page.byId.get("phone-note");
+    check("the phone's status carries the core's sentence about an update, as it said it",
+      note.textContent.includes(older), note.textContent);
+
+    const reach = async (reply) => {
+      REPLIES.reachPhone = reply;
+      page.byId.get("phone-choices").children[0].click();
+      await new Promise((r) => setImmediate(r));
+      return note.textContent;
+    };
+
+    const newer =
+      "The other device has a newer Saekhi. Update Saekhi on this device to get its changes.";
+    const met = await reach({ paired: true, reached: true, sent: 2, took: 0, say: newer });
+    check("an exchange says what crossed, then what waits on an update",
+      met === `Reached your phone: sent 2 entries. ${newer}`, met);
+
+    const update = "Update Saekhi on the phone. Its version cannot talk to this browser yet.";
+    const stale = await reach({
+      paired: true, reached: false, answered: true, why: update, sent: 0, took: 0, say: null,
+    });
+    check("a phone that has no /link/v2 asks for the update and nothing else",
+      stale === update, stale);
+
+    const swapped = await reach({
+      paired: true, reached: false, answered: true, sent: 0, took: 0, say: null,
+      why: "a message did not open: it was changed on the way, or it is from a device this one is not paired with",
+    });
+    check("an answer that did not open is said as a sentence, not as a phone that is not open",
+      swapped.startsWith("A message did not open") && swapped.endsWith(".") &&
+        !swapped.includes("Open Saekhi on your phone"),
+      swapped);
+
+    const away = await reach({
+      paired: true, reached: false, answered: false, why: "Failed to fetch", sent: 0, took: 0, say: null,
+    });
+    check("a phone that is not open is still told to open it",
+      away.startsWith("Could not reach it.") && away.includes("Open Saekhi on your phone"), away);
+  }
+
   console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);
   process.exit(failures ? 1 : 0);
 }

@@ -263,12 +263,19 @@ function makeChrome() {
 // useless here, because it would let this harness pass while the extension ran
 // on an empty graph. Serving the file from disk is what makes the assertion
 // below mean anything.
-// ---- the phone on the same network (ADR-0069) ----
+// ---- the phone on the same network (ADR-0069, link v2 since ADR-0190) ----
 //
 // A second core stands in for the phone: the same WASM the phone runs through
 // C, answering the three paths its listener answers. So what is exercised here
-// is the real exchange - the worker's pairing, its two cursors, and sealed ops
-// crossing both ways - rather than a mock of it.
+// is the real exchange - the worker's pairing, its two cursors, the ticket that
+// binds an answer to its call, and sealed ops crossing both ways - rather than
+// a mock of it.
+//
+// Two things a real phone can do to the browser are switches here, so the
+// worker's answer to each is tested: `replayNext()` answers the next call with
+// the answer the phone gave last time - what somebody on the same Wi-Fi could
+// do with a recording - and `beOld()` makes it a phone whose Saekhi predates
+// v2 and has no `/link/v2` at all.
 
 function makePhone() {
   const wasm = require(NODE_BUILD);
@@ -296,6 +303,11 @@ function makePhone() {
   let asking = null;
   let digits = null;
   let pinned = null;
+  let said = null;
+  let lastAnswer = null;
+  let replay = false;
+  let old = false;
+  const paths = [];
 
   const ok = (text) => ({
     ok: true,
@@ -308,39 +320,78 @@ function makePhone() {
   return {
     /// What the phone shows on its own screen, for the test to compare.
     digits: () => digits,
+    /// What the browser said it was in its hello: `{name, kind}`.
+    said: () => said,
     /// The reader on the phone says the digits match.
     pin: () => {
       pinned = asking;
       pairing = false;
     },
     opCount: () => brain.opCount(),
+    /// Every path the worker asked for, in order.
+    paths: () => paths.slice(),
+    /// Something new saved on the phone, so there is a page to send.
+    save: (n) =>
+      brain.append(
+        wasm.captureSavedOp(
+          `op-phone-${n}`,
+          1_790_000_000_000 + n,
+          `cap-phone-${n}`,
+          `https://example.test/from-the-phone/${n}`,
+          `Saved on the phone, ${n}`,
+          "article",
+          `hash-phone-${n}`,
+          400,
+          undefined
+        )
+      ),
+    replayNext: () => {
+      replay = true;
+    },
+    beOld: (yes = true) => {
+      old = yes;
+    },
     async answer(url, init) {
       const path = new URL(url).pathname;
       const body = init?.body ?? "";
       const from = init?.headers?.["x-link-from"] ?? "";
+      paths.push(path);
 
-      if (path === "/link/v1/hello") {
+      // A phone from before v2 knows none of these paths.
+      if (old) return no(404, "no such path");
+
+      // The v2 listener refuses v1 by name rather than trying to open it.
+      if (path.startsWith("/link/v1/")) return no(426, "link v1 is gone - update Saekhi");
+
+      if (path === "/link/v2/hello") {
         if (!pairing) return no(423, "not pairing");
-        const said = JSON.parse(body);
-        asking = said.public;
-        const committed = JSON.parse(wasm.linkCommit(secret, said.public, nonce));
-        return ok(JSON.stringify({ ...committed, name: "Test phone" }));
+        const hello = JSON.parse(body);
+        asking = hello.public;
+        said = { name: hello.name, kind: hello.kind };
+        const committed = JSON.parse(wasm.linkCommit(secret, hello.public, nonce));
+        return ok(JSON.stringify({ ...committed, name: "Test phone", kind: "phone" }));
       }
 
-      if (path === "/link/v1/reveal") {
-        const said = JSON.parse(body);
-        if (said.public !== asking) return no(403, "say hello first");
+      if (path === "/link/v2/reveal") {
+        const revealed = JSON.parse(body);
+        if (revealed.public !== asking) return no(403, "say hello first");
         digits = JSON.parse(
-          wasm.linkDigits(asking, publicKey, said.nonce, nonce)
+          wasm.linkDigits(asking, publicKey, revealed.nonce, nonce)
         ).digits;
         return ok(JSON.stringify({ nonce }));
       }
 
-      if (path === "/link/v1/exchange") {
+      if (path === "/link/v2/exchange") {
         if (!pinned || pinned !== from) return no(403, "this browser is not paired");
+        if (replay && lastAnswer) {
+          replay = false;
+          return ok(lastAnswer);
+        }
+        // A fresh sealing nonce every answer, as the phone draws one.
         const answered = JSON.parse(
-          brain.linkAnswer(secret, from, "0e".repeat(24), body, 200)
+          brain.linkAnswer(secret, from, require("crypto").randomBytes(24).toString("hex"), body, 200)
         );
+        lastAnswer = answered.body;
         return ok(answered.body);
       }
 
@@ -758,6 +809,11 @@ async function main() {
     asked.digits === phone.digits(), `${asked.digits} vs ${phone.digits()}`);
   check("nothing is paired yet, because nobody has said they match",
     (await send(chrome, { cmd: "phone" })).paired === false);
+  check("the hello says this is a browser, and gives it a name",
+    phone.said()?.kind === "browser" && typeof phone.said()?.name === "string" && phone.said().name.length > 0,
+    JSON.stringify(phone.said()));
+  check("and the browser shows the phone's own name rather than a fixed one",
+    asked.name === "Test phone", JSON.stringify(asked));
 
   phone.pin();
   await send(chrome, { cmd: "confirmPhone" });
@@ -766,6 +822,8 @@ async function main() {
   check("saying they match pins the phone", pinned.paired === true, JSON.stringify(pinned));
   check("at the address the code carried",
     pinned.host === "192.168.1.20" && pinned.port === 47312, JSON.stringify(pinned));
+  check("and it knows what it paired with",
+    pinned.kind === "phone" && pinned.say === null && pinned.why === null, JSON.stringify(pinned));
 
   const heldBefore = await send(chrome, { cmd: "diagnostics" });
   const met = await send(chrome, { cmd: "reachPhone" });
@@ -787,12 +845,82 @@ async function main() {
   const againNothing = await send(chrome, { cmd: "reachPhone" });
   check("a second exchange carries nothing either way",
     againNothing.reached && againNothing.sent === 0 && againNothing.took === 0, JSON.stringify(againNothing));
+  check("and with both on the same Saekhi, nothing waits on an update",
+    againNothing.say === null && (await send(chrome, { cmd: "phone" })).say === null,
+    JSON.stringify(againNothing));
 
+  // **A replayed answer opens nowhere** (link v2). Somebody on the same Wi-Fi
+  // with a recording of the phone's last answer plays it back to the next
+  // call. Under v1 that answer opened and moved this browser's cursor past
+  // whatever it had recorded since - its own ops, never sent. Now it is bound
+  // to the call it answered, and no cursor moves.
+  await send(chrome, { cmd: "setTone", tone: "warm" });
+  phone.save(2);
+  const phoneHadBefore = phone.opCount();
+  const storedBefore = (await send(chrome, { cmd: "diagnostics" })).opsStored;
+
+  phone.replayNext();
+  const replayed = await send(chrome, { cmd: "reachPhone" });
+  check("a replayed answer is refused",
+    replayed.reached === false && /did not open/.test(replayed.why ?? ""), JSON.stringify(replayed));
+  check("as an answer that arrived, not as a phone that is not open",
+    replayed.answered === true, JSON.stringify(replayed));
+  check("and nothing in it was taken",
+    replayed.took === 0 && (await send(chrome, { cmd: "diagnostics" })).opsStored === storedBefore,
+    JSON.stringify(replayed));
+  check("the reason is kept with the phone, for the popup to show",
+    /did not open/.test((await send(chrome, { cmd: "phone" })).why ?? ""));
+
+  // What matters is the cursor: the next honest exchange still starts from
+  // where the last good one ended, so the tone recorded here goes and the
+  // phone's new op comes, and nothing of this browser's is skipped.
+  const honest = await send(chrome, { cmd: "reachPhone" });
+  check("the next exchange takes what the replay hid",
+    honest.reached === true && honest.took === 1, JSON.stringify(honest));
+  check("and sends what this browser recorded before it, which the replay would have skipped",
+    honest.sent === 1, JSON.stringify(honest));
+  check("and clears the reason",
+    (await send(chrome, { cmd: "phone" })).why === null);
+  const bothNow = await send(chrome, { cmd: "diagnostics" });
+  check("and both hold the same log again",
+    phone.opCount() === bothNow.opsInMemory && phone.opCount() === phoneHadBefore + 1,
+    `${phone.opCount()} on the phone, ${bothNow.opsInMemory} here, ${phoneHadBefore} before`);
+  const inboxAfter = await send(chrome, { cmd: "inbox" });
+  check("what the phone saved during the replay is in the library",
+    inboxAfter.some((item) => item.id === "cap-phone-2"), inboxAfter.map((i) => i.id).join(", "));
+
+  // **A switch that reads or acts stays where it was turned on.** Watching
+  // granted in this browser is the browser's own; the phone never hears it.
+  const phoneBeforeSwitch = phone.opCount();
+  await send(chrome, { cmd: "setWatching", granted: true });
+  const switched = await send(chrome, { cmd: "reachPhone" });
+  check("a switch turned on here is not sent to the phone",
+    switched.reached === true && switched.sent === 0 && phone.opCount() === phoneBeforeSwitch,
+    `${JSON.stringify(switched)}, phone ${phoneBeforeSwitch} -> ${phone.opCount()}`);
+  check("though it is kept here, on disk",
+    (await send(chrome, { cmd: "diagnostics" })).opsStored === bothNow.opsStored + 1);
+
+  // **A phone whose Saekhi predates v2** has no `/link/v2`: a 404, said as
+  // what the reader can do about it.
+  phone.beOld();
+  const stale = await send(chrome, { cmd: "reachPhone" });
+  check("a phone with no /link/v2 asks for Saekhi to be updated on it",
+    stale.reached === false && stale.answered === true && /^Update Saekhi on the phone/.test(stale.why ?? ""),
+    JSON.stringify(stale));
+  const repairing = await send(chrome, { cmd: "pairPhone", code: phoneCode });
+  check("and pairing with one says the same",
+    /^Update Saekhi on the phone/.test(repairing.error ?? ""), JSON.stringify(repairing));
+  phone.beOld(false);
+  check("every request the worker made was to /link/v2",
+    phone.paths().length > 0 && phone.paths().every((p) => p.startsWith("/link/v2/")),
+    phone.paths().filter((p) => !p.startsWith("/link/v2/")).join(", "));
+
+  const keptBeforeForgetting = (await send(chrome, { cmd: "diagnostics" })).opsStored;
   await send(chrome, { cmd: "forgetPhone" });
   check("forgetting it leaves nothing paired",
     (await send(chrome, { cmd: "phone" })).paired === false);
   check("and the ops it brought stay",
-    (await send(chrome, { cmd: "diagnostics" })).opsStored === heldAfter.opsStored);
+    (await send(chrome, { cmd: "diagnostics" })).opsStored === keptBeforeForgetting);
 
   // ---- a review of a syllabus card has to count ----
   //

@@ -1,5 +1,9 @@
 // The browser and the phone, over a real socket, through a real Chrome.
 //
+// Link v2 (ADR-0190): the phone here answers `/link/v2/{hello,reveal,exchange}`
+// and refuses `/link/v1/*` by name, as the phone's listener does, so a worker
+// still asking for v1 fails here rather than on somebody's Wi-Fi.
+//
 // `worker.cjs` already runs the real exchange between two real cores - the
 // worker's pairing, its two cursors and sealed ops crossing both ways - and it
 // is the better test of the *protocol*. What it cannot test is the one thing
@@ -29,6 +33,7 @@ const http = require("http");
 const path = require("path");
 const fs = require("fs");
 const os = require("os");
+const crypto = require("crypto");
 
 const EXT_DIR = path.resolve(__dirname, "..");
 const ROOT = path.resolve(EXT_DIR, "..");
@@ -59,8 +64,9 @@ const CHROME = [
  *
  * Must be a real LAN address, not `127.0.0.1`: loopback is exactly the case
  * Chrome's Local Network Access rules treat differently, so a test on
- * loopback would prove the opposite of what is wanted. `isPrivateV4` in
- * `app/lib/core/link.dart` is the phone's own version of this rule.
+ * loopback would prove the opposite of what is wanted. The phone's own
+ * version of this rule is the core's, since link v2: `pick_address` in
+ * `crates/link/src/lib.rs`, which also ranks interfaces (ADR-0190).
  */
 function privateAddress() {
   for (const addresses of Object.values(os.networkInterfaces())) {
@@ -115,7 +121,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- the phone -----------------------------------------------------------
 
-/** The phone's own listener: the three paths, backed by a real core. */
+/** The phone's own listener: the three v2 paths, backed by a real core. */
 function standUpAPhone() {
   const wasm = require(NODE_BUILD);
   const brain = new wasm.Brain();
@@ -138,7 +144,7 @@ function standUpAPhone() {
     )
   );
 
-  const state = { pairing: true, asking: null, digits: null, pinned: null };
+  const state = { pairing: true, asking: null, digits: null, pinned: null, said: null, paths: [] };
 
   const server = http.createServer((request, response) => {
     let body = "";
@@ -159,16 +165,22 @@ function standUpAPhone() {
 
       const url = new URL(request.url, "http://" + HOST);
       const from = request.headers["x-link-from"] || "";
+      state.paths.push(url.pathname);
 
       try {
-        if (url.pathname === "/link/v1/hello") {
+        // The v2 listener refuses v1 by name, before trying to open anything.
+        if (url.pathname.startsWith("/link/v1/")) {
+          return send(426, "link v1 is gone - update Saekhi");
+        }
+        if (url.pathname === "/link/v2/hello") {
           if (!state.pairing) return send(423, "not pairing");
           const said = JSON.parse(body);
           state.asking = said.public;
+          state.said = { name: said.name, kind: said.kind };
           const committed = JSON.parse(wasm.linkCommit(secret, said.public, nonce));
-          return send(200, JSON.stringify({ ...committed, name: "A real socket" }));
+          return send(200, JSON.stringify({ ...committed, name: "A real socket", kind: "phone" }));
         }
-        if (url.pathname === "/link/v1/reveal") {
+        if (url.pathname === "/link/v2/reveal") {
           const said = JSON.parse(body);
           if (said.public !== state.asking) return send(403, "say hello first");
           state.digits = JSON.parse(
@@ -176,12 +188,13 @@ function standUpAPhone() {
           ).digits;
           return send(200, JSON.stringify({ nonce }));
         }
-        if (url.pathname === "/link/v1/exchange") {
+        if (url.pathname === "/link/v2/exchange") {
           if (!state.pinned || state.pinned !== from) {
             return send(403, "this browser is not paired");
           }
+          // A fresh sealing nonce for every answer, as the phone draws one.
           const answered = JSON.parse(
-            brain.linkAnswer(secret, from, "0e".repeat(24), body, 200)
+            brain.linkAnswer(secret, from, crypto.randomBytes(24).toString("hex"), body, 200)
           );
           return send(200, answered.body);
         }
@@ -363,6 +376,10 @@ async function main() {
     "and the phone computed the same six, independently (" + phone.state.digits + ")"
   );
   ok(typed.name === "A real socket", "the browser shows the phone's own name");
+  ok(
+    phone.state.said && phone.state.said.kind === "browser" && Boolean(phone.state.said.name),
+    "and told the phone it is a browser, by name: " + JSON.stringify(phone.state.said)
+  );
 
   // The reader compares them and says yes on both screens.
   phone.pin();
@@ -391,6 +408,10 @@ async function main() {
   ok(
     phone.brain.opCount() >= before,
     "and the phone's log did not shrink (" + before + " -> " + phone.brain.opCount() + ")"
+  );
+  ok(
+    phone.state.paths.length > 0 && phone.state.paths.every((p) => p.startsWith("/link/v2/")),
+    "every request crossed on /link/v2: " + [...new Set(phone.state.paths)].join(", ")
   );
 
   console.log(

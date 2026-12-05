@@ -653,9 +653,32 @@ chrome.windows.onFocusChanged.addListener(lookSoon);
 // app has to be in front of the reader for the phone to answer at all. Nothing
 // is lost by failing, because neither cursor moves until the phone has
 // answered.
+//
+// **Link v2 (ADR-0190).** Each call carries the schema this build speaks, and
+// the phone's answer opens only with the ticket of the call it answers, so a
+// replayed answer moves nothing. The ticket holds no secret; it lives only as
+// long as one round.
 
 /** How many ops cross in one call. */
 const PAGE = 200;
+
+/** Where the phone's listener answers. A phone older than v2 has none of it. */
+const LINK = "/link/v2";
+
+/**
+ * What this browser says when the phone has no `/link/v2` (404) or says it
+ * wants a newer link than the one asked for (426): the phone's Saekhi predates
+ * this browser's, and only updating it there can help.
+ */
+const UPDATE_THE_PHONE =
+  "Update Saekhi on the phone. Its version cannot talk to this browser yet.";
+
+/**
+ * The phone answered, and said no. Kept apart from a `fetch` that never
+ * connected, which is the ordinary case of a phone that is not open: this one
+ * was reached, so telling the reader to open the app would be wrong.
+ */
+class Refused extends Error {}
 
 /** How often to try the phone while one is paired. */
 const REACH_EVERY_MINUTES = 15;
@@ -694,22 +717,35 @@ async function linkState() {
 
 const saveLink = (state) => setMeta("link", state);
 
-/** One request to the phone. Throws when it is not open, which is not a failure. */
-async function toPhone(where, path, body, from) {
-  const response = await fetch(`http://${where.host}:${where.port}${path}`, {
+/**
+ * One request to the phone, at `/link/v2/<step>`. Throws when it is not open,
+ * which is not a failure, and throws `Refused` when it answered with a no.
+ */
+async function toPhone(where, step, body, from) {
+  const response = await fetch(`http://${where.host}:${where.port}${LINK}/${step}`, {
     method: "POST",
     headers: { "content-type": "text/plain", "x-link-from": from },
     body,
   });
   if (!response.ok) {
-    throw new Error(
+    throw new Refused(
       response.status === 403
         ? "the phone does not know this browser yet - confirm the code on it"
-        : `the phone answered ${response.status}`
+        : response.status === 404 || response.status === 426
+          ? UPDATE_THE_PHONE
+          : `the phone answered ${response.status}`
     );
   }
   return response.text();
 }
+
+/**
+ * Whether a failed exchange reached the phone at all. A `Refused` is the
+ * phone's no; a thrown string is the core refusing what came back (an answer
+ * that did not open, ops from a newer Saekhi). Anything else - `fetch` failing
+ * to connect - is a phone that is not open, or not on this network.
+ */
+const reachedButRefused = (error) => error instanceof Refused || typeof error === "string";
 
 async function armTheReach() {
   await chrome.alarms.create(REACH_ALARM, {
@@ -723,6 +759,12 @@ async function armTheReach() {
  *
  * Both cursors move only on an answer, so an exchange cut off half way costs
  * nothing but the round it was in - the next one resumes where it stopped.
+ *
+ * `say` is the core's sentence for what is waiting on an update - this
+ * browser's changes held because the phone's Saekhi is older, or the phone's
+ * because it is newer - and is empty when nothing is held. It is kept with the
+ * phone, so the popup shows it beside the phone's name until an exchange says
+ * otherwise.
  */
 async function reachPhone() {
   const state = await linkState();
@@ -736,6 +778,9 @@ async function reachPhone() {
 
   try {
     for (let round = 0; round < 25; round++) {
+      // The sealing nonce is fresh every call, from this browser's CSPRNG, and
+      // comes back as the ticket's `call`: the phone's answer opens only with
+      // it, so an answer recorded on the network and replayed opens nowhere.
       const call = JSON.parse(
         brain.linkCall(
           state.secret,
@@ -746,13 +791,18 @@ async function reachPhone() {
           PAGE
         )
       );
-      const body = await toPhone(phone, "/link/v1/exchange", call.body, mine);
-      const answer = JSON.parse(brain.linkTake(state.secret, phone.public, body, call.through, call.more));
+      const body = await toPhone(phone, "exchange", call.body, mine);
+      const answer = JSON.parse(
+        brain.linkTake(state.secret, phone.public, JSON.stringify(call.ticket), body)
+      );
 
       // Persisted before the cursor moves. An op merged and not written is one
       // this browser forgets on the next cold start and never asks for again.
       for (const op of answer.taken) await putOp(op);
-      sent += call.sending;
+      // An older phone took none of what this call carried (`held: "mine"`),
+      // and the cursor stayed where it was, so nothing was sent in any sense
+      // a reader means.
+      if (answer.held !== "mine") sent += call.sending;
       took += answer.taken.length;
 
       phone = {
@@ -761,14 +811,16 @@ async function reachPhone() {
         theirsAfter: answer.theirs_after,
         reachedAt: Date.now(),
         why: null,
+        say: answer.say || null,
       };
       await saveLink({ ...state, phone });
       if (!answer.more) break;
     }
   } catch (error) {
     const why = String(error?.message ?? error);
+    const answered = reachedButRefused(error);
     await saveLink({ ...state, phone: { ...phone, why } });
-    return { paired: true, reached: false, why, sent, took };
+    return { paired: true, reached: false, answered, why, sent, took, say: phone.say ?? null };
   }
 
   // A reminder set on the phone arrives here as an op with no alarm attached,
@@ -777,7 +829,7 @@ async function reachPhone() {
     await armReminders(brain);
     await badge();
   }
-  return { paired: true, reached: true, sent, took, at: phone.reachedAt };
+  return { paired: true, reached: true, sent, took, at: phone.reachedAt, say: phone.say ?? null };
 }
 
 // ---- messages ----
@@ -1262,17 +1314,27 @@ const handlers = {
     };
   },
 
-  /** The phone this browser is paired with, if any. Never the key itself. */
+  /**
+   * The phone this browser is paired with, if any. Never the key itself.
+   *
+   * `say` is the core's sentence about an update one side is waiting on,
+   * from the last exchange; `why` is why the last try failed. Both are null
+   * when there is nothing to say.
+   */
   async phone() {
     const state = await linkState();
     const phone = state.phone;
     return {
       paired: Boolean(phone),
       name: phone?.name ?? null,
+      // Paired before v2 told the browser what it was talking to: it was a
+      // phone, because a phone was the only thing that listened.
+      kind: phone ? (phone.kind ?? "phone") : null,
       host: phone?.host ?? null,
       port: phone?.port ?? null,
       reachedAt: phone?.reachedAt ?? null,
       why: phone?.why ?? null,
+      say: phone?.say ?? null,
       pending: Boolean(state.pending),
     };
   },
@@ -1292,11 +1354,19 @@ const handlers = {
     const mine = JSON.parse(linkPublic(state.secret)).public;
     const myNonce = randomHex(32);
 
+    // Both sides say what they are since v2: the phone keeps this browser in
+    // its list of devices as a browser, by this name, and the browser shows
+    // the phone's own name rather than a fixed one.
     const hello = JSON.parse(
-      await toPhone(where, "/link/v1/hello", JSON.stringify({ public: mine, name: browserName() }), mine)
+      await toPhone(
+        where,
+        "hello",
+        JSON.stringify({ public: mine, name: browserName(), kind: "browser" }),
+        mine
+      )
     );
     const revealed = JSON.parse(
-      await toPhone(where, "/link/v1/reveal", JSON.stringify({ public: mine, nonce: myNonce }), mine)
+      await toPhone(where, "reveal", JSON.stringify({ public: mine, nonce: myNonce }), mine)
     );
 
     // Refuses outright when the phone revealed a nonce other than the one it
@@ -1305,16 +1375,18 @@ const handlers = {
       linkCheckedDigits(hello.commit, mine, hello.public, myNonce, revealed.nonce)
     ).digits;
 
+    const name = hello.name || "Your phone";
     await saveLink({
       ...state,
       pending: {
         host: where.host,
         port: where.port,
         public: hello.public,
-        name: hello.name || "Your phone",
+        name,
+        kind: hello.kind || "phone",
       },
     });
-    return { digits, name: hello.name || "Your phone" };
+    return { digits, name };
   },
 
   /** The reader says the digits match. Only now is the phone's key pinned. */
@@ -1322,7 +1394,14 @@ const handlers = {
     const state = await linkState();
     if (!state.pending) return { error: "there is nothing waiting to be paired" };
 
-    const phone = { ...state.pending, mineAfter: 0, theirsAfter: 0, reachedAt: null, why: null };
+    const phone = {
+      ...state.pending,
+      mineAfter: 0,
+      theirsAfter: 0,
+      reachedAt: null,
+      why: null,
+      say: null,
+    };
     await saveLink({ secret: state.secret, phone });
     await armTheReach();
     return { ok: true, name: phone.name };
