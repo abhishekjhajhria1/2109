@@ -90,9 +90,11 @@ char *brain_costs(BrainHandle *handle);
 /* Forgets what the meter measured. */
 void brain_costs_reset(BrainHandle *handle);
 
-/* Whether a caught panic (ADR-0084) or a failed write to the log file has
- * stopped this handle. True means every further call refuses and the caller
- * must open a new handle, which replays the log from disk. There is no way to
+/* Whether this handle has stopped: a caught panic (ADR-0084), or a call that
+ * failed after taking ops into memory - a write to the log file that failed,
+ * say, or a brain_load() refused part way. Memory then holds ops the caller
+ * was told were not kept. True means every further call refuses and the
+ * caller must open a new handle, which replays the log. There is no way to
  * un-poison a handle. */
 bool brain_poisoned(BrainHandle *handle);
 
@@ -114,7 +116,11 @@ uint32_t brain_schema_version(void);
  * Returns how many were replayed, or -1 on failure.
  *
  * A log from a NEWER schema than this build is refused rather than guessed at.
- * Call this once at launch, before anything else. */
+ * Call this once at launch, before anything else.
+ *
+ * A log refused part way - two ops claiming one position - has already taken
+ * the ops before that one, so it also poisons the handle (brain_poisoned());
+ * one refused before taking any leaves the handle as it was. */
 int64_t brain_load(BrainHandle *handle, uint32_t stored_version, const char *ops_json);
 
 /* Records something that happened. Takes a pending op as JSON; returns the

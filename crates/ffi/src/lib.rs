@@ -55,12 +55,15 @@
 //! The real answer is still that the core must not panic (ADR-0062). This is
 //! what happens when that answer is wrong.
 //!
-//! **So does a write to the log file that failed** - a full disk, say. The
-//! session has taken the ops by then and the file has not, and a handle that
-//! carried on would count them as kept: a retried link call would move its
-//! cursors past them, and a restart would lose them. The same repair holds -
-//! a new handle replays what reached the file, and the cursors a NULL left
-//! where they were ask for the rest again. See `Brain::persist`.
+//! **So does any call that fails after the session has taken ops.** The one
+//! that happens is a write to the log file that failed - a full disk, say. A
+//! NULL tells the surface nothing was kept, so it keeps its cursors and writes
+//! nothing, while the session holds the ops all the same. A handle that
+//! carried on would count them as kept: its answers would show them, a
+//! retried link call would move its cursors past them, and a restart would
+//! lose them. The same repair holds - a new handle replays the log, and the
+//! cursors a NULL left where they were ask for the rest again. See
+//! `Brain::failed`.
 //!
 //! # Threading
 //!
@@ -106,23 +109,25 @@ pub struct Brain {
     /// `None` means everything lives in memory and dies with the handle, which
     /// is what [`brain_new`] gives you and what tests want.
     store: Option<FileLog>,
-    /// Set by a caught panic (ADR-0084) or by a write to the log file that
-    /// failed ([`Brain::persist`]), and never cleared.
+    /// Set by a caught panic (ADR-0084), or by a call that failed after the
+    /// session had taken ops ([`Brain::failed`]) - a write to the log file
+    /// that failed ([`Brain::persist`]) is the usual one - and never cleared.
     ///
-    /// A panic can stop half way through folding an op, and a failed write
-    /// leaves memory holding ops the file does not, so either way nothing this
-    /// handle holds in memory can be trusted afterwards. The log on disk can:
-    /// open a new handle. There is deliberately no way to un-poison one - a
-    /// handle that decided it was fine again would be guessing.
+    /// A panic can stop half way through folding an op, and a call that fails
+    /// after the session took ops leaves memory out of step with what the
+    /// caller was told, so either way nothing this handle holds in memory can
+    /// be trusted afterwards. The log on disk can: open a new handle. There is
+    /// deliberately no way to un-poison one - a handle that decided it was
+    /// fine again would be guessing.
     poisoned: bool,
     /// What each call has cost (ADR-0160). Beside the session, never in it.
     meter: meter::Meter,
 }
 
 /// What every refused call says once a handle is poisoned.
-const POISONED: &str = "an earlier call on this handle panicked or could not write to the log \
-                        file, so what it holds in memory can no longer be trusted; open a new \
-                        handle, which replays the log";
+const POISONED: &str = "an earlier call on this handle panicked, or failed after taking ops into \
+                        memory (a write to the log file that failed, say), so what it holds can \
+                        no longer be trusted; open a new handle, which replays the log";
 
 impl Brain {
     /// Mirrors ops the session has already committed into the file.
@@ -140,13 +145,8 @@ impl Brain {
     /// hand back cursors that skip them - and a restart would then lose them
     /// for good. A new handle replays only what reached the file, and the
     /// surface's cursors, which a NULL did not move, ask for the rest again.
-    ///
-    /// The file is let go at the same moment. A failed flush leaves its lines
-    /// in the writer's buffer, and the buffer flushes when it is dropped; if
-    /// that waited for `brain_free`, a surface that opened the new handle
-    /// first would get those lines written behind the new handle's back, at
-    /// positions it is about to mint again. Dropped here, that last flush
-    /// happens before any new handle can exist.
+    /// It is the common case of [`Brain::failed`]'s rule, poisoned here so the
+    /// store's own reason is the one the caller reads.
     fn persist(&mut self, ops: &[brain_core::Op]) -> Result<(), String> {
         let Some(store) = &mut self.store else {
             return Ok(());
@@ -154,14 +154,57 @@ impl Brain {
         match store.store(ops) {
             Ok(_) => Ok(()),
             Err(error) => {
-                self.poisoned = true;
-                self.store = None;
+                self.poison();
                 Err(format!(
                     "{error}; nothing more will be done on this handle - open a new one, \
                      which replays what reached the file"
                 ))
             }
         }
+    }
+
+    /// Stops this handle for good, and lets go of its file.
+    ///
+    /// The file goes now, not at `brain_free`. A failed flush leaves its lines
+    /// in the writer's buffer, and the buffer flushes when it is dropped; if
+    /// that waited for `brain_free`, a surface that opened the new handle
+    /// first would get those lines written behind the new handle's back, at
+    /// positions it is about to mint again. Dropped here, that last flush
+    /// happens before any new handle can exist - and a poisoned handle writes
+    /// nothing more, so nothing is lost by letting go early.
+    fn poison(&mut self) {
+        self.poisoned = true;
+        self.store = None;
+    }
+
+    /// Records why a call failed, and poisons the handle if the session took
+    /// ops before it did. `held` is how many ops the log held when the call
+    /// began.
+    ///
+    /// A failure tells the caller nothing was kept: it keeps its cursors, and
+    /// a `brain_new` handle's own storage writes nothing. If the session took
+    /// ops anyway - the core's reply would not decode, the second op of a
+    /// review failed after the first went in, a stored log was refused part
+    /// way through `brain_load` - memory no longer matches what the caller
+    /// holds, and carrying on would build on ops the caller never kept, or on
+    /// half a log. That is the state a failed write leaves, so it gets the
+    /// same repair, on a stored handle and a memory-only one alike.
+    ///
+    /// Counted in ops, not by the head: ops are never removed (I-1), so the
+    /// count moves whenever anything went in, and a replay can put an op back
+    /// below the head without moving it.
+    fn failed(&mut self, held: usize, why: String) {
+        if self.poisoned || self.session.op_count() == held {
+            // Nothing went in, or `persist` already stopped the handle and
+            // said why in its own words.
+            self.last_error = Some(why);
+            return;
+        }
+        self.poison();
+        self.last_error = Some(format!(
+            "{why}; this call had already taken ops into memory, so nothing more will be done \
+             on this handle - open a new one, which replays the log"
+        ));
     }
 }
 
@@ -190,6 +233,9 @@ unsafe fn borrow<'a>(text: *const c_char) -> Option<&'a str> {
 
 /// Runs `work` against the handle, catching panics and recording failures.
 ///
+/// A failure after the session took ops poisons the handle ([`Brain::failed`]),
+/// so no entry point has to remember to.
+///
 /// # Safety
 /// `handle` must be null or a pointer from [`brain_new`] that has not been freed.
 unsafe fn answering(
@@ -207,17 +253,18 @@ unsafe fn answering(
     }
     brain.last_error = None;
 
+    let held = brain.session.op_count();
     let started = meter::start();
     let outcome = catch_unwind(AssertUnwindSafe(|| work(brain)));
     brain.meter.note(what, &started);
     match outcome {
         Ok(Ok(reply)) => hand_over(reply),
         Ok(Err(why)) => {
-            brain.last_error = Some(why);
+            brain.failed(held, why);
             std::ptr::null_mut()
         }
         Err(_) => {
-            brain.poisoned = true;
+            brain.poison();
             brain.last_error =
                 Some(format!("{what} panicked; this is a bug in the core, not in the caller"));
             std::ptr::null_mut()
@@ -336,8 +383,9 @@ pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
     }
 }
 
-/// Whether a caught panic (ADR-0084) or a failed write to the log file has
-/// stopped this handle.
+/// Whether this handle has stopped: a caught panic (ADR-0084), or a call that
+/// failed after taking ops into memory (`Brain::failed`) - a write to the
+/// log file that failed, say, or a [`brain_load`] refused part way.
 ///
 /// True means every further call refuses and the surface must open a new
 /// handle. A null handle is not poisoned - it is absent, which every call
@@ -420,6 +468,11 @@ pub extern "C" fn brain_schema_version() -> u32 {
 /// [`brain_last_error`]. A log from a newer build is refused rather than
 /// guessed at.
 ///
+/// A log refused part way - two ops claiming one position - has already put
+/// the ops before that one in, so the handle is poisoned (`Brain::failed`):
+/// it holds part of a log, and the next op it minted could take a position the
+/// rest already uses. One refused before anything went in leaves it usable.
+///
 /// # Safety
 /// `handle` must be live; `ops_json` must be a valid NUL-terminated string.
 #[no_mangle]
@@ -442,16 +495,17 @@ pub unsafe extern "C" fn brain_load(
         return -1;
     };
 
+    let held = brain.session.op_count();
     match catch_unwind(AssertUnwindSafe(|| {
         brain_wire::load(&mut brain.session, stored_version, ops)
     })) {
         Ok(Ok(count)) => count as i64,
         Ok(Err(why)) => {
-            brain.last_error = Some(why);
+            brain.failed(held, why);
             -1
         }
         Err(_) => {
-            brain.poisoned = true;
+            brain.poison();
             brain.last_error = Some("load panicked; this is a bug in the core".to_owned());
             -1
         }
@@ -5222,7 +5276,7 @@ mod tests {
             // Refused from here on, with no way back.
             assert!(brain_today(first, 0.0).is_null(), "a poisoned handle still answered");
             let why = take(brain_last_error(first)).expect("says why");
-            assert!(why.contains("could not write to the log file"), "got {why}");
+            assert!(why.contains("failed after taking ops into memory"), "got {why}");
             assert_eq!(brain_op_count(first), -1);
 
             // And it has let go of the file, so lines a failed flush left in
@@ -5246,6 +5300,133 @@ mod tests {
         }
         if let Some(dir) = std::path::Path::new(&path).parent() {
             let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// Takes `pending` into the session the way `brain_append` does, then
+    /// fails before anything is written - the way a reply from the core that
+    /// would not decode would.
+    ///
+    /// No entry point can be made to do this today: the session's own log
+    /// never refuses an op, and the core's replies always decode. So the body
+    /// is handed to `answering` directly, as the panic tests hand it a panic;
+    /// the rule under test lives there, not in any one entry point.
+    ///
+    /// # Safety
+    /// `handle` must be live.
+    unsafe fn take_an_op_then_fail(handle: *mut Brain, pending: &str) -> *mut c_char {
+        answering(handle, "a deliberate test", |brain| {
+            brain_wire::append(&mut brain.session, pending)?;
+            Err("the core's reply would not decode".to_owned())
+        })
+    }
+
+    /// The session took the op and the file never saw it, while the NULL told
+    /// the surface nothing was kept - the state a full disk leaves, by another
+    /// road, so the same repair.
+    #[test]
+    fn a_call_that_fails_after_taking_an_op_stops_the_handle_and_lets_go_of_the_file() {
+        let path = scratch("failed-after-taking");
+
+        unsafe {
+            let first = brain_open(c(&path).as_ptr());
+            take(brain_append(first, c(&capture(1)).as_ptr())).expect("appends");
+
+            assert!(take_an_op_then_fail(first, &capture(2)).is_null());
+            let why = take(brain_last_error(first)).expect("says why");
+            assert!(why.contains("would not decode"), "the call's own reason was lost: {why}");
+            assert!(why.contains("open a new one"), "got {why}");
+            assert!(
+                brain_poisoned(first),
+                "a handle holding an op it never wrote trusts itself"
+            );
+            assert!((*first).store.is_none(), "a poisoned handle still holds its file");
+            assert!(brain_today(first, 0.0).is_null(), "a poisoned handle still answered");
+
+            // The new handle knows only what reached the file, and the op the
+            // surface was told failed can be recorded again at the next position.
+            let second = brain_open(c(&path).as_ptr());
+            assert!(!second.is_null());
+            assert_eq!(brain_op_count(second), 1, "an op that was never written came back");
+            let again = take(brain_append(second, c(&capture(2)).as_ptr())).expect("appends");
+            assert!(again.contains("\"seq\":2"), "got {again}");
+            brain_free(first);
+            brain_free(second);
+        }
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// A `brain_new` handle has no file to fall behind, but its caller keeps
+    /// the log and was told nothing was kept, so memory is just as far ahead.
+    #[test]
+    fn a_memory_only_handle_stops_too_when_a_call_fails_after_taking_an_op() {
+        unsafe {
+            let brain = brain_new();
+            take(brain_append(brain, c(&capture(1)).as_ptr())).expect("appends");
+
+            assert!(take_an_op_then_fail(brain, &capture(2)).is_null());
+            assert!(
+                brain_poisoned(brain),
+                "memory ran ahead of the caller and nothing stopped"
+            );
+            assert!(brain_append(brain, c(&capture(3)).as_ptr()).is_null());
+            let why = take(brain_last_error(brain)).expect("says why");
+            assert!(why.contains("open a new handle"), "got {why}");
+            brain_free(brain);
+        }
+    }
+
+    /// The same rule on a real path. A stored log in which two different ops
+    /// claim position 1 is refused at the second, after the first went in;
+    /// carrying on, the next op would be minted at position 2, which the rest
+    /// of the caller's log already uses. A load refused before anything went
+    /// in leaves the handle as it was, and so does any other failure that
+    /// took nothing.
+    #[test]
+    fn a_load_refused_part_way_stops_the_handle_and_one_refused_at_the_start_does_not() {
+        unsafe {
+            // Committed ops, as a phone with storage of its own keeps them.
+            let one = brain_new();
+            let other = brain_new();
+            let first = take(brain_append(one, c(&capture(1)).as_ptr())).expect("appends");
+            let second = take(brain_append(one, c(&capture(2)).as_ptr())).expect("appends");
+            let clash = take(brain_append(other, c(&capture(3)).as_ptr())).expect("appends");
+            brain_free(one);
+            brain_free(other);
+            assert!(clash.contains("\"seq\":1"), "got {clash}");
+
+            let untouched = brain_new();
+            let clean = format!("[{first},{second}]");
+            assert_eq!(
+                brain_load(untouched, brain_schema_version() + 1, c(&clean).as_ptr()),
+                -1,
+                "a log from a newer build was taken"
+            );
+            assert!(brain_append(untouched, c("not an op").as_ptr()).is_null());
+            assert!(
+                !brain_poisoned(untouched),
+                "a failure that took nothing stopped the handle"
+            );
+            assert_eq!(brain_load(untouched, brain_schema_version(), c(&clean).as_ptr()), 2);
+            brain_free(untouched);
+
+            let half = brain_new();
+            let corrupt = format!("[{first},{clash},{second}]");
+            assert_eq!(brain_load(half, brain_schema_version(), c(&corrupt).as_ptr()), -1);
+            let why = take(brain_last_error(half)).expect("says why");
+            assert!(
+                why.contains("both claim position 1"),
+                "the load's own reason was lost: {why}"
+            );
+            assert!(why.contains("open a new one"), "got {why}");
+            assert!(brain_poisoned(half), "a handle holding half a log still trusts itself");
+            assert!(
+                brain_append(half, c(&capture(4)).as_ptr()).is_null(),
+                "a position the rest of the log already uses was handed out"
+            );
+            brain_free(half);
         }
     }
 
