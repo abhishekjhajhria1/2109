@@ -1371,6 +1371,130 @@ impl OpKind {
         }
     }
 
+    /// Whether this op stays on the device that recorded it, and never
+    /// crosses the link to another of the reader's devices.
+    ///
+    /// The owner's rule, 5 Dec 2026 (`dec-consents-stay-on-device`): **a
+    /// switch that lets a device read or act stays on the device; learning
+    /// settings carry over.** A grant is given to one device, in front of what
+    /// that device can do - screen time on this phone, the clipboard on this
+    /// phone, Study mode on this phone, the sites in this browser - and a
+    /// second phone joined later has asked for none of it. Carried across, a
+    /// browser's "idle to active, nothing else" would have switched on a
+    /// phone's screen-time reading, which is the widening ADR-0057 forbids.
+    ///
+    /// The op is still an op: it stays in its own device's log, auditable a
+    /// year later (rule 4). Only the link leaves it out - `brain_wire::link`
+    /// neither sends nor takes one. Observing, Adapting, Asking and Sharing
+    /// are learning or disclosure settings about the reader, and carry over.
+    ///
+    /// Not a schema change: no op's shape moves, and an older build that sends
+    /// one is simply not taken.
+    ///
+    /// **No wildcard arm**, for the reason [`OpKind::category`] has none: a new
+    /// switch has to say whether it stays.
+    pub fn stays_on_device(&self) -> bool {
+        match self {
+            // Signals from outside the app: screen time, other apps (I-20).
+            OpKind::WatchingAllowed { .. }
+            // Noticing what was made elsewhere on this phone (ADR-0080).
+            | OpKind::CatchingAllowed { .. }
+            // Each signal past the first two (ADR-0141).
+            | OpKind::SignalAllowed { .. }
+            // What Saekhi does on the reader's behalf (ADR-0182).
+            | OpKind::ActingAllowed { .. }
+            // Study mode makes this phone quiet (ADR-0128).
+            | OpKind::FocusAllowed { .. }
+            // The browser noticing time on named sites (ADR-0099).
+            | OpKind::DriftingAllowed { .. }
+            // An AI app connected to this device reading part of it (ADR-0089).
+            | OpKind::ConnectorAllowed { .. } => true,
+
+            OpKind::CaptureSaved { .. }
+            | OpKind::CaptureTriaged { .. }
+            | OpKind::ReminderSet { .. }
+            | OpKind::ReminderCleared { .. }
+            | OpKind::CaptureRead { .. }
+            | OpKind::HighlightAdded { .. }
+            | OpKind::HighlightRemoved { .. }
+            | OpKind::NoteCreated { .. }
+            | OpKind::NoteTitled { .. }
+            | OpKind::BlockUpserted { .. }
+            | OpKind::BlockRemoved { .. }
+            | OpKind::NotePinned { .. }
+            | OpKind::NoteArchived { .. }
+            | OpKind::DateHidden { .. }
+            | OpKind::ConceptTouched { .. }
+            | OpKind::EdgeAsserted { .. }
+            | OpKind::EdgeRetracted { .. }
+            | OpKind::ConceptDeclared { .. }
+            | OpKind::CardCreated { .. }
+            | OpKind::CardReviewed { .. }
+            | OpKind::CardSuspended { .. }
+            | OpKind::ExamChosen { .. }
+            | OpKind::ExamDropped { .. }
+            | OpKind::GoalSet { .. }
+            | OpKind::FeatureOffered { .. }
+            | OpKind::FeatureDismissed { .. }
+            | OpKind::FeatureEnabled { .. }
+            | OpKind::RoutineSet { .. }
+            | OpKind::ToneChosen { .. }
+            // How the reader studies, noticed on the app's own screens; whether
+            // the plan adapts to it; whether their own AI may word an answer;
+            // what the party may see. Settings about the reader, not switches
+            // on what one device may read or do: they carry over.
+            | OpKind::ObservingAllowed { .. }
+            | OpKind::AdaptingAllowed { .. }
+            | OpKind::AskingAllowed { .. }
+            | OpKind::SharingAllowed { .. }
+            | OpKind::SuggestionFollowed { .. }
+            | OpKind::NoticeShown { .. }
+            | OpKind::PartnerPinned { .. }
+            | OpKind::PartnerReleased { .. }
+            | OpKind::SessionStarted
+            | OpKind::SessionEnded
+            | OpKind::PlaceVisited { .. }
+            | OpKind::ReviewLeft { .. }
+            | OpKind::TaskSet { .. }
+            | OpKind::TaskDone { .. }
+            | OpKind::TaskDropped { .. }
+            | OpKind::KeywordsSet { .. }
+            | OpKind::RuleSet { .. }
+            | OpKind::RuleDropped { .. }
+            | OpKind::TodayComposed { .. }
+            | OpKind::ButlerSet { .. }
+            | OpKind::MoodNoted { .. }
+            | OpKind::NudgeHeard { .. }
+            | OpKind::ExercisePlanSet { .. }
+            | OpKind::ExerciseLogged { .. }
+            | OpKind::ExerciseSkipped
+            | OpKind::CourseSet { .. }
+            | OpKind::ClassMarked { .. }
+            | OpKind::MarkRecorded { .. }
+            | OpKind::SkillSet { .. }
+            | OpKind::Practised { .. }
+            | OpKind::ObstacleNoted { .. }
+            | OpKind::LightDaySet { .. }
+            | OpKind::SleepSet { .. }
+            | OpKind::DaysSaid { .. }
+            | OpKind::OfferDeclined { .. }
+            // A nudge after a stretch in one app (ADR-0157). It lets the phone
+            // notice time spent in other apps, but the owner's list of seven
+            // does not name it, so it carries over until they say otherwise:
+            // whether it stays is their call, not this match's.
+            | OpKind::ScrollWatchSet { .. }
+            | OpKind::WeeklyGoalSet { .. }
+            | OpKind::WeeklyGoalLogged { .. }
+            | OpKind::Spent { .. }
+            | OpKind::SpendDropped { .. }
+            | OpKind::WaterLogged { .. }
+            | OpKind::MealLogged { .. }
+            | OpKind::WaterGoalSet { .. }
+            | OpKind::SpendBudgetSet { .. }
+            | OpKind::AiCallMade { .. } => false,
+        }
+    }
+
     /// Whether this op supersedes an earlier one rather than adding something.
     ///
     /// Nothing is ever deleted (invariant I-1), so "undo" means "find the op
@@ -2268,5 +2392,40 @@ mod tests {
     fn triage_states_are_distinct() {
         assert_ne!(TriageState::Inbox, TriageState::Later);
         assert_ne!(TriageState::Later, TriageState::Archived);
+    }
+
+    #[test]
+    fn a_switch_that_lets_a_device_read_or_act_stays_on_it_and_settings_carry_over() {
+        let stays = [
+            OpKind::WatchingAllowed { granted: true },
+            OpKind::CatchingAllowed { source: Catch::Clipboard, granted: true },
+            OpKind::SignalAllowed { signal: Signal::Messages, allowed: true },
+            OpKind::ActingAllowed { act: Act::BusyReplies, allowed: true },
+            OpKind::FocusAllowed { granted: true },
+            OpKind::DriftingAllowed {
+                granted: true,
+                places: vec!["youtube.com".to_owned()],
+                minutes: 20,
+            },
+            OpKind::ConnectorAllowed { connector: Connector::Studied, granted: true },
+        ];
+        for kind in &stays {
+            assert!(kind.stays_on_device(), "{kind:?}");
+        }
+        // Withdrawing stays where granting did, or the other device would be
+        // told "no" about a grant it never had.
+        assert!(OpKind::WatchingAllowed { granted: false }.stays_on_device());
+
+        let carries = [
+            OpKind::ObservingAllowed { granted: true },
+            OpKind::AdaptingAllowed { granted: false },
+            OpKind::AskingAllowed { granted: true },
+            OpKind::SharingAllowed { grain: ShareGrain::Shape },
+            sample_kind(),
+            OpKind::SessionStarted,
+        ];
+        for kind in &carries {
+            assert!(!kind.stays_on_device(), "{kind:?}");
+        }
     }
 }

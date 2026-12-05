@@ -859,10 +859,12 @@ pub unsafe extern "C" fn brain_capture_triaged_op(
     })
 }
 
-// ---- the browser on the same network (ADR-0069) ----
+// ---- another of the reader's devices on the same network (ADR-0069) ----
 //
-// The phone is the listener, so these are its half: its key, its commitment,
-// the digits, the code it shows, and the answer to a paired browser's call.
+// A phone listens for a browser, and since link v2 listens for or calls
+// another phone. So both halves are here: the listener's key, commitment,
+// digits, code, address and answer, and the caller's find, checked digits,
+// call and take.
 
 /// This device's public key, from the secret it keeps. `{"public": hex}`.
 ///
@@ -1157,10 +1159,10 @@ pub unsafe extern "C" fn brain_link_where(
     })
 }
 
-/// Answers a paired browser's call, and writes what it merged through.
+/// Answers a paired device's call, and writes what it merged through.
 ///
 /// Persisted here for the reason `brain_merge` persists: an op merged and not
-/// written is one this phone forgets on the next cold start, while the browser
+/// written is one this phone forgets on the next cold start, while the caller
 /// has already moved its cursor past it and will never send it again.
 ///
 /// # Safety
@@ -1196,10 +1198,149 @@ pub unsafe extern "C" fn brain_link_answer(
     })
 }
 
-/// Just enough of a link answer to persist what it took.
+/// Just enough of a link answer, or a take, to persist what it took.
 #[derive(serde::Deserialize)]
 struct Answered {
     taken: Vec<brain_core::Op>,
+}
+
+/// Where a typed code points. `{"host": "192.168.1.20", "port": 47312}`; a
+/// typo is an error that says so.
+///
+/// # Safety
+/// `handle` must be live; `code` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_find(
+    handle: *mut Brain,
+    code: *const c_char,
+) -> *mut c_char {
+    let code = borrow(code).map(str::to_owned);
+    answering(handle, "link_find", move |_| {
+        brain_wire::link::find(&code.ok_or("code was null or not valid UTF-8")?)
+    })
+}
+
+/// The six digits, as the caller works them out, only after checking the
+/// listener revealed the nonce it committed to. `{"digits": "042 917"}`; a
+/// broken promise is an error.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_checked_digits(
+    handle: *mut Brain,
+    commit_hex: *const c_char,
+    caller_public_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    caller_nonce_hex: *const c_char,
+    listener_nonce_hex: *const c_char,
+) -> *mut c_char {
+    let commit = borrow(commit_hex).map(str::to_owned);
+    let caller = borrow(caller_public_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let caller_nonce = borrow(caller_nonce_hex).map(str::to_owned);
+    let listener_nonce = borrow(listener_nonce_hex).map(str::to_owned);
+    answering(handle, "link_checked_digits", move |_| {
+        brain_wire::link::checked_digits(
+            &commit.ok_or("commit_hex was null or not valid UTF-8")?,
+            &caller.ok_or("caller_public_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &caller_nonce.ok_or("caller_nonce_hex was null or not valid UTF-8")?,
+            &listener_nonce.ok_or("listener_nonce_hex was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A sealed call to a paired listener: a page of this log after `mine_after`,
+/// asking for the listener's ops after `theirs_after`.
+/// `{"body": base64, "ticket": {..}, "sending": N}`. See
+/// `brain_wire::link::call`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_call(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    nonce_hex: *const c_char,
+    mine_after: u64,
+    theirs_after: u64,
+    limit: u32,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let nonce = borrow(nonce_hex).map(str::to_owned);
+    answering(handle, "link_call", move |brain| {
+        brain_wire::link::call(
+            &brain.session,
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &nonce.ok_or("nonce_hex was null or not valid UTF-8")?,
+            mine_after,
+            theirs_after,
+            limit as usize,
+        )
+    })
+}
+
+/// Takes a listener's answer to one call, and writes what it took through
+/// **before** the cursors come back. See `brain_wire::link::take`.
+///
+/// The order is the point. A surface keeps the cursors this returns; if the
+/// ops behind them were only in memory, a phone killed straight after would
+/// come back holding cursors past ops it never kept, and would never ask for
+/// them again. Persisted the way `brain_link_answer` persists.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_take(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    ticket_json: *const c_char,
+    body: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let ticket = borrow(ticket_json).map(str::to_owned);
+    let body = borrow(body).map(str::to_owned);
+    answering(handle, "link_take", move |brain| {
+        let reply = brain_wire::link::take(
+            &mut brain.session,
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &ticket.ok_or("ticket_json was null or not valid UTF-8")?,
+            &body.ok_or("body was null or not valid UTF-8")?,
+        )?;
+
+        let took: Answered = serde_json::from_str(&reply)
+            .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
+        brain.persist(&took.taken)?;
+
+        Ok(reply)
+    })
+}
+
+/// Which of this device's addresses its code should carry, from every
+/// interface it found: `[{"name": "wlan0", "address": "192.168.1.20"}, ...]`.
+/// `{"address": "192.168.43.1"}` or `{"address": null}`. See
+/// `brain_wire::link::pick`.
+///
+/// # Safety
+/// `handle` must be live; `candidates_json` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_pick(
+    handle: *mut Brain,
+    candidates_json: *const c_char,
+) -> *mut c_char {
+    let candidates = borrow(candidates_json).map(str::to_owned);
+    answering(handle, "link_pick", move |_| {
+        brain_wire::link::pick(
+            &candidates.ok_or("candidates_json was null or not valid UTF-8")?,
+        )
+    })
 }
 
 // ---- the party ----
@@ -6133,7 +6274,176 @@ mod tests {
                 take(brain_export(ffi, now)),
             );
 
+            // Link v2. A browser calls through WASM and since v2 a phone calls
+            // through C, and the same phone answers both: a code read, a
+            // promise checked, a call sealed or an answer taken differently on
+            // the two is two devices that never catch each other up. Last,
+            // because the take changes both logs.
+            let code = brain_wasm::link_where("192.168.1.20", 2).expect("w");
+            let code = code.split('"').nth(3).expect("a code").to_owned();
+            same(
+                "where a typed code points",
+                brain_wasm::link_find(&code).expect("f"),
+                take(brain_link_find(ffi, c(&code).as_ptr())),
+            );
+            let mine = brain_wasm::link_public(&secret).expect("k");
+            let mine = mine.split('"').nth(3).expect("a public key").to_owned();
+            let listener_secret = "2a".repeat(32);
+            let promise = brain_wasm::link_commit(&listener_secret, &mine, &n2).expect("c");
+            let promise = promise.split('"').nth(7).expect("a commitment").to_owned();
+            same(
+                "the six digits, checked against the promise",
+                brain_wasm::link_checked_digits(&promise, &mine, &other, &n1, &n2).expect("d"),
+                take(brain_link_checked_digits(
+                    ffi,
+                    c(&promise).as_ptr(),
+                    c(&mine).as_ptr(),
+                    c(&other).as_ptr(),
+                    c(&n1).as_ptr(),
+                    c(&n2).as_ptr(),
+                )),
+            );
+            let call_nonce = "0c".repeat(24);
+            let called = take(brain_link_call(
+                ffi,
+                c(&secret).as_ptr(),
+                c(&other).as_ptr(),
+                c(&call_nonce).as_ptr(),
+                1,
+                0,
+                3,
+            ))
+            .expect("the C boundary called");
+            same(
+                "a sealed call, with its ticket",
+                wasm.link_call(&secret, &other, &call_nonce, 1.0, 0.0, 3).expect("c"),
+                Some(called.clone()),
+            );
+
+            // One phone answers, and both boundaries take that answer.
+            let called: serde_json::Value = serde_json::from_str(&called).expect("JSON");
+            let listener = brain_new();
+            for n in 50..=51 {
+                take(brain_append(listener, c(&capture(n)).as_ptr())).expect("appends");
+            }
+            let answered = take(brain_link_answer(
+                listener,
+                c(&listener_secret).as_ptr(),
+                c(&mine).as_ptr(),
+                c(&"0d".repeat(24)).as_ptr(),
+                c(called["body"].as_str().expect("a body")).as_ptr(),
+                0,
+            ))
+            .expect("the listener answered");
+            let answered: serde_json::Value = serde_json::from_str(&answered).expect("JSON");
+            let ticket = called["ticket"].to_string();
+            let body = answered["body"].as_str().expect("a body");
+            let took_here = take(brain_link_take(
+                ffi,
+                c(&secret).as_ptr(),
+                c(&other).as_ptr(),
+                c(&ticket).as_ptr(),
+                c(body).as_ptr(),
+            ))
+            .expect("the C boundary took");
+            assert!(
+                took_here.contains("\"merged\":2"),
+                "two takes of nothing agree about nothing: {took_here}"
+            );
+            same(
+                "a taken answer, and the cursors it moves",
+                wasm.link_take(&secret, &other, &ticket, body).expect("t"),
+                Some(took_here),
+            );
+            brain_free(listener);
+
             brain_free(ffi);
+        }
+    }
+
+    /// The caller's half of what `brain_link_answer` does for the listener.
+    ///
+    /// A phone that calls keeps the cursors `brain_link_take` returns. If the
+    /// ops behind them were only in memory, a phone killed straight after
+    /// would come back holding cursors past ops it never kept - and never ask
+    /// for them again, because as far as its cursors know it has them.
+    #[test]
+    fn a_taken_answer_is_written_through_before_the_cursors_come_back() {
+        let path = scratch("link-take");
+        let (caller_secret, listener_secret) = ("07".repeat(32), "2a".repeat(32));
+
+        unsafe {
+            let public_of = |handle: *mut Brain, secret: &str| -> String {
+                let reply =
+                    take(brain_link_public(handle, c(secret).as_ptr())).expect("a public key");
+                reply.split('"').nth(3).expect("hex").to_owned()
+            };
+
+            let caller = brain_open(c(&path).as_ptr());
+            take(brain_append(caller, c(&capture(1)).as_ptr())).expect("appends");
+            let listener = brain_new();
+            for n in 2..=4 {
+                take(brain_append(listener, c(&capture(n)).as_ptr())).expect("appends");
+            }
+            let caller_public = public_of(listener, &caller_secret);
+            let listener_public = public_of(listener, &listener_secret);
+
+            let call = take(brain_link_call(
+                caller,
+                c(&caller_secret).as_ptr(),
+                c(&listener_public).as_ptr(),
+                c(&"0c".repeat(24)).as_ptr(),
+                0,
+                0,
+                0,
+            ))
+            .expect("calls");
+            let call: serde_json::Value = serde_json::from_str(&call).expect("JSON");
+            let answer = take(brain_link_answer(
+                listener,
+                c(&listener_secret).as_ptr(),
+                c(&caller_public).as_ptr(),
+                c(&"0d".repeat(24)).as_ptr(),
+                c(call["body"].as_str().expect("a body")).as_ptr(),
+                0,
+            ))
+            .expect("answers");
+            let answer: serde_json::Value = serde_json::from_str(&answer).expect("JSON");
+            let took = take(brain_link_take(
+                caller,
+                c(&caller_secret).as_ptr(),
+                c(&listener_public).as_ptr(),
+                c(&call["ticket"].to_string()).as_ptr(),
+                c(answer["body"].as_str().expect("a body")).as_ptr(),
+            ))
+            .expect("takes");
+            let took: serde_json::Value = serde_json::from_str(&took).expect("JSON");
+            assert_eq!(took["merged"], 3, "{took}");
+            assert_eq!(took["mine_after"], 4);
+            assert_eq!(took["theirs_after"], 4);
+
+            // Killed the moment the cursors came back: the handle is gone, the
+            // file is not.
+            brain_free(caller);
+            let reopened = brain_open(c(&path).as_ptr());
+            assert_eq!(brain_op_count(reopened), 4, "the three taken were only in memory");
+
+            // So the kept cursors are ones the log behind them can stand on: a
+            // call from them carries nothing, and nothing comes back.
+            let again = take(brain_link_call(
+                reopened,
+                c(&caller_secret).as_ptr(),
+                c(&listener_public).as_ptr(),
+                c(&"0e".repeat(24)).as_ptr(),
+                4,
+                4,
+                0,
+            ))
+            .expect("calls");
+            assert!(again.contains("\"sending\":0"), "{again}");
+
+            brain_free(reopened);
+            brain_free(listener);
         }
     }
 

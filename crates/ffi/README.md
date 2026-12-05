@@ -59,6 +59,11 @@ Turning `brain-wire`'s functions into a C ABI, and nothing else.
 - **`brain_may_watch` returns false for a null handle.** Deliberate: rule 4 of
   `AGENTS.md` says no signal is read without a recorded grant, and a broken
   handle has certainly not granted anything.
+- **`brain_link_take` writes what it took before it returns the cursors**, as
+  `brain_link_answer` does for the listener. Save both cursors only from a
+  reply that came back; a NULL means nothing was merged, so keep the old ones.
+  Hand it the call's `ticket` re-encoded as JSON, and call again while `more`
+  is true. `brain_link_pick` is C only: a browser never shows a code. ADR-0190.
 
 ## Tests
 

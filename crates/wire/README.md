@@ -53,7 +53,11 @@ fails.
 - `lib.rs` - everything that predates the split below.
 - `ai.rs` - the reader's own key: requests built without the key, answers
   checked (ADR-0070), and drafted cards (ADR-0090).
-- `link.rs` - the phone and the browser on one network (ADR-0069).
+- `link.rs` - two of one reader's devices on one network (ADR-0069,
+  ADR-0190): a phone and a browser, or since link v2 two phones. Pages
+  carry their schema number and the number decides what is taken; an answer
+  opens only for the call it answers; a switch that lets a device read or act
+  never crosses (`OpKind::stays_on_device`).
 - `sources.rs` - what a reader adds: a concept of their own, a save filed
   against what it names, and what speaks of each concept (ADR-0090).
 
