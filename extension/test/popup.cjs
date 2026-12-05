@@ -534,14 +534,18 @@ async function ladderTests() {
   {
     const older =
       "The other device has an older Saekhi. Update Saekhi there to give it this device's changes.";
+    // What the phone's listener really sends as its name: its kind word.
     REPLIES.phone = {
-      paired: true, name: "Test phone", kind: "phone", host: "192.168.1.20", port: 47312,
-      reachedAt: null, why: null, say: older, pending: false,
+      paired: true, name: "Phone", kind: "phone", host: "192.168.1.20", port: 47312,
+      reachedAt: null, why: null, answered: false, say: older, pending: false,
     };
     await page.sandbox.renderPhone();
     const note = page.byId.get("phone-note");
     check("the phone's status carries the core's sentence about an update, as it said it",
       note.textContent.includes(older), note.textContent);
+    check("the phone is called your phone, not by the kind word it sends as its name",
+      note.textContent.startsWith("Your phone at 192.168.1.20") && !note.textContent.includes("Phone at"),
+      note.textContent);
 
     const reach = async (reply) => {
       REPLIES.reachPhone = reply;
@@ -577,6 +581,140 @@ async function ladderTests() {
     });
     check("a phone that is not open is still told to open it",
       away.startsWith("Could not reach it.") && away.includes("Open Saekhi on your phone"), away);
+
+    // **Reached, with only the core's sentence to say.** The phone is older
+    // and took none of this browser's changes, so nothing crossed - and yet
+    // "nothing new either way" beside "the other device has an older Saekhi"
+    // says two opposite things at once.
+    const heldBack = await reach({ paired: true, reached: true, sent: 0, took: 0, say: older });
+    check("a reach that crossed nothing but waits on an update does not also say nothing is new",
+      heldBack === `Reached your phone. ${older}` && !heldBack.includes("Nothing new"), heldBack);
+    const quiet = await reach({ paired: true, reached: true, sent: 0, took: 0, say: null });
+    check("and with nothing waiting, it still says nothing is new",
+      quiet === "Reached your phone. Nothing new either way.", quiet);
+  }
+
+  // ---- why the last try failed, at rest ----
+  //
+  // The popup used to say "everything you save crosses" under a phone that
+  // had just refused every exchange, because the resting status never read
+  // `why`. A phone that answered no has to be shown saying no.
+
+  {
+    const update = "Update Saekhi on the phone. Its version cannot talk to this browser yet.";
+    REPLIES.phone = {
+      paired: true, name: "Phone", kind: "phone", host: "192.168.1.20", port: 47312,
+      reachedAt: null, why: update, answered: true, say: null, pending: false,
+    };
+    await page.sandbox.renderPhone();
+    const note = page.byId.get("phone-note");
+    check("a phone that refused the last exchange shows why at rest, in place of everything crossing",
+      note.textContent.includes(update) && !note.textContent.includes("Everything you save crosses"),
+      note.textContent);
+
+    REPLIES.phone.why = "this device is not paired with that one";
+    await page.sandbox.renderPhone();
+    check("and the phone's own words are said as a sentence",
+      note.textContent.includes("This device is not paired with that one.") &&
+        !note.textContent.includes("Everything you save crosses"),
+      note.textContent);
+
+    // A phone that is not open is the ordinary case: the try reached nothing,
+    // and the sentence about being on the same network is the remedy.
+    REPLIES.phone.why = "Failed to fetch";
+    REPLIES.phone.answered = false;
+    await page.sandbox.renderPhone();
+    check("a last try that reached nothing says so plainly and keeps what it needs",
+      note.textContent.includes("The last try did not reach it.") &&
+        note.textContent.includes("Everything you save crosses") &&
+        !note.textContent.includes("Failed to fetch"),
+      note.textContent);
+  }
+
+  // ---- a tablet is a tablet ----
+  //
+  // The listener answers hello with its kind word as its name, and a tablet
+  // listens since link v2. The popup words the device from the kind.
+
+  {
+    REPLIES.phone = {
+      paired: true, name: "Tablet", kind: "tablet", host: "192.168.1.30", port: 47310,
+      reachedAt: null, why: null, answered: false, say: null, pending: false,
+    };
+    await page.sandbox.renderPhone();
+    const note = page.byId.get("phone-note");
+    const choices = page.byId.get("phone-choices");
+    check("a paired tablet is called your tablet, and is said to need the app open on it",
+      note.textContent.startsWith("Your tablet at 192.168.1.30") &&
+        note.textContent.includes("open on the tablet") && !/phone/i.test(note.textContent),
+      note.textContent);
+    check("and its button forgets this tablet",
+      choices.children.some((c) => c.textContent === "Forget this tablet"),
+      choices.children.map((c) => c.textContent).join(" | "));
+
+    REPLIES.reachPhone = { paired: true, reached: true, sent: 1, took: 0, say: null };
+    choices.children[0].click();
+    await new Promise((r) => setImmediate(r));
+    check("and an exchange with it reached your tablet",
+      note.textContent === "Reached your tablet: sent 1 entry.", note.textContent);
+
+    REPLIES.reachPhone = { paired: true, reached: false, answered: false, why: "Failed to fetch", sent: 0, took: 0 };
+    choices.children[0].click();
+    await new Promise((r) => setImmediate(r));
+    check("and one that did not reach it says to open Saekhi on the tablet",
+      note.textContent.includes("Open Saekhi on your tablet"), note.textContent);
+
+    page.sandbox.showDigits({ digits: "123 456", name: "Tablet", kind: "tablet" });
+    check("pairing with a tablet says your tablet is showing six digits",
+      note.textContent.startsWith("Your tablet is showing six digits."), note.textContent);
+
+    // A name that says more than the kind - a phone paired before link v2
+    // sent kinds, or a name somebody gave it - is used as it is.
+    page.sandbox.showDigits({ digits: "123 456", name: "The kitchen tablet", kind: "tablet" });
+    check("and a name that says more than its kind is kept",
+      note.textContent.startsWith("The kitchen tablet is showing six digits."), note.textContent);
+  }
+
+  // ---- forgotten while it was being reached ----
+  //
+  // The reader taps Send and receive, then Forget, before the phone answers.
+  // The reach comes back saying the phone is not paired any more, and the
+  // section is drawn as it now is rather than with a result about nothing.
+
+  {
+    REPLIES.phone = {
+      paired: true, name: "Phone", kind: "phone", host: "192.168.1.20", port: 47312,
+      reachedAt: null, why: null, answered: false, say: null, pending: false,
+    };
+    await page.sandbox.renderPhone();
+    const note = page.byId.get("phone-note");
+    const choices = page.byId.get("phone-choices");
+    REPLIES.reachPhone = {
+      paired: false, reached: false, why: "This phone is not paired any more.", sent: 0, took: 0,
+    };
+    REPLIES.phone = { paired: false };
+    choices.children[0].click();
+    await new Promise((r) => setImmediate(r));
+    check("a reach that finds the phone forgotten draws the section unpaired",
+      choices.children.some((c) => c.className === "code-input") && !note.textContent.includes("Reached"),
+      `${choices.children.map((c) => c.className).join(" | ")}: ${note.textContent}`);
+
+    // How to get a code, as the phone has it since link v2: Show my code is
+    // under You, then Your devices.
+    check("and the pairing hint points at You, then Your devices, then Show my code",
+      /You, then Your devices, then Show my code/.test(note.textContent), note.textContent);
+
+    // The phone's own words when it is not showing its code (a 423).
+    REPLIES.pairPhone = {
+      error: "this device is not showing its code - open Your devices on it and tap Show my code",
+    };
+    const pair = choices.children.find((c) => c.textContent === "Pair");
+    pair.click();
+    await new Promise((r) => setImmediate(r));
+    check("a phone not showing its code is quoted, as a sentence",
+      note.textContent ===
+        "This device is not showing its code - open Your devices on it and tap Show my code.",
+      note.textContent);
   }
 
   console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);

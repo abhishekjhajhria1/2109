@@ -142,8 +142,27 @@ Full instructions, including how to read the service worker's console, are in
   JSON.stringify(call.ticket), body)`; the old five-argument form is gone. Write `answer.taken` to IndexedDB
   before saving `mine_after` and `theirs_after`. A 404 or 426 from the phone
   means its Saekhi is older than v2: say *update Saekhi on the phone*, not
-  *open the app*. `answer.say` is the core's sentence when one side is waiting
+  *open the app*. A 403 to an exchange means the phone does not have this
+  browser paired - not confirmed there yet, or forgotten there - so both
+  remedies are said; any other refusal is the phone's own words, which name
+  what to do there. `answer.say` is the core's sentence when one side is waiting
   on an update; show it as it is.
+- **One reach at a time, and the link state changes in one step.** A save, a
+  highlight, the alarm and the popup all call `reachPhone`; a second caller
+  shares the reach already running, and it runs once more after, for what was
+  saved meanwhile. Every write to the link state goes through `changeLink`,
+  and a reach writes only its cursors and status into the phone stored *now*:
+  if the reader forgot it, or paired another, while the phone was answering,
+  the reach stops and writes nothing. It used to save back what it read when
+  it started, and a forgotten phone came back.
+- **A page merged and not written lets the brain go.** If `putOp` fails after
+  `linkTake`, the brain in memory holds ops the disk does not, and the next
+  exchange would take nothing and move the cursor past them. The reach drops
+  the woken brain, so the next wake replays IndexedDB and the unmoved cursors
+  ask for the rest again.
+- **The phone's name is its kind word.** The listener answers hello with
+  *Phone*, *Tablet* or *Laptop*, so the popup words the device from `kind`
+  (*your phone*, *your tablet*) and uses `name` only when it says more.
 - **Marking a page for later is a capture, never a bare url.** `remindHere`
   saves the page first and then asks when, because `ReminderSet` names a
   capture — reminding somebody about a page they never saved would put its

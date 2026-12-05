@@ -173,12 +173,19 @@ function standUpAPhone() {
           return send(426, "link v1 is gone - update Saekhi");
         }
         if (url.pathname === "/link/v2/hello") {
-          if (!state.pairing) return send(423, "not pairing");
+          if (!state.pairing) {
+            return send(
+              423,
+              "this device is not showing its code - open Your devices on it and tap Show my code"
+            );
+          }
           const said = JSON.parse(body);
           state.asking = said.public;
           state.said = { name: said.name, kind: said.kind };
           const committed = JSON.parse(wasm.linkCommit(secret, said.public, nonce));
-          return send(200, JSON.stringify({ ...committed, name: "A real socket", kind: "phone" }));
+          // The listener's name is its kind word (`kindName` in link.dart),
+          // so the browser is tested against what a phone really sends.
+          return send(200, JSON.stringify({ ...committed, name: "Phone", kind: "phone" }));
         }
         if (url.pathname === "/link/v2/reveal") {
           const said = JSON.parse(body);
@@ -190,7 +197,7 @@ function standUpAPhone() {
         }
         if (url.pathname === "/link/v2/exchange") {
           if (!state.pinned || state.pinned !== from) {
-            return send(403, "this browser is not paired");
+            return send(403, "this device is not paired with that one");
           }
           // A fresh sealing nonce for every answer, as the phone draws one.
           const answered = JSON.parse(
@@ -375,7 +382,10 @@ async function main() {
     typed.digits === phone.state.digits,
     "and the phone computed the same six, independently (" + phone.state.digits + ")"
   );
-  ok(typed.name === "A real socket", "the browser shows the phone's own name");
+  ok(
+    typed.name === "Phone" && typed.kind === "phone",
+    "the browser keeps the name and the kind the phone sent: " + typed.name + ", " + typed.kind
+  );
   ok(
     phone.state.said && phone.state.said.kind === "browser" && Boolean(phone.state.said.name),
     "and told the phone it is a browser, by name: " + JSON.stringify(phone.state.said)

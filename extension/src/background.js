@@ -674,6 +674,12 @@ const UPDATE_THE_PHONE =
   "Update Saekhi on the phone. Its version cannot talk to this browser yet.";
 
 /**
+ * The word for what the browser paired with. The listener says its kind since
+ * v2; a pairing from before that was a phone, the only thing that listened.
+ */
+const deviceWord = (kind) => (kind === "tablet" || kind === "laptop" ? kind : "phone");
+
+/**
  * The phone answered, and said no. Kept apart from a `fetch` that never
  * connected, which is the ordinary case of a phone that is not open: this one
  * was reached, so telling the reader to open the app would be wrong.
@@ -717,6 +723,30 @@ async function linkState() {
 
 const saveLink = (state) => setMeta("link", state);
 
+/** The last change to the link state, so the next one starts after it. */
+let linkChanging = Promise.resolve();
+
+/**
+ * Changes the link state in one step: `change` gets what is stored now and
+ * answers what to store, or null to store nothing. Answers what it stored.
+ *
+ * **One change at a time.** A reach writes its cursors while the reader may
+ * be forgetting the phone or pairing another, and a write built from what was
+ * read before the other one landed undoes it: a forgotten phone came back,
+ * and was dialled again on the next save. Every write to the link state goes
+ * through here, so each one starts from what the last one left.
+ */
+function changeLink(change) {
+  const done = linkChanging.then(async () => {
+    const next = change(await linkState());
+    if (next) await saveLink(next);
+    return next;
+  });
+  // The chain goes on after a failed change; the caller still hears of it.
+  linkChanging = done.catch(() => {});
+  return done;
+}
+
 /**
  * One request to the phone, at `/link/v2/<step>`. Throws when it is not open,
  * which is not a failure, and throws `Refused` when it answered with a no.
@@ -727,16 +757,36 @@ async function toPhone(where, step, body, from) {
     headers: { "content-type": "text/plain", "x-link-from": from },
     body,
   });
-  if (!response.ok) {
-    throw new Refused(
-      response.status === 403
-        ? "the phone does not know this browser yet - confirm the code on it"
-        : response.status === 404 || response.status === 426
-          ? UPDATE_THE_PHONE
-          : `the phone answered ${response.status}`
+  if (!response.ok) throw new Refused(await refusal(response, step, where));
+  return response.text();
+}
+
+/**
+ * What to tell the reader when the phone said no.
+ *
+ * **The phone's own words wherever they are right.** Its listener explains
+ * each refusal as what to do next - a 423 says to open Your devices on it and
+ * tap Show my code - and a fixed sentence here would only be staler.
+ *
+ * Two answers are worded here instead. A 404 or 426 is a phone too old to know
+ * what was asked, and its words could only be about itself. A 403 to an
+ * exchange means the phone does not have this browser paired, and it says so
+ * in the same words for two different reasons with two different remedies: the
+ * reader has not tapped They match there yet, or the phone forgot this
+ * browser. Only the reader knows which, so both are said.
+ */
+async function refusal(response, step, where) {
+  if (response.status === 404 || response.status === 426) return UPDATE_THE_PHONE;
+  const device = deviceWord(where.kind);
+  if (response.status === 403 && step === "exchange") {
+    return (
+      `The ${device} does not have this browser paired. If you have not tapped ` +
+      `They match on it, do that there. If it forgot this browser, tap ` +
+      `Forget this ${device} here and pair again.`
     );
   }
-  return response.text();
+  const said = String(await response.text().catch(() => "")).trim();
+  return said || `the ${device} answered ${response.status}`;
 }
 
 /**
@@ -754,6 +804,11 @@ async function armTheReach() {
   });
 }
 
+/** The reach running now, which a second caller shares. */
+let reaching = null;
+/** Somebody asked for a reach while one ran: run once more after it. */
+let reachAgain = false;
+
 /**
  * Calls the paired phone until neither side has more to send.
  *
@@ -765,16 +820,77 @@ async function armTheReach() {
  * because it is newer - and is empty when nothing is held. It is kept with the
  * phone, so the popup shows it beside the phone's name until an exchange says
  * otherwise.
+ *
+ * **One reach at a time.** A save, a highlight, the alarm and the popup's
+ * button all call this, often together. Two reaches running at once each
+ * carry their own cursors and each save them, so whichever saves last wins,
+ * and a write that failed in one is covered over by the other. A second
+ * caller gets the reach already running instead, and the reach runs once more
+ * after it, because what was saved while it ran may have missed its page.
  */
-async function reachPhone() {
+function reachPhone() {
+  if (reaching) {
+    reachAgain = true;
+    return reaching;
+  }
+  reaching = (async () => {
+    try {
+      let result = await reachOnce();
+      // Only after a reach that got through: one that did not would fail the
+      // same way again now, and the next alarm or save tries anyway.
+      while (reachAgain && result.reached) {
+        reachAgain = false;
+        const next = await reachOnce();
+        result = { ...next, sent: result.sent + (next.sent ?? 0), took: result.took + (next.took ?? 0) };
+      }
+      return result;
+    } finally {
+      reaching = null;
+      reachAgain = false;
+    }
+  })();
+  return reaching;
+}
+
+/** Whether the phone paired now is the one a reach started with: the same key. */
+const stillPaired = (state, phone) => Boolean(state.phone) && state.phone.public === phone.public;
+
+async function reachOnce() {
   const state = await linkState();
   if (!state.phone) return { paired: false };
 
-  const brain = await wake();
+  const woken = wake();
+  const brain = await woken;
   const mine = JSON.parse(linkPublic(state.secret)).public;
-  let phone = state.phone;
+  const phone = state.phone;
+  let mineAfter = phone.mineAfter ?? 0;
+  let theirsAfter = phone.theirsAfter ?? 0;
+  let say = phone.say ?? null;
+  let reachedAt = phone.reachedAt ?? null;
   let sent = 0;
   let took = 0;
+  // True from the moment the core merged a page until every op of it is on
+  // disk. A failure inside that leaves the brain holding ops the disk does not.
+  let writing = false;
+
+  /**
+   * Writes these fields into the phone as it is stored now, keeping its
+   * address, name and anything else. Answers false, and writes nothing, when
+   * the phone was forgotten or another paired while this reach ran.
+   */
+  const keep = async (fields) =>
+    Boolean(
+      await changeLink((now) =>
+        stillPaired(now, phone) ? { ...now, phone: { ...now.phone, ...fields } } : null
+      )
+    );
+  const gone = () => ({
+    paired: false,
+    reached: false,
+    why: `This ${deviceWord(phone.kind)} is not paired any more.`,
+    sent,
+    took,
+  });
 
   try {
     for (let round = 0; round < 25; round++) {
@@ -782,45 +898,54 @@ async function reachPhone() {
       // comes back as the ticket's `call`: the phone's answer opens only with
       // it, so an answer recorded on the network and replayed opens nowhere.
       const call = JSON.parse(
-        brain.linkCall(
-          state.secret,
-          phone.public,
-          randomHex(24),
-          phone.mineAfter ?? 0,
-          phone.theirsAfter ?? 0,
-          PAGE
-        )
+        brain.linkCall(state.secret, phone.public, randomHex(24), mineAfter, theirsAfter, PAGE)
       );
       const body = await toPhone(phone, "exchange", call.body, mine);
+
+      // Forgotten while the phone was answering: what it sent is not taken.
+      // Nothing is lost by it, because no cursor moves.
+      if (!stillPaired(await linkState(), phone)) return gone();
+
       const answer = JSON.parse(
         brain.linkTake(state.secret, phone.public, JSON.stringify(call.ticket), body)
       );
 
       // Persisted before the cursor moves. An op merged and not written is one
       // this browser forgets on the next cold start and never asks for again.
+      writing = true;
       for (const op of answer.taken) await putOp(op);
+      writing = false;
       // An older phone took none of what this call carried (`held: "mine"`),
       // and the cursor stayed where it was, so nothing was sent in any sense
       // a reader means.
       if (answer.held !== "mine") sent += call.sending;
       took += answer.taken.length;
 
-      phone = {
-        ...phone,
-        mineAfter: answer.mine_after,
-        theirsAfter: answer.theirs_after,
-        reachedAt: Date.now(),
-        why: null,
-        say: answer.say || null,
-      };
-      await saveLink({ ...state, phone });
+      mineAfter = answer.mine_after;
+      theirsAfter = answer.theirs_after;
+      reachedAt = Date.now();
+      say = answer.say || null;
+      const kept = await keep({ mineAfter, theirsAfter, reachedAt, why: null, answered: false, say });
+      if (!kept) return gone();
       if (!answer.more) break;
     }
   } catch (error) {
-    const why = String(error?.message ?? error);
-    const answered = reachedButRefused(error);
-    await saveLink({ ...state, phone: { ...phone, why } });
-    return { paired: true, reached: false, answered, why, sent, took, say: phone.say ?? null };
+    // **A page merged and not all written.** The brain in memory holds ops the
+    // disk does not, and the next exchange would find them already there,
+    // take nothing, and move the cursor past them - gone on the next cold
+    // start. Let the brain go, so the next wake replays the disk, and the
+    // cursors, which did not move, ask for the rest again.
+    if (writing && waking === woken) waking = null;
+    const message = String(error?.message ?? error);
+    // The phone was reached and answered; it was this browser that could not
+    // keep what came. Telling the reader to open the app would be wrong.
+    const why = writing
+      ? `this browser could not save what the ${deviceWord(phone.kind)} sent, and asks ` +
+        `for it again next time (${message})`
+      : message;
+    const answered = writing || reachedButRefused(error);
+    if (!(await keep({ why, answered }))) return gone();
+    return { paired: true, reached: false, answered, why, sent, took, say };
   }
 
   // A reminder set on the phone arrives here as an op with no alarm attached,
@@ -829,7 +954,7 @@ async function reachPhone() {
     await armReminders(brain);
     await badge();
   }
-  return { paired: true, reached: true, sent, took, at: phone.reachedAt, say: phone.say ?? null };
+  return { paired: true, reached: true, sent, took, at: reachedAt, say };
 }
 
 // ---- messages ----
@@ -1334,6 +1459,9 @@ const handlers = {
       port: phone?.port ?? null,
       reachedAt: phone?.reachedAt ?? null,
       why: phone?.why ?? null,
+      // Whether the phone answered that last try and said no, rather than not
+      // answering at all - which is the ordinary case of a phone not open.
+      answered: Boolean(phone?.why && phone?.answered),
       say: phone?.say ?? null,
       pending: Boolean(state.pending),
     };
@@ -1375,42 +1503,45 @@ const handlers = {
       linkCheckedDigits(hello.commit, mine, hello.public, myNonce, revealed.nonce)
     ).digits;
 
+    // The listener sends its kind word as its name ("Phone"); the popup words
+    // the device from the kind and uses a name only when it says more.
     const name = hello.name || "Your phone";
-    await saveLink({
-      ...state,
-      pending: {
-        host: where.host,
-        port: where.port,
-        public: hello.public,
-        name,
-        kind: hello.kind || "phone",
-      },
-    });
-    return { digits, name };
+    const kind = hello.kind || "phone";
+    await changeLink((now) => ({
+      ...now,
+      pending: { host: where.host, port: where.port, public: hello.public, name, kind },
+    }));
+    return { digits, name, kind };
   },
 
   /** The reader says the digits match. Only now is the phone's key pinned. */
   async confirmPhone() {
-    const state = await linkState();
-    if (!state.pending) return { error: "there is nothing waiting to be paired" };
-
-    const phone = {
-      ...state.pending,
-      mineAfter: 0,
-      theirsAfter: 0,
-      reachedAt: null,
-      why: null,
-      say: null,
-    };
-    await saveLink({ secret: state.secret, phone });
+    const kept = await changeLink((now) =>
+      now.pending
+        ? {
+            secret: now.secret,
+            phone: {
+              ...now.pending,
+              mineAfter: 0,
+              theirsAfter: 0,
+              reachedAt: null,
+              why: null,
+              say: null,
+            },
+          }
+        : null
+    );
+    if (!kept) return { error: "there is nothing waiting to be paired" };
     await armTheReach();
-    return { ok: true, name: phone.name };
+    return { ok: true, name: kept.phone.name };
   },
 
-  /** Forgets the phone. Its ops stay; only the key and the address go. */
+  /**
+   * Forgets the phone. Its ops stay; only the key and the address go. A reach
+   * still running finds it gone and writes nothing back (`reachOnce`).
+   */
   async forgetPhone() {
-    const state = await linkState();
-    await saveLink({ secret: state.secret, phone: null });
+    await changeLink((now) => ({ secret: now.secret, phone: null }));
     await chrome.alarms.clear(REACH_ALARM);
     return { ok: true };
   },

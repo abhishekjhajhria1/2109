@@ -1743,6 +1743,34 @@ async function renderArrived() {
 const clockOf = (ms) =>
   new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+/** The word for the device: what it said it is since v2, a phone before that. */
+const deviceWord = (kind) => (kind === "tablet" || kind === "laptop" ? kind : "phone");
+
+/**
+ * What to call the paired device in a sentence: `your phone`, `your tablet`.
+ *
+ * The phone's listener sends its kind word as its name - "Phone" - so the
+ * name alone reads as "Paired with Phone." A name is used only when it says
+ * more than the kind does.
+ */
+function deviceName({ name, kind }) {
+  const yours = `your ${deviceWord(kind)}`;
+  const said = String(name ?? "").trim();
+  const plain = said.toLowerCase();
+  return !said || plain === deviceWord(kind) || plain === yours ? yours : said;
+}
+
+const capitalised = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A refusal as a sentence. The core's and the phone's start in lower case. */
+const sentence = (text) => {
+  const said = capitalised(String(text).trim());
+  return /[.!?]$/.test(said) ? said : `${said}.`;
+};
+
+/** Which drawing of the phone section is on screen, so a late answer can tell. */
+let phoneDrawn = 0;
+
 /** A button in a `.choices` row. */
 function pill(label, onClick) {
   const button = document.createElement("button");
@@ -1761,26 +1789,31 @@ function pill(label, onClick) {
  * What an exchange did, in the plainest words available - and, after it, the
  * core's sentence when one side is waiting on an update (`say`), word for word.
  */
-function exchanged(done) {
+function exchanged(done, phone) {
   const parts = [];
   if (done.sent) parts.push(`sent ${plural(done.sent, "entry", "entries")}`);
   if (done.took) parts.push(`took ${plural(done.took, "entry", "entries")}`);
+  const reached = `Reached ${deviceName(phone)}`;
+  // "Nothing new either way" is not said beside the core's sentence: that
+  // sentence is about changes waiting on an update, so there was something.
   const what = parts.length
-    ? `Reached your phone: ${parts.join(", ")}.`
-    : "Reached your phone. Nothing new either way.";
+    ? `${reached}: ${parts.join(", ")}.`
+    : done.say
+      ? `${reached}.`
+      : `${reached}. Nothing new either way.`;
   return done.say ? `${what} ${done.say}` : what;
 }
 
-/** Why an exchange failed. The core's refusals start in lower case. */
-function unreached(done) {
-  const why = done?.why ? done.why.charAt(0).toUpperCase() + done.why.slice(1) : null;
+/** Why an exchange failed. */
+function unreached(done, phone) {
   // The phone answered and said no, or the core would not take its answer:
   // it was reached, so telling the reader to open the app would be wrong.
-  if (done?.answered && why) return /[.!?]$/.test(why) ? why : `${why}.`;
-  return `Could not reach it. ${done?.why ?? "It may not be open."} Open Saekhi on your phone, on this network.`;
+  if (done?.answered && done?.why) return sentence(done.why);
+  return `Could not reach it. ${done?.why ?? "It may not be open."} Open Saekhi on ${deviceName(phone)}, on this network.`;
 }
 
 async function renderPhone() {
+  const drawn = ++phoneDrawn;
   const choices = $("phone-choices");
   const note = $("phone-note");
   choices.replaceChildren();
@@ -1792,23 +1825,43 @@ async function renderPhone() {
   }
 
   if (phone.paired) {
+    const named = deviceName(phone);
+    const word = deviceWord(phone.kind);
     choices.append(
       pill("Send and receive now", async (button) => {
         button.disabled = true;
-        note.textContent = "Reaching your phone…";
+        note.textContent = `Reaching ${named}…`;
         const done = await ask("reachPhone");
+        // Forgotten, or paired again, while it was being reached: the section
+        // has been drawn again since, and this answer is about a phone that
+        // is not on it any more.
+        if (drawn !== phoneDrawn) return;
         button.disabled = false;
-        note.textContent = done?.reached ? exchanged(done) : unreached(done);
+        if (done?.paired === false) {
+          await renderPhone();
+          return;
+        }
+        note.textContent = done?.reached ? exchanged(done, phone) : unreached(done, phone);
       }),
-      pill("Forget this phone", async () => {
+      pill(`Forget this ${word}`, async () => {
         await ask("forgetPhone");
         await renderPhone();
       })
     );
     const met = phone.reachedAt ? `last met at ${clockOf(phone.reachedAt)}` : "not met yet";
+    // **Why the last try failed, when the phone answered it.** The phone said
+    // no - it is too old, or it does not have this browser paired - and
+    // nothing crosses until the reader does what it says, so saying that
+    // everything crosses would be false. A try that reached nothing is the
+    // ordinary case of the app not being open, and the sentence after it
+    // already says what that needs.
+    const how = phone.why && phone.answered
+      ? sentence(phone.why)
+      : (phone.why ? "The last try did not reach it. " : "") +
+        `Everything you save crosses when both are on the same network and the app ` +
+        `is open on the ${word}.`;
     note.textContent =
-      `${phone.name} at ${phone.host}, ${met}. Everything you save crosses when both are on ` +
-      `the same network and the app is open on the phone.` +
+      `${capitalised(named)} at ${phone.host}, ${met}. ${how}` +
       // The core's own sentence when one side waits on an update, as it said it.
       (phone.say ? ` ${phone.say}` : "");
     return;
@@ -1830,19 +1883,24 @@ async function renderPhone() {
       const started = await ask("pairPhone", { code: code.value });
       button.disabled = false;
       if (started?.error) {
-        note.textContent = started.error;
+        // The phone's own words when it said no: a 423 says to open Your
+        // devices on it and tap Show my code.
+        note.textContent = sentence(started.error);
         return;
       }
       showDigits(started);
     })
   );
   note.textContent =
-    "Open Saekhi on your phone, on this network, and it shows a code. " +
+    "On your phone, open Saekhi and tap You, then Your devices, then Show my code. " +
+    "Type that code here, with both on the same network. " +
     "Nothing leaves this browser until the two of you have compared six digits.";
 }
 
 /** The one step a person has to do by eye. */
-function showDigits({ digits, name }) {
+function showDigits({ digits, name, kind }) {
+  phoneDrawn++;
+  const named = deviceName({ name, kind });
   const choices = $("phone-choices");
   choices.replaceChildren();
 
@@ -1857,7 +1915,7 @@ function showDigits({ digits, name }) {
       await ask("confirmPhone");
       await renderPhone();
       $("phone-note").textContent =
-        `Paired with ${name}. It will be reached when it is open on this network.`;
+        `Paired with ${named}. It will be reached when it is open on this network.`;
     }),
     pill("They do not", async () => {
       await ask("forgetPhone");
@@ -1869,7 +1927,7 @@ function showDigits({ digits, name }) {
   );
 
   $("phone-note").textContent =
-    `${name} is showing six digits. They have to be these, character for character.`;
+    `${capitalised(named)} is showing six digits. They have to be these, character for character.`;
 }
 
 function leaveSetup() {
