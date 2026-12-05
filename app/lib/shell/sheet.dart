@@ -148,9 +148,17 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     }
     if (_presented) return;
     _presented = true;
+    final ShellScope scope = ShellScope.of(context);
     if (host?.region == null) {
-      _lift = ShellScope.of(context).lift?..attach(_c);
+      _lift = scope.lift?..attach(_c);
     }
+    // Every way out moves (R0): system back and a close from inside the
+    // sheet run the same leaving as the handle, and a predictive back swipe
+    // lowers the panel under the finger.
+    scope.holdSheet?.call(
+      context,
+      SheetHandle(close: _close, follow: _followBack, settle: _settleBack),
+    );
     // The present is system-initiated — the curve, not a spring. Reduce Motion
     // keeps the state change and drops the rise.
     if (reduced(context)) {
@@ -252,7 +260,40 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   }
 
   void _pop() {
-    if (mounted) ShellScope.of(context).dismissTop();
+    if (!mounted) return;
+    final ShellScope scope = ShellScope.of(context);
+    final void Function(BuildContext)? remove = scope.removeSheet;
+    if (remove != null) {
+      remove(context);
+    } else {
+      scope.dismissTop();
+    }
+  }
+
+  /// How far a whole predictive back swipe lowers the panel: a fifth of it,
+  /// enough to read as giving way, not so much that letting go short looks
+  /// like a bounce.
+  static const double _swipeGives = 0.2;
+
+  /// A predictive back swipe, `progress` 0 to 1. A pane does not move: it
+  /// leaves on the curve when the swipe commits.
+  void _followBack(double progress) {
+    if (_closing || _pane != null || reduced(context)) return;
+    _c.stop();
+    _over.stop();
+    _c.value = 1 - _swipeGives * progress;
+  }
+
+  /// The swipe let go short of leaving: home on the same spring a drag uses.
+  void _settleBack() {
+    if (_closing || _pane != null || reduced(context)) return;
+    handOff(
+      _c,
+      target: 1,
+      pixelsPerSecond: 0,
+      extent: _extent,
+      spring: Springs.thrown,
+    );
   }
 
   void _close({double velocity = 0}) {
@@ -507,7 +548,9 @@ class _Paper extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: _top,
-        border: Border(top: BorderSide(color: p.rule, width: M.hair)),
+        border: Border(
+          top: BorderSide(color: p.rule, width: M.hair),
+        ),
         boxShadow: [
           BoxShadow(
             color: p.isDark ? const Color(0xB3000000) : const Color(0x24171A22),

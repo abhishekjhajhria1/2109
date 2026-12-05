@@ -33,6 +33,7 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -111,11 +112,10 @@ class Today extends StatelessWidget {
       // The camera fixes the clock; the app reads it every half minute.
       _Clock(fixed: now, builder: _page);
 
-  Widget _page(BuildContext context, DateTime at) {
+  Widget _page(BuildContext context, ValueListenable<DateTime> clock) {
     final TodayView today = view.today;
     final List<String> next = _next(view);
     final bool due = today.dueCards > 0;
-    final DayBlock? first = _Now.first(view.day, at);
 
     // The foot floats over the end of the list, so the list has to scroll far
     // enough for its last row to come clear of it. **Always**, now: the capture
@@ -143,7 +143,11 @@ class Today extends StatelessWidget {
               // **The date, the switch, the one sentence and the day's arc**
               // (ADR-0159), on the moving light.
               SliverToBoxAdapter(
-                child: _Top(view: view, day: at, week: week, onWeek: setWeek),
+                child: _Ticking(
+                  clock: clock,
+                  builder: (DateTime at) =>
+                      _Top(view: view, day: at, week: week, onWeek: setWeek),
+                ),
               ),
               SliverToBoxAdapter(
                 child: Measured(
@@ -180,53 +184,79 @@ class Today extends StatelessWidget {
                               // review rides inside it as a quiet row when something
                               // else is on - one filled button on the screen, never
                               // two - and stands alone only on a day with no plan.
-                              if (first != null) ...<Widget>[
-                                // A block that ends hands over to the next by a
-                                // cross-fade: the system changed state, so the curve,
-                                // and no travel (`motion`).
-                                AnimatedSwitcher(
-                                  duration: travel(context, D.reveal),
-                                  switchInCurve: ease,
-                                  switchOutCurve: ease,
-                                  child: _Now(
-                                    key: ValueKey<String>(
-                                      '${first.kind} ${first.starts} ${first.title}',
-                                    ),
-                                    block: first,
-                                    at: at,
-                                    onReview: onReview,
-                                    review:
-                                        due &&
-                                            asks &&
-                                            first.kind != 'review' &&
-                                            _Now.acts(first)
-                                        ? _begin(today)
-                                        : null,
-                                  ),
-                                ),
-                                // **What to do next, when now is a class**
-                                // (ADR-0177): a class, the gym or a busy hour
-                                // has nothing to press, so the first thing
-                                // that has stands under it as its own card,
-                                // with the one filled button on the screen.
-                                if (!_Now.acts(first))
-                                  if (due && asks && first.kind != 'review')
-                                    _NextUp(review: _begin(today))
-                                  else if (_Now.nextActing(view.day, first)
-                                      case final DayBlock then)
-                                    _Now(
-                                      key: ValueKey<String>(
-                                        'next ${then.kind} ${then.starts} ${then.title}',
-                                      ),
-                                      block: then,
-                                      at: at,
-                                      onReview: onReview,
-                                    ),
-                              ] else if (due && asks)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 8),
-                                  child: _begin(today),
-                                ),
+                              // **Only what reads the clock follows it** (R0): the
+                              // block on now and what comes after it. The rest of
+                              // the page is not rebuilt every half minute.
+                              _Ticking(
+                                clock: clock,
+                                builder: (DateTime at) {
+                                  final DayBlock? first = _Now.first(
+                                    view.day,
+                                    at,
+                                  );
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      if (first != null) ...<Widget>[
+                                        // A block that ends hands over to the next by a
+                                        // cross-fade: the system changed state, so the curve,
+                                        // and no travel (`motion`).
+                                        AnimatedSwitcher(
+                                          duration: travel(context, D.reveal),
+                                          switchInCurve: ease,
+                                          switchOutCurve: ease,
+                                          child: _Now(
+                                            key: ValueKey<String>(
+                                              '${first.kind} ${first.starts} ${first.title}',
+                                            ),
+                                            block: first,
+                                            at: at,
+                                            onReview: onReview,
+                                            review:
+                                                due &&
+                                                    asks &&
+                                                    first.kind != 'review' &&
+                                                    _Now.acts(first)
+                                                ? _begin(today)
+                                                : null,
+                                          ),
+                                        ),
+                                        // **What to do next, when now is a class**
+                                        // (ADR-0177): a class, the gym or a busy hour
+                                        // has nothing to press, so the first thing
+                                        // that has stands under it as its own card,
+                                        // with the one filled button on the screen.
+                                        if (!_Now.acts(first))
+                                          if (due &&
+                                              asks &&
+                                              first.kind != 'review')
+                                            _NextUp(review: _begin(today))
+                                          else if (_Now.nextActing(
+                                                view.day,
+                                                first,
+                                              )
+                                              case final DayBlock then)
+                                            _Now(
+                                              key: ValueKey<String>(
+                                                'next ${then.kind} ${then.starts} ${then.title}',
+                                              ),
+                                              block: then,
+                                              at: at,
+                                              onReview: onReview,
+                                            ),
+                                      ] else if (due && asks)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 8,
+                                          ),
+                                          child: _begin(today),
+                                        ),
+                                    ],
+                                  );
+                                },
+                              ),
                               // **Add** (ADR-0177): four labelled ways in,
                               // where the unlabelled round key used to
                               // float. Part of the spine: a reader cannot
@@ -266,7 +296,7 @@ class Today extends StatelessWidget {
                                   today: today,
                                   next: next,
                                   onOpenMap: onOpenMap,
-                                  at: at,
+                                  clock: clock,
                                 ),
                             ],
                     ),
@@ -313,7 +343,7 @@ class Today extends StatelessWidget {
     required TodayView today,
     required List<String> next,
     required VoidCallback? onOpenMap,
-    required DateTime at,
+    required ValueListenable<DateTime> clock,
   }) {
     switch (band) {
       // **What the core noticed**, because a suggestion means something
@@ -336,11 +366,14 @@ class Today extends StatelessWidget {
       // about to be lost still leads; before what was asked for, because the
       // plan already holds the asks that have a time.
       case 'day':
-        return _Day(
-          view: view,
-          onReview: onReview,
-          at: at,
-          shown: _Now.first(view.day, at),
+        return _Ticking(
+          clock: clock,
+          builder: (DateTime at) => _Day(
+            view: view,
+            onReview: onReview,
+            at: at,
+            shown: _Now.first(view.day, at),
+          ),
         );
       case 'asked':
         return _Asked(view: view);
@@ -774,20 +807,26 @@ class _Asked extends StatelessWidget {
   }
 }
 
-/// Rebuilds its child every half minute against the clock - or never, with
-/// a [fixed] instant (the camera, a test). Nothing animates on the tick: the
-/// screen is only kept true.
+/// The clock Today reads (ADR-0158): moved every half minute - or never, with
+/// a [fixed] instant (the camera, a test). **The page is built once against
+/// it**; only the pieces that read the time follow it, through [_Ticking]
+/// (R0, 5 Dec 2026). Before, the whole page - every band and card - was
+/// rebuilt on each tick. Nothing animates on the tick: the screen is only kept
+/// true.
 class _Clock extends StatefulWidget {
   const _Clock({required this.fixed, required this.builder});
 
   final DateTime? fixed;
-  final Widget Function(BuildContext, DateTime) builder;
+  final Widget Function(BuildContext, ValueListenable<DateTime>) builder;
 
   @override
   State<_Clock> createState() => _ClockState();
 }
 
 class _ClockState extends State<_Clock> {
+  late final ValueNotifier<DateTime> _at = ValueNotifier<DateTime>(
+    widget.fixed ?? DateTime.now(),
+  );
   Timer? _tick;
 
   @override
@@ -795,20 +834,41 @@ class _ClockState extends State<_Clock> {
     super.initState();
     if (widget.fixed == null) {
       _tick = Timer.periodic(const Duration(seconds: 30), (_) {
-        if (mounted) setState(() {});
+        if (mounted) _at.value = DateTime.now();
       });
     }
   }
 
   @override
+  void didUpdateWidget(_Clock old) {
+    super.didUpdateWidget(old);
+    final DateTime? fixed = widget.fixed;
+    if (fixed != null && fixed != old.fixed) _at.value = fixed;
+  }
+
+  @override
   void dispose() {
     _tick?.cancel();
+    _at.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      widget.builder(context, widget.fixed ?? DateTime.now());
+  Widget build(BuildContext context) => widget.builder(context, _at);
+}
+
+/// The part of Today that reads the time, rebuilt when the [clock] moves.
+class _Ticking extends StatelessWidget {
+  const _Ticking({required this.clock, required this.builder});
+
+  final ValueListenable<DateTime> clock;
+  final Widget Function(DateTime at) builder;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<DateTime>(
+    valueListenable: clock,
+    builder: (BuildContext _, DateTime at, Widget? _) => builder(at),
+  );
 }
 
 /// The top of Today: the date and the one sentence the screen exists to say,

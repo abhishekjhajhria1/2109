@@ -753,12 +753,20 @@ Widget _screen(
     onReview: () => ShellScope.of(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
-    // Ask is a tab since ADR-0159; anything on Today that asks goes there.
-    onAsk: () => ShellScope.of(context).go(Dest.ask),
+    // Ask is a tab since ADR-0159; anything on Today that asks goes there,
+    // and the box is ready to type in when it arrives (R0): the tap on
+    // Today's box was the reader saying they want to type. After the frame,
+    // so a first visit has built the box to focus.
+    onAsk: () {
+      ShellScope.of(context).go(Dest.ask);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (Duration _) => _askTyping.value += 1,
+      );
+    },
   ),
   // Ask, the assistant, as a peer (ADR-0159): the job done or the answer
   // given where you type, and any place in the app one word away.
-  Dest.ask => AskScreen(view: view, doors: _doors),
+  Dest.ask => AskScreen(view: view, doors: _doors, focusWhen: _askTyping),
   Dest.path => PathScreen(
     view: view,
     onOpenAtlas: () => _openAtlas(context),
@@ -777,6 +785,10 @@ Widget _screen(
 /// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
 /// Review, both built here at the root.
 const RootDoors _doors = RootDoors(atlas: _openAtlas, review: _review);
+
+/// Moved each time Today's Ask box sends the reader to Ask, so Ask's box
+/// takes focus there (R0). One per app, as the shell is.
+final ValueNotifier<int> _askTyping = ValueNotifier<int>(0);
 
 /// Review over everything, run from today's sitting - the same mode Today's
 /// row opens.

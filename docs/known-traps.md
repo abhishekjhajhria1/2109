@@ -2080,6 +2080,39 @@ tests passed and the camera shoots every screen *standing on its own*, where
 there is nothing behind it to show through. Found by opening the app.
 **See:** `app/test/modes_test.dart`, which asserts both for both modes.
 
+### `dismissTop` starts a sheet leaving; it does not remove it
+**Looks like:** `ShellScope.dismissTop()` removes the top sheet, so a sheet
+that has finished its own close animation can call it to get off the stack.
+**Actually:** since 5 Dec 2026 (R0) a `Sheet` or `Room` hands the shell a
+`SheetHandle`, and `dismissTop` - from system back or any button - asks that
+sheet to **animate out**. The sheet then removes **itself** through
+`ShellScope.removeSheet(context)`, by identity. A dozen sheets close and open
+the next in one tap (`dismissTop` then `showNote`), so by the time the first
+has finished leaving, the top of the stack is the second. A sheet that called
+`dismissTop` at the end of its animation would close the new one, or start
+its own close again and never leave.
+**If you change it:** a mode pushed bare with `pushSheet` and no handle is
+still removed at once, as before. Give a new kind of sheet a handle, and end
+its leaving with `removeSheet`.
+**See:** `app/test/shell_test.dart` ("closing one sheet and opening the next
+keeps the next"); `app/lib/shell/sheet.dart` `_pop`.
+
+### A hidden destination shows what it showed when it was last on screen
+**Looks like:** a destination behind the current one is out of date after a
+write - the Path tab still shows yesterday's count while Today is up - and it
+looks like a missed refresh.
+**Actually:** deliberate (R0, 5 Dec 2026). Every write re-reads the core and
+rebuilds the shell with a new `build`; the shell hands a **hidden** peer the
+widget it built last time (`_shown` in `shell.dart`), so three whole screens
+are not laid out for nothing on every tick. The peer is rebuilt with the
+latest answer the frame it is shown. A widget inside a peer that reads
+`CoreHost.of` still hears changes, which is fine.
+**If you change it:** passing every peer a fresh widget again brings back four
+screens built per write. Anything in a hidden peer that must run while hidden
+(a timer, a listener) has to own its own subscription, not rely on rebuilds.
+**See:** `app/test/shell_test.dart` ("a hidden peer is not rebuilt when the
+shell is").
+
 ### `--load-extension` starts Chrome and loads no extension
 **Looks like:** the extension is broken, or the manifest is refused: Chrome
 starts fine and no service-worker target ever appears.

@@ -23,7 +23,8 @@ import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart'
+    show PredictiveBackEvent, SystemUiOverlayStyle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,6 +178,186 @@ void main() {
       isFalse,
       reason: 'from home, back belongs to the system and leaves the app',
     );
+  });
+
+  testWidgets('back lets a sheet leave the way its handle does, not cut', (
+    WidgetTester tester,
+  ) async {
+    // R0, 5 Dec 2026: back and every close from inside a sheet removed it in
+    // one frame, while the handle and the scrim lowered it. Now all of them
+    // lower it.
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    await tester.pumpAndSettle();
+
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    expect(await shell.didPopRoute(), isTrue);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(
+      find.text('in the sheet'),
+      findsOneWidget,
+      reason: 'still on screen, on its way down',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('in the sheet'), findsNothing, reason: 'then gone');
+  });
+
+  testWidgets('closing one sheet and opening the next keeps the next', (
+    WidgetTester tester,
+  ) async {
+    // The pattern in a dozen sheets: dismissTop, then showNote. The first
+    // sheet is still leaving when the second arrives, and must remove itself
+    // - not "the top one", which is by then the second.
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    showSheet(inner, (BuildContext _) => const Text('first'));
+    await tester.pumpAndSettle();
+    expect(ShellScope.of(inner).dismissTop(), isTrue);
+    showSheet(inner, (BuildContext _) => const Text('second'));
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsNothing);
+    expect(find.text('second'), findsOneWidget);
+  });
+
+  testWidgets('a predictive back swipe lowers the sheet, and short of '
+      'leaving it comes home', (WidgetTester tester) async {
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    await tester.pumpAndSettle();
+    final double rest = tester.getTopLeft(find.text('in the sheet')).dy;
+
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    PredictiveBackEvent at(double progress) =>
+        PredictiveBackEvent.fromMap(<String?, Object?>{
+          'touchOffset': <double>[0, 400],
+          'progress': progress,
+          'swipeEdge': 0,
+        });
+    expect(shell.handleStartBackGesture(at(0)), isTrue);
+    shell.handleUpdateBackGestureProgress(at(1));
+    await tester.pump();
+    expect(
+      tester.getTopLeft(find.text('in the sheet')).dy,
+      greaterThan(rest + 20),
+      reason: 'it gives way under the finger',
+    );
+    shell.handleCancelBackGesture();
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('in the sheet')).dy,
+      closeTo(rest, 0.5),
+      reason: 'home, to within a fraction of a point',
+    );
+
+    expect(shell.handleStartBackGesture(at(0)), isTrue);
+    shell.handleUpdateBackGestureProgress(at(0.6));
+    shell.handleCommitBackGesture();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('in the sheet'),
+      findsNothing,
+      reason: 'past it, it leaves',
+    );
+  });
+
+  testWidgets('a mode that claims back is not moved by the swipe', (
+    WidgetTester tester,
+  ) async {
+    late BuildContext inner;
+    final List<String> heard = <String>[];
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    ShellScope.of(inner).pushSheet((BuildContext _) => _Claimer(heard: heard));
+    await tester.pumpAndSettle();
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    expect(
+      shell.handleStartBackGesture(
+        PredictiveBackEvent.fromMap(<String?, Object?>{
+          'touchOffset': <double>[0, 400],
+          'progress': 0.0,
+          'swipeEdge': 0,
+        }),
+      ),
+      isFalse,
+      reason: 'its own ✕ decides, on the committed back',
+    );
+  });
+
+  testWidgets('a hidden peer is not rebuilt when the shell is', (
+    WidgetTester tester,
+  ) async {
+    // R0: every write re-reads the core and rebuilds the shell with a new
+    // `build`. Only the peer on screen is built again; the others keep what
+    // they last showed, and catch up the frame they are shown.
+    final Map<Dest, int> built = <Dest, int>{};
+    final ValueNotifier<int> writes = ValueNotifier<int>(0);
+    addTearDown(writes.dispose);
+    await tester.binding.setSurfaceSize(phone);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: phone, devicePixelRatio: 1),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Chrome(
+            palette: Palette.light,
+            child: ValueListenableBuilder<int>(
+              valueListenable: writes,
+              builder: (BuildContext _, int n, Widget? _) => Shell(
+                destinations: const <Dest>[Dest.today, Dest.path, Dest.you],
+                build: (BuildContext context, Dest dest) {
+                  built[dest] = (built[dest] ?? 0) + 1;
+                  return _Marker(dest: dest);
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Path'));
+    await tester.pumpAndSettle();
+    final int today = built[Dest.today]!;
+    final int path = built[Dest.path]!;
+
+    writes.value += 1;
+    await tester.pump();
+    expect(built[Dest.today], today, reason: 'hidden: not rebuilt');
+    expect(built[Dest.path], path + 1, reason: 'showing: rebuilt');
+
+    await tester.tap(find.text('Today'));
+    await tester.pump();
+    expect(built[Dest.today], today + 1, reason: 'caught up when shown');
   });
 
   testWidgets('a mode hears back first, but only while it is on top', (

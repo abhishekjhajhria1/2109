@@ -43,13 +43,30 @@ void showTasks(BuildContext context) {
   showSheet(context, (BuildContext c) => const TasksSheet());
 }
 
+/// The list, opened to add to it: *Add > Reminder*. The keyboard comes up in
+/// the line at once (R0) - the tap was the reader saying they have something
+/// to write.
+void showReminder(BuildContext context) {
+  showSheet(context, (BuildContext c) => const TasksSheet(adding: true));
+}
+
 /// Opens one task: done, a time, or off the list.
 void showTask(BuildContext context, String task) {
   showSheet(context, (BuildContext c) => TaskSheet(task: task));
 }
 
 class TasksSheet extends StatefulWidget {
-  const TasksSheet({super.key, this.view, this.now, this.read, this.found});
+  const TasksSheet({
+    super.key,
+    this.view,
+    this.now,
+    this.read,
+    this.found,
+    this.adding = false,
+  });
+
+  /// Opened to add a line: the line takes focus at once.
+  final bool adding;
 
   /// The answers to draw from. Null reads the host's; a sheet with no host —
   /// the camera, a test — draws an empty list rather than failing.
@@ -251,6 +268,7 @@ class _TasksSheetState extends State<TasksSheet> {
         Writing(
           controller: _title,
           hint: 'What needs doing',
+          autofocus: widget.adding,
           onChanged: (String text) => setState(() {
             _refused = null;
             _read = _readOf(text);
