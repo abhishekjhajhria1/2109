@@ -202,15 +202,16 @@ kept. Free some space, then try again."* What you just tapped is not in the
 record: free some space on the phone and do it again. Saekhi starts its core
 again each time this happens and goes on working. On a catch-up the device
 whose disk is full says *"This phone could not save what came. Free some
-space, then tap Catch up again."*, and the other device says *"The phone could
-not save what came. Free some space on it, then try again."* (the browser:
-*"The phone is out of space, so it could not keep what this browser sent.
-Free some space on it."*). Pairing, or typing a new code, on a phone already
-out of space says *"This phone is out of space. Free some space, then try
-again."* Nothing that
+space, then tap Catch up again."*, and the other device says *"The phone is
+out of space. Free some space on it, then try again."* (the browser says the
+same). Pairing, or typing a new code, on a phone already out of space says
+*"This phone is out of space. Free some space, then try again."* Nothing that
 did not reach the disk counts as taken, so the next catch-up brings it again.
-A write that failed for another reason says *"This phone could not save what
-you just did, so it was not kept. Try again."*
+A write that failed for another reason - not a full disk - never asks you to
+free space: it says *"This phone could not save what you just did, so it was
+not kept. Try again."*, and on a catch-up *"This phone could not save what
+came. Tap Catch up again."* (the other device: *"The phone could not save
+what came. Try again."*).
 
 **"Saekhi stopped part way and is starting again. Tap Catch up once it is
 open."** Saekhi's core stopped during a catch-up and is being opened again
@@ -220,8 +221,9 @@ on a screen that says nothing was lost and offers to save the log where you
 can reach it.
 
 **"The phone is busy with other calls. Try again in a moment."** Four calls
-were already being read there, or another call from the same device was. **"The network was too slow, so the phone
-stopped part way. Try again."** The call took more than 30 seconds to arrive.
+were already being read there, or two from the same address - the browser and
+the app on one laptop share one. Try again; nothing was lost. **"The network
+was too slow, so the phone stopped part way. Try again."** The call took more than 30 seconds to arrive.
 The browser says *"The phone could not answer just now. Try again in a
 moment."* and *"The phone gave up waiting for what this browser sent. Try
 again."* for the same two. Anything else the phone refuses, the browser shows

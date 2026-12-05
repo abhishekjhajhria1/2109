@@ -199,19 +199,25 @@ core at most once. That is bounded, not a loop. When a link call finds the
 core stopped, the view asks for a frame and replaces the core on it, rather
 than at the reader's next tap.
 
-Neither half of the link shows the core's own words for a stop. A listener
-whose core stopped answers 503: *"this device could not save what came - free
-some space on it, then try again"* after a failed write, and *"Saekhi is
-starting again on this device - try again once it is open"* otherwise. The
-calling app says *"The phone could not save what came. Free some space on it,
-then try again."* or *"The phone is starting Saekhi again. Try again once it
-is open."* A caller whose own take could not be written says *"This phone
-could not save what came. Free some space, then tap Catch up again."*, or
-after any other stop *"Saekhi stopped part way and is starting again. Tap
-Catch up once it is open."* Pairing, or typing a device's new code, on a
-core already stopped says *"This phone is out of space. Free some space, then
-try again."* or *"Saekhi stopped part way and is starting again. Try again
-once it is open."*, since nothing came and the next step is not Catch up.
+Neither half of the link shows the core's own words for a stop, and **only a
+full disk (`os error 28`) is told to free space**: a write can fail for other
+reasons, and freeing space would not help those. A listener whose core
+stopped answers 503: *"this device is out of space - free some space on it,
+then try again"* on a full disk, *"this device could not save what came - try
+again"* after any other failed write, and *"Saekhi is starting again on this
+device - try again once it is open"* after a panic. The calling app says
+*"The phone is out of space. Free some space on it, then try again."*, *"The
+phone could not save what came. Try again."* or *"The phone is starting
+Saekhi again. Try again once it is open."* A caller whose own take could not
+be written says *"This phone could not save what came. Free some space, then
+tap Catch up again."* on a full disk and *"This phone could not save what
+came. Tap Catch up again."* otherwise, or after a panic *"Saekhi stopped part
+way and is starting again. Tap Catch up once it is open."* Pairing, typing a
+device's new code, or a catch-up whose core stopped before anything came,
+says *"This phone is out of space. Free some space, then try again."*,
+*"Saekhi could not save on this phone just now. Try again."* or *"Saekhi
+stopped part way and is starting again. Try again once it is open."*, since
+nothing came and the next step is not Catch up.
 
 **The extension does the same in its own way.** A brain whose `putOp` fails,
 or whose `linkTake` or `import` threw after its head moved, is let go
@@ -311,15 +317,21 @@ device asked the phone at the same moment. Nothing was paired. Try again."*, a
 and tap Show my code."*, a 408 *"The phone gave up waiting for what this
 browser sent. Try again."*, a 503 *"The phone could not answer just now. Try
 again in a moment."* - except the phone's fixed answer for a full disk, which
-is *"The phone is out of space, so it could not keep what this browser sent.
-Free some space on it."*, because the phone's own screen says nothing about a
-call it was not looking at and the browser asks again every quarter hour -
-and any other status the bare number, *"The phone answered 400."* No answer
-from the listener carries an exception's text either: the two core refusals a
-caller words - a call that did not open, ops this build could not bring
-forward - go out in fixed words of the listener's own (400), and anything else
-a step cannot read as *"that call could not be read"*. The core's message can
-carry a parser's text about the body, so it never goes out as it is.
+is *"The phone is out of space. Free some space on it, then try again."*,
+because the phone's own screen says nothing about a call it was not looking
+at and the browser asks again every quarter hour - and any other status the
+bare number, *"The phone answered 400."* No answer from the listener carries
+an exception's text either: the two core refusals a caller words - a call
+that did not open, ops this build could not bring forward - go out in fixed
+words of the listener's own (400), and anything else a step cannot read or
+use as *"that call could not be read"*. The core's message can carry a
+parser's text about the body, so it never goes out as it is. The calling app
+tells those three from its own side, since it was what it sent that the
+other could not use: *"The phone could not open what this tablet sent: it
+was changed on the way, or it is not the device this one paired with.
+Nothing was taken."*, *"The phone could not read this tablet's changes, so it
+took none. Update Saekhi on both."* and *"The phone could not take what this
+tablet sent. Try again."*
 
 The listener runs whenever the app is open, so anything on the same Wi-Fi can
 dial it. **It decides who may be heard before it reads a body**: a path it
@@ -332,17 +344,23 @@ step checks again once the body is in.
 **It reads only so much, for only so long.** A body has 30 seconds to arrive
 (`linkPatience`); one that stops short of the length it declared is let go
 then, with a 408. At most four bodies are read at once (`linkBodiesAtOnce`),
-**and one at a time from each address**; past either a call gets 503, *"this
-device is taking other calls - try again in a moment"*, before a byte of it
-is read, so a crowd can make it hold four times 64 MiB and no more. The
-pre-read gate alone did not bound this: a key seen in a header on the Wi-Fi
-passes it. One at a time from each address costs an honest caller nothing -
-each waits for its last answer before it sends again: a hello before its
-reveal, one page after another, the browser's reaches one at a time - and it
-keeps one device on the Wi-Fi that sends slowly from holding all four places.
-Somebody with four addresses on the same network can still keep the link
-busy for as long as they keep at it; so can anybody who jams the Wi-Fi
-itself, and the link adds nothing to that. A v1 body is dropped as it arrives,
+**and at most two from one address** (`linkBodiesPerAddress`); past either a
+call gets 503, *"this device is taking other calls - try again in a
+moment"*, before a byte of it is read, so a crowd can make it hold four times
+64 MiB and no more. The pre-read gate alone did not bound this: a key seen in
+a header on the Wi-Fi passes it. Two from one address keeps one device on the
+Wi-Fi that sends slowly from holding all four places. Two rather than one,
+because the rule counts addresses, not callers: each of the reader's callers
+waits for its last answer before it sends again - a hello before its reveal,
+one page after another, the browser's reaches one at a time - but two of
+them can share an address, as the browser and the app on one laptop will, or
+the browser pairing while its own catch-up runs. A third at once from one
+address is told busy and asks again later. Somebody with two addresses on the
+same network can still keep the link busy for as long as they keep at it; so
+can anybody who jams the Wi-Fi itself, and the link adds nothing to that. An
+answer is waited for only as long as a body may take to arrive: a device that
+left the Wi-Fi mid-answer gives its place back then, not when the network
+gives up minutes later. A v1 body is dropped as it arrives,
 not drained, because a drain waits with no deadline. The calling app says
 *"The phone is busy with other calls. Try again in a moment."* for the 503,
 and *"The network was too slow, so the phone stopped part way. Try again."*
@@ -486,8 +504,9 @@ log's descriptor is swapped for `/dev/full`,
 `ffi::{a_write_that_fails_stops_the_handle_and_a_new_one_holds_only_what_reached_the_file,
 a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped}`;
 `app/test/link_test.dart` (among them *a core stopped part way is worded for
-the reader, never in the core's own words* and *a row from a pin forgotten and
-made again is not written over the new one*); `app/test/link_core_test.dart`
+the reader, never in the core's own words*, *a stopped core is told in words
+for what the reader was doing* and *a row from a pin forgotten and made again
+is not written over the new one*); `app/test/link_core_test.dart`
 (among them *They match pins only the device whose digits the reader saw,
 never one that said hello after*, *forgetting a device after one page of a
 catch-up stops the next page, and nothing written here since goes to it*,
@@ -495,13 +514,17 @@ catch-up stops the next page, and nothing written here since goes to it*,
 made, and takes nothing*, *the listener refuses before reading…*, *a body past
 the cap is refused…*, *a body that stops short of the length it declared is
 let go at the read deadline*, *no more bodies are read at once than the cap…*,
-*one address is read one body at a time, so a slow sender cannot hold every
-place*, *a call that opens but is not a page of ops is refused in plain words,
-without the parser's* and *a device reached before that no longer knows this one is offered a new
-code, and both remedies are said*, and on Linux *a listener that cannot write
-what came answers 503 in plain words…*, *a catch-up whose take cannot be
-written here says so plainly…* and *pairing, or typing a new code, on a core
-already stopped asks for it to be replaced, in words for that step*); `app/test/devices_test.dart` (the warning on
+*a call that opens but is not a page of ops is refused in plain words,
+without the parser's*, *a call the other device could not use is told from
+this side, in plain words* and *a device reached before that no longer knows
+this one is offered a new code, and both remedies are said*, and on Linux
+*one address is read at most two bodies at a time, so a slow sender cannot
+hold every place* (it calls from 127.0.0.2, which is loopback only there), *a
+listener that cannot write what came answers 503 in plain words…*, *a
+catch-up whose take cannot be written here says so plainly…*, *pairing, or
+typing a new code, on a core already stopped asks for it to be replaced, in
+words for that step* and *a catch-up on a core already stopped says so in
+words for a stop, not for what came*); `app/test/devices_test.dart` (the warning on
 both screens, the true next step whichever reader taps *They match* first, and
 *a device reached before that refuses this one offers its new code, and says
 both ways out*); on Linux `app/test/walk_full_disk_test.dart` (*a write a full
@@ -513,9 +536,7 @@ keeps the new pairing as it was pinned*, *a phone not showing its code says
 where Show my code is on the phone*, *a 503 says the phone could not answer
 just now, and none of its body*, *a phone out of space says so, in the
 browser's words* and *a reach waits for a save still being written, and moves
-no cursor past it when that write fails*), `app/test/link_test.dart` (*a
-stopped core is told in words for what the reader was doing*) and
-`pairing.cjs`. Invariants I-51 and I-85.
+no cursor past it when that write fails*) and `pairing.cjs`. Invariants I-51 and I-85.
 
 ## Revisit when
 

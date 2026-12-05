@@ -146,14 +146,14 @@ Full instructions, including how to read the service worker's console, are in
   browser paired - not confirmed there yet, or forgotten there - so both
   remedies are said. **The phone's own body is never shown**: its sentences
   are written for whichever device calls (*this device* reads as the browser)
-  and a 400 or 5xx can carry a Dart exception's text. `refusal` in
+  and a 400 or 5xx once carried a Dart exception's text. `refusal` in
   `background.js` words each answer the listener gives - a 423 says where Show
   my code is on the phone, a 403 to a reveal is another device asking at the
   same moment, a 408 is a phone that gave up waiting, a 503 is a phone that
   could not answer just now, unless its fixed body says its disk is full,
   which is said as *The phone is out of space…* - and any other status is
-  said as *The phone answered 400.* `answer.say` is the core's sentence when one side is waiting
-  on an update; show it as it is.
+  said as *The phone answered 400.* `answer.say` is the core's sentence when
+  one side is waiting on an update; show it as it is.
 - **One reach at a time, and the link state changes in one step.** A save, a
   highlight, the alarm and the popup all call `reachPhone`; a second caller
   shares the reach already running, and it runs once more after, for what was

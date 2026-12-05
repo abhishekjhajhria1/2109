@@ -2922,14 +2922,15 @@ hello well is pinned as one of the reader's own devices.
 `app/test/link_core_test.dart::They match pins only the device whose digits
 the reader saw, never one that said hello after`.
 
-### The listener refuses before it reads, reads at most 64 MiB, and four at once, one per address
+### The listener refuses before it reads, reads at most 64 MiB, and four at once, two per address
 **Looks like:** checks in the wrong place. `_handle` turns away an unknown
 path, a hello or reveal while the code is hidden, and an exchange from an
 unpinned key before reading the body, then `_hello` and `_exchange` check the
 same things again. And `linkBodyCap` refuses a request no real page comes
-near, `linkBodiesAtOnce` (4) turns away a fifth caller as "busy", a second
-body at once from the same address is turned away too, and a body gets only
-`linkPatience` (30 seconds) to arrive.
+near, `linkBodiesAtOnce` (4) turns away a fifth caller as "busy",
+`linkBodiesPerAddress` (2) turns away a third at once from one address, and a
+body gets only `linkPatience` (30 seconds) to arrive - as does an answer to a
+device that stopped acknowledging.
 **Actually:** the listener runs whenever the app is open, and anything on the
 same Wi-Fi can dial it. A body read before any gate, with no cap, is memory a
 stranger chooses. So the gates run first, and each step checks again once the
@@ -2938,11 +2939,14 @@ arrives. A declared length past the cap gets 413 unread; a chunked body is
 counted as it comes and refused the moment it passes. The gate alone does not
 bound memory: an exchange passes it with any pinned key, and a key travels in
 a header anyone on the Wi-Fi can see. So past four bodies a call gets 503
-before a byte is read, and past one from the same address too, so that one
-device dripping bytes cannot hold all four places; every honest caller waits
-for its last answer before it sends again. And a body that stops short of the length it declared
-is let go at the deadline with a 408 rather than held for as long as the
-sender keeps the socket open. A v1 body is dropped, not drained, for the same
+before a byte is read, and past two from one address too, so that one device
+dripping bytes cannot hold all four places. Two, not one: the rule counts
+addresses, and the browser and the app on one laptop are two callers at one
+address, each waiting for its last answer before it sends again. And a body
+that stops short of the length it declared is let go at the deadline with a
+408 rather than held for as long as the sender keeps the socket open; an
+answer to a device that left the Wi-Fi is given up at the same deadline, not
+when the network gives up minutes later. A v1 body is dropped, not drained, for the same
 reason: a drain has no deadline. **The body is listened to and dropped, never
 cancelled**: dart:io waits to drain a body nobody listened to before it
 writes the answer, and cancelling it closes the connection before any answer
@@ -2950,9 +2954,11 @@ goes out.
 **If you change it:** reading first lets one device on a café's Wi-Fi grow the
 app's memory until Android kills it, and so does lifting the count or the
 deadline: each body held is up to 64 MiB and is copied more than once on its
-way into the core. Dropping the one-per-address rule lets that one device
-lock the reader's own devices out by sending slowly. Cancelling instead of dropping turns every refusal into a
-reset connection, which the other device reads as "could not reach".
+way into the core. Dropping the per-address rule lets that one device lock
+the reader's own devices out by sending slowly; making it one tells the
+browser it is busy whenever the app on the same laptop is catching up.
+Cancelling instead of dropping turns every refusal into a reset connection,
+which the other device reads as "could not reach".
 **See:** ADR-0190 §8, `app/lib/core/link.dart` (`_handle`, `_read`,
 `_refuse`), `app/test/link_core_test.dart::the listener refuses before
 reading: a path it does not have, a hello while the code is hidden, and an
@@ -2960,7 +2966,8 @@ exchange from a key it never pinned`, `::a body past the cap is refused,
 whether its length is declared or it arrives in chunks`, `::a body that stops
 short of the length it declared is let go at the read deadline`, `::no more
 bodies are read at once than the cap: the next is refused unread, and a place
-comes back once a body is let go`.
+comes back once a body is let go`, `::one address is read at most two bodies
+at a time, so a slow sender cannot hold every place`.
 
 ### A full disk stops the core, as a panic does
 **Looks like:** an overreaction. One write failed - the disk was full - and
@@ -3054,27 +3061,34 @@ a position already on disk is refused, in words").
 
 ### The browser never shows what the phone said
 **Looks like:** throwing away help. The phone's listener answers each refusal
-with a sentence saying what to do, and `refusal` in `background.js` ignores
-it and words every status itself, down to *"The phone answered 400."*
+with a sentence saying what to do, and `refusal` in `background.js` words
+every status itself, down to *"The phone answered 400."*, matching the body
+only to tell a full disk apart.
 **Actually:** the phone's sentences are written for whichever device called
 it, so *this device* reads as the browser, and a 400 once carried a Dart
 exception's text. The browser words each status for itself: a 423 is *"The
 phone is not showing its code. On it, open You, then Your devices, and tap
 Show my code."*, a 403 to a reveal is another device asking at the same
-moment, a 408 a phone that gave up waiting, any 503 *"The phone could not
-answer just now. Try again in a moment."*, and anything else the bare number.
-The listener no longer sends exception text either: a stopped core is a 503
-in plain words, a slow body a 408, a refusal from the core its own sentence,
-and anything else *"that call could not be read"*.
+moment, a 408 a phone that gave up waiting, a 503 *"The phone could not
+answer just now. Try again in a moment."* - unless its body is the phone's
+fixed full-disk sentence, which becomes *"The phone is out of space. Free
+some space on it, then try again."*, since the phone's own screen says
+nothing about a call it was not looking at - and anything else the bare
+number. The listener no longer sends exception text either: a stopped core is
+a 503 in plain words, a slow body a 408, the two core refusals a caller words
+(a call that did not open, ops it could not read) fixed words of the
+listener's own, and anything else *"that call could not be read"*.
 **If you change it:** passing the body through again shows a reader the
 phone's words about itself, and on a bad day an exception's type name and a
 character position.
 **See:** ADR-0190 §8, `extension/src/background.js` (`refusal`),
 `app/lib/core/link.dart` (`_handle`), `extension/test/worker.cjs` ("a phone
 not showing its code says where Show my code is on the phone", "a 400 to a
-hello is the bare number, never the phone's exception text"),
-`app/test/link_core_test.dart::a listener that cannot write what came answers
-503 in plain words, asks to be replaced, and moves no cursor`.
+hello is the bare number, never the phone's exception text", "a phone out of
+space says so, in the browser's words"), `app/test/link_core_test.dart::a
+listener that cannot write what came answers 503 in plain words, asks to be
+replaced, and moves no cursor`, `::a call that opens but is not a page of ops
+is refused in plain words, without the parser's`.
 
 ### A catch-up checks when the pin was made, not only the key
 **Looks like:** a needless second check. The key says which device it is, so
