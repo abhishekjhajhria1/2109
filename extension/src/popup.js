@@ -1850,11 +1850,13 @@ async function renderPhone() {
     );
     const met = phone.reachedAt ? `last met at ${clockOf(phone.reachedAt)}` : "not met yet";
     // **Why the last try failed, when the phone answered it.** The phone said
-    // no - it is too old, or it does not have this browser paired - and
-    // nothing crosses until the reader does what it says, so saying that
-    // everything crosses would be false. A try that reached nothing is the
-    // ordinary case of the app not being open, and the sentence after it
-    // already says what that needs.
+    // no - it is too old, or it does not have this browser paired - or this
+    // browser could not keep what came, and nothing crosses until that is
+    // dealt with, so saying that everything crosses would be false. The
+    // worker words each refusal for a browser and never passes on the
+    // phone's own body (`refusal` in background.js). A try that reached
+    // nothing is the ordinary case of the app not being open, and the
+    // sentence after it already says what that needs.
     const how = phone.why && phone.answered
       ? sentence(phone.why)
       : (phone.why ? "The last try did not reach it. " : "") +
@@ -1883,8 +1885,8 @@ async function renderPhone() {
       const started = await ask("pairPhone", { code: code.value });
       button.disabled = false;
       if (started?.error) {
-        // The phone's own words when it said no: a 423 says to open Your
-        // devices on it and tap Show my code.
+        // Worded by the worker for a browser: a 423 says where Show my code
+        // is on the phone, and a status it has no words for is the number.
         note.textContent = sentence(started.error);
         return;
       }

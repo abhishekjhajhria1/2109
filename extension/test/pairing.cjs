@@ -144,7 +144,18 @@ function standUpAPhone() {
     )
   );
 
-  const state = { pairing: true, asking: null, digits: null, pinned: null, said: null, paths: [] };
+  // `refuse` answers the next call to its path with any status and body: the
+  // answers the real listener gives on a bad day, such as a Dart exception's
+  // text in a 400, which the browser must never show.
+  const state = {
+    pairing: true,
+    asking: null,
+    digits: null,
+    pinned: null,
+    said: null,
+    paths: [],
+    refuse: null,
+  };
 
   const server = http.createServer((request, response) => {
     let body = "";
@@ -168,6 +179,11 @@ function standUpAPhone() {
       state.paths.push(url.pathname);
 
       try {
+        if (state.refuse && state.refuse.path === url.pathname) {
+          const { status, body: said } = state.refuse;
+          state.refuse = null;
+          return send(status, said);
+        }
         // The v2 listener refuses v1 by name, before trying to open anything.
         if (url.pathname.startsWith("/link/v1/")) {
           return send(426, "link v1 is gone - update Saekhi");
@@ -422,6 +438,28 @@ async function main() {
   ok(
     phone.state.paths.length > 0 && phone.state.paths.every((p) => p.startsWith("/link/v2/")),
     "every request crossed on /link/v2: " + [...new Set(phone.state.paths)].join(", ")
+  );
+
+  // ---- the phone's refusals, as a browser words them ---------------------
+  // Read off a real socket by a real Chrome: the phone's own body is never
+  // what the reader sees. It is pinned now, so it is not showing its code.
+  const hidden = JSON.parse(await ask(sw, { cmd: "pairPhone", code }));
+  ok(
+    hidden.error ===
+      "The phone is not showing its code. On it, open You, then Your devices, and tap Show my code.",
+    "a phone not showing its code (423) says where Show my code is on it: " + JSON.stringify(hidden)
+  );
+  phone.state.pairing = true;
+  phone.state.refuse = {
+    path: "/link/v2/hello",
+    status: 400,
+    body: "FormatException: Unexpected character (at character 1)",
+  };
+  const malformed = JSON.parse(await ask(sw, { cmd: "pairPhone", code }));
+  phone.state.pairing = false;
+  ok(
+    malformed.error === "The phone answered 400.",
+    "a 400 is the bare number, never the phone's exception text: " + JSON.stringify(malformed)
   );
 
   console.log(

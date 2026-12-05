@@ -52,8 +52,12 @@ function run(store, mode, work) {
         const tx = db.transaction(store, mode);
         const result = work(tx.objectStore(store));
         tx.oncomplete = () => resolve(result.value);
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
+        // A request that fails reaches `onerror` before its transaction is
+        // aborted, and `tx.error` is only set by the abort - so the request's
+        // own error is the one that says what happened.
+        tx.onerror = (event) =>
+          reject(tx.error ?? event?.target?.error ?? new Error("the write failed"));
+        tx.onabort = () => reject(tx.error ?? new Error("the write was abandoned"));
       })
   );
 }
@@ -71,16 +75,28 @@ export async function allOps() {
 }
 
 /**
- * Stores a committed op.
+ * Stores a committed op, at a position nothing on disk holds yet.
  *
- * Idempotent: `put` on the same seq overwrites with identical content, so a
- * retry after a crash mid-write cannot duplicate anything.
+ * **`add`, never `put`.** Every op written here was just committed by the core
+ * at a fresh position - by `append`, by a merge from the phone, or by an
+ * import, each of which numbers past the log's head - and nothing ever writes
+ * an op again. So a position already taken means two brains gave out the same
+ * one, and `put` would let the second op silently replace the first: the
+ * overwrite that once ate this log's oldest op on every wake. `add` refuses it,
+ * and the write fails out loud instead.
  */
 export async function putOp(op) {
-  return run(OPS, "readwrite", (store) => {
-    store.put(op);
-    return { value: op };
-  });
+  try {
+    return await run(OPS, "readwrite", (store) => {
+      store.add(op);
+      return { value: op };
+    });
+  } catch (error) {
+    if (error?.name === "ConstraintError") {
+      throw new Error(`another change already holds place ${op.seq} in this browser's log`);
+    }
+    throw error;
+  }
 }
 
 /** How many ops are stored. */

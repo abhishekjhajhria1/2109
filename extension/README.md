@@ -144,8 +144,14 @@ Full instructions, including how to read the service worker's console, are in
   means its Saekhi is older than v2: say *update Saekhi on the phone*, not
   *open the app*. A 403 to an exchange means the phone does not have this
   browser paired - not confirmed there yet, or forgotten there - so both
-  remedies are said; any other refusal is the phone's own words, which name
-  what to do there. `answer.say` is the core's sentence when one side is waiting
+  remedies are said. **The phone's own body is never shown**: its sentences
+  are written for whichever device calls (*this device* reads as the browser)
+  and a 400 or 5xx can carry a Dart exception's text. `refusal` in
+  `background.js` words each answer the listener gives - a 423 says where Show
+  my code is on the phone, a 403 to a reveal is another device asking at the
+  same moment, a 408 is a phone that gave up waiting, a 503 is a phone that
+  could not answer just now - and any other status is said as *The phone
+  answered 400.* `answer.say` is the core's sentence when one side is waiting
   on an update; show it as it is.
 - **One reach at a time, and the link state changes in one step.** A save, a
   highlight, the alarm and the popup all call `reachPhone`; a second caller
@@ -154,12 +160,23 @@ Full instructions, including how to read the service worker's console, are in
   and a reach writes only its cursors and status into the phone stored *now*:
   if the reader forgot it, or paired another, while the phone was answering,
   the reach stops and writes nothing. It used to save back what it read when
-  it started, and a forgotten phone came back.
-- **A page merged and not written lets the brain go.** If `putOp` fails after
-  `linkTake`, the brain in memory holds ops the disk does not, and the next
-  exchange would take nothing and move the cursor past them. The reach drops
-  the woken brain, so the next wake replays IndexedDB and the unmoved cursors
-  ask for the rest again.
+  it started, and a forgotten phone came back. The same phone forgotten and
+  paired again counts as another: every They match stores a fresh `pairing`
+  mark, and a reach compares it as well as the key (a phone pinned before the
+  mark has none, and is one pairing).
+- **A write that fails lets the brain go, dead.** If `putOp` fails - after
+  `linkTake`, an import or a plain `record` - the brain in memory holds an op
+  the disk does not, and the next exchange would take nothing and move the
+  cursor past it. `letGo` marks that brain and drops it from the cache, so the
+  next wake replays IndexedDB and the unmoved cursors ask for the rest again.
+  Dropping it from the cache alone was not enough: a save between two writes
+  went on writing with it while a second brain woke from the disk, both gave
+  out the same positions, and one op replaced the other. So every write asks
+  `alive` first (a handler that finds its brain let go answers *a save just
+  before this one failed, so this was not kept*), a `linkTake` or `import`
+  that throws after changing the brain lets it go too, and **`putOp` adds and
+  never puts**: a position already on disk is refused out loud, never
+  overwritten.
 - **The phone's name is its kind word.** The listener answers hello with
   *Phone*, *Tablet* or *Laptop*, so the popup words the device from `kind`
   (*your phone*, *your tablet*) and uses `name` only when it says more.

@@ -612,10 +612,22 @@ async function ladderTests() {
       note.textContent.includes(update) && !note.textContent.includes("Everything you save crosses"),
       note.textContent);
 
-    REPLIES.phone.why = "this device is not paired with that one";
+    // The worker words every refusal for a browser and never passes on the
+    // phone's own body ("this device" would read as the browser), so what it
+    // gives is shown as it is.
+    const notPaired =
+      "The phone does not have this browser paired. If you have not tapped They match on it, " +
+      "do that there. If it forgot this browser, tap Forget this phone here and pair again.";
+    REPLIES.phone.why = notPaired;
     await page.sandbox.renderPhone();
-    check("and the phone's own words are said as a sentence",
-      note.textContent.includes("This device is not paired with that one.") &&
+    check("and the worker's words for a phone that does not have this browser paired are shown as they are",
+      note.textContent.includes(notPaired) && !note.textContent.includes("Everything you save crosses"),
+      note.textContent);
+
+    REPLIES.phone.why = "The phone answered 400.";
+    await page.sandbox.renderPhone();
+    check("a status the worker has no words for is shown as the bare number, as one sentence",
+      note.textContent.includes("The phone answered 400.") && !note.textContent.includes("400..") &&
         !note.textContent.includes("Everything you save crosses"),
       note.textContent);
 
@@ -704,17 +716,24 @@ async function ladderTests() {
     check("and the pairing hint points at You, then Your devices, then Show my code",
       /You, then Your devices, then Show my code/.test(note.textContent), note.textContent);
 
-    // The phone's own words when it is not showing its code (a 423).
-    REPLIES.pairPhone = {
-      error: "this device is not showing its code - open Your devices on it and tap Show my code",
-    };
+    // A phone not showing its code (a 423), as the worker words it for a
+    // browser: where Show my code is on the phone.
+    const notShowing =
+      "The phone is not showing its code. On it, open You, then Your devices, and tap Show my code.";
+    REPLIES.pairPhone = { error: notShowing };
     const pair = choices.children.find((c) => c.textContent === "Pair");
     pair.click();
     await new Promise((r) => setImmediate(r));
-    check("a phone not showing its code is quoted, as a sentence",
-      note.textContent ===
-        "This device is not showing its code - open Your devices on it and tap Show my code.",
-      note.textContent);
+    check("a phone not showing its code is told as the worker words it, and nothing more",
+      note.textContent === notShowing, note.textContent);
+
+    // A reveal that lost a race to another device's hello (a 403).
+    const raced = "Another device asked the phone at the same moment. Nothing was paired. Try again.";
+    REPLIES.pairPhone = { error: raced };
+    choices.children.find((c) => c.textContent === "Pair").click();
+    await new Promise((r) => setImmediate(r));
+    check("and a pairing that lost a race says so, and that nothing was paired",
+      note.textContent === raced, note.textContent);
   }
 
   console.log(failures ? `\n${failures} of ${checks} FAILED` : `\n${checks} checks\n\nALL PASS`);

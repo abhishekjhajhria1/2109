@@ -57,15 +57,22 @@ function check(label, condition, detail = "") {
 // can reason about, and the parts it would get wrong are the parts nothing
 // depends on.
 //
-// The one behaviour worth being exact about is `put` with a `keyPath`, because
-// that is where the data-loss bug did its damage: two ops with the same `seq`
-// means the second silently replaces the first. This fake does that too, so a
-// regression shows up here as a lost op rather than as nothing at all.
+// The one behaviour worth being exact about is writing with a `keyPath`,
+// because that is where the data-loss bug did its damage: two ops with the
+// same `seq` means `put` silently replaces the first with the second. This fake
+// does that too, and counts it (`overwritten`), so a regression shows up here
+// as a lost op rather than as nothing at all. `add` refuses a taken key with a
+// `ConstraintError`, as the real store does, which is what `putOp` uses since
+// two brains could give out one position (N1, 5 Dec 2026).
 
 function makeIndexedDB() {
   const databases = new Map();
-  // A row the next `put` refuses, for a disk that says no (see `failPut`).
+  // A row the next write refuses, for a disk that says no (see `failPut`).
   let failing = null;
+  // A row whose write lands at once and whose transaction waits (`holdPut`).
+  let holding = null;
+  // Every keyed row a `put` replaced, as `{ key, was, now }`.
+  const overwritten = [];
 
   function fire(request, prop, value) {
     request[prop === "error" ? "error" : "result"] = value;
@@ -96,6 +103,20 @@ function makeIndexedDB() {
     failPut(matches) {
       failing = matches;
     },
+    /// The next op written that `matches` lands on disk at once, and its
+    /// transaction completes only on `release()`: a write still in flight,
+    /// so whoever made it waits between two awaits. Later readers see the
+    /// row, as a real store's later transactions see an earlier one's.
+    holdPut(matches) {
+      let arrive;
+      let release;
+      const arrived = new Promise((resolve) => (arrive = resolve));
+      const released = new Promise((resolve) => (release = resolve));
+      holding = { matches, arrive, released };
+      return { arrived, release: () => release() };
+    },
+    /// Every keyed row a `put` replaced. Empty, or an op was lost.
+    overwritten: () => overwritten.slice(),
     /// What a store holds now, read past the worker: what is on disk.
     rows(name, which) {
       return [...(databases.get(name)?.stores.get(which)?.rows.values() ?? [])];
@@ -103,6 +124,10 @@ function makeIndexedDB() {
     /// One row of a store, read past the worker.
     peek(name, which, key) {
       return databases.get(name)?.stores.get(which)?.rows.get(key);
+    },
+    /// Writes one row past the worker, as an older build left it.
+    poke(name, which, key, value) {
+      databases.get(name).stores.get(which).rows.set(key, value);
     },
     open(name) {
       const request = { onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null };
@@ -125,39 +150,62 @@ function makeIndexedDB() {
             const tx = { oncomplete: null, onerror: null, onabort: null };
             const pending = [];
             let failed = null;
+            let held = null;
 
             // Requests deliver first, then the transaction completes. Both are
             // deferred, so code that assigns its handlers after issuing the
             // request - which is the normal way to write IndexedDB - still sees
             // them.
-            queueMicrotask(() => {
+            queueMicrotask(async () => {
               for (const settle of pending) settle();
+              if (held) await held;
               queueMicrotask(() => {
                 // A refused write fails its whole transaction, which is how
                 // `db.js` hears of it: through `onerror`, never `oncomplete`.
+                // A real store's `onerror` carries the failed request as its
+                // target, and sets `tx.error` only when it aborts after.
                 if (failed) {
+                  if (tx.onerror) tx.onerror({ target: { error: failed } });
                   tx.error = failed;
-                  if (tx.onerror) tx.onerror();
+                  if (tx.onabort) tx.onabort();
                   return;
                 }
                 if (tx.oncomplete) tx.oncomplete();
               });
             });
 
-            tx.objectStore = () => ({
-              put(value, key) {
-                // Keyed writes overwrite, exactly as the real store does. This
-                // is the behaviour that turned a sequence-numbering bug into
-                // silent data loss, so the fake must not be gentler about it.
-                if (failing && table.keyPath && failing(value)) {
-                  failing = null;
-                  failed = new Error("the disk said no");
+            /** One keyed write. `add` refuses a taken key; `put` replaces it. */
+            const write = (value, key, replace) => {
+              if (failing && table.keyPath && failing(value)) {
+                failing = null;
+                failed = new Error("the disk said no");
+                return {};
+              }
+              const at = table.keyPath ? value[table.keyPath] : key;
+              if (table.rows.has(at)) {
+                if (!replace) {
+                  failed = Object.assign(new Error("Key already exists in the object store."), {
+                    name: "ConstraintError",
+                  });
                   return {};
                 }
-                const at = table.keyPath ? value[table.keyPath] : key;
-                table.rows.set(at, value);
-                return {};
-              },
+                if (table.keyPath) overwritten.push({ key: at, was: table.rows.get(at), now: value });
+              }
+              table.rows.set(at, value);
+              if (holding && table.keyPath && holding.matches(value)) {
+                held = holding.released;
+                holding.arrive();
+                holding = null;
+              }
+              return {};
+            };
+
+            tx.objectStore = () => ({
+              // Keyed writes overwrite, exactly as the real store does. This
+              // is the behaviour that turned a sequence-numbering bug into
+              // silent data loss, so the fake must not be gentler about it.
+              put: (value, key) => write(value, key, true),
+              add: (value, key) => write(value, key, false),
               get(key) {
                 const request = {};
                 pending.push(deliver(request, table.rows.get(key)));
@@ -307,7 +355,11 @@ function makeChrome() {
 // waiting, so the reader can do something while the phone is answering.
 //
 // It answers as the real listener does (`app/lib/core/link.dart`): its kind
-// word as its name, and its own sentences when it says no.
+// word as its name, and its own sentences when it says no - which the browser
+// must word for itself and never show. `refuseNext(path, status, body)`
+// answers the next call to that path with any status and body, for the
+// answers the listener gives on its bad days: a Dart exception's text in a
+// 400, a 503 while its core is replaced.
 
 /** The listener's refusal for a hello while its code is hidden (a 423). */
 const NOT_SHOWING =
@@ -346,6 +398,7 @@ function makePhone() {
   let replay = false;
   let old = false;
   let gate = null;
+  let refusing = null;
   let inFlight = 0;
   let mostAtOnce = 0;
   const paths = [];
@@ -413,11 +466,20 @@ function makePhone() {
     beOld: (yes = true) => {
       old = yes;
     },
+    refuseNext: (path, status, body) => {
+      refusing = { path, status, body };
+    },
     async answer(url, init) {
       const path = new URL(url).pathname;
       const body = init?.body ?? "";
       const from = init?.headers?.["x-link-from"] ?? "";
       paths.push(path);
+
+      if (refusing && refusing.path === path) {
+        const { status, body: said } = refusing;
+        refusing = null;
+        return no(status, said);
+      }
 
       // A phone from before v2 knows none of these paths.
       if (old) return no(404, "no such path");
@@ -990,12 +1052,78 @@ async function main() {
     phone.paths().length > 0 && phone.paths().every((p) => p.startsWith("/link/v2/")),
     phone.paths().filter((p) => !p.startsWith("/link/v2/")).join(", "));
 
-  // **The phone's own words, where they say what to do.** A phone not showing
-  // its code says to open Your devices on it and tap Show my code; that is
-  // passed on as it came, not as a bare status code.
+  // **Worded for a browser, never the phone's own body.** The listener's
+  // sentences are written for whichever device calls it, so "this device"
+  // reads as the browser; and a 400 or a 5xx carries whatever went wrong
+  // inside the app, which can be a Dart exception's text.
   const notShowing = await send(chrome, { cmd: "pairPhone", code: phoneCode });
-  check("a phone not showing its code is quoted in its own words",
-    notShowing.error === NOT_SHOWING, JSON.stringify(notShowing));
+  check("a phone not showing its code says where Show my code is on the phone",
+    notShowing.error ===
+      "The phone is not showing its code. On it, open You, then Your devices, and tap Show my code.",
+    JSON.stringify(notShowing));
+  check("and none of the phone's own sentence is shown",
+    !String(notShowing.error).includes(NOT_SHOWING) && !/this device/i.test(notShowing.error ?? ""),
+    JSON.stringify(notShowing));
+
+  // A reveal refused with "say hello first": another device said hello
+  // between this browser's hello and its reveal, and the phone is pairing
+  // with that one now.
+  phone.showCode();
+  phone.refuseNext("/link/v2/reveal", 403, "say hello first");
+  const raced = await send(chrome, { cmd: "pairPhone", code: phoneCode });
+  check("a reveal that lost a race says another device asked at the same moment, and nothing was paired",
+    raced.error ===
+      "Another device asked the phone at the same moment. Nothing was paired. Try again.",
+    JSON.stringify(raced));
+  check("and nothing is waiting to be paired from it",
+    (await send(chrome, { cmd: "phone" })).pending === false);
+
+  phone.refuseNext("/link/v2/hello", 400, "FormatException: Unexpected character (at character 1)");
+  const malformed = await send(chrome, { cmd: "pairPhone", code: phoneCode });
+  check("a 400 to a hello is the bare number, never the phone's exception text",
+    malformed.error === "The phone answered 400." && !/Exception/.test(malformed.error ?? ""),
+    JSON.stringify(malformed));
+
+  phone.refuseNext("/link/v2/hello", 500, "Bad state: No element");
+  const broken = await send(chrome, { cmd: "pairPhone", code: phoneCode });
+  check("so is a 500",
+    broken.error === "The phone answered 500.", JSON.stringify(broken));
+
+  phone.refuseNext(
+    "/link/v2/exchange",
+    400,
+    "BrainError(link_answer): the log file could not be used: No space left on device (os error 28)"
+  );
+  const exchange400 = await send(chrome, { cmd: "reachPhone" });
+  check("a 400 to an exchange is the bare number too, as an answer and not as a phone that is not open",
+    exchange400.reached === false && exchange400.answered === true &&
+      exchange400.why === "The phone answered 400.",
+    JSON.stringify(exchange400));
+  check("and that is what the popup is given to show at rest",
+    (await send(chrome, { cmd: "phone" })).why === "The phone answered 400.");
+
+  // A 503: the listener could not take the call just then - Saekhi left the
+  // screen, it is taking other calls, or it is starting its core again after
+  // a failed write. Its body is for its own screen.
+  phone.refuseNext(
+    "/link/v2/exchange",
+    503,
+    "this device could not save what came - free some space on it, then try again"
+  );
+  const stopped = await send(chrome, { cmd: "reachPhone" });
+  check("a 503 says the phone could not answer just now, and none of its body",
+    stopped.answered === true &&
+      stopped.why === "The phone could not answer just now. Try again in a moment.",
+    JSON.stringify(stopped));
+
+  // A 408: the listener gave up waiting for this browser's call to arrive.
+  phone.refuseNext("/link/v2/exchange", 408, "that call took too long to arrive - try again");
+  const slow = await send(chrome, { cmd: "reachPhone" });
+  check("a 408 says the phone gave up waiting for what this browser sent",
+    slow.answered === true &&
+      slow.why === "The phone gave up waiting for what this browser sent. Try again.",
+    JSON.stringify(slow));
+  phone.pin();
 
   // A 403 to an exchange is the same answer for two reasons: the reader has
   // not tapped They match on the phone yet, or the phone forgot this browser.
@@ -1030,6 +1158,11 @@ async function main() {
     await send(chrome, { cmd: "confirmPhone" });
   };
   const linkOnDisk = () => secondDevice.peek("constellation", "meta", "link");
+  /** Rewrites the stored link state past the worker, as an older build left it. */
+  const changeOnDisk = async (change) => {
+    const link = linkOnDisk();
+    secondDevice.poke("constellation", "meta", "link", change(link));
+  };
 
   await pairAgain();
   const level = await send(chrome, { cmd: "reachPhone" });
@@ -1078,6 +1211,54 @@ async function main() {
     caughtUp.reached === true &&
       (await send(chrome, { cmd: "inbox" })).some((item) => item.id === "cap-phone-3"),
     JSON.stringify(caughtUp));
+
+  // ---- forgotten and paired again while it is being reached ----
+  //
+  // The reach checked only the key. Forgetting the phone and pairing the same
+  // one again while it waited passed that check, and the old run wrote its
+  // cursors and its time onto the new pairing, which starts at nothing.
+
+  phone.save(4);
+  const heldForRepair = phone.holdNext();
+  const reachRepaired = send(chrome, { cmd: "reachPhone" });
+  await heldForRepair.arrived;
+  await send(chrome, { cmd: "forgetPhone" });
+  await pairAgain();
+  const pinnedAgain = linkOnDisk().phone;
+  heldForRepair.pass();
+  const repairedDuring = await reachRepaired;
+  const afterRepair = linkOnDisk().phone;
+  check("a phone forgotten and paired again while a reach waits keeps the new pairing as it was pinned",
+    afterRepair.mineAfter === 0 && afterRepair.theirsAfter === 0 &&
+      afterRepair.reachedAt === null && afterRepair.why === null &&
+      afterRepair.pairing === pinnedAgain.pairing,
+    `${JSON.stringify(pinnedAgain)} -> ${JSON.stringify(afterRepair)}`);
+  check("and the reach stops, saying the phone was paired again",
+    repairedDuring.paired === false && repairedDuring.reached === false &&
+      /paired again/.test(repairedDuring.why ?? ""),
+    JSON.stringify(repairedDuring));
+  check("and nothing the old pairing's call brought back is taken",
+    repairedDuring.took === 0 &&
+      !(await send(chrome, { cmd: "inbox" })).some((item) => item.id === "cap-phone-4"),
+    JSON.stringify(repairedDuring));
+  const fromNothing = await send(chrome, { cmd: "reachPhone" });
+  check("the new pairing's first reach starts from nothing and brings what the stopped one did not",
+    fromNothing.reached === true &&
+      (await send(chrome, { cmd: "inbox" })).some((item) => item.id === "cap-phone-4"),
+    JSON.stringify(fromNothing));
+
+  // A phone pinned before pairings had a mark of their own has none, and a
+  // reach for it still runs: no mark on either side is one pairing.
+  await changeOnDisk((link) => {
+    const { pairing, ...unmarked } = link.phone;
+    return { ...link, phone: unmarked };
+  });
+  phone.save(5);
+  const unmarked = await send(chrome, { cmd: "reachPhone" });
+  check("a phone paired before pairings were marked is still reached, and its cursors kept",
+    unmarked.reached === true && unmarked.took === 1 &&
+      linkOnDisk().phone.theirsAfter > 0 && linkOnDisk().phone.pairing === undefined,
+    `${JSON.stringify(unmarked)} ${JSON.stringify(linkOnDisk().phone)}`);
 
   // ---- one reach at a time ----
   //
@@ -1137,6 +1318,125 @@ async function main() {
   const afterRetry = await send(chrome, { cmd: "diagnostics" });
   check("and memory and disk still agree",
     afterRetry.opsInMemory === afterRetry.opsStored, JSON.stringify(afterRetry));
+
+  // ---- a brain let go writes nothing more ----
+  //
+  // Letting the brain go used to mean only forgetting it. A handler already
+  // holding it - a save between two writes - went on writing with it, while
+  // the next message woke a second brain from the disk. Both gave out the
+  // same positions, the disk is keyed by position, and one op replaced the
+  // other there. Now the brain is dead and every write asks first.
+
+  const BRAIN_LOST = "a save just before this one failed, so this was not kept. Try again.";
+  phone.save(21);
+  phone.save(22);
+  phone.save(23);
+  const midFlight = secondDevice.holdPut(
+    (op) => op.kind?.op === "capture_saved" && op.kind?.content_hash === "hash-mid-flight"
+  );
+  const warnings = [];
+  const quietly = console.warn;
+  console.warn = (...said) => warnings.push(said.map((part) => String(part?.message ?? part)).join(" "));
+  // A page that names three concepts, so the save has three more writes to
+  // make after its capture: the filing (ADR-0090).
+  const savingMidFlight = send(chrome, {
+    cmd: "save",
+    extracted: {
+      url: "https://example.test/mid-flight", title: "Prime factorisation and remainders",
+      kind: "article", contentHash: "hash-mid-flight", words: 700,
+      text: "Primes, prime factorisation and remainders.",
+    },
+  });
+  await midFlight.arrived;
+  secondDevice.failPut((op) => op.id === "op-phone-22");
+  const lostReach = await send(chrome, { cmd: "reachPhone" });
+  // The next message wakes a brain from the disk while the save still holds
+  // the old one, as the popup opening at that moment would.
+  await send(chrome, { cmd: "diagnostics" });
+  midFlight.release();
+  const savedMidFlight = await savingMidFlight;
+  console.warn = quietly;
+  // Ops through the brain that woke, which take the positions the old brain
+  // would have given the save's filing.
+  for (const tone of ["warm", "plain", "warm", "plain"]) await send(chrome, { cmd: "setTone", tone });
+  await send(chrome, { cmd: "reachPhone" });
+
+  const captureMidFlight = savedMidFlight.capture;
+  const opsNow = secondDevice.rows("constellation", "ops");
+  check("a reach whose write fails while a save is between two writes says what it could not save",
+    lostReach.reached === false && /could not save what the phone sent/.test(lostReach.why ?? ""),
+    JSON.stringify(lostReach));
+  check("the save, between two writes on the brain let go, writes nothing more with it",
+    !opsNow.some((op) => op.kind?.op === "concept_touched" && op.kind?.via?.capture === captureMidFlight),
+    opsNow.filter((op) => op.kind?.op === "concept_touched").map((op) => op.id).join(", "));
+  check("and says so, rather than writing in silence",
+    warnings.some((said) => said.includes(BRAIN_LOST)), JSON.stringify(warnings));
+  check("what it wrote before the brain was let go is kept",
+    savedMidFlight.ok === true &&
+      opsNow.some((op) => op.kind?.op === "capture_saved" && op.kind?.capture === captureMidFlight) &&
+      (await send(chrome, { cmd: "inbox" })).some((item) => item.id === captureMidFlight),
+    JSON.stringify(savedMidFlight));
+  check("no op on disk was overwritten",
+    secondDevice.overwritten().length === 0,
+    JSON.stringify(secondDevice.overwritten().map((row) => [row.key, row.was.id, row.now.id])));
+  const idsNow = opsNow.map((op) => op.id);
+  const afterLost = await send(chrome, { cmd: "diagnostics" });
+  check("every op is on disk once, and memory and disk hold the same",
+    new Set(idsNow).size === idsNow.length && afterLost.opsInMemory === afterLost.opsStored,
+    JSON.stringify(afterLost));
+  check("and what the failed write missed came again",
+    ["op-phone-22", "op-phone-23"].every((id) => idsNow.includes(id)),
+    idsNow.filter((id) => /phone-2/.test(id)).join(", "));
+
+  // A choice between its two writes when the brain is let go: what the
+  // reader asked for is not all kept, and they are told, in words.
+  phone.save(24);
+  phone.save(25);
+  const choosing = secondDevice.holdPut((op) => op.kind?.op === "exam_chosen");
+  const choosingTwo = send(chrome, { cmd: "chooseExams", wanted: ["gmat", "gre"] });
+  await choosing.arrived;
+  secondDevice.failPut((op) => op.id === "op-phone-25");
+  await send(chrome, { cmd: "reachPhone" });
+  choosing.release();
+  const choseTwo = await choosingTwo;
+  const chosenOnDisk = secondDevice.rows("constellation", "ops")
+    .filter((op) => op.kind?.op === "exam_chosen").map((op) => op.kind.exam);
+  check("a choice between two writes on the brain let go says the rest was not kept",
+    choseTwo.error === BRAIN_LOST, JSON.stringify(choseTwo));
+  check("and only the write made before it was let go is on disk",
+    chosenOnDisk.filter((exam) => exam === "gmat").length === 1 && !chosenOnDisk.includes("gre"),
+    chosenOnDisk.join(", "));
+  await send(chrome, { cmd: "chooseExams", wanted: [] });
+  await send(chrome, { cmd: "reachPhone" });
+  check("and still no op on disk was overwritten",
+    secondDevice.overwritten().length === 0,
+    JSON.stringify(secondDevice.overwritten().map((row) => [row.key, row.was.id, row.now.id])));
+
+  // **The backstop, on its own.** Were two brains ever to give out one
+  // position again, the second write is refused out loud rather than
+  // replacing the first: `putOp` adds, it never puts.
+  {
+    const lonely = makeIndexedDB();
+    const shared = global.indexedDB;
+    global.indexedDB = lonely;
+    try {
+      const store = await import(
+        `${pathToFileURL(path.join(ROOT, "src", "lib", "db.js")).href}?v=backstop${Date.now()}`
+      );
+      await store.putOp({ seq: 1, id: "op-first", at: 1, kind: { op: "tone_chosen" } });
+      const second = await store
+        .putOp({ seq: 1, id: "op-second", at: 2, kind: { op: "tone_chosen" } })
+        .then(() => null, (error) => error);
+      check("a second op at a position already on disk is refused, in words",
+        second instanceof Error && /already holds place 1/.test(second.message),
+        String(second?.message ?? second));
+      check("and the first op is still there, untouched",
+        lonely.peek("constellation", "ops", 1)?.id === "op-first" && lonely.overwritten().length === 0,
+        JSON.stringify(lonely.peek("constellation", "ops", 1)));
+    } finally {
+      global.indexedDB = shared;
+    }
+  }
 
   await send(chrome, { cmd: "forgetPhone" });
 
