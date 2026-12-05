@@ -61,14 +61,17 @@ Turning `brain-wire`'s functions into a C ABI, and nothing else.
   handle has certainly not granted anything.
 - **`brain_link_take` writes what it took before it returns the cursors**, as
   `brain_link_answer` does for the listener. Save both cursors only from a
-  reply that came back; a NULL means nothing was merged, so keep the old ones.
+  reply that came back; a NULL means keep the old cursors. If the write to
+  disk failed, the handle is also poisoned (`brain_poisoned` says so), so
+  reopen it: the new handle replays what is on disk, and the old cursors ask
+  for the rest again.
   Hand it the call's `ticket` re-encoded as JSON, and call again while `more`
   is true. `brain_link_pick` is C only: a browser never shows a code. ADR-0190.
 
 ## Tests
 
 ```bash
-cargo test -p brain-ffi        # 13 unit + 2 header tests
+cargo test -p brain-ffi        # 20 unit + 2 header tests
 
 # Prove it is portable (needs no NDK or Xcode - it does not link)
 cargo check -p brain-ffi --target aarch64-apple-ios
@@ -77,8 +80,9 @@ cargo check -p brain-ffi --target aarch64-linux-android
 
 The unit tests cover the whole hostile surface: a null handle into every entry
 point, a null string into every one that takes one, a failure followed by
-`brain_last_error`, a success clearing a stale error, panic containment, and a
-full export/import round trip through the C boundary.
+`brain_last_error`, a success clearing a stale error, panic containment, a
+write to a full disk poisoning the handle, and a full export/import round trip
+through the C boundary.
 
 `the_c_and_wasm_boundaries_return_identical_bytes` is the important one. It
 drives the same log through this crate and through `brain-wasm` and compares

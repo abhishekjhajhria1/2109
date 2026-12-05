@@ -90,9 +90,10 @@ char *brain_costs(BrainHandle *handle);
 /* Forgets what the meter measured. */
 void brain_costs_reset(BrainHandle *handle);
 
-/* Whether a caught panic has stopped this handle (ADR-0084). True means every
- * further call refuses and the caller must open a new handle, which replays the
- * log from disk. There is no way to un-poison a handle. */
+/* Whether a caught panic (ADR-0084) or a failed write to the log file has
+ * stopped this handle. True means every further call refuses and the caller
+ * must open a new handle, which replays the log from disk. There is no way to
+ * un-poison a handle. */
 bool brain_poisoned(BrainHandle *handle);
 
 /* Frees a string this library returned. NULL is accepted and ignored. */
@@ -894,7 +895,9 @@ char *brain_link_call(BrainHandle *handle, const char *secret_hex,
  * what waits for an update ("theirs": this build is older; "mine": the other
  * is) and `say` is the sentence for it, empty when nothing is held. An answer
  * to another call, a changed byte, an unpaired device, or a newer build's
- * answer carrying ops is an error: nothing merged, no cursor to keep. */
+ * answer carrying ops is an error: nothing merged, no cursor to keep. If what
+ * it took could not be written, it is an error too and the handle is poisoned:
+ * keep the old cursors and open a new handle, which replays what is on disk. */
 char *brain_link_take(BrainHandle *handle, const char *secret_hex,
                       const char *listener_public_hex, const char *ticket_json,
                       const char *body);
@@ -903,7 +906,9 @@ char *brain_link_take(BrainHandle *handle, const char *secret_hex,
  * schemas allow, writes them through, and seals a page of this device's ops
  * bound to that call. `nonce_hex` is 24 fresh random bytes.
  * {"body": base64, "merged": N, "taken": [...]}. Send `body` back. A call that
- * does not open - an unpaired device, a changed byte, a v1 call - is an error. */
+ * does not open - an unpaired device, a changed byte, a v1 call - is an error.
+ * So is a call whose ops could not be written, and that one also poisons the
+ * handle: open a new one before answering again. */
 char *brain_link_answer(BrainHandle *handle, const char *secret_hex,
                         const char *caller_public_hex, const char *nonce_hex,
                         const char *body, uint32_t limit);
@@ -953,7 +958,8 @@ char *brain_ops_since(BrainHandle *handle, uint64_t after, uint32_t limit);
  *
  * Returns {"merged": N, "head": N, "ops": [...]} where `ops` is exactly what
  * was taken, at its new local positions. Already flushed before this
- * returns. */
+ * returns. NULL means count none of the page as pulled; if the write failed,
+ * the handle is also poisoned, so open a new one before pulling again. */
 char *brain_merge(BrainHandle *handle, const char *ops_json);
 
 /* ---- the fitted model ---- */

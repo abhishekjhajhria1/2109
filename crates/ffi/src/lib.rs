@@ -55,6 +55,13 @@
 //! The real answer is still that the core must not panic (ADR-0062). This is
 //! what happens when that answer is wrong.
 //!
+//! **So does a write to the log file that failed** - a full disk, say. The
+//! session has taken the ops by then and the file has not, and a handle that
+//! carried on would count them as kept: a retried link call would move its
+//! cursors past them, and a restart would lose them. The same repair holds -
+//! a new handle replays what reached the file, and the cursors a NULL left
+//! where they were ask for the rest again. See `Brain::persist`.
+//!
 //! # Threading
 //!
 //! A `Brain` is not `Sync` and this library does no locking. One handle per
@@ -99,20 +106,23 @@ pub struct Brain {
     /// `None` means everything lives in memory and dies with the handle, which
     /// is what [`brain_new`] gives you and what tests want.
     store: Option<FileLog>,
-    /// Set by a caught panic, and never cleared (ADR-0084).
+    /// Set by a caught panic (ADR-0084) or by a write to the log file that
+    /// failed ([`Brain::persist`]), and never cleared.
     ///
-    /// A panic can stop half way through folding an op, so nothing this handle
-    /// holds in memory can be trusted afterwards. The log on disk can: open a
-    /// new handle. There is deliberately no way to un-poison one - a handle
-    /// that decided it was fine again would be guessing.
+    /// A panic can stop half way through folding an op, and a failed write
+    /// leaves memory holding ops the file does not, so either way nothing this
+    /// handle holds in memory can be trusted afterwards. The log on disk can:
+    /// open a new handle. There is deliberately no way to un-poison one - a
+    /// handle that decided it was fine again would be guessing.
     poisoned: bool,
     /// What each call has cost (ADR-0160). Beside the session, never in it.
     meter: meter::Meter,
 }
 
 /// What every refused call says once a handle is poisoned.
-const POISONED: &str = "an earlier call on this handle panicked, so what it holds in memory \
-                        can no longer be trusted; open a new handle, which replays the log";
+const POISONED: &str = "an earlier call on this handle panicked or could not write to the log \
+                        file, so what it holds in memory can no longer be trusted; open a new \
+                        handle, which replays the log";
 
 impl Brain {
     /// Mirrors ops the session has already committed into the file.
@@ -121,10 +131,36 @@ impl Brain {
     /// the other way round - letting the file mint too - would give one op two
     /// different positions and is the shape of the bug that once ate the
     /// extension's log.
+    ///
+    /// **A write that fails poisons the handle.** By then the session has
+    /// already taken the ops, and `FileLog::store` has already counted them as
+    /// held before writing each one, so memory now holds ops the file does
+    /// not. Carrying on would be worse than stopping: a retried link call
+    /// would find them "already present", take nothing, write nothing, and
+    /// hand back cursors that skip them - and a restart would then lose them
+    /// for good. A new handle replays only what reached the file, and the
+    /// surface's cursors, which a NULL did not move, ask for the rest again.
+    ///
+    /// The file is let go at the same moment. A failed flush leaves its lines
+    /// in the writer's buffer, and the buffer flushes when it is dropped; if
+    /// that waited for `brain_free`, a surface that opened the new handle
+    /// first would get those lines written behind the new handle's back, at
+    /// positions it is about to mint again. Dropped here, that last flush
+    /// happens before any new handle can exist.
     fn persist(&mut self, ops: &[brain_core::Op]) -> Result<(), String> {
-        match &mut self.store {
-            Some(store) => store.store(ops).map(|_| ()).map_err(|error| error.to_string()),
-            None => Ok(()),
+        let Some(store) = &mut self.store else {
+            return Ok(());
+        };
+        match store.store(ops) {
+            Ok(_) => Ok(()),
+            Err(error) => {
+                self.poisoned = true;
+                self.store = None;
+                Err(format!(
+                    "{error}; nothing more will be done on this handle - open a new one, \
+                     which replays what reached the file"
+                ))
+            }
         }
     }
 }
@@ -300,7 +336,8 @@ pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
     }
 }
 
-/// Whether a caught panic has stopped this handle (ADR-0084).
+/// Whether a caught panic (ADR-0084) or a failed write to the log file has
+/// stopped this handle.
 ///
 /// True means every further call refuses and the surface must open a new
 /// handle. A null handle is not poisoned - it is absent, which every call
@@ -5120,6 +5157,98 @@ mod tests {
         }
     }
 
+    /// Points the descriptor an open handle writes `path` through at
+    /// `/dev/full`, so its next write fails exactly as a full disk does.
+    ///
+    /// Done underneath a live handle because there is no other honest way:
+    /// the store opens its file once and keeps it, and opening a store on
+    /// `/dev/full` itself would never finish, since reading it yields zeros
+    /// forever. Linux only - it needs `/proc/self/fd` and `/dev/full`.
+    ///
+    /// Nothing puts the descriptor back. A handle whose write fails lets go
+    /// of its file, which closes that number, and by then it may belong to
+    /// another test's file.
+    #[cfg(target_os = "linux")]
+    fn fill_the_disk_under(path: &str) {
+        use std::os::fd::AsRawFd;
+        use std::os::raw::c_int;
+        extern "C" {
+            fn dup2(old: c_int, new: c_int) -> c_int;
+        }
+
+        let wanted = std::fs::canonicalize(path).expect("the log exists");
+        let open: Vec<c_int> = std::fs::read_dir("/proc/self/fd")
+            .expect("this process's descriptors can be listed")
+            .filter_map(Result::ok)
+            .filter_map(|entry| {
+                let number: c_int = entry.file_name().to_str()?.parse().ok()?;
+                (std::fs::read_link(entry.path()).ok()? == wanted).then_some(number)
+            })
+            .collect();
+        assert_eq!(open.len(), 1, "expected one descriptor on {path}, found {open:?}");
+
+        let full =
+            std::fs::OpenOptions::new().write(true).open("/dev/full").expect("/dev/full");
+        // SAFETY: both numbers are open; dup2 swaps what the second refers to
+        // in one step, so no other thread can be handed it in between.
+        let swapped = unsafe { dup2(full.as_raw_fd(), open[0]) };
+        assert_eq!(swapped, open[0], "the descriptor could not be swapped");
+    }
+
+    /// A full disk, met part way through a session. The session took the op
+    /// and the file did not, so the handle must stop believing itself; a new
+    /// one over the same file knows only what reached it.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_write_that_fails_stops_the_handle_and_a_new_one_holds_only_what_reached_the_file() {
+        let path = scratch("full-disk");
+
+        unsafe {
+            let first = brain_open(c(&path).as_ptr());
+            for n in 1..=2 {
+                take(brain_append(first, c(&capture(n)).as_ptr())).expect("appends");
+            }
+
+            fill_the_disk_under(&path);
+            assert!(
+                brain_append(first, c(&capture(3)).as_ptr()).is_null(),
+                "a write to a full disk was reported as kept"
+            );
+            let why = take(brain_last_error(first)).expect("says why");
+            assert!(why.contains("could not be used"), "the store's reason was lost: {why}");
+            assert!(why.contains("open a new one"), "got {why}");
+            assert!(brain_poisoned(first), "a handle whose write failed still trusts itself");
+
+            // Refused from here on, with no way back.
+            assert!(brain_today(first, 0.0).is_null(), "a poisoned handle still answered");
+            let why = take(brain_last_error(first)).expect("says why");
+            assert!(why.contains("could not write to the log file"), "got {why}");
+            assert_eq!(brain_op_count(first), -1);
+
+            // And it has let go of the file, so lines a failed flush left in
+            // its buffer cannot land later, behind a new handle's back.
+            assert!((*first).store.is_none(), "a poisoned handle still holds its file");
+
+            // The new handle opens while the old one still lives - an order a
+            // surface is free to choose.
+            let second = brain_open(c(&path).as_ptr());
+            assert!(!second.is_null());
+            assert_eq!(brain_op_count(second), 2, "more came back than reached the file");
+            let again = take(brain_append(second, c(&capture(3)).as_ptr())).expect("appends");
+            assert!(again.contains("\"seq\":3"), "got {again}");
+            brain_free(first);
+            brain_free(second);
+
+            let third = brain_open(c(&path).as_ptr());
+            assert!(!third.is_null(), "the file was left contradicting itself");
+            assert_eq!(brain_op_count(third), 3);
+            brain_free(third);
+        }
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
     #[test]
     fn a_log_survives_a_round_trip_through_the_c_boundary() {
         unsafe {
@@ -6444,6 +6573,100 @@ mod tests {
 
             brain_free(reopened);
             brain_free(listener);
+        }
+    }
+
+    /// What a failed write used to leave behind. The take merged the
+    /// listener's ops into memory and could not write them. Had the handle
+    /// carried on, the retry would have found them already present, taken
+    /// nothing, written nothing, and handed back cursors past ops that were
+    /// never on disk - lost for good at the next restart. Now the retry is
+    /// refused, and a new handle, calling from the cursors the NULL left
+    /// alone, is sent them again.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped() {
+        let path = scratch("link-take-full");
+        let (caller_secret, listener_secret) = ("07".repeat(32), "2a".repeat(32));
+
+        unsafe {
+            let public_of = |handle: *mut Brain, secret: &str| -> String {
+                let reply =
+                    take(brain_link_public(handle, c(secret).as_ptr())).expect("a public key");
+                reply.split('"').nth(3).expect("hex").to_owned()
+            };
+
+            let caller = brain_open(c(&path).as_ptr());
+            take(brain_append(caller, c(&capture(1)).as_ptr())).expect("appends");
+            let listener = brain_new();
+            for n in 2..=4 {
+                take(brain_append(listener, c(&capture(n)).as_ptr())).expect("appends");
+            }
+            let caller_public = public_of(listener, &caller_secret);
+            let listener_public = public_of(listener, &listener_secret);
+
+            // One catch-up from cursors (0, 0) - all a surface has kept, since
+            // no take has come back yet. None when the caller is refused.
+            let round = |handle: *mut Brain, nonce: u8| -> Option<String> {
+                let call = take(brain_link_call(
+                    handle,
+                    c(&caller_secret).as_ptr(),
+                    c(&listener_public).as_ptr(),
+                    c(&format!("{nonce:02x}").repeat(24)).as_ptr(),
+                    0,
+                    0,
+                    0,
+                ))?;
+                let call: serde_json::Value = serde_json::from_str(&call).expect("JSON");
+                let answer = take(brain_link_answer(
+                    listener,
+                    c(&listener_secret).as_ptr(),
+                    c(&caller_public).as_ptr(),
+                    c(&format!("{:02x}", nonce + 1).repeat(24)).as_ptr(),
+                    c(call["body"].as_str().expect("a body")).as_ptr(),
+                    0,
+                ))
+                .expect("the listener answers");
+                let answer: serde_json::Value = serde_json::from_str(&answer).expect("JSON");
+                take(brain_link_take(
+                    handle,
+                    c(&caller_secret).as_ptr(),
+                    c(&listener_public).as_ptr(),
+                    c(&call["ticket"].to_string()).as_ptr(),
+                    c(answer["body"].as_str().expect("a body")).as_ptr(),
+                ))
+            };
+
+            fill_the_disk_under(&path);
+            assert!(
+                round(caller, 0x10).is_none(),
+                "a take the disk refused handed back cursors"
+            );
+            assert!(brain_poisoned(caller));
+
+            // The retry the reader makes once there is room again. It must
+            // not get as far as a take that finds nothing new.
+            assert!(round(caller, 0x20).is_none(), "the retry ran on the handle that failed");
+            let why = take(brain_last_error(caller)).expect("says why");
+            assert!(why.contains("open a new handle"), "got {why}");
+            brain_free(caller);
+
+            let reopened = brain_open(c(&path).as_ptr());
+            assert_eq!(brain_op_count(reopened), 1, "the three taken were never on disk");
+            let took = round(reopened, 0x30).expect("the new handle takes");
+            let took: serde_json::Value = serde_json::from_str(&took).expect("JSON");
+            assert_eq!(took["merged"], 3, "the listener's ops were not sent again: {took}");
+            assert_eq!(took["mine_after"], 4);
+            assert_eq!(took["theirs_after"], 4);
+            brain_free(reopened);
+
+            let relaunched = brain_open(c(&path).as_ptr());
+            assert_eq!(brain_op_count(relaunched), 4, "the second take was only in memory");
+            brain_free(relaunched);
+            brain_free(listener);
+        }
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            let _ = std::fs::remove_dir_all(dir);
         }
     }
 
