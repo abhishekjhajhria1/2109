@@ -164,12 +164,59 @@ the cursor past them, and once the app closed they would be gone. So a failed
 write poisons the handle, as a caught panic does (ADR-0084): it lets go of its
 file at once and refuses every later call. No cursor came back from the failed
 call, so the surface keeps the old ones, opens a new handle that replays only
-what reached the disk, and the old cursors ask for the rest again. Every write
-through `Brain::persist` in `crates/ffi` does this - an append, a merge, an
-import, either half of the link. The app replaces a poisoned core once per run
-(`core/view.dart`), and the link tells it at once rather than at the reader's
-next tap. The extension does the same in its own way: if `putOp` fails after
-`linkTake`, it drops the woken brain, so the next wake replays IndexedDB.
+what reached the disk, and the old cursors ask for the rest again.
+
+**So does any call that fails after the session took ops.** A failure tells
+the surface that nothing was kept, so a handle whose session took ops anyway
+is in the state a failed write leaves. `Brain::failed` in `crates/ffi` checks
+this for every call, in `answering()` and in `brain_load`: if the session
+holds more ops than when the call began, the handle is poisoned, whether it
+has a file or lives only in memory (`brain_new`). A failed write through
+`Brain::persist` - an append, a merge, an import, either half of the link - is
+the usual case. The one other path known to reach it is a stored log in which
+two ops claim one position, refused part way through `brain_load`. The rest -
+a merge refused part way, a reply from the core that would not decode - are
+guarded against, not seen. A call refused before anything went in leaves the
+handle as it was.
+
+**The app tells a full disk from a panic.** Only a failed write's error ends
+*"open a new one, which replays what reached the file"*, and `Brain` keeps
+those words (`BrainPoisoned.unwritten`; `outOfSpace` when they say `os error
+28`). The view (`core/view.dart`) replaces a stopped core either way, but only
+a panic, or another failure after taking ops, uses up the one restart a run
+gets; a second of those ends on the failure screen. A failed write is a full
+disk, not a log that leads the core into a panic, so it is reopened every
+time. If the reader had just done something (`act`, `withParty`), the foot of
+the screen says *"This phone is out of space, so what you just did was not
+kept. Free some space, then try again."*, or for any other failed write
+*"This phone could not save what you just did, so it was not kept. Try
+again."* (*tablet* on a tablet). After a failed write the new core starts
+nothing that writes on its own - taps from the notification shade, the
+party's sync - so on a disk that stays full nothing reopens unless somebody
+did something. When a link call finds the core stopped, the view asks for a
+frame and replaces the core on it, rather than at the reader's next tap.
+
+Neither half of the link shows the core's own words for a stop. A listener
+whose core stopped answers 503: *"this device could not save what came - free
+some space on it, then try again"* after a failed write, and *"Saekhi is
+starting again on this device - try again once it is open"* otherwise. The
+calling app says *"The phone could not save what came. Free some space on it,
+then try again."* or *"The phone is starting Saekhi again. Try again once it
+is open."* A caller whose own take could not be written says *"This phone
+could not save what came. Free some space, then tap Catch up again."*, or
+after any other stop *"Saekhi stopped part way and is starting again. Tap
+Catch up once it is open."*
+
+**The extension does the same in its own way.** A brain whose `putOp` fails,
+or whose `linkTake` or `import` threw after its head moved, is let go
+(`letGo` in `background.js`). It leaves the cache, so the next wake replays
+IndexedDB, and it is **dead**: every write asks `alive` first, so a handler
+still holding it - a save between two writes, a review - writes nothing more
+with it and says *"a save just before this one failed, so this was not kept.
+Try again."* Leaving the cache alone was not enough: the old brain kept
+writing while a new one woke from the disk, and two brains hand out the same
+positions. And `putOp` adds, never puts: an op at a position already on disk
+fails out loud instead of replacing the one there.
 
 ### 5. Switches that let a device read or act stay on that device
 
@@ -199,8 +246,15 @@ Ops are never deleted (rule 1). Once two apps have caught up, each holds the
 other's whole record, and nothing can take it back. Forgetting a device stops
 the next exchange, and the next page of one already running: the pin is asked
 for before every page and again before an answer is taken, so an answer that
-was out when the reader tapped *Forget it* is left untaken. What crossed
-stays. So **both screens say it before *They match***: *"Both records become
+was out when the reader tapped *Forget it* is left untaken. Forgetting it and
+pairing the same device again while a catch-up runs stops that catch-up too.
+The key is the same, but the pin is new, told apart by when it was made
+(`Peer.at` in the app, a `pairing` mark the extension stores at every *They
+match*). So the old run takes nothing more and writes nothing onto the new
+pin, whose cursors start again from nothing. The app says *"That device was
+paired again part way through. Tap Catch up to start over."*, and the browser
+*"This phone was paired again while this try ran, so the try stopped."* What
+crossed stays. So **both screens say it before *They match***: *"Both records become
 one. This can't be undone."* The link is for the reader's own devices, never a
 friend's phone. Pairing a browser shows no such warning: its record has always
 been the phone's too (ADR-0069).
@@ -213,9 +267,18 @@ after its *They match*. After that two apps catch up only when the reader taps
 device that joined knows where the other is and offers *Catch up* at once. The
 device that showed its code learned a key but no address, so it offers *Type
 its code* until its reader has typed the other's code there once. A device
-that has an address offers *Type its new code* only when nothing answered
-there at all - no socket, no reply in time. A refusal, an answer that did not
-open, or an older build came from the address it already has, and a new code
+that has an address offers *Type its new code* when the last catch-up may not
+have reached the device it paired with (`Peer.unreachable`): nothing answered
+there at all - no socket, no reply in time - or, for a device reached before,
+what answered did not know this device (403) or sent what did not open. A
+network that changes can give the old address to something else: an address
+handed out again, or two of the reader's devices swapping which one shares
+the hotspot. So that 403 says both ways out: *"Something at the
+phone's address does not know this device. If its code has changed, type the
+new one. If it forgot this device, forget it here and pair the two again."*
+For a device never reached, a 403 means its reader has not tapped *They
+match* yet, and says that instead. An older build, a full disk or a busy
+device answered from the address this device already has, and a new code
 would not help.
 
 **The browser keeps reaching the phone on its own** every fifteen minutes and
@@ -233,8 +296,18 @@ stranger on their network when what they need is an update. The extension
 reads a 404 or a 426 as *"Update Saekhi on the phone"*. A 403 to an exchange
 means the phone does not have the browser paired - not confirmed there yet, or
 forgotten there - and the browser cannot tell which, so it says both remedies.
-Any other refusal is shown in the phone's own words, which say what to do
-there.
+
+**The browser never shows the phone's own words.** They are written for
+whichever device called, so *this device* reads as the browser. `refusal` in
+`background.js` words each answer itself: a 403 to a reveal is *"Another
+device asked the phone at the same moment. Nothing was paired. Try again."*, a
+423 *"The phone is not showing its code. On it, open You, then Your devices,
+and tap Show my code."*, a 408 *"The phone gave up waiting for what this
+browser sent. Try again."*, a 503 *"The phone could not answer just now. Try
+again in a moment."*, and any other status the bare number, *"The phone
+answered 400."* No answer from the listener carries an exception's text
+either: a refusal from the core goes out as the core's own sentence (400), and
+a body a step cannot read as *"that call could not be read"*.
 
 The listener runs whenever the app is open, so anything on the same Wi-Fi can
 dial it. **It decides who may be heard before it reads a body**: a path it
@@ -243,6 +316,18 @@ an exchange from a key it has not pinned as an own device (403) are refused
 unread. It reads at most 64 MiB of one request (413), far above a sealed page
 of 500 ops, whether the length is declared or the body arrives in chunks. Each
 step checks again once the body is in.
+
+**It reads only so much, for only so long.** A body has 30 seconds to arrive
+(`linkPatience`); one that stops short of the length it declared is let go
+then, with a 408. At most four bodies are read at once (`linkBodiesAtOnce`);
+past that a call gets 503, *"this device is taking other calls - try again in
+a moment"*, before a byte of it is read, so a crowd can make it hold four
+times 64 MiB and no more. The pre-read gate alone did not bound this: a key
+seen in a header on the Wi-Fi passes it. A v1 body is dropped as it arrives,
+not drained, because a drain waits with no deadline. The calling app says
+*"The phone is busy with other calls. Try again in a moment."* for the 503,
+and *"The network was too slow, so the phone stopped part way. Try again."*
+for the 408.
 
 ### 9. The core chooses which address a code carries
 
@@ -310,10 +395,21 @@ draws. The extension does the same in JavaScript.
   would cross that way. Only the link filters them.
 - **A mistyped party code now says "check it against the other device"**: the
   typo and not-a-code sentences are shared with the link.
-- **A second failed write in one run ends on the failure screen.** The app
-  reopens a poisoned core once per run (ADR-0084), so a disk still full after
-  the first reopen stops there, and that screen's sentence speaks only of the
-  core stopping, not of a full disk. Not changed here.
+- **What a full disk refused is gone, and the reader does it again.** The
+  core is reopened and the app goes on, and the reader is told what they just
+  did was not kept; nothing keeps it to try later. A write nobody asked for
+  just then - a tap on a notification, recorded as the app opens - is
+  reopened without a word.
+- **A full disk is told from a panic by the core's words.** The app looks for
+  the end of `Brain::persist`'s error, *"replays what reached the file"*. If
+  that sentence changes, a full disk counts as a panic again: the first is
+  replaced and the second ends on the failure screen, which speaks of the core
+  stopping, not of a disk. `app/test/walk_full_disk_test.dart` fills the disk
+  under the real app twice in one run, and fails if that happens.
+- **A failure after taking ops that is not a write counts as a panic.** It
+  uses up the one restart a run gets and is worded as Saekhi starting again.
+  None is known to happen through the app's calls today: the one real path
+  found is `brain_load`, which the app does not call.
 
 **What it forecloses.**
 
@@ -344,6 +440,10 @@ particular:
   device*.
 - Whether the first join's refold is felt on a phone. ADR-0067's number is
   from a development machine; nothing was measured on a phone for this ADR.
+- **A full disk on a phone.** Every full-disk test runs on a Linux host, with
+  the log's descriptor swapped for `/dev/full`. That a phone's error says `os
+  error 28` too, which is what tells the reader *out of space* rather than
+  *could not save*, is from the platforms' error numbers, not from a run.
 
 **Tests:** `link::tests::{a_reply_opens_only_for_the_call_it_answers,
 a_v1_message_does_not_open_on_a_v2_device,
@@ -359,17 +459,37 @@ a_switch_that_reads_or_acts_never_crosses_the_link,
 the_core_picks_the_address_a_code_carries_from_everything_the_surface_found}`;
 `core::op::tests::a_switch_that_lets_a_device_read_or_act_stays_on_it_and_settings_carry_over`;
 `ffi::{a_taken_answer_is_written_through_before_the_cursors_come_back,
+a_call_that_fails_after_taking_an_op_stops_the_handle_and_lets_go_of_the_file,
+a_memory_only_handle_stops_too_when_a_call_fails_after_taking_an_op,
+a_load_refused_part_way_stops_the_handle_and_one_refused_at_the_start_does_not,
 the_c_and_wasm_boundaries_return_identical_bytes}`, and on Linux, where the
 log's descriptor is swapped for `/dev/full`,
 `ffi::{a_write_that_fails_stops_the_handle_and_a_new_one_holds_only_what_reached_the_file,
 a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped}`;
-`app/test/link_test.dart`, `app/test/link_core_test.dart` (among them *They
-match pins only the device whose digits the reader saw, never one that said
-hello after*, *forgetting a device after one page of a catch-up stops the next
-page*, *the listener refuses before reading…* and *a body past the cap is
-refused…*) and `app/test/devices_test.dart` (the warning on both screens, and
-the true next step whichever reader taps *They match* first);
-`extension/test/worker.cjs` and `pairing.cjs`. Invariants I-51 and I-85.
+`app/test/link_test.dart` (among them *a core stopped part way is worded for
+the reader, never in the core's own words* and *a row from a pin forgotten and
+made again is not written over the new one*); `app/test/link_core_test.dart`
+(among them *They match pins only the device whose digits the reader saw,
+never one that said hello after*, *forgetting a device after one page of a
+catch-up stops the next page, and nothing written here since goes to it*,
+*pairing a device again while a page is out leaves the new pin as it was
+made, and takes nothing*, *the listener refuses before reading…*, *a body past
+the cap is refused…*, *a body that stops short of the length it declared is
+let go at the read deadline*, *no more bodies are read at once than the cap…*
+and *a device reached before that no longer knows this one is offered a new
+code, and both remedies are said*, and on Linux *a listener that cannot write
+what came answers 503 in plain words…* and *a catch-up whose take cannot be
+written here says so plainly…*); `app/test/devices_test.dart` (the warning on
+both screens, the true next step whichever reader taps *They match* first, and
+*a device reached before that refuses this one offers its new code, and says
+both ways out*); on Linux `app/test/walk_full_disk_test.dart` (*a write a full
+disk refuses is said to be not kept, and the app goes on each time rather than
+stopping*, through the real app); `extension/test/worker.cjs` (among them *no
+op on disk was overwritten*, *a second op at a position already on disk is
+refused, in words*, *a phone forgotten and paired again while a reach waits
+keeps the new pairing as it was pinned*, *a phone not showing its code says
+where Show my code is on the phone* and *a 503 says the phone could not answer
+just now, and none of its body*) and `pairing.cjs`. Invariants I-51 and I-85.
 
 ## Revisit when
 

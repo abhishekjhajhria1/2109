@@ -75,10 +75,12 @@ fails.
   the write then fails, the session holds ops the disk does not, and a second
   `take` of the same page finds them already held, takes nothing and moves
   the cursor past them. So a boundary that cannot write must throw the
-  session away: `brain-ffi` poisons the handle (ADR-0084, ADR-0190 §4) and
-  the extension drops its woken brain. Writing again from the same store is
-  no fix: `FileLog::store` counts an op as held before it writes it, so a
-  second store writes nothing.
+  session away: `brain-ffi` poisons the handle (ADR-0084, ADR-0190 §4) - and
+  does so for any call that fails after the session took ops, not only a
+  failed write - and the extension lets the brain go and marks it dead, so
+  nothing holding it writes again. Writing again from the same store is no
+  fix: `FileLog::store` counts an op as held before it writes it, so a second
+  store writes nothing.
 - **The name maps are the contract.** `temperature_name`, `notice_name`,
   `tone_name` and friends turn core enums into the strings surfaces switch on.
   Renaming a variant here breaks every surface silently — the JSON still parses,

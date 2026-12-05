@@ -2814,22 +2814,33 @@ typed last week, so the devices must have to pair again.
 ports, and a typo check. It changes whenever the network hands out a new
 address. The pairing is the pinned key, which never changes. *Type its new
 code* re-addresses the device and keeps its key and its cursors. It is
-offered only when the device has no address yet, or when nothing answered at
-the one it has - no socket, no reply in time (`Peer.unreachable`, set from
-`_unanswered` in `core/link.dart`). A refusal, an answer that did not open,
-or an older build's held sentence (`Peer.waiting`) came from that address, so
-none of them offers it. (The extension has no such button yet: it forgets the
-phone and pairs again, which costs a second look at the digits and nothing
-else.)
+offered when the device has no address yet, or when the last catch-up may not
+have reached it at all (`Peer.unreachable` in `core/link.dart`): nothing
+answered - no socket, no reply in time (`_unanswered`) - or, for a device
+reached before, what answered did not know this device's key (403) or sent
+what did not open (`_strange`). A network that changes can hand the old
+address to something else, so that 403 says both ways out: *"Something at the
+phone's address does not know this device. If its code has changed, type the
+new one. If it forgot this device, forget it here and pair the two again."*
+An older build's held sentence (`Peer.waiting`), a full disk or a busy device
+came from the device itself, so none of them offers it. (The extension has no
+such button yet: it forgets the phone and pairs again, which costs a second
+look at the digits and nothing else.)
 **If you change it:** making a new code mean a new pairing asks people to
 compare digits on every network, and drops two cursors each time. Making the
 code a secret is wrong too: it carries nothing worth keeping. Offering a new
 code after any failed catch-up - it once followed `Peer.why` - sends a reader
 to retype a code that is fine, when the other device is asking for an update
-or for its own *They match*.
+or for its own *They match*. Offering it only when nothing answered - as it
+briefly did on 5 Dec 2026 - hides it from the reader whose old address now
+answers for another device, and sends them to forget and pair again.
 **See:** ADR-0069 §1, ADR-0190 §7, `app/lib/core/link.dart`,
 `app/test/link_test.dart::what is held for an update is kept apart from why a
-catch-up failed, and only nothing answering asks for a new code`.
+catch-up failed, and only a try that may not have reached the device asks for
+a new code`, `app/test/link_core_test.dart::a device reached before that no
+longer knows this one is offered a new code, and both remedies are said`,
+`app/test/devices_test.dart::a device reached before that refuses this one
+offers its new code, and says both ways out`.
 
 ### A 10.x address is private and still never shown in the code
 **Looks like:** `pick_address` throws away a perfectly good private address,
@@ -2911,46 +2922,178 @@ hello well is pinned as one of the reader's own devices.
 `app/test/link_core_test.dart::They match pins only the device whose digits
 the reader saw, never one that said hello after`.
 
-### The listener refuses before it reads, and reads at most 64 MiB
+### The listener refuses before it reads, reads at most 64 MiB, and four at once
 **Looks like:** checks in the wrong place. `_handle` turns away an unknown
 path, a hello or reveal while the code is hidden, and an exchange from an
 unpinned key before reading the body, then `_hello` and `_exchange` check the
 same things again. And `linkBodyCap` refuses a request no real page comes
-near.
+near, `linkBodiesAtOnce` (4) turns away a fifth caller as "busy", and a body
+gets only `linkPatience` (30 seconds) to arrive.
 **Actually:** the listener runs whenever the app is open, and anything on the
 same Wi-Fi can dial it. A body read before any gate, with no cap, is memory a
 stranger chooses. So the gates run first, and each step checks again once the
 body is in, because the code can be hidden or a device forgotten while it
 arrives. A declared length past the cap gets 413 unread; a chunked body is
-counted as it comes and refused the moment it passes. **The body is listened
-to and dropped, never cancelled**: dart:io waits to drain a body nobody
-listened to before it writes the answer, and cancelling it closes the
-connection before any answer goes out.
+counted as it comes and refused the moment it passes. The gate alone does not
+bound memory: an exchange passes it with any pinned key, and a key travels in
+a header anyone on the Wi-Fi can see. So past four bodies a call gets 503
+before a byte is read, and a body that stops short of the length it declared
+is let go at the deadline with a 408 rather than held for as long as the
+sender keeps the socket open. A v1 body is dropped, not drained, for the same
+reason: a drain has no deadline. **The body is listened to and dropped, never
+cancelled**: dart:io waits to drain a body nobody listened to before it
+writes the answer, and cancelling it closes the connection before any answer
+goes out.
 **If you change it:** reading first lets one device on a café's Wi-Fi grow the
-app's memory until Android kills it. Cancelling instead of dropping turns
-every refusal into a reset connection, which the other device reads as
-"could not reach".
+app's memory until Android kills it, and so does lifting the count or the
+deadline: each body held is up to 64 MiB and is copied more than once on its
+way into the core. Cancelling instead of dropping turns every refusal into a
+reset connection, which the other device reads as "could not reach".
 **See:** ADR-0190 §8, `app/lib/core/link.dart` (`_handle`, `_read`,
 `_refuse`), `app/test/link_core_test.dart::the listener refuses before
 reading: a path it does not have, a hello while the code is hidden, and an
 exchange from a key it never pinned`, `::a body past the cap is refused,
-whether its length is declared or it arrives in chunks`.
+whether its length is declared or it arrives in chunks`, `::a body that stops
+short of the length it declared is let go at the read deadline`, `::no more
+bodies are read at once than the cap: the next is refused unread, and a place
+comes back once a body is let go`.
 
 ### A full disk stops the core, as a panic does
 **Looks like:** an overreaction. One write failed - the disk was full - and
-the whole handle refuses everything after, so the app reopens the core.
+the whole handle refuses everything after, so the app reopens the core. And
+`Brain::failed` stops a handle for any error at all, as long as the op count
+moved, even on a `brain_new` handle that has no file to fall behind.
 **Actually:** the core merges a page into memory and then writes it, and
 `FileLog::store` counts each op as held before it writes it. After a failed
 write, memory holds ops the file does not. A retry finds them already held,
 takes nothing, writes nothing, and hands back cursors that skip them; once the
 app closes they are gone. So `Brain::persist` poisons the handle and lets go
 of its file at once, and the surface opens a new one, which replays only what
-reached the file. The link then calls `onChanged`, so the view reopens the
-core on its next frame rather than at the reader's next tap, and the cursors
-it kept ask for those ops again. The extension
-does the same by dropping its woken brain when `putOp` fails after `linkTake`.
+reached the file. The rule is wider than the write: an error tells the caller
+nothing was kept, so any call whose session took ops before it failed leaves
+memory ahead of what the caller holds - a `brain_new` caller keeps the log
+itself. `answering()` and `brain_load` note the op count before the body runs
+and poison through `Brain::failed` if it moved. A stored log refused part way
+through `brain_load` (two ops claiming one position) is the real case; a
+failure that took nothing leaves the handle usable. The link then calls
+`onChanged`, and the view asks for a frame and reopens the core on it rather
+than at the reader's next tap, and the cursors it kept ask for those ops
+again. The extension marks the brain dead: see *The extension's `putOp`
+adds*, below.
 **If you change it:** carrying on after the error, or "retrying the write" from
 the same store, which writes nothing because the ops already count as held,
-loses a page for good while every cursor says it arrived.
-**See:** ADR-0190 §4, ADR-0084, I-85, `crates/ffi/src/lib.rs` (`persist`),
-`ffi::a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped`.
+loses a page for good while every cursor says it arrived. A half-loaded
+handle that carries on mints its next op at a position the rest of the
+caller's log already uses.
+**See:** ADR-0190 §4, ADR-0084, I-85, `crates/ffi/src/lib.rs` (`persist`,
+`failed`),
+`ffi::a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped`,
+`ffi::a_load_refused_part_way_stops_the_handle_and_one_refused_at_the_start_does_not`.
+
+### A full disk reopens the core every time, and a panic only once
+**Looks like:** two rules for one stop. `_reopen` in `core/view.dart` counts a
+panic and ends on the failure screen at the second, but reopens after a
+failed write as often as it happens. And the app tells the two apart by
+looking for words at the end of the core's error.
+**Actually:** a panic that comes back is a log that leads the core into it on
+every replay, and reopening again would be a loop that looks like a frozen
+app. A write that fails again is a disk that is still full: the new handle
+works until the next write. Only `Brain::persist`'s error ends *"replays what
+reached the file"*, so `Brain` keeps the first stop's words that do
+(`BrainPoisoned.unwritten`); every later call on that handle gets a sentence
+that fits a panic too. `os error 28` in them is ENOSPC, worded as *out of
+space*. The reader's own act is said to be not kept at the foot of the
+screen, through `unkept` and the shell's `say` (`_Unkept` in `main.dart`),
+because the host sits above the shell. Two things keep it from going round:
+the boot after a failed write starts nothing that writes on its own (taps
+from the notification shade, the party's sync - `_boot`'s `quiet`), and a
+reread writes nothing, so on a disk that stays full every reopen comes from
+something somebody did. Any other failure after taking ops says "replays the
+log" and counts as a panic.
+**If you change it:** rewording `persist`'s error turns every full disk back
+into a panic: the first reopens the core without a word to the reader, and
+the second ends the run on a screen that speaks of the core and not the
+disk. Starting the shade's taps or the
+party's sync after a failed write makes a disk that stays full reopen the
+core over and over with nobody touching anything.
+**See:** ADR-0190 §4, ADR-0084, `app/lib/core/view.dart` (`_reopen`,
+`_boot`), `app/lib/core/brain.dart` (`_unwrittenMark`),
+`app/test/walk_full_disk_test.dart::a write a full disk refuses is said to be
+not kept, and the app goes on each time rather than stopping`,
+`app/test/link_test.dart::a stopped core says whether a write stopped it, and
+whether for want of space`.
+
+### The extension's `putOp` adds, and a brain let go writes nothing more
+**Looks like:** fragility. `put` was idempotent - a retry after a crash
+rewrote the same op - and now `putOp` uses `add`, which fails on a position
+already on disk. And every writer in `background.js` asks `alive(brain)`
+before it appends or writes, as if a brain could die under it.
+**Actually:** it can. A write that fails, or a `linkTake` or `import` that
+throws after the brain's head moved (`changing`), lets that brain go
+(`letGo`): it may hold an op the disk does not. Dropping it from the cache
+alone left it working for every handler already holding it - a save between
+two writes, a review - while the next wake made a second brain from the disk.
+Two brains hand out the same positions, and the disk is keyed by position, so
+`put` let one op silently replace the other: the overwrite that once ate this
+log. So a brain let go is marked, and a handler that finds it so says *"a
+save just before this one failed, so this was not kept. Try again."* Every op
+written here was just committed at a fresh position, and nothing writes an op
+twice, so `add` refuses only a collision, out loud (*another change already
+holds place N in this browser's log*).
+**If you change it:** back to `put`, and the next collision deletes an op with
+no error anywhere. Dropping the `alive` checks brings back two live brains
+after any failed write.
+**See:** ADR-0190 §4, I-85, `extension/src/background.js` (`letGo`, `alive`,
+`keepOps`, `changing`), `extension/src/lib/db.js` (`putOp`),
+`extension/test/worker.cjs` ("no op on disk was overwritten", "a second op at
+a position already on disk is refused, in words").
+
+### The browser never shows what the phone said
+**Looks like:** throwing away help. The phone's listener answers each refusal
+with a sentence saying what to do, and `refusal` in `background.js` ignores
+it and words every status itself, down to *"The phone answered 400."*
+**Actually:** the phone's sentences are written for whichever device called
+it, so *this device* reads as the browser, and a 400 once carried a Dart
+exception's text. The browser words each status for itself: a 423 is *"The
+phone is not showing its code. On it, open You, then Your devices, and tap
+Show my code."*, a 403 to a reveal is another device asking at the same
+moment, a 408 a phone that gave up waiting, any 503 *"The phone could not
+answer just now. Try again in a moment."*, and anything else the bare number.
+The listener no longer sends exception text either: a stopped core is a 503
+in plain words, a slow body a 408, a refusal from the core its own sentence,
+and anything else *"that call could not be read"*.
+**If you change it:** passing the body through again shows a reader the
+phone's words about itself, and on a bad day an exception's type name and a
+character position.
+**See:** ADR-0190 §8, `extension/src/background.js` (`refusal`),
+`app/lib/core/link.dart` (`_handle`), `extension/test/worker.cjs` ("a phone
+not showing its code says where Show my code is on the phone", "a 400 to a
+hello is the bare number, never the phone's exception text"),
+`app/test/link_core_test.dart::a listener that cannot write what came answers
+503 in plain words, asks to be replaced, and moves no cursor`.
+
+### A catch-up checks when the pin was made, not only the key
+**Looks like:** a needless second check. The key says which device it is, so
+`catchUp` comparing the pin's `at`, `LinkKeeper.update` refusing a row whose
+`at` differs, and the extension's `stillPaired` comparing a `pairing` mark
+look like belt and braces.
+**Actually:** the reader can forget a device and pair the same one again
+while a catch-up waits on it. The key is the same; the pin is new, and its
+cursors start from nothing. A run that checked the key alone wrote over the
+new pin: in the app its whole row - cursors, address, name, when it was
+pinned - and in the extension its cursors. So the pin is told apart by when
+it was made (`Peer.at` in the app; in the extension a fresh `pairing` mark at
+every *They match*, with a phone pinned before the mark counting as one
+pairing), and the old run stops: *"That device was paired again part way
+through. Tap Catch up to start over."* in the app, *"This phone was paired
+again while this try ran, so the try stopped."* in the browser.
+**If you change it:** nothing is lost - the old cursors are still positions
+both logs hold - but the new pin carries the old run's cursors, not the fresh
+start the reader paired again for.
+**See:** ADR-0190 §6, I-51, `app/lib/core/link.dart` (`catchUp`,
+`LinkKeeper.update`), `extension/src/background.js` (`stillPaired`),
+`app/test/link_core_test.dart::pairing a device again while a page is out
+leaves the new pin as it was made, and takes nothing`,
+`app/test/link_test.dart::a row from a pin forgotten and made again is not
+written over the new one`, `extension/test/worker.cjs` ("a phone forgotten and
+paired again while a reach waits keeps the new pairing as it was pinned").

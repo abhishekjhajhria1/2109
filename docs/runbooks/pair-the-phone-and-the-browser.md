@@ -45,9 +45,10 @@ and press **Pair**.
 The code is an address, not a secret: it carries the phone's IPv4 address and
 which of the eight ports from 47310 it bound, plus a check that catches almost
 every typo. A mistyped code says so rather than failing to connect. If the
-phone's code is not showing, the browser gives the phone's own words: *"This
-device is not showing its code - open Your devices on it and tap Show my
-code."*
+phone's code is not showing, the browser says *"The phone is not showing its
+code. On it, open You, then Your devices, and tap Show my code."* The browser
+words every answer from the phone itself and never shows the phone's own
+sentence, which is written for whatever called it.
 
 ### 3. Compare the six digits
 
@@ -151,18 +152,21 @@ open, on the same network.
 it."** (in the browser). Nothing answered: the other device is not open, the
 two are on different networks, or its code has changed. Open Saekhi on it and
 try again; nothing is lost by a failed attempt, because no cursor moves until
-an answer is taken. Between two apps this is the only failure that offers
-**Type its new code**: a refusal or an older build answered from the address
-this device already has, so a new code would not help.
+an answer is taken. Between two apps this offers **Type its new code**, and so
+do the two failures that can mean something else now has the other device's
+old address (*"does not know this device"* and *"did not open"*, below). An
+older build, a full disk or a busy device answered from the address this
+device already has, so for those a new code would not help.
 
 **The code changed.** Networks hand out new addresses, and the code is only an
 address. **The pairing does not change**: it is the pinned key. On the device
 that showed the code, tap **Show my code** for the new one. Between two apps,
 tap **Type its new code** beside the device, which appears once a catch-up
-could not reach it: it re-addresses the device and pairs nothing again. **The
-browser has no such button yet**: press *Forget this phone*, then pair with
-the new code and compare the digits again. Nothing is lost - the browser asks
-for everything again, and the merge skips what each side already holds.
+could not reach it, or found something else at its old address: it
+re-addresses the device and pairs nothing again. **The browser has no such
+button yet**: press *Forget this phone*, then pair with the new code and
+compare the digits again. Nothing is lost - the browser asks for everything
+again, and the merge skips what each side already holds.
 
 **"Nothing was paired: a device asked again as you tapped. Check the digits
 once more."** On the device showing the code, another device said hello in
@@ -170,15 +174,61 @@ the moment between the digits appearing and your tap. Nothing was pinned.
 Compare the digits on screen now before you tap again; if a device you do not
 know is asking, tap **They do not**.
 
-**"does not know this device any more"** (between two apps): the other device
-forgot this one. Forget it here and pair the two again. In the browser the
-same refusal reads *"The phone does not have this browser paired. If you have
-not tapped They match on it, do that there. If it forgot this browser, tap
-Forget this phone here and pair again."* The browser cannot tell which of the
-two happened, so it says both.
+**"Something at the phone's address does not know this device. If its code
+has changed, type the new one. If it forgot this device, forget it here and
+pair the two again."** (between two apps, or *the tablet*). Either the other
+device forgot this one, or the network changed and something else answers at
+its old address now. This device cannot tell which, so it says both, and
+offers **Type its new code**. If the other device shows a new code, type it;
+if it no longer lists this one, forget it here and pair the two again. In the
+browser the same refusal reads *"The phone does not have this browser paired.
+If you have not tapped They match on it, do that there. If it forgot this
+browser, tap Forget this phone here and pair again."*
 
 **"is not showing its code."** The device you typed the code of has hidden it.
-Open **Your devices** there, tap **Show my code**, and try again.
+An app says *"The phone is not showing its code. Open Your devices there, tap
+Show my code, and try again."*; the browser says *"The phone is not showing
+its code. On it, open You, then Your devices, and tap Show my code."*
+
+**"Another device asked the phone at the same moment. Nothing was paired. Try
+again."** (in the browser; an app says *"The other device stopped answering
+this one part way, or another device asked at the same moment. Nothing was
+paired. Try again."*). Two devices said hello to the phone together, and it
+went on with the other one. Try again once; if a device you do not know keeps
+asking, tap **They do not** on the phone.
+
+**Out of space.** *"This phone is out of space, so what you just did was not
+kept. Free some space, then try again."* What you just tapped is not in the
+record: free some space on the phone and do it again. Saekhi starts its core
+again each time this happens and goes on working. On a catch-up the device
+whose disk is full says *"This phone could not save what came. Free some
+space, then tap Catch up again."*, and the other device says *"The phone could
+not save what came. Free some space on it, then try again."* (the browser:
+*"The phone could not answer just now. Try again in a moment."*). Nothing that
+did not reach the disk counts as taken, so the next catch-up brings it again.
+A write that failed for another reason says *"This phone could not save what
+you just did, so it was not kept. Try again."*
+
+**"Saekhi stopped part way and is starting again. Tap Catch up once it is
+open."** Saekhi's core stopped during a catch-up and is being opened again
+from what is on disk. The other device says *"The phone is starting Saekhi
+again. Try again once it is open."* A second stop like this in one run ends
+on a screen that says nothing was lost and offers to save the log where you
+can reach it.
+
+**"The phone is busy with other calls. Try again in a moment."** Four calls
+were already being read there. **"The network was too slow, so the phone
+stopped part way. Try again."** The call took more than 30 seconds to arrive.
+The browser says *"The phone could not answer just now. Try again in a
+moment."* and *"The phone gave up waiting for what this browser sent. Try
+again."* for the same two. Anything else the phone refuses, the browser shows
+as the bare number: *"The phone answered 400."*
+
+**"That device was paired again part way through. Tap Catch up to start
+over."** (the browser: *"This phone was paired again while this try ran, so
+the try stopped."*) You forgot the device and paired it again while a catch-up
+was running. That catch-up stopped and changed nothing on the new pairing; tap
+**Catch up** (or **Send and receive now**) to start the new one.
 
 **"has an older Saekhi" / "has a newer Saekhi."** The two builds differ.
 Nothing is lost, and only the device that tapped **Catch up** says anything:
@@ -199,6 +249,9 @@ Update the older one and tap **Catch up** again.
 **"did not open."** What came back was changed on the way, was an old answer
 replayed, or is from a device this one is not paired with. Nothing was taken.
 Try again; if it keeps happening, you are on a network you should not trust.
+If this device has reached the other before, it also offers **Type its new
+code**: a network that changed may have given the old address to another
+device. If the other device shows a new code, type it.
 
 ~~**Chrome may not allow it.**~~ **It does** — measured 20 Sep 2026 on Chrome
 153 by `extension/test/pairing.cjs`, which stands a phone up on this machine's
@@ -206,7 +259,9 @@ own private LAN address (not loopback, which Chrome treats differently) and
 drives a real extension through the whole thing: `fetch` to a private address
 accepted, both sides computing the same six digits independently, the sealed
 exchange completing, and the phone's capture arriving in the browser's inbox.
-Nine checks then; eleven on link v2, run again on 5 Dec 2026. It runs in CI.
+Nine checks then; eleven on link v2, run again on 5 Dec 2026. Two more were
+added later that day, for how the browser words a 423 and a 400 from the
+phone. It runs in CI.
 **The phone in it is a stand-in**: a Node server over the WASM core that
 answers the three v2 paths, not the app's own listener.
 
@@ -226,8 +281,10 @@ yet ask for (see `docs/known-traps.md`).
 
 **Starting over.** *Forget this phone* (or *tablet*) in the browser, or tap
 **Forget it** beside a device in **Your devices**. A catch-up already running
-stops before its next page. The ops that already crossed stay where they are;
-only the key and the address go.
+stops before its next page, and takes nothing from the page that was out. So
+does one still running when you pair the same device again: the new pairing
+starts from nothing. The ops that already crossed stay where they are; only
+the key and the address go.
 
 ## What this does not do
 
