@@ -2922,13 +2922,14 @@ hello well is pinned as one of the reader's own devices.
 `app/test/link_core_test.dart::They match pins only the device whose digits
 the reader saw, never one that said hello after`.
 
-### The listener refuses before it reads, reads at most 64 MiB, and four at once
+### The listener refuses before it reads, reads at most 64 MiB, and four at once, one per address
 **Looks like:** checks in the wrong place. `_handle` turns away an unknown
 path, a hello or reveal while the code is hidden, and an exchange from an
 unpinned key before reading the body, then `_hello` and `_exchange` check the
 same things again. And `linkBodyCap` refuses a request no real page comes
-near, `linkBodiesAtOnce` (4) turns away a fifth caller as "busy", and a body
-gets only `linkPatience` (30 seconds) to arrive.
+near, `linkBodiesAtOnce` (4) turns away a fifth caller as "busy", a second
+body at once from the same address is turned away too, and a body gets only
+`linkPatience` (30 seconds) to arrive.
 **Actually:** the listener runs whenever the app is open, and anything on the
 same Wi-Fi can dial it. A body read before any gate, with no cap, is memory a
 stranger chooses. So the gates run first, and each step checks again once the
@@ -2937,7 +2938,9 @@ arrives. A declared length past the cap gets 413 unread; a chunked body is
 counted as it comes and refused the moment it passes. The gate alone does not
 bound memory: an exchange passes it with any pinned key, and a key travels in
 a header anyone on the Wi-Fi can see. So past four bodies a call gets 503
-before a byte is read, and a body that stops short of the length it declared
+before a byte is read, and past one from the same address too, so that one
+device dripping bytes cannot hold all four places; every honest caller waits
+for its last answer before it sends again. And a body that stops short of the length it declared
 is let go at the deadline with a 408 rather than held for as long as the
 sender keeps the socket open. A v1 body is dropped, not drained, for the same
 reason: a drain has no deadline. **The body is listened to and dropped, never
@@ -2947,7 +2950,8 @@ goes out.
 **If you change it:** reading first lets one device on a café's Wi-Fi grow the
 app's memory until Android kills it, and so does lifting the count or the
 deadline: each body held is up to 64 MiB and is copied more than once on its
-way into the core. Cancelling instead of dropping turns every refusal into a
+way into the core. Dropping the one-per-address rule lets that one device
+lock the reader's own devices out by sending slowly. Cancelling instead of dropping turns every refusal into a
 reset connection, which the other device reads as "could not reach".
 **See:** ADR-0190 §8, `app/lib/core/link.dart` (`_handle`, `_read`,
 `_refuse`), `app/test/link_core_test.dart::the listener refuses before

@@ -204,7 +204,10 @@ again each time this happens and goes on working. On a catch-up the device
 whose disk is full says *"This phone could not save what came. Free some
 space, then tap Catch up again."*, and the other device says *"The phone could
 not save what came. Free some space on it, then try again."* (the browser:
-*"The phone could not answer just now. Try again in a moment."*). Nothing that
+*"The phone is out of space, so it could not keep what this browser sent.
+Free some space on it."*). Pairing, or typing a new code, on a phone already
+out of space says *"This phone is out of space. Free some space, then try
+again."* Nothing that
 did not reach the disk counts as taken, so the next catch-up brings it again.
 A write that failed for another reason says *"This phone could not save what
 you just did, so it was not kept. Try again."*
@@ -217,7 +220,7 @@ on a screen that says nothing was lost and offers to save the log where you
 can reach it.
 
 **"The phone is busy with other calls. Try again in a moment."** Four calls
-were already being read there. **"The network was too slow, so the phone
+were already being read there, or another call from the same device was. **"The network was too slow, so the phone
 stopped part way. Try again."** The call took more than 30 seconds to arrive.
 The browser says *"The phone could not answer just now. Try again in a
 moment."* and *"The phone gave up waiting for what this browser sent. Try
