@@ -38,6 +38,17 @@ from an unrecorded core. That is deliberate - an extension carrying last
 week's core answers last week's questions, and nothing else in the repo
 would notice.
 
+**In a cloud session** (found 5 Dec 2026) `wasm-pack` fails fetching
+binaryen 117 from GitHub releases, and the distribution's `wasm-opt` is too
+old (108) for this core. Take binaryen from npm instead and put it first on
+`PATH` for the build:
+
+```bash
+npm install --prefix /tmp/binaryen --no-save binaryen@117.0.0
+PATH=/tmp/binaryen/node_modules/.bin:$PATH wasm-pack build --target web \
+  --out-dir ../../extension/vendor/brain --out-name brain --release
+```
+
 Expect roughly 400 KB of `.wasm`. `--target web` is required: the `bundler`
 target emits imports no bundler-free extension can resolve, and `nodejs` emits
 CommonJS a service worker cannot load.
