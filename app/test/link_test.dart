@@ -131,6 +131,102 @@ void main() {
     expect(missed.why, 'Could not reach the phone.');
   });
 
+  test('what is held for an update is kept apart from why a catch-up failed, '
+      'and only nothing answering asks for a new code', () async {
+    final File file = _file(await _dir());
+    final LinkKeeper keeper = LinkKeeper(file)..load();
+    keeper.pin(_phone('aa'));
+    const String held =
+        'The other device has an older Saekhi. Update Saekhi there to give '
+        "it this device's changes.";
+
+    // Answered, with something held back: waiting, and no failure.
+    keeper.update(
+      keeper
+          .peer('aa')!
+          .caughtUp(
+            mineAfter: 4,
+            theirsAfter: 2,
+            at: DateTime(2026),
+            waiting: held,
+          ),
+    );
+    Peer back = (LinkKeeper(file)..load()).peer('aa')!;
+    expect(back.waiting, held);
+    expect(back.why, isNull);
+    expect(back.unreachable, isFalse);
+
+    // A refusal from the address it has: a reason, not a lost device.
+    keeper.update(
+      keeper.peer('aa')!.missed('The phone does not know this device.'),
+    );
+    back = (LinkKeeper(file)..load()).peer('aa')!;
+    expect(back.why, 'The phone does not know this device.');
+    expect(back.unreachable, isFalse);
+    expect(back.waiting, held, reason: 'a failed try says nothing new');
+
+    // Nothing answered at all.
+    keeper.update(
+      keeper
+          .peer('aa')!
+          .missed('Could not reach the phone.', unreachable: true),
+    );
+    back = (LinkKeeper(file)..load()).peer('aa')!;
+    expect(back.unreachable, isTrue);
+
+    // The next answer clears both failures, and what was held with them.
+    keeper.update(
+      keeper
+          .peer('aa')!
+          .caughtUp(mineAfter: 5, theirsAfter: 3, at: DateTime(2026)),
+    );
+    back = (LinkKeeper(file)..load()).peer('aa')!;
+    expect(back.why, isNull);
+    expect(back.unreachable, isFalse);
+    expect(back.waiting, isNull);
+  });
+
+  test('a v2 row written before waiting and unreachable still loads', () async {
+    final File file = _file(await _dir());
+    file.writeAsStringSync(
+      jsonEncode(<String, Object?>{
+        'version': 2,
+        'secret': 'ab' * 32,
+        'peers': <Object?>[
+          <String, Object?>{
+            'public': 'aa',
+            'name': 'Phone',
+            'kind': 'phone',
+            'role': 'own',
+            'at': 5,
+            'host': '192.168.43.1',
+            'port': 47311,
+            'mine_after': 12,
+            'theirs_after': 7,
+            'reached_at': 1765000000000,
+            'why': 'Could not reach the phone.',
+          },
+        ],
+      }),
+    );
+
+    final Peer peer = (LinkKeeper(file)..load()).peer('aa')!;
+
+    expect(peer.mineAfter, 12);
+    expect(peer.theirsAfter, 7);
+    expect(peer.why, 'Could not reach the phone.');
+    expect(peer.waiting, isNull);
+    expect(
+      peer.unreachable,
+      isFalse,
+      reason: 'unknown, so no new code is asked for until a try fails',
+    );
+    expect(peer.addressed, isTrue);
+    final Map<String, dynamic> held =
+        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    expect(held['version'], 2, reason: 'still version 2: nothing to bring');
+  });
+
   test(
     'a new code re-addresses a device and keeps its key and cursors',
     () async {

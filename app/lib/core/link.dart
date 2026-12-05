@@ -24,6 +24,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data' show BytesBuilder;
 import 'dart:ui' show FlutterView, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart' show ChangeNotifier;
@@ -49,6 +50,12 @@ const Duration linkConnect = Duration(seconds: 4);
 /// How long it waits for an answer once connected: the other device may be
 /// merging a full page before it answers.
 const Duration linkPatience = Duration(seconds: 30);
+
+/// The most a listener reads of one request, in bytes. A page of
+/// [linkPage] ops sealed is far below it; the cap is there because anything
+/// on the same Wi-Fi can dial the listener, and a body read without one is
+/// memory a stranger chooses. The same number the server gives a blob.
+const int linkBodyCap = 64 * 1024 * 1024;
 
 /// The one role a pinned device has today: **one of the reader's own**, whose
 /// record and this one's are the same record. Only an own device may trade
@@ -136,9 +143,12 @@ class Peer {
     this.theirsAfter = 0,
     this.reachedAt,
     this.why,
+    this.waiting,
+    this.unreachable = false,
   });
 
-  /// A row as link v2 writes it.
+  /// A row as link v2 writes it. [waiting] and [unreachable] came later in v2
+  /// and are read as absent from a row written before them.
   factory Peer.from(Map<String, dynamic> row) => Peer(
     public: _text(row, 'public') ?? '',
     name: _text(row, 'name') ?? kindName(_text(row, 'kind') ?? ''),
@@ -151,6 +161,8 @@ class Peer {
     theirsAfter: _whole(row, 'theirs_after'),
     reachedAt: _when(row, 'reached_at'),
     why: _text(row, 'why'),
+    waiting: _text(row, 'waiting'),
+    unreachable: row['unreachable'] == true,
   );
 
   /// A row from before link v2, when a browser was the only thing that could
@@ -192,9 +204,20 @@ class Peer {
   /// When the two last traded ops.
   final DateTime? reachedAt;
 
-  /// Why the last catch-up did not finish, or what is waiting for an update.
-  /// Null after one that brought everything across.
+  /// Why the last catch-up did not finish. Null after one the other device
+  /// answered.
   final String? why;
+
+  /// What the core held back on the last catch-up that was answered, because
+  /// one of the two has an older Saekhi. Kept apart from [why]: it comes with
+  /// an address that just worked, so it never asks for a new code.
+  final String? waiting;
+
+  /// Whether the last catch-up failed because nothing answered at all - no
+  /// socket, no reply in time. **Only this asks for a new code**: a refusal,
+  /// an older build or an answer that did not open came from the address
+  /// this device already has.
+  final bool unreachable;
 
   /// Whether it is one of Saekhi's apps rather than the browser extension.
   bool get isApp => isAppKind(kind);
@@ -209,6 +232,8 @@ class Peer {
     int? theirsAfter,
     DateTime? reachedAt,
     required String? why,
+    required String? waiting,
+    required bool unreachable,
   }) => Peer(
     public: public,
     name: name,
@@ -221,10 +246,13 @@ class Peer {
     theirsAfter: theirsAfter ?? this.theirsAfter,
     reachedAt: reachedAt ?? this.reachedAt,
     why: why,
+    waiting: waiting,
+    unreachable: unreachable,
   );
 
   /// After a round the other device answered: both cursors where the core put
-  /// them, and [waiting] - what is held back for an update - or nothing.
+  /// them, and [waiting] - what is held back for an update - or nothing. An
+  /// answer clears any earlier failure.
   Peer caughtUp({
     required int mineAfter,
     required int theirsAfter,
@@ -234,21 +262,36 @@ class Peer {
     mineAfter: mineAfter,
     theirsAfter: theirsAfter,
     reachedAt: at,
-    why: waiting,
+    why: null,
+    waiting: waiting,
+    unreachable: false,
   );
 
   /// After a call this device answered: the cursors are the caller's, so only
   /// the time moves.
-  Peer answered(DateTime at) => _with(reachedAt: at, why: why);
+  Peer answered(DateTime at) => _with(
+    reachedAt: at,
+    why: why,
+    waiting: waiting,
+    unreachable: unreachable,
+  );
 
-  /// After a catch-up that did not reach it. **The cursors stay**: nothing
-  /// moved that the other device did not take.
-  Peer missed(String why) => _with(why: why);
+  /// After a catch-up that did not finish. **The cursors stay**: nothing
+  /// moved that the other device did not take. [unreachable] is true only
+  /// when nothing answered. What was [waiting] stays: a failed try says
+  /// nothing new about which build the other runs.
+  Peer missed(String why, {bool unreachable = false}) =>
+      _with(why: why, waiting: waiting, unreachable: unreachable);
 
   /// At a new address, from a code the reader typed. The key, and so the pin,
   /// is unchanged: nobody is paired again.
-  Peer addressedAt(String host, int port) =>
-      _with(host: host, port: port, why: why);
+  Peer addressedAt(String host, int port) => _with(
+    host: host,
+    port: port,
+    why: why,
+    waiting: waiting,
+    unreachable: unreachable,
+  );
 
   Map<String, Object?> toJson() => <String, Object?>{
     'public': public,
@@ -262,6 +305,8 @@ class Peer {
     'theirs_after': theirsAfter,
     'reached_at': ?reachedAt?.millisecondsSinceEpoch,
     'why': ?why,
+    'waiting': ?waiting,
+    'unreachable': unreachable,
   };
 }
 
@@ -512,6 +557,7 @@ class LinkState {
     this.digits,
     this.asking,
     this.askingKind,
+    this.askingPublic,
     this.fault,
   });
 
@@ -529,6 +575,10 @@ class LinkState {
 
   /// What kind of device it said it is.
   final String? askingKind;
+
+  /// Its public key: what the sheet hands back with the digits when the
+  /// reader says They match, so the pin is the device those digits were for.
+  final String? askingPublic;
 
   /// Why there is no code: no network, or no free port.
   final String? fault;
@@ -551,6 +601,7 @@ class LinkListener extends ChangeNotifier {
     this.onChanged,
     this.interfaces = systemInterfaces,
     this.address,
+    this.bodyCap = linkBodyCap,
   });
 
   /// This device's key and pins.
@@ -569,6 +620,10 @@ class LinkListener extends ChangeNotifier {
   /// An address to listen at instead of the one the core picks - for a test
   /// that pairs two cores over loopback, which the core rightly never picks.
   final Future<String?> Function()? address;
+
+  /// The most it reads of one request: [linkBodyCap], or less in a test that
+  /// cannot send 64 MiB.
+  final int bodyCap;
 
   HttpServer? _server;
   String? _host;
@@ -607,13 +662,22 @@ class LinkListener extends ChangeNotifier {
                 'from the other.',
       );
     }
-    final Object? where = jsonDecode(brain.linkWhere(host, _slot));
+    Object? where;
+    try {
+      where = jsonDecode(brain.linkWhere(host, _slot));
+    } on BrainError {
+      // Read during a build. A core poisoned a moment ago (ADR-0084) answers
+      // nothing until the view replaces it, and a throw here would grey the
+      // sheet for that frame instead of leaving the code blank.
+      where = null;
+    }
     return LinkState(
       code: where is Map<String, dynamic> ? _text(where, 'code') : null,
       host: host,
       digits: _digits,
       asking: _pending?.name,
       askingKind: _pending?.kind,
+      askingPublic: _pending?.public,
     );
   }
 
@@ -687,10 +751,22 @@ class LinkListener extends ChangeNotifier {
   }
 
   /// The reader says the digits match. **The only thing on this side that
-  /// pins a key.**
-  void confirm() {
+  /// pins a key**, and only the key those digits were worked out for.
+  ///
+  /// [digits] and [public] are what the sheet drew. A tap is handled against
+  /// the last frame, so another device can say hello between the frame that
+  /// showed the digits and the reader's finger; pinning whatever is pending
+  /// then would pin a device whose digits nobody compared. Answers whether it
+  /// pinned.
+  bool confirm({required String digits, required String public}) {
     final _Pending? asking = _pending;
-    if (asking == null) return;
+    final String? shown = _digits;
+    if (asking == null ||
+        shown == null ||
+        shown != digits ||
+        asking.public != public) {
+      return false;
+    }
     keeper.pin(
       Peer(
         public: asking.public,
@@ -702,6 +778,7 @@ class LinkListener extends ChangeNotifier {
     _pending = null;
     _digits = null;
     _changed();
+    return true;
   }
 
   /// The reader says they do not match, or changes their mind. Nothing is kept.
@@ -741,8 +818,33 @@ class LinkListener extends ChangeNotifier {
         );
       }
 
+      // **Who may be heard is decided before a byte of the body is read**, so
+      // a device this one would refuse cannot make it hold anything first.
+      // Each step checks again once the body is in: the code can be hidden,
+      // or a device forgotten, while it arrives.
+      final bool pairingStep =
+          path == '/link/v2/hello' || path == '/link/v2/reveal';
+      if (!pairingStep && path != '/link/v2/exchange') {
+        return await _refuse(request, HttpStatus.notFound, 'no such path');
+      }
+      if (pairingStep && !pairing) {
+        return await _refuse(request, HttpStatus.locked, _notShowing);
+      }
+      if (!pairingStep &&
+          !keeper.mayExchange(request.headers.value('x-link-from') ?? '')) {
+        return await _refuse(request, HttpStatus.forbidden, _notPaired);
+      }
+
       final int generation = _generation;
-      final String body = await utf8.decoder.bind(request).join();
+      final List<int>? bytes = await _read(request);
+      if (bytes == null) {
+        return await _say(
+          request,
+          HttpStatus.requestEntityTooLarge,
+          'that is more than one call may carry',
+        );
+      }
+      final String body = utf8.decode(bytes);
       // Stopped while the body was arriving - the app left, or the core is
       // being replaced and may already be closed. Nothing more is touched.
       if (generation != _generation) {
@@ -759,21 +861,66 @@ class LinkListener extends ChangeNotifier {
           return await _say(request, HttpStatus.notFound, 'no such path');
       }
     } on Object catch (error) {
+      // A poisoned core (a write that failed, ADR-0084) refuses every call
+      // until the view replaces it. Told now rather than at the reader's next
+      // tap, or every device calling here meanwhile is refused too.
+      if (error is BrainPoisoned) onChanged?.call();
       return _say(request, HttpStatus.badRequest, '$error');
     }
+  }
+
+  /// The body, kept up to [bodyCap] bytes; null past it. A length declared
+  /// past the cap is not kept at all, and a body sent in chunks is counted as
+  /// it arrives and let go the moment it passes.
+  ///
+  /// **Listened to, never cancelled.** Cancelling a request's body in dart:io
+  /// closes the connection before any answer goes out, so past the cap the
+  /// rest is dropped as it arrives, and the server closes the connection
+  /// once the 413 is sent, because the body was never read to its end.
+  Future<List<int>?> _read(HttpRequest request) {
+    if (request.contentLength > bodyCap) {
+      _drop(request);
+      return Future<List<int>?>.value();
+    }
+    final Completer<List<int>?> done = Completer<List<int>?>();
+    final BytesBuilder held = BytesBuilder(copy: false);
+    request.listen(
+      (List<int> chunk) {
+        if (done.isCompleted) return;
+        if (held.length + chunk.length > bodyCap) {
+          held.clear();
+          done.complete(null);
+          return;
+        }
+        held.add(chunk);
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!done.isCompleted) done.completeError(error, stack);
+      },
+      onDone: () {
+        if (!done.isCompleted) done.complete(held.takeBytes());
+      },
+    );
+    return done.future;
+  }
+
+  /// Lets whatever a request body still carries go as it arrives.
+  void _drop(HttpRequest request) =>
+      request.listen(null, onError: (Object _) {});
+
+  /// Answers before reading a byte of the body. dart:io drains a body nobody
+  /// listened to before it writes the answer - which waits on whatever length
+  /// the sender declared - so the body is listened to and dropped, and the
+  /// answer goes out at once.
+  Future<void> _refuse(HttpRequest request, int status, String body) {
+    _drop(request);
+    return _say(request, status, body);
   }
 
   /// Step one: the caller's key, name and kind, and this device's commitment
   /// to its nonce, name and kind.
   Future<void> _hello(HttpRequest request, String body) async {
-    if (!pairing) {
-      return _say(
-        request,
-        HttpStatus.locked,
-        'this device is not showing its code - open Your devices on it and '
-        'tap Show my code',
-      );
-    }
+    if (!pairing) return _say(request, HttpStatus.locked, _notShowing);
     final Object? said = jsonDecode(body);
     if (said is! Map<String, dynamic>) {
       return _say(request, HttpStatus.badRequest, 'hello is not an object');
@@ -845,11 +992,7 @@ class LinkListener extends ChangeNotifier {
   Future<void> _exchange(HttpRequest request, String body) async {
     final String from = request.headers.value('x-link-from') ?? '';
     if (!keeper.mayExchange(from)) {
-      return _say(
-        request,
-        HttpStatus.forbidden,
-        'this device is not paired with that one',
-      );
+      return _say(request, HttpStatus.forbidden, _notPaired);
     }
 
     // Merged, written through and answered by the core. A call that does not
@@ -867,6 +1010,15 @@ class LinkListener extends ChangeNotifier {
     if (_whole(reply, 'merged') > 0) _changed();
     return _say(request, HttpStatus.ok, _text(reply, 'body') ?? '');
   }
+
+  /// The refusal for a hello or a reveal while the code is hidden, worded as
+  /// what to do next for any caller that shows the body.
+  static const String _notShowing =
+      'this device is not showing its code - open Your devices on it and '
+      'tap Show my code';
+
+  /// The refusal for an exchange from a key not pinned here as an own device.
+  static const String _notPaired = 'this device is not paired with that one';
 
   Future<void> _say(HttpRequest request, int status, String body) async {
     request.response.statusCode = status;
@@ -989,14 +1141,21 @@ String linkSaid(
   if (error is BrainError) {
     return _fromCore(error.message, other) ?? _sentence(error.message);
   }
-  if (error is SocketException ||
-      error is TimeoutException ||
-      error is HttpException) {
+  if (_unanswered(error)) {
     return 'Could not reach $other. Open Saekhi on it, on the same Wi-Fi as '
         'this one, and try again. If its code has changed, type the new one.';
   }
   return _sentence('$error');
 }
+
+/// Whether [error] means nothing answered: no socket, no reply in time, or a
+/// connection that broke before a whole reply came. **Only this is a reason
+/// to ask for a new code.** Every answer, a no included, arrives as a
+/// [_Refused] instead, from the address this device already has.
+bool _unanswered(Object error) =>
+    error is SocketException ||
+    error is TimeoutException ||
+    error is HttpException;
 
 /// The core's refusals that a reader needs worded differently - with the
 /// device named and what to do. The rest of the core's sentences are already
@@ -1164,17 +1323,18 @@ class LinkCaller {
     return catchUp(joining.public);
   }
 
+  /// What a catch-up says about a device forgotten before or during it.
+  static const Reach _forgotten = Reach(
+    reached: false,
+    said: 'That device is not paired any more.',
+  );
+
   /// Points a pinned device at the address in a code the reader typed - its
   /// network changed, or it only ever called here - and catches up. **Nothing
   /// is paired again**: the key decides who it is, not the address.
   Future<Reach> reachAt(String public, String code) async {
     final Peer? peer = keeper.peer(public);
-    if (peer == null) {
-      return const Reach(
-        reached: false,
-        said: 'That device is not paired any more.',
-      );
-    }
+    if (peer == null) return _forgotten;
     try {
       _check();
       final Map<String, dynamic> found = _object(brain.linkFind(code));
@@ -1191,14 +1351,13 @@ class LinkCaller {
   }
 
   /// Trades ops with a pinned device until neither has more.
+  ///
+  /// **Forgetting it stops the next page** (ADR-0190 §6): the pin is asked
+  /// for before every round and again before an answer is taken, because
+  /// Forget it can be tapped while a page is out.
   Future<Reach> catchUp(String public) async {
     final Peer? pinned = keeper.peer(public);
-    if (pinned == null) {
-      return const Reach(
-        reached: false,
-        said: 'That device is not paired any more.',
-      );
-    }
+    if (pinned == null) return _forgotten;
     Peer peer = pinned;
     final String other = theKind(peer.kind);
     final String? host = peer.host;
@@ -1224,6 +1383,7 @@ class LinkCaller {
     try {
       final String mine = _mine;
       for (int round = 0; round < linkRounds && more; round++) {
+        if (keeper.peer(public) == null) return _forgotten;
         final Peer now = peer;
         final Map<String, dynamic> call = _object(
           brain.linkCall(
@@ -1244,6 +1404,9 @@ class LinkCaller {
         );
         // The core may already be closed behind a stop: touch nothing.
         if (_stopped) return const Reach(reached: false);
+        // Forgotten while this page was out. Its answer is left untaken,
+        // which moves no cursor: nothing of the other device's comes in.
+        if (keeper.peer(public) == null) return _forgotten;
 
         // Written through by the core before it answers, so the cursors
         // below never run ahead of what is on disk.
@@ -1276,6 +1439,12 @@ class LinkCaller {
       }
     } on Object catch (error) {
       if (_stopped) return const Reach(reached: false);
+      // A take whose write failed poisons the core (ADR-0084), and the ops it
+      // merged are then in memory and not on disk. Told now, so the view
+      // replaces the core from the file at once rather than at the reader's
+      // next tap; the cursors below stay where they were, so the next
+      // catch-up asks for the same page again.
+      if (error is BrainPoisoned) onChanged?.call();
       final String why = linkSaid(
         error,
         other: other,
@@ -1283,7 +1452,9 @@ class LinkCaller {
       );
       // The latest saved row, so a forget in the meantime stands.
       final Peer? still = keeper.peer(public);
-      if (still != null) keeper.update(still.missed(why));
+      if (still != null) {
+        keeper.update(still.missed(why, unreachable: _unanswered(error)));
+      }
       return Reach(reached: reached, sent: sent, took: took, said: why);
     } finally {
       _reaching.remove(public);

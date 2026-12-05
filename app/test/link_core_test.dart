@@ -33,17 +33,23 @@ class _App {
   late final LinkCaller caller;
   LinkListener? listener;
 
+  /// Called whenever the listener tells the screen something changed - set
+  /// by a test that acts at that moment, as a reader's tap could.
+  void Function()? heard;
+
   String get public =>
       (jsonDecode(brain.linkPublic(keeper.secret))
               as Map<String, dynamic>)['public']
           as String;
 
   /// Listens on loopback, ready to pair.
-  Future<LinkListener> listen() async {
+  Future<LinkListener> listen({int bodyCap = linkBodyCap}) async {
     final LinkListener l = LinkListener(
       keeper: keeper,
       brain: brain,
       address: () async => '127.0.0.1',
+      onChanged: () => heard?.call(),
+      bodyCap: bodyCap,
     );
     await l.start();
     listener = l;
@@ -71,6 +77,47 @@ class _App {
     await listener?.stop();
     brain.close();
     dir.deleteSync(recursive: true);
+  }
+}
+
+/// One POST to a listener on loopback: its status and what it said.
+Future<(int, String)> _post(
+  int port,
+  String path,
+  String from,
+  String body,
+) async {
+  final HttpClient http = HttpClient();
+  try {
+    final HttpClientRequest request = await http.postUrl(
+      Uri(scheme: 'http', host: '127.0.0.1', port: port, path: path),
+    );
+    request.headers.contentType = ContentType.text;
+    request.headers.set('x-link-from', from);
+    request.write(body);
+    final HttpClientResponse response = await request.close();
+    return (response.statusCode, await utf8.decoder.bind(response).join());
+  } finally {
+    http.close(force: true);
+  }
+}
+
+/// Sends [head] and then only [sent] of the body, over a bare socket, and
+/// answers the status line that comes back. The body [head] declares can be
+/// far longer than what is sent: a listener that waited to read it before
+/// answering would never answer, and this would time out.
+Future<String> _answeredUnread(int port, String head, String sent) async {
+  final Socket socket = await Socket.connect('127.0.0.1', port);
+  try {
+    socket.write('$head\r\n\r\n$sent');
+    await socket.flush();
+    final String first = await utf8.decoder
+        .bind(socket)
+        .first
+        .timeout(const Duration(seconds: 5));
+    return first.split('\r\n').first;
+  } finally {
+    socket.destroy();
   }
 }
 
@@ -108,7 +155,11 @@ void main() {
     listening.pairing = true;
     final Joining joining = await other.caller.join(listening.state.code!);
     expect(listening.state.digits, joining.digits);
-    listening.confirm();
+    expect(
+      listening.confirm(digits: joining.digits, public: other.public),
+      isTrue,
+    );
+    listening.pairing = false;
     return other.caller.confirm(joining);
   }
 
@@ -201,9 +252,21 @@ void main() {
       expect(waiting.mineAfter, 0);
       expect(waiting.theirsAfter, 0);
       expect(waiting.why, contains('tap They match'));
+      expect(
+        waiting.unreachable,
+        isFalse,
+        reason: 'the phone answered; a new code is not the remedy',
+      );
       expect(other.ids(), otherBefore, reason: 'nothing came across');
 
-      listening.confirm();
+      // The digits are still up on the phone, and are the ones compared.
+      expect(
+        listening.confirm(
+          digits: listening.state.digits!,
+          public: listening.state.askingPublic!,
+        ),
+        isTrue,
+      );
       expect(phone.keeper.mayExchange(other.public), isTrue);
       expect(phone.keeper.peer(other.public)?.kind, 'phone');
 
@@ -271,6 +334,7 @@ void main() {
     expect(after.theirsAfter, before.theirsAfter);
     expect(after.reachedAt, before.reachedAt);
     expect(after.why, startsWith('Could not reach the phone.'));
+    expect(after.unreachable, isTrue, reason: 'nothing answered at all');
     expect(after.host, before.host, reason: 'the address stays, for next time');
   }, skip: hostCore ? false : noHostCore);
 
@@ -280,25 +344,8 @@ void main() {
       final Reach first = await pair();
       expect(first.reached, isTrue, reason: first.said);
       final int port = phone.listener!.port!;
-
-      Future<(int, String)> post(String path, String from, String body) async {
-        final HttpClient http = HttpClient();
-        try {
-          final HttpClientRequest request = await http.postUrl(
-            Uri(scheme: 'http', host: '127.0.0.1', port: port, path: path),
-          );
-          request.headers.contentType = ContentType.text;
-          request.headers.set('x-link-from', from);
-          request.write(body);
-          final HttpClientResponse response = await request.close();
-          return (
-            response.statusCode,
-            await utf8.decoder.bind(response).join(),
-          );
-        } finally {
-          http.close(force: true);
-        }
-      }
+      Future<(int, String)> post(String path, String from, String body) =>
+          _post(port, path, from, body);
 
       // A third device with a key the phone never pinned.
       final _App stranger = _App('stranger');
@@ -335,4 +382,208 @@ void main() {
     },
     skip: hostCore ? false : noHostCore,
   );
+
+  test('They match pins only the device whose digits the reader saw, never one '
+      'that said hello after', () async {
+    final LinkListener listening = await phone.listen();
+    listening.pairing = true;
+    final String code = listening.state.code!;
+    final Joining joining = await other.caller.join(code);
+    // What the sheet drew, and what its They match row hands back.
+    final LinkState drawn = listening.state;
+    expect(drawn.digits, joining.digits);
+    expect(drawn.askingPublic, other.public);
+
+    // A third key says hello after that frame and before the reader's tap.
+    final _App stranger = _App('stranger');
+    addTearDown(stranger.close);
+    final (int hello, _) = await _post(
+      listening.port!,
+      '/link/v2/hello',
+      stranger.public,
+      jsonEncode(<String, Object?>{
+        'public': stranger.public,
+        'name': 'Phone',
+        'kind': 'phone',
+      }),
+    );
+    expect(hello, HttpStatus.ok);
+    expect(listening.state.digits, isNull);
+    expect(
+      listening.confirm(digits: drawn.digits!, public: drawn.askingPublic!),
+      isFalse,
+    );
+    expect(phone.keeper.peers, isEmpty, reason: 'nothing was pinned');
+    expect(phone.keeper.mayExchange(stranger.public), isFalse);
+    expect(phone.keeper.mayExchange(other.public), isFalse);
+
+    // Nor once the stranger has revealed and has digits of its own.
+    final Joining strangers = await stranger.caller.join(code);
+    expect(listening.state.digits, strangers.digits);
+    expect(
+      listening.confirm(digits: drawn.digits!, public: drawn.askingPublic!),
+      isFalse,
+    );
+    expect(phone.keeper.peers, isEmpty);
+    expect(phone.keeper.mayExchange(stranger.public), isFalse);
+  }, skip: hostCore ? false : noHostCore);
+
+  test(
+    'forgetting a device after one page of a catch-up stops the next page',
+    () async {
+      final Reach first = await pair();
+      expect(first.reached, isTrue, reason: first.said);
+      // More than one page waiting on the phone.
+      for (int i = 0; i < linkPage + 100; i++) {
+        phone.brain.noteMood('good', at: now.add(Duration(seconds: i)));
+      }
+      final Set<String> before = other.ids();
+
+      int pages = 0;
+      final LinkCaller caller = LinkCaller(
+        keeper: other.keeper,
+        brain: other.brain,
+        onChanged: () {
+          pages++;
+          // Forget it, tapped while the catch-up is still running.
+          if (pages == 1) other.keeper.forget(phone.public);
+        },
+      );
+      addTearDown(caller.stop);
+      final Reach reach = await caller.catchUp(phone.public);
+
+      expect(pages, 1, reason: 'no page was taken after the forget');
+      expect(reach.reached, isFalse);
+      expect(reach.said, 'That device is not paired any more.');
+      expect(
+        other.ids().difference(before).length,
+        linkPage,
+        reason: 'only the first page is on disk here',
+      );
+      expect(other.keeper.peer(phone.public), isNull);
+    },
+    skip: hostCore ? false : noHostCore,
+  );
+
+  test("forgetting a device while a page is out leaves that page's answer "
+      'untaken', () async {
+    final Reach first = await pair();
+    expect(first.reached, isTrue, reason: first.said);
+    // The ops each side writes now, by their ids in the log on disk.
+    final Set<String> otherBefore = other.ids();
+    final Set<String> phoneBefore = phone.ids();
+    other.brain.setTask(title: 'Gym at six', at: now);
+    phone.brain.setTask(title: 'Call home', at: now);
+    final Set<String> mine = other.ids().difference(otherBefore);
+    final Set<String> theirs = phone.ids().difference(phoneBefore);
+    expect(mine, isNotEmpty);
+    expect(theirs, isNotEmpty);
+
+    // The phone merges what this device sent, and before it answers, the
+    // reader here taps Forget it.
+    phone.heard = () => other.keeper.forget(phone.public);
+    final Reach reach = await other.caller.catchUp(phone.public);
+
+    expect(reach.reached, isFalse);
+    expect(reach.said, 'That device is not paired any more.');
+    expect(
+      other.ids().intersection(theirs),
+      isEmpty,
+      reason: 'the answer came back and was not taken',
+    );
+    expect(
+      phone.ids(),
+      containsAll(mine),
+      reason: 'what crossed before the forget stays',
+    );
+    expect(other.keeper.peer(phone.public), isNull);
+  }, skip: hostCore ? false : noHostCore);
+
+  test(
+    'the listener refuses before reading: a path it does not have, a hello '
+    'while the code is hidden, and an exchange from a key it never pinned',
+    () async {
+      final LinkListener listening = await phone.listen();
+      final int port = listening.port!;
+      // Each declares a body far longer than what is sent.
+      const String long = 'Content-Length: 1000000';
+
+      expect(
+        await _answeredUnread(
+          port,
+          'POST /link/v2/nothing HTTP/1.1\r\nHost: 127.0.0.1\r\n$long',
+          '{"pub',
+        ),
+        contains('404'),
+      );
+      expect(listening.pairing, isFalse);
+      expect(
+        await _answeredUnread(
+          port,
+          'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n$long',
+          '{"pub',
+        ),
+        contains('423'),
+      );
+      expect(
+        await _answeredUnread(
+          port,
+          'POST /link/v2/reveal HTTP/1.1\r\nHost: 127.0.0.1\r\n$long',
+          '{"pub',
+        ),
+        contains('423'),
+      );
+      expect(
+        await _answeredUnread(
+          port,
+          'POST /link/v2/exchange HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+              'x-link-from: ${other.public}\r\n$long',
+          'sealed',
+        ),
+        contains('403'),
+      );
+      expect(phone.keeper.peers, isEmpty);
+    },
+    skip: hostCore ? false : noHostCore,
+  );
+
+  test('a body past the cap is refused, whether its length is declared or it '
+      'arrives in chunks', () async {
+    const int cap = 1024;
+    final LinkListener listening = await phone.listen(bodyCap: cap);
+    listening.pairing = true;
+    final int port = listening.port!;
+
+    // Declared past the cap: answered at once, nothing read.
+    expect(
+      await _answeredUnread(
+        port,
+        'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+            'Content-Length: ${cap + 1}',
+        '',
+      ),
+      contains('413'),
+    );
+
+    // In chunks, with no length: counted as it arrives, and refused once it
+    // passes the cap, while the sender would go on sending.
+    final String chunk = 'x' * (cap + 10);
+    expect(
+      await _answeredUnread(
+        port,
+        'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+            'Transfer-Encoding: chunked',
+        '${chunk.length.toRadixString(16)}\r\n$chunk\r\n',
+      ),
+      contains('413'),
+    );
+    expect(listening.state.digits, isNull);
+    expect(listening.state.askingPublic, isNull, reason: 'nobody is asking');
+
+    // And a hello under the cap is still answered.
+    final _App caller = _App('caller');
+    addTearDown(caller.close);
+    final Joining joining = await caller.caller.join(listening.state.code!);
+    expect(listening.state.digits, joining.digits);
+  }, skip: hostCore ? false : noHostCore);
 }

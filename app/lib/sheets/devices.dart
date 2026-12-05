@@ -15,8 +15,8 @@
 ///
 /// **Joining two apps makes one record of two**, and both screens say so in
 /// plain words before *They match*: once ops are merged they never leave a log
-/// (rule 1), so there is no un-joining. A browser is different - it carries a
-/// copy for reading, and the line is not shown for one.
+/// (rule 1), so there is no un-joining. The line is not shown for a browser:
+/// its record has always been the phone's too (ADR-0190 §6, ADR-0069).
 ///
 /// **Catching up is a tap** (the owner, 4 Oct 2026), and once right after
 /// pairing. Plain, from the design kit; the redo restyles it later.
@@ -95,13 +95,20 @@ class _DevicesSheetState extends State<DevicesSheet> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_link != null) return;
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final LinkListener? link = widget.link ?? host?.link;
-    if (link == null) return;
+    if (link == null || identical(link, _link)) return;
+    // A core replaced behind this sheet (ADR-0084: a write that failed
+    // poisons it) comes back with a new listener and caller. The old ones
+    // are stopped and would answer every tap here with nothing.
+    final bool replaced = _link != null;
+    _keeper?.removeListener(_redraw);
+    _link?.removeListener(_redraw);
     _link = link..addListener(_redraw);
     _caller = widget.caller ?? host?.caller;
     _keeper = link.keeper..addListener(_redraw);
+    // A code on screen stays answerable on the new listener.
+    if (replaced && _mode == _Mode.showing) link.pairing = true;
   }
 
   @override
@@ -249,7 +256,8 @@ class _DevicesSheetState extends State<DevicesSheet> {
         const Heading('Your devices'),
         Text(
           'Your phones, tablets and laptops, and the browser extension. Once '
-          'paired, they bring each other up to date when you tap Catch up.',
+          'paired, two apps catch up when you tap Catch up. The browser '
+          'catches up on its own while Saekhi is open here.',
           style: Typo.caption.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 16),
@@ -398,13 +406,29 @@ class _DevicesSheetState extends State<DevicesSheet> {
           onTap: () {
             final String other = theKind(state.askingKind ?? browserKind);
             final bool app = state.askingIsApp;
-            link.confirm();
+            // The digits and the key this row was drawn with. A device that
+            // said hello since that frame is not the one the reader compared,
+            // and is not pinned: the code stays up and the sheet redraws to
+            // what is asking now.
+            if (!link.confirm(
+              digits: digits,
+              public: state.askingPublic ?? '',
+            )) {
+              setState(
+                () => _said =
+                    'Nothing was paired: a device asked again as you tapped. '
+                    'Check the digits once more.',
+              );
+              return;
+            }
             // Done with the code: hidden, so nothing else can ask.
             _rest();
+            // True whichever reader tapped first: the other may still be on
+            // its digits, or may already have tapped and been told to wait.
             setState(
               () => _said = app
-                  ? 'Paired with $other. It catches up once its reader taps '
-                        'They match too.'
+                  ? 'Paired with $other. Tap They match there, or Catch up if '
+                        'you already have.'
                   : 'Paired with $other. It catches up on its own while '
                         'Saekhi is open here.',
             );
@@ -507,7 +531,9 @@ class _DevicesSheetState extends State<DevicesSheet> {
   List<Widget> _peer(Palette p, Peer peer) {
     final bool reaching = _caller?.reaching(peer.public) ?? false;
     final String? news = _news[peer.public];
-    final bool lost = peer.isApp && (!peer.addressed || peer.why != null);
+    // A new code is the answer only when there is no address, or nothing
+    // answered at the one it has - not for a refusal or an older build.
+    final bool lost = peer.isApp && (!peer.addressed || peer.unreachable);
     return <Widget>[
       Ledger(
         children: <Widget>[
@@ -516,7 +542,7 @@ class _DevicesSheetState extends State<DevicesSheet> {
             chevron: false,
             title: peer.name,
             subtitle: _about(peer, news),
-            subtitleLines: 4,
+            subtitleLines: 6,
           ),
           if (peer.isApp && peer.addressed)
             AppRow(
@@ -574,8 +600,9 @@ class _DevicesSheetState extends State<DevicesSheet> {
     ];
   }
 
-  /// The subline under a device: its kind, when it was last reached, and why
-  /// the last try did not finish - or how it went, just now.
+  /// The subline under a device: its kind, when it was last reached, why the
+  /// last try did not finish - or how it went, just now - and what is held
+  /// back for an update.
   String _about(Peer peer, String? news) {
     final DateTime now = DateTime.now();
     final DateTime? reached = peer.reachedAt;
@@ -585,8 +612,14 @@ class _DevicesSheetState extends State<DevicesSheet> {
     final String how = peer.isApp
         ? ''
         : ' · It catches up on its own while Saekhi is open here';
-    final String? why = (news != null && news.isNotEmpty) ? news : peer.why;
-    return <String>['${kindName(peer.kind)} · $when$how', ?why].join('\n');
+    final String? last = (news != null && news.isNotEmpty) ? news : peer.why;
+    // A catch-up just now says what is held back itself; said once.
+    final String? held = peer.waiting == last ? null : peer.waiting;
+    return <String>[
+      '${kindName(peer.kind)} · $when$how',
+      ?last,
+      ?held,
+    ].join('\n');
   }
 }
 
