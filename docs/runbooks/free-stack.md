@@ -174,7 +174,8 @@ cover most of what people want sync for:
 
 - One device is the whole product. The log is local and complete.
 - Two of one reader's devices on one wifi already trade ops with no server at
-  all — the phone listens, the browser calls it by a typed code
+  all — one shows a code and the other calls it: the phone and the browser,
+  and since ADR-0190 two of the reader's phones
   ([`pair-the-phone-and-the-browser.md`](pair-the-phone-and-the-browser.md)).
 
 What is genuinely missing is a reader with a phone *and* a laptop that are not

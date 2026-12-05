@@ -2787,3 +2787,100 @@ Vite would bundle 2.2 MB into the page. The copy goes stale like the phone's
 extension's `vendor/brain` (`extension/README.md`) and copy `brain.js`,
 `brain_bg.wasm` and `brain_bg.wasm.built-from` over it.
 **See:** `website/README.md`, dec-site-landscape in `docs/memory/graph.json`.
+
+### The app declares `ACCESS_LOCAL_NETWORK` and never asks for it
+**Looks like:** the local network is handled - the permission is in
+`AndroidManifest.xml`, so pairing and catching up will keep working.
+**Actually:** that is true only while the app targets API 36. Below 37 an app
+holding `INTERNET` has local network access granted implicitly. **Android 17
+(API 37) makes `ACCESS_LOCAL_NETWORK` a runtime permission** for apps that
+target it, in the Nearby devices group, and blocks the local network until the
+reader allows it. The app requests nothing at runtime. The target is not
+written in this repo: `build.gradle.kts` says `flutter.targetSdkVersion`, which
+is 36 today, so **a Flutter upgrade alone can move the app to 37**. Google
+also says not to request the permission before targeting 37.
+**If you change it:** moving to 37 without a request in context - before *Show
+my code* and *Join a device* - makes the listener and the caller fail with
+nothing on screen saying why. Pairing would look broken on every Android 17
+phone and work on every older one.
+**See:** ADR-0190 "What is not proven",
+<https://developer.android.com/privacy-and-security/local-network-permission>,
+`app/android/app/src/main/AndroidManifest.xml`.
+
+### The eight-character code changes and the pairing does not
+**Looks like:** a pairing that broke - the code on the screen is not the one
+typed last week, so the devices must have to pair again.
+**Actually:** the code is an **address**: the IPv4 address, which of eight
+ports, and a typo check. It changes whenever the network hands out a new
+address. The pairing is the pinned key, which never changes. A reach that
+fails offers *Type its new code*, which re-addresses the device and keeps its
+key and its cursors. (The extension has no such button yet: it forgets the
+phone and pairs again, which costs a second look at the digits and nothing
+else.)
+**If you change it:** making a new code mean a new pairing asks people to
+compare digits on every network, and drops two cursors each time. Making the
+code a secret is wrong too: it carries nothing worth keeping.
+**See:** ADR-0069 §1, ADR-0190, `app/lib/core/link.dart`.
+
+### A 10.x address is private and still never shown in the code
+**Looks like:** `pick_address` throws away a perfectly good private address,
+and the list of names it refuses (`rmnet`, `ccmni`, `pdp`, `ppp`, `tun`, `v4-`,
+`clat`, `dummy`, `wwan`) looks arbitrary.
+**Actually:** a phone sharing its hotspot with mobile data on has two
+addresses: its hotspot address, and the carrier interface's, which is often a
+10.x address on `rmnet` (Qualcomm) or `ccmni` (MediaTek). Nothing on the
+hotspot can reach the carrier's. The app used to take the first private
+address it found, which could be exactly that one. The picker now ranks the
+hotspot first and never shows a carrier, VPN, 464XLAT or dummy interface.
+**If you change it:** the commonest way two students meet - one phone's
+hotspot, mobile data on - shows a code nobody can reach, and the other phone
+says "could not reach it" with nothing wrong in sight. The interface names are
+from Android phones we have not run on; a real phone may name its hotspot
+differently.
+**See:** ADR-0190 §9, `crates/link/src/lib.rs` (`pick_address`),
+`link::tests::the_hotspot_address_is_shown_before_the_carriers`.
+
+### The link refuses ops that would decode perfectly well
+**Looks like:** over-caution. A newer device's ops decode fine on an older
+build, so `take` refusing a newer answer that carries ops, and `answer`
+taking nothing from a newer caller, looks like breaking a sync that would work.
+**Actually:** the link gates on the **schema number** each page carries, never
+on whether a page decoded. A widening step adds fields with
+`#[serde(default)]` (ADR-0014), so a newer op often decodes on an older build
+with the new field silently dropped. Merged, then passed on to a third device,
+the field is gone for good: ops are never rewritten. So an older build takes
+nothing from a newer one, and a newer one brings older ops forward with
+`migrate` before taking them. The core says which side needs an update
+(`held`, `say`).
+**If you change it:** a field one phone wrote is lost on the reader's other
+phone, and from every device it syncs with after, with no error anywhere.
+**See:** ADR-0190 §3, I-85, `crates/wire/src/link.rs`.
+
+### The link's pairing label still says `v1` in link v2
+**Looks like:** a label nobody updated - `PROTOCOL` is
+`constellation/link/v1` in a crate that speaks v2.
+**Actually:** `PROTOCOL` feeds the code's check bits, the commitment, the six
+digits and the HKDF salt of both keys. None of that changed in v2. What
+changed is what an exchange is bound to, and that has its own label,
+`EXCHANGE` (`constellation/link/v2/exchange`). So a v1 body still fails on a
+v2 device: it does not open.
+**If you change it:** every code, every six digits and both keys of every
+device already paired change. A browser paired in September stops opening
+anything and has to pair again for no reason the reader can see.
+**See:** ADR-0190, `crates/link/src/lib.rs`,
+`link::tests::what_was_paired_before_v2_still_reads_and_keeps_its_keys`.
+
+### The browser catches up on its own, and two apps wait for a tap
+**Looks like:** two rules for one link. The extension reaches the phone every
+fifteen minutes and after a save; two phones move nothing until the reader
+taps *Catch up*.
+**Actually:** both are decided. The owner's rule of 4 Oct 2026 is "notify,
+then tap to sync - nothing moves without the tap", and ADR-0190 applies it
+between two apps. The browser's own reach is from September, before that rule,
+and it is what a reader pairs a browser for; ADR-0190 keeps it and leaves
+changing it to the owner.
+**If you change it:** a timer between two apps breaks the owner's rule. Taking
+the browser's away means nothing saved in the browser reaches the phone until
+somebody remembers to press a button.
+**See:** ADR-0190 §7, `extension/src/background.js` (`REACH_EVERY_MINUTES`),
+`app/lib/core/link.dart`.

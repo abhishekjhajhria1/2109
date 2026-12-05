@@ -84,7 +84,7 @@ nothing on the far side of a seam holds a decision.
 | Decisions → disk | `crates/store` | one op per line, JSON, appended | 37 op kinds, schema 9 |
 | Device ↔ server | HTTP | pull after a cursor, push an outbox | 11 routes |
 | Phone ↔ party host | HTTPS | sign-in by a mailed code, party codes, and boxes sealed for one partner each - never the log | ADR-0096, `party/` |
-| Device ↔ device | LAN | sealed pages of committed ops, a cursor into each log, keys pinned by comparing six digits | ADR-0069, built — the phone listens, the browser calls |
+| Device ↔ device | LAN | sealed pages of committed ops carrying their schema number, a cursor into each log, keys pinned by comparing six digits | ADR-0069, ADR-0190, built — one device shows its code and listens, the other calls; a browser only calls, and two of the reader's apps may call each other |
 
 A bridge function that is more than one `brain_wire::` call, or a wire function
 that is more than one `session.*` call plus a struct, means the missing
@@ -146,8 +146,8 @@ is why "fast graph sync" is not a hard problem for us.
 | `core/keywords` | The words a reader listens for, cleaned, and the lines of a text that hold them - whole words, any case, a long transcript split into sentences. | **Done** — ADR-0104 |
 | `core/migrate` | Version chain bringing stored ops forward. | **Done** |
 | `crates/wasm` | WASM boundary. Owns the wire format, holds no logic. | **Done** |
-| `crates/link` | Two of one reader's devices on one network: the typed code, pairing by numeric comparison, and the sealing. Pure — no clock, no randomness, no I/O. | **Done** — ADR-0069 |
-| `wire/link` | The exchange itself against a `Session`: pages of ops both ways, a cursor into each log, and no echo. | **Done** — ADR-0069 |
+| `crates/link` | Two of one reader's devices on one network: the typed code and which address it carries, pairing by numeric comparison, and the sealing, each answer bound to its call. Pure — no clock, no randomness, no I/O. | **Done** — ADR-0069, ADR-0190 |
+| `wire/link` | The exchange itself against a `Session`: pages of ops both ways with their schema number, a cursor into each log, no echo, and no switch that stays on its device. | **Done** — ADR-0069, ADR-0190 |
 | `wire/ai` | The reader's own key: a call built for Anthropic's shape or OpenAI's, the answer read and checked, and the one list of providers both surfaces offer. **Takes no key** — it names the header one goes in. | **Done** — ADR-0070 |
 | `wire/sources` | What the reader adds, across the boundary: a topic of their own, a save filed against the concepts it names (at most six), what speaks of a concept, and their own topics listed. | **Done** — ADR-0090 |
 | `wire/tasks` | Tasks, the day and the words across the boundary: four op builders (optional numbers the C way - a negative instant, zero minutes or an empty string is none), `day`, `tasks`, `keywords`, `keyword_hits`, `keywords_in_notes`. A line to come back to is titled here. | **Done** — ADR-0103, ADR-0104 |

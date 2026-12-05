@@ -41,7 +41,7 @@ The two or three common failures and their fixes.
 | [`ship-it.md`](ship-it.md) | Get the app into somebody's hands, and eventually onto a store — including the one irreversible step | **Written** |
 | [`switch-on-the-servers.md`](switch-on-the-servers.md) | Put Horizon, the connector host and the party host on Cloudflare from GitHub with one token, add the two keys, set Brevo up for saekhi.com, and test all three | **Written** (ADR-0148) — the owner runs it once; not yet run on the account |
 | [`study-with-someone.md`](study-with-someone.md) | Stand the party host up on Cloudflare with a free Brevo key, build the app with it, and check two phones meet | **Written** — from a computer; `switch-on-the-servers.md` is the easier way |
-| [`pair-the-phone-and-the-browser.md`](pair-the-phone-and-the-browser.md) | Pair the phone and the extension on one network, compare six digits, and trade ops with no server between them | **Written** |
+| [`pair-the-phone-and-the-browser.md`](pair-the-phone-and-the-browser.md) | Pair the phone and the extension, or two of your own phones (or a phone and a tablet), on one network or a hotspot: show a code, compare six digits, and trade ops with no server between them; two apps catch up by tap (ADR-0190) | **Written**; the two-phone half never run on real phones |
 | `add-a-capture-source.md` | Support a new site or content type in the extension | TODO |
 | `add-a-syllabus.md` | Add a new exam overlay onto the Concept DAG | TODO |
 | `add-a-concept.md` | Add or correct a Concept and its edges | TODO |

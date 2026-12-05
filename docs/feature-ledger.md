@@ -96,7 +96,7 @@ decision on record, with what was built instead).
 | Atlas that means something, not random | 20 Sep | **Built** | Laid out by what stands on what (ADR-0091) |
 | The Atlas pop-up without the gap | 26 Sep | **Built** | Sits on the navbar; *Close*; swipe down |
 | Path as a winding road of topic nodes | 3 Sep | **Built** | The Path screen |
-| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, paired browser, AI keys, connectors: built. Add friend: *Studying with you* (ADR-0096), built, unproven. **Share files: not built** |
+| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, your devices (the browser, and since ADR-0190 your own phones and tablets), AI keys, connectors: built. Add friend: *Studying with you* (ADR-0096), built, unproven. **Share files: not built** |
 | You: share what you learned as a card | 6 Sep | **Built** | *Share your map*, drawn on the phone |
 | Today: study and second-brain tasks that clear when done | 3 Sep | **Built** | What is waiting (ADR-0068), in the reader's own order (ADR-0081) |
 | The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in Settings |
@@ -111,10 +111,10 @@ decision on record, with what was built instead).
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
 | **Add friends; a guardian who can see your progress; groups** | 3 Sep, 17 Sep | **Built, unproven** | *Studying with you* on You: sign in with an emailed code, meet by a QR or an eight-character code - for one person, a guardian, or a group (multi-way) - choose what they see, see their landscape and the day they were last here, stop whenever (ADR-0096). Sealed end to end; run on the emulator against the host locally. **Not deployed**: `node party/stand-up.cjs` with a free Brevo key |
-| Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069); never between two real machines |
+| Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069), on link v2 since 5 Dec 2026 (ADR-0190): every page carries its schema, an answer opens only for its call, switches that read or act stay on their device. The browser still reaches the phone on its own every fifteen minutes. v1 was paired in a real Chrome on one machine on 20 Sep (`pairing.cjs`); never between two real machines |
 | Tasks sent to the browser from the phone | 15 Sep | **Built** | Both compute *what is waiting* from the same log (ADR-0068) |
-| **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files |
-| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Not built - to build later, the owner's call** | Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop Saekhi, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
+| **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files. Since ADR-0190 two of the reader's apps can call each other, which file sharing will ride on (smart files, the 5 Dec plan Part 5) |
+| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Partly** - two apps pair and catch up by tap (built, unproven); files and backup not built | **Built 5 Dec 2026 (ADR-0190), never run between two real phones:** two of the reader's phones, or a phone and a tablet, pair on one Wi-Fi or a hotspot - *Show my code* on one, *Join a device* on the other, six digits and *"Both records become one. This can't be undone."* on both - and catch up only on a tap, by the rule below; switches that let a device read or act stay where they were turned on (`dec-consents-stay-on-device`); the code's address is picked by the core, hotspot first. Covered by tests in the core, at both boundaries and in the app (two host cores over a localhost socket, `link_core_test.dart`). **Not built:** files, photo backup, a laptop app. Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop Saekhi, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
 | Move heavy work to a bigger machine on the network | 29 Aug | **Not built** | |
 | Accounts, and sync when devices are apart | 29 Aug | **Built, unproven** | The server has accounts and an op relay; **not deployed**. The Supabase project was deleted |
 | Rate limits: explore 300% more in week one; a pro tier | 4 Sep | **Built, unproven** | Written in `db/` (3 roadmaps, 9 in week one); **not live; no billing** |
@@ -280,6 +280,11 @@ same list as the first eight groups, in a reader's words.
 - A backup file, Android's own backup of the log, and a restore on a new
   phone (ADR-0113)
 - The assistant is called Saekhi, or a name the reader brings (ADR-0144)
+- **Your devices** (5 Dec 2026, ADR-0190, never run between two real phones):
+  two of your own phones, or a phone and a tablet, pair by a code and six
+  digits on one Wi-Fi or a hotspot and catch up when you tap; the browser
+  pairs the same way. Switches that let a device read or act stay on it. No
+  server, and no files yet
 
 **Around it**
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on

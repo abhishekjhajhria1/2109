@@ -1,26 +1,35 @@
-# Pair the phone and the browser
+# Pair your devices: the phone and the browser, or two phones
 
 **When:** the first time you want what you save in the browser to reach the
-phone, and again on any network where the phone gets a new address.
+phone, or two of your own phones (or a phone and a tablet) to hold one record -
+and again on any network where the device showing the code gets a new address.
 **Time:** about two minutes, once both are built and installed.
-**You need:** the app running on the phone, the extension loaded in Chrome, and
-both on the same Wi-Fi.
+**You need:** Saekhi on both devices (or the extension loaded in Chrome), and
+both on the same Wi-Fi or one's hotspot.
 
-The phone listens and the browser calls it (ADR-0069). Nothing goes through a
-server, and nothing crosses until a person has compared six digits on the two
-screens.
+One device shows a code and listens; the other types it and calls (ADR-0069,
+ADR-0190). A browser only ever calls, so with a browser the phone shows the
+code. Nothing goes through a server, and nothing crosses until a person has
+compared six digits on the two screens.
 
-## Steps
+The file keeps its old name because `extension/test/pairing.cjs` and the
+`ship-check` skill point at it.
+
+**Nothing in this runbook has been run between two real phones.** The phone
+and the browser were paired on one machine in a real Chrome (below). Two
+phones are built, with tests that run on a host only.
+
+## The phone and the browser
 
 ### 1. On the phone: show the code
 
-Open **You → Your browser**. It shows an eight-character code and the address it
-points at.
+Open **You → Your devices** and tap **Show my code**. It shows an
+eight-character code and the address it points at.
 
-Leave the sheet open. **The phone answers a pairing request only while it is
-open** — and only while the app is in front of you at all, because Android stops
-background servers and iOS will not accept connections for an app you are not
-looking at.
+Leave it showing. **The phone answers a pairing request only while its code is
+shown** - and only while the app is in front of you at all, because Android
+stops background servers and iOS will not accept connections for an app you
+are not looking at. *Hide my code* stops it.
 
 If it says the phone is not on a local network, join the Wi-Fi the computer is
 on. Mobile data has no address a browser on your desk can reach.
@@ -49,7 +58,51 @@ character.**
 
 Press **Send and receive now** in the browser. It says what crossed — "sent 12
 entries, took 3". After that the browser tries the phone every fifteen minutes
-and after every save, and fails quietly whenever the phone is not open.
+and after every save, and fails quietly whenever the phone is not open. That is
+the browser's own habit, older than the tap rule below, and ADR-0190 keeps it.
+
+## Two phones, or a phone and a tablet
+
+**Read this first.** Joining two apps makes their records one: each ends up
+holding everything the other has. **It cannot be undone** - ops are never
+deleted (rule 1). Both screens say so before you confirm: *"Both records become
+one. This can't be undone."* Join only devices that are yours. Never a friend's
+phone.
+
+### 1. On one: Show my code
+
+Open **You → Your devices** and tap **Show my code**. Leave it showing.
+
+**On a hotspot, the phone sharing the hotspot shows the code.** Its hotspot
+address is the one every device on that hotspot can reach. The core picks that
+address first and never shows the carrier's own address (`rmnet`, `ccmni`),
+which nobody on the hotspot can reach even though it starts with 10.
+
+### 2. On the other: Join a device
+
+Open **You → Your devices**, tap **Join a device**, type the code and tap
+**Find it**.
+
+### 3. The digits, and the warning
+
+Both screens show six digits and the warning. Compare the digits character for
+character, then tap **They match** on **both** devices. If they differ, tap
+**They do not** on either: nothing is paired.
+
+### 4. Catch up, by tap
+
+The device that joined catches up once, right after its *They match*. It says
+what crossed, or *"Already up to date."*
+
+If it says *"Waiting for the other device to tap They match"*, the other screen
+has not confirmed yet. Tap **They match** there, then **Catch up** here.
+
+After that, **nothing moves without a tap** (the owner's rule of 4 Oct 2026:
+notify, then tap to sync). Open **Your devices** on the device that joined and
+tap **Catch up** beside the other: one tap brings both up to date. The device
+that showed its code offers **Type its code** instead, until its code for the
+other device has been typed there once. The other device has to have Saekhi
+open, on the same network.
 
 ## What to check
 
@@ -58,14 +111,45 @@ and after every save, and fails quietly whenever the phone is not open.
 - In the browser, the inbox holds what the phone saved, and a reminder set on the
   phone now rings on the laptop. Reminders are re-armed from the log after every
   exchange.
+- Between two phones, each has the other's notes, tasks and kept things.
+- **Switches did not cross.** Screen time, the clipboard, messages, replies for
+  you, Study mode, drift notices and AI-app connectors stay on the device where
+  they were turned on (ADR-0190 §5). A switch on in one phone's Settings is
+  still off on the other until you turn it on there. Learning settings - how
+  Saekhi observes and adapts, asking your own AI, what the party sees - do
+  carry over.
 - Doing it twice in a row carries nothing the second time. That is the cursors
   working, not a failure.
 
 ## When it does not work
 
-**"Could not reach it."** The phone is not open, or the two are on different
-networks. Open the app on the phone and press the button again; nothing is lost
-by a failed attempt, because neither cursor moves until the phone answers.
+**"Could not reach it."** The other device is not open, or the two are on
+different networks. Open Saekhi on it and try again; nothing is lost by a failed
+attempt, because no cursor moves until an answer is taken.
+
+**The code changed.** Networks hand out new addresses, and the code is only an
+address. **The pairing does not change**: it is the pinned key. On the device
+that showed the code, tap **Show my code** for the new one. Between two apps,
+tap **Type its new code** beside the device: it re-addresses it and pairs
+nothing again. **The browser has no such button yet**: press *Forget this
+phone*, then pair with the new code and compare the digits again. Nothing is
+lost - the browser asks for everything again, and the merge skips what each
+side already holds.
+
+**"has an older Saekhi" / "has a newer Saekhi."** The two builds differ.
+Nothing is lost:
+
+- The newer device takes the older one's changes; the older one says *"Update
+  Saekhi on this device to get its changes."*
+- A phone too old for link v2 has no `/link/v2` and answers 404; the browser
+  says *"Update Saekhi on the phone."* The other way round, a v2 device
+  answers an old v1 call with a refusal by name (426).
+
+Update the older one and tap **Catch up** again.
+
+**"did not open."** What came back was changed on the way, was an old answer
+replayed, or is from a device this one is not paired with. Nothing was taken.
+Try again; if it keeps happening, you are on a network you should not trust.
 
 ~~**Chrome may not allow it.**~~ **It does** — measured 20 Sep 2026 on Chrome
 153 by `extension/test/pairing.cjs`, which stands a phone up on this machine's
@@ -75,31 +159,36 @@ accepted, both sides computing the same six digits independently, the sealed
 exchange completing, and the phone's capture arriving in the browser's inbox.
 Nine checks, and it runs in CI.
 
-That was the last part of this design nothing could prove. **What is still not
-proved is two different machines**, which is the next paragraph and is not
-about Chrome at all.
+That was the last part of the browser's design nothing could prove. **What is
+still not proved is two different machines**, which is the next paragraph and
+is not about Chrome at all.
 
 **Campus, office and hotel Wi-Fi often isolate clients** from each other. Then
-nothing on that network can reach the phone, whatever the code says. A phone
-hotspot that the laptop joins works, and so does any home network.
+nothing on that network can reach the other device, whatever the code says. A
+phone hotspot that the other joins works, and so does any home network.
 
-**The phone's address changed.** Networks hand out new ones. Open **Your
-browser** on the phone for the new code, and type it in the browser again — the
-pairing survives, because the pairing is the key, not the address.
+**Not yet known on real phones:** whether a Wi-Fi Android has marked "no
+internet" still carries the exchange; how each phone maker names its hotspot
+interface; and Android 17's local-network permission, which this app does not
+yet ask for (see `docs/known-traps.md`).
 
-**Starting over.** *Forget this phone* in the browser, or tap a browser in the
-phone's list to forget it. The ops that already crossed stay where they are; only
-the key and the address go.
+**Starting over.** *Forget this phone* in the browser, or tap a device in **Your
+devices** and *Forget it*. The ops that already crossed stay where they are;
+only the key and the address go.
 
 ## What this does not do
 
 - It does not reach across networks. That is what the phone's own server sync is
   for.
-- It does not run while the phone is in your pocket. See above, and ADR-0069.
-- It does not send anything to anybody else. Two devices, one reader, one log.
+- It does not run while the other device is in your pocket. See above, and
+  ADR-0069.
+- It does not send files yet. The link carries ops, not files.
+- It does not send anything to anybody else. Your own devices, one reader, one
+  record.
 
 ## Related
 
+- `docs/adr/0190-any-saekhi-may-call-any-saekhi.md`
 - `docs/adr/0069-the-phone-is-the-hub-and-the-browser-calls-it-by-code.md`
 - `docs/runbooks/build-and-load-the-extension.md`
 - `docs/runbooks/run-on-android.md`
