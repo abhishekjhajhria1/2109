@@ -644,9 +644,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// The last catalogue fetched, read from disk at launch.
   List<CatalogEntry> _catalog = const <CatalogEntry>[];
 
-  /// The browser on the same network, or null before the core is open
-  /// (ADR-0069).
+  /// The reader's other devices on the same network, listening side, or null
+  /// before the core is open (ADR-0069).
   LinkListener? _link;
+
+  /// The same, calling side (link v2): joining a device by its code and
+  /// catching up with one by tap. Built beside [_link] over the same key and
+  /// pins, and stopped wherever it stops.
+  LinkCaller? _caller;
 
   /// The reader's own provider key, if they have set one up (ADR-0070).
   ///
@@ -896,7 +901,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     }
   }
 
-  /// An exchange changed the log, or a browser is waiting to be compared.
+  /// An exchange changed the log, or a device is waiting to be compared.
   ///
   /// **After the frame.** This arrives from a socket, and can land while the
   /// framework is taking the pairing sheet down; re-reading then would be a
@@ -913,6 +918,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _survival?.cancel();
     unawaited(_link?.stop() ?? Future<void>.value());
+    _caller?.stop();
     _brain?.close();
     understanding.dispose();
     messaging.dispose();
@@ -999,15 +1005,22 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _brain = brain;
 
       // The key and the pins live beside the log, in app-private storage, and
-      // never in the log itself (ADR-0069).
-      final LinkListener listener = LinkListener(
-        keeper: LinkKeeper(
-          File('${dir.path}${Platform.pathSeparator}link.json'),
-        )..load(),
+      // never in the log itself (ADR-0069). One keeper for both sides: a pin
+      // made by listening is one this device may call, and the other way.
+      final LinkKeeper keeper = LinkKeeper(
+        File('${dir.path}${Platform.pathSeparator}link.json'),
+        kind: thisDeviceKind(),
+      )..load();
+      _link = LinkListener(
+        keeper: keeper,
         brain: brain,
         onChanged: _linkChanged,
       );
-      _link = listener;
+      _caller = LinkCaller(
+        keeper: keeper,
+        brain: brain,
+        onChanged: _linkChanged,
+      );
 
       // The keyring, beside the log and never in it (ADR-0070). Opened here
       // because this is the one place that knows the app's own directory, and
@@ -1048,7 +1061,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       );
 
       _reread();
-      if (!_safe) unawaited(listener.start());
+      if (!_safe) unawaited(_link?.start() ?? Future<void>.value());
       unawaited(sense());
       if (!_safe) unawaited(_heard());
 
@@ -1270,6 +1283,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final LinkListener? link = _link;
     _link = null;
     unawaited(link?.stop() ?? Future<void>.value());
+    // Before the handle closes: a catch-up in flight would otherwise take its
+    // answer into a core that is no longer there.
+    final LinkCaller? caller = _caller;
+    _caller = null;
+    caller?.stop();
     _brain?.close();
     _brain = null;
 
@@ -1787,8 +1805,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (mounted) _reread();
   }
 
-  /// The browser link, for the one sheet that pairs and unpairs.
+  /// The link's listening side, for the one sheet that pairs and unpairs.
   LinkListener? get link => _link;
+
+  /// The link's calling side, for the same sheet: join, catch up, re-address.
+  LinkCaller? get caller => _caller;
 
   /// The last answers, for the few places that need them outside a build.
   ///

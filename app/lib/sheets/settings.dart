@@ -66,7 +66,7 @@ import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
 import 'roadmaps.dart';
-import 'browser.dart';
+import 'devices.dart';
 import 'compose.dart';
 import 'share.dart';
 import 'assistant.dart';
@@ -177,7 +177,7 @@ enum SettingsGroup {
     learns => 'What it notices, and what it fits to you',
     look => 'Theme, the sky, how it speaks, what Today shows',
     ways => 'Words to listen for, the tiles, the assistant',
-    connectors => 'Your browser, AI apps, and people',
+    connectors => 'Your devices, AI apps, and people',
     ai => 'Your own AI key',
     data => 'Backup, and what has arrived',
   };
@@ -228,7 +228,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Words to listen for', SettingsGroup.ways, 'keywords transcript'),
       ('Quick Settings tile', SettingsGroup.ways, 'tile capture keep screen'),
       ('Phone assistant', SettingsGroup.ways, 'long press power assistant'),
-      ('Your browser', SettingsGroup.connectors, 'extension pair chrome'),
+      (
+        'Your devices',
+        SettingsGroup.connectors,
+        'browser extension pair chrome phone tablet laptop sync',
+      ),
       ('AI apps', SettingsGroup.connectors, 'connect claude mcp'),
       ('Share your map', SettingsGroup.connectors, 'picture card share'),
       ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
@@ -566,7 +570,7 @@ class SettingsGroupBody extends StatelessWidget {
         // **Everything outside the phone it talks to**: the browser, the
         // reader's AI apps (ADR-0089), and the people they study with.
         SettingsGroup.connectors => <Widget>[
-          const _Browser(),
+          const _Devices(),
           if (connectHostUrl.isNotEmpty) ...<Widget>[
             const SizedBox(height: 16),
             _Connectors(connectors: view.connectors),
@@ -1789,30 +1793,30 @@ class _BackupState extends State<_Backup> {
   }
 }
 
-/// The way to the browser on the same network.
+/// The way to the reader's other devices on the same network.
 ///
-/// One row, and it says which of the two states it is in: nothing paired, or
-/// how many browsers are. The work is in the sheet, because pairing is a thing
-/// a reader does once and then never thinks about again.
-class _Browser extends StatelessWidget {
-  const _Browser();
+/// One row, under the one name the sheet has everywhere, and it says which
+/// state it is in: nothing paired, or what is. The work is in the sheet,
+/// because pairing is a thing a reader does once and then rarely thinks about
+/// again.
+class _Devices extends StatelessWidget {
+  const _Devices();
 
   @override
   Widget build(BuildContext context) {
-    final List<PairedBrowser> paired =
-        CoreHost.maybeActOn(context)?.link?.keeper.paired ??
-        const <PairedBrowser>[];
+    final List<Peer> peers =
+        CoreHost.maybeActOn(context)?.link?.keeper.peers ?? const <Peer>[];
     return Ledger(
       children: <Widget>[
         AppRow(
           flat: true,
-          title: paired.isEmpty ? 'Pair a browser' : 'Your browser',
-          subtitle: switch (paired.length) {
-            0 => 'What you save while reading arrives here',
-            1 => paired.first.name,
-            _ => '${paired.length} browsers',
+          title: 'Your devices',
+          subtitle: switch (peers.length) {
+            0 => 'Pair a phone, a tablet or the browser',
+            1 => peers.first.name,
+            _ => '${peers.length} paired',
           },
-          onTap: () => showBrowser(context),
+          onTap: () => showDevices(context),
         ),
       ],
     );

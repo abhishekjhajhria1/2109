@@ -1,110 +1,346 @@
-/// The browser on the same network (ADR-0069).
+/// Another of the reader's devices on the same network (ADR-0069, link v2).
 ///
-/// The phone listens and the browser calls it. This file is the socket, and the
-/// two things kept beside it: this device's key, and the browsers it has
-/// pinned. **Everything that has to be right is in the core** — the code, the
-/// commitment, the six digits, what is sealed and which ops cross. Nothing here
-/// decides anything.
+/// One device listens and shows a code; the other types the code and calls. A
+/// browser only ever calls. A phone or tablet listens - for a browser, or for
+/// another of the reader's own devices - and since link v2 it can call one too
+/// ([LinkCaller]). This file is the socket, and what is kept beside it: this
+/// device's key, and the devices it has pinned with two cursors each.
+/// **Everything that has to be right is in the core** — the code, which
+/// address it carries, the commitment, the six digits, what is sealed, which
+/// ops cross and how far each cursor moves. Nothing here decides anything.
 ///
 /// **Only while the app is open.** Android stops background servers and iOS
 /// will not accept connections for an app in the background, so the listener
 /// starts when the app comes to the front and stops when it leaves. That is
 /// also when the reader can see the digits they are being asked to compare.
+///
+/// **Catching up is by tap** (the owner, 4 Oct 2026: "notify, then tap to
+/// sync"), and once right after pairing. Nothing here runs on a timer between
+/// two apps. The browser still reaches the phone on its own every fifteen
+/// minutes; that predates the rule, and it is the browser's.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' show FlutterView, PlatformDispatcher;
+
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import 'brain.dart';
 
-/// The first port the phone tries. The core knows the same number.
+/// The first port a listener tries. The core knows the same number.
 const int portBase = 47310;
 
 /// How many ports it may try, and the code can carry.
 const int portSlots = 8;
 
-/// How many ops the phone sends back in one answer.
-const int linkPage = 200;
+/// How many ops one page carries, either way.
+const int linkPage = 500;
 
-/// A browser this phone has pinned, after a reader compared six digits.
-class PairedBrowser {
-  const PairedBrowser({
+/// The most pages one catch-up asks for before it stops and says so.
+const int linkRounds = 25;
+
+/// How long a caller waits for the other device to pick up. A device that
+/// is not there is said quickly; nothing is lost by saying it.
+const Duration linkConnect = Duration(seconds: 4);
+
+/// How long it waits for an answer once connected: the other device may be
+/// merging a full page before it answers.
+const Duration linkPatience = Duration(seconds: 30);
+
+/// The one role a pinned device has today: **one of the reader's own**, whose
+/// record and this one's are the same record. Only an own device may trade
+/// ops. A friend, one day, gets a role and a key label of its own (ADR-0190).
+const String ownRole = 'own';
+
+/// The kind a browser gives, and the only kind that is not one of Saekhi's
+/// apps.
+const String browserKind = 'browser';
+
+/// Whether a device of [kind] is one of Saekhi's apps - a phone, a tablet, a
+/// laptop - whose record joining makes one with this one's. A kind this build
+/// has never heard of is treated as an app, because the warning that goes with
+/// one is the safer thing to show.
+bool isAppKind(String kind) => kind != browserKind;
+
+/// A plain word for a kind: what a device calls itself when it pairs.
+String kindName(String kind) => switch (kind) {
+  'phone' => 'Phone',
+  'tablet' => 'Tablet',
+  'laptop' => 'Laptop',
+  browserKind => 'Browser',
+  _ => 'Device',
+};
+
+/// The kind as a sentence names it: `the phone`, `the browser`.
+String theKind(String kind) => switch (kind) {
+  'phone' => 'the phone',
+  'tablet' => 'the tablet',
+  'laptop' => 'the laptop',
+  browserKind => 'the browser',
+  _ => 'the other device',
+};
+
+/// The kind as a sentence opens with it: `A phone`, `A browser`.
+String aKind(String kind) => switch (kind) {
+  'phone' => 'A phone',
+  'tablet' => 'A tablet',
+  'laptop' => 'A laptop',
+  browserKind => 'A browser',
+  _ => 'Another device',
+};
+
+/// What this device is: a phone, or a tablet when its shortest side is 600 or
+/// more - the same ruler the portrait lock in `main.dart` uses - and a laptop
+/// anywhere that is not a phone's system.
+String thisDeviceKind() {
+  if (!(Platform.isAndroid || Platform.isIOS)) return 'laptop';
+  final Iterable<FlutterView> views = PlatformDispatcher.instance.views;
+  if (views.isEmpty) return 'phone';
+  final FlutterView view = views.first;
+  final double shortest =
+      (view.physicalSize / view.devicePixelRatio).shortestSide;
+  return shortest >= 600 ? 'tablet' : 'phone';
+}
+
+String? _text(Map<String, dynamic> row, String key) {
+  final Object? value = row[key];
+  return value is String ? value : null;
+}
+
+int _whole(Map<String, dynamic> row, String key) =>
+    (row[key] is num ? (row[key] as num).toInt() : null) ?? 0;
+
+DateTime? _when(Map<String, dynamic> row, String key) => row[key] is num
+    ? DateTime.fromMillisecondsSinceEpoch((row[key] as num).toInt())
+    : null;
+
+/// A device this one has pinned, after a reader compared six digits on both.
+///
+/// Pins are mutual: the key both use is worked out from both public keys, so
+/// whichever device showed the code, either may call the other. Only the
+/// caller keeps cursors, so a pin made by listening holds zeros until this
+/// device calls.
+class Peer {
+  const Peer({
     required this.public,
     required this.name,
+    required this.kind,
+    this.role = ownRole,
     required this.at,
+    this.host,
+    this.port,
+    this.mineAfter = 0,
+    this.theirsAfter = 0,
+    this.reachedAt,
+    this.why,
   });
 
-  factory PairedBrowser.from(Map<String, dynamic> row) => PairedBrowser(
-    public: (row['public'] as String?) ?? '',
-    name: (row['name'] as String?) ?? 'A browser',
-    at: DateTime.fromMillisecondsSinceEpoch(
-      (row['at'] as num?)?.toInt() ?? 0,
-    ),
+  /// A row as link v2 writes it.
+  factory Peer.from(Map<String, dynamic> row) => Peer(
+    public: _text(row, 'public') ?? '',
+    name: _text(row, 'name') ?? kindName(_text(row, 'kind') ?? ''),
+    kind: _text(row, 'kind') ?? '',
+    role: _text(row, 'role') ?? '',
+    at: _when(row, 'at') ?? DateTime.fromMillisecondsSinceEpoch(0),
+    host: _text(row, 'host'),
+    port: row['port'] is num ? (row['port'] as num).toInt() : null,
+    mineAfter: _whole(row, 'mine_after'),
+    theirsAfter: _whole(row, 'theirs_after'),
+    reachedAt: _when(row, 'reached_at'),
+    why: _text(row, 'why'),
+  );
+
+  /// A row from before link v2, when a browser was the only thing that could
+  /// pair: `{public, name, at}`. It keeps its key, and stays one of the
+  /// reader's own.
+  factory Peer.fromV1(Map<String, dynamic> row) => Peer(
+    public: _text(row, 'public') ?? '',
+    name: _text(row, 'name') ?? 'A browser',
+    kind: browserKind,
+    at: _when(row, 'at') ?? DateTime.fromMillisecondsSinceEpoch(0),
   );
 
   /// Its public key, which is its identity. Not a secret.
   final String public;
 
-  /// What it called itself when it asked.
+  /// What it called itself when it paired.
   final String name;
+
+  /// `phone`, `tablet`, `laptop` or `browser`, as it said.
+  final String kind;
+
+  /// [ownRole] for every device paired today.
+  final String role;
 
   /// When it was pinned.
   final DateTime at;
 
+  /// Where it was last found, for a device this one calls. Null for one that
+  /// only ever called here, until its code is typed.
+  final String? host;
+  final int? port;
+
+  /// How far into this device's own log the other has taken.
+  final int mineAfter;
+
+  /// How far into the other device's log this one has taken.
+  final int theirsAfter;
+
+  /// When the two last traded ops.
+  final DateTime? reachedAt;
+
+  /// Why the last catch-up did not finish, or what is waiting for an update.
+  /// Null after one that brought everything across.
+  final String? why;
+
+  /// Whether it is one of Saekhi's apps rather than the browser extension.
+  bool get isApp => isAppKind(kind);
+
+  /// Whether this device knows where to call it.
+  bool get addressed => host != null && port != null;
+
+  Peer _with({
+    String? host,
+    int? port,
+    int? mineAfter,
+    int? theirsAfter,
+    DateTime? reachedAt,
+    required String? why,
+  }) => Peer(
+    public: public,
+    name: name,
+    kind: kind,
+    role: role,
+    at: at,
+    host: host ?? this.host,
+    port: port ?? this.port,
+    mineAfter: mineAfter ?? this.mineAfter,
+    theirsAfter: theirsAfter ?? this.theirsAfter,
+    reachedAt: reachedAt ?? this.reachedAt,
+    why: why,
+  );
+
+  /// After a round the other device answered: both cursors where the core put
+  /// them, and [waiting] - what is held back for an update - or nothing.
+  Peer caughtUp({
+    required int mineAfter,
+    required int theirsAfter,
+    required DateTime at,
+    String? waiting,
+  }) => _with(
+    mineAfter: mineAfter,
+    theirsAfter: theirsAfter,
+    reachedAt: at,
+    why: waiting,
+  );
+
+  /// After a call this device answered: the cursors are the caller's, so only
+  /// the time moves.
+  Peer answered(DateTime at) => _with(reachedAt: at, why: why);
+
+  /// After a catch-up that did not reach it. **The cursors stay**: nothing
+  /// moved that the other device did not take.
+  Peer missed(String why) => _with(why: why);
+
+  /// At a new address, from a code the reader typed. The key, and so the pin,
+  /// is unchanged: nobody is paired again.
+  Peer addressedAt(String host, int port) =>
+      _with(host: host, port: port, why: why);
+
   Map<String, Object?> toJson() => <String, Object?>{
     'public': public,
     'name': name,
+    'kind': kind,
+    'role': role,
     'at': at.millisecondsSinceEpoch,
+    'host': ?host,
+    'port': ?port,
+    'mine_after': mineAfter,
+    'theirs_after': theirsAfter,
+    'reached_at': ?reachedAt?.millisecondsSinceEpoch,
+    'why': ?why,
   };
 }
 
-/// This phone's key, and the browsers it trusts.
+/// This device's key, and the devices it trusts.
 ///
 /// **Never in the op log.** The log is exported as a backup and merged onto
 /// other devices; a secret in it would be a secret in every copy. It lives in a
 /// file of its own beside the log, which is app-private storage on both
 /// platforms.
-class LinkKeeper {
-  LinkKeeper(this.file, {Random? random}) : _random = random ?? Random.secure();
+///
+/// **Written whole or not at all**: to a file beside it, then renamed over it.
+/// A write cut off half way used to leave a file that would not read, and a
+/// file that will not read starts a new key - which un-pairs every device at
+/// once, with nothing to say why.
+class LinkKeeper extends ChangeNotifier {
+  LinkKeeper(this.file, {Random? random, this.kind = 'phone'})
+    : _random = random ?? Random.secure();
 
   /// Where the key and the pins are kept.
   final File file;
 
+  /// What this device is, as it tells another when they pair.
+  final String kind;
+
   final Random _random;
 
   String _secret = '';
-  List<PairedBrowser> _paired = const <PairedBrowser>[];
+  List<Peer> _peers = const <Peer>[];
+
+  /// What this device calls itself: a plain word for its kind.
+  String get name => kindName(kind);
 
   /// This device's 32-byte secret, made once and kept.
   String get secret => _secret;
 
-  /// The browsers pinned, most recently paired first.
-  List<PairedBrowser> get paired => _paired;
+  /// The devices pinned, most recently paired first.
+  List<Peer> get peers => _peers;
 
   /// Reads the file, or makes a key the first time.
   void load() {
+    bool rewrite = false;
     try {
       if (file.existsSync()) {
-        final Map<String, dynamic> held =
-            jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-        _secret = (held['secret'] as String?) ?? '';
-        _paired = <PairedBrowser>[
-          for (final Object? row in (held['paired'] as List?) ?? const <Object?>[])
-            if (row is Map<String, dynamic>) PairedBrowser.from(row),
+        final Object? held = jsonDecode(file.readAsStringSync());
+        if (held is! Map<String, dynamic>) {
+          throw const FormatException('link.json is not an object');
+        }
+        final int version = held['version'] is num
+            ? (held['version'] as num).toInt()
+            : 1;
+        // Before v2 the pins were `paired`, and every one was a browser.
+        final bool old = version < 2;
+        final Object? rows = old ? held['paired'] : held['peers'];
+        _secret = _text(held, 'secret') ?? '';
+        _peers = <Peer>[
+          for (final Object? row in rows is List ? rows : const <Object?>[])
+            if (row is Map<String, dynamic>)
+              if ((old ? Peer.fromV1(row) : Peer.from(row)) case final Peer peer
+                  when peer.public.isNotEmpty)
+                peer,
         ];
+        // Brought forward once, so the next build reads one shape. A file
+        // from a newer build is read as far as it can be and left alone.
+        rewrite = old;
       }
     } on Object {
-      // A file that will not read is a file with no key in it. Making a new one
-      // un-pairs every browser, which is recoverable by pairing again; refusing
-      // to start is not.
+      // Still possible - a disk fault, a file edited by hand. It is set aside
+      // rather than written over, so nothing is destroyed, and a new key
+      // starts: un-pairing is recoverable by pairing again; refusing to start
+      // is not.
+      _setAside();
       _secret = '';
-      _paired = const <PairedBrowser>[];
+      _peers = const <Peer>[];
     }
     if (_secret.length != 64) {
       _secret = fresh(32);
-      _save();
+      rewrite = true;
     }
+    if (rewrite) _save();
   }
 
   /// Fresh bytes as hex, from the platform CSPRNG — the core has none (ADR-0005).
@@ -116,25 +352,47 @@ class LinkKeeper {
     return out.toString();
   }
 
-  /// Whether a public key is one this phone accepts ops from.
-  bool knows(String public) =>
-      _paired.any((PairedBrowser b) => b.public == public);
+  /// The pinned device with this public key, if there is one.
+  Peer? peer(String public) {
+    for (final Peer p in _peers) {
+      if (p.public == public) return p;
+    }
+    return null;
+  }
 
-  /// Pins a browser. Only ever called after a reader said the digits match.
-  void pin(PairedBrowser browser) {
-    _paired = <PairedBrowser>[
-      browser,
-      for (final PairedBrowser b in _paired)
-        if (b.public != browser.public) b,
+  /// Whether a device may trade ops with this one: pinned, and one of the
+  /// reader's own. **The only gate on an exchange.**
+  bool mayExchange(String public) =>
+      public.isNotEmpty && peer(public)?.role == ownRole;
+
+  /// Pins a device. Only ever called after a reader said the digits match. A
+  /// device paired again starts its cursors over, which costs a longer first
+  /// catch-up and nothing else: the core skips what it already holds.
+  void pin(Peer peer) {
+    _peers = <Peer>[
+      peer,
+      for (final Peer p in _peers)
+        if (p.public != peer.public) p,
+    ];
+    _save();
+  }
+
+  /// Keeps what changed about a device already pinned - its cursors, its
+  /// address, when it was last reached - in its place. A device forgotten
+  /// while a catch-up was out stays forgotten.
+  void update(Peer peer) {
+    if (this.peer(peer.public) == null) return;
+    _peers = <Peer>[
+      for (final Peer p in _peers) p.public == peer.public ? peer : p,
     ];
     _save();
   }
 
   /// Forgets one. Its ops stay — only the key goes.
   void forget(String public) {
-    _paired = <PairedBrowser>[
-      for (final PairedBrowser b in _paired)
-        if (b.public != public) b,
+    _peers = <Peer>[
+      for (final Peer p in _peers)
+        if (p.public != public) p,
     ];
     _save();
   }
@@ -142,79 +400,120 @@ class LinkKeeper {
   void _save() {
     try {
       file.parent.createSync(recursive: true);
-      file.writeAsStringSync(
+      final File beside = File('${file.path}.tmp');
+      beside.writeAsStringSync(
         jsonEncode(<String, Object?>{
+          'version': 2,
           'secret': _secret,
-          'paired': <Object?>[for (final PairedBrowser b in _paired) b.toJson()],
+          'peers': <Object?>[for (final Peer p in _peers) p.toJson()],
         }),
         flush: true,
       );
+      // A rename within one folder is atomic: whoever reads next finds the
+      // old file whole or the new one whole, never half of either.
+      beside.renameSync(file.path);
     } on Object {
-      // Nothing to do and nothing to say: pairing still works for this run, and
-      // the reader pairs again after a restart.
+      // Nothing to do and nothing to say: pairing still works for this run,
+      // and the old file, whole, is still there for the next.
+    }
+    notifyListeners();
+  }
+
+  void _setAside() {
+    try {
+      if (file.existsSync()) file.renameSync('${file.path}.unreadable');
+    } on Object {
+      // Then it is written over, which is what happened before.
     }
   }
 }
 
-/// Whether an IPv4 address is one a home or office network hands out.
-///
-/// A public address on a phone is a carrier-grade NAT address or a tethering
-/// oddity, and a code pointing at one would send the browser somewhere that is
-/// not this phone.
-bool isPrivateV4(String address) {
-  final List<String> parts = address.split('.');
-  if (parts.length != 4) return false;
-  final List<int?> octets = <int?>[for (final String p in parts) int.tryParse(p)];
-  if (octets.any((int? o) => o == null || o < 0 || o > 255)) return false;
-  final int a = octets[0] ?? 0;
-  final int b = octets[1] ?? 0;
-  if (a == 10) return true;
-  if (a == 192 && b == 168) return true;
-  if (a == 172 && b >= 16 && b <= 31) return true;
-  // Link-local, which is what two devices fall back to with no router between
-  // them. Rare, and it works.
-  if (a == 169 && b == 254) return true;
-  return false;
+/// One address on one interface, as the platform listed it.
+typedef LinkInterface = ({String name, String address});
+
+/// Every address on every interface this device has. The core decides which
+/// one a code carries ([pickAddress]); this only lists.
+Future<List<LinkInterface>> systemInterfaces() async {
+  final List<NetworkInterface> faces = await NetworkInterface.list(
+    includeLoopback: false,
+  );
+  return <LinkInterface>[
+    for (final NetworkInterface face in faces)
+      for (final InternetAddress a in face.addresses)
+        (name: face.name, address: a.address),
+  ];
 }
 
-/// This phone's address on the local network, or null when it has none.
-///
-/// A phone on mobile data with no Wi-Fi has none, and the sheet then says so
-/// rather than showing a code that nothing can reach.
-Future<String?> lanAddress() async {
+/// The address the core picks from [found], or null when none can be reached
+/// from another device: never a carrier, VPN or loopback address, and a
+/// hotspot this device runs before a network it joined.
+String? pickAddress(Brain brain, List<LinkInterface> found) {
   try {
-    final List<NetworkInterface> interfaces = await NetworkInterface.list(
-      type: InternetAddressType.IPv4,
-      includeLoopback: false,
+    final Object? picked = jsonDecode(
+      brain.linkPick(
+        jsonEncode(<Object?>[
+          for (final LinkInterface f in found)
+            <String, Object?>{'name': f.name, 'address': f.address},
+        ]),
+      ),
     );
-    for (final NetworkInterface face in interfaces) {
-      for (final InternetAddress address in face.addresses) {
-        if (isPrivateV4(address.address)) return address.address;
-      }
-    }
+    if (picked is! Map<String, dynamic>) return null;
+    return _text(picked, 'address');
+  } on BrainError {
+    return null;
+  }
+}
+
+/// This device's address on the local network, or null when it has none.
+///
+/// A phone on mobile data with no Wi-Fi and no hotspot has none, and the sheet
+/// then says so rather than showing a code that nothing can reach.
+Future<String?> lanAddress(
+  Brain brain, {
+  Future<List<LinkInterface>> Function() interfaces = systemInterfaces,
+}) async => pickAddress(brain, await _listed(interfaces));
+
+Future<List<LinkInterface>> _listed(
+  Future<List<LinkInterface>> Function() interfaces,
+) async {
+  try {
+    return await interfaces();
   } on Object {
     // Some platforms refuse to enumerate. No address is an answer this handles.
+    return const <LinkInterface>[];
   }
-  return null;
 }
 
-/// A browser part-way through pairing: it has said hello, and may not have
-/// revealed its nonce yet.
+/// A device part-way through pairing with this one, as the listener sees it:
+/// it has said hello, and may not have revealed its nonce yet.
 class _Pending {
-  _Pending({required this.public, required this.name, required this.nonce});
+  _Pending({
+    required this.public,
+    required this.name,
+    required this.kind,
+    required this.nonce,
+  });
 
   final String public;
   final String name;
+  final String kind;
 
-  /// This phone's nonce, committed to before the browser revealed its own.
+  /// This device's nonce, committed to before the caller revealed its own.
   final String nonce;
 
   String? theirNonce;
 }
 
-/// What the pairing sheet is showing right now.
+/// What the code half of the sheet is showing right now.
 class LinkState {
-  const LinkState({this.code, this.host, this.digits, this.asking, this.fault});
+  const LinkState({
+    this.code,
+    this.host,
+    this.digits,
+    this.asking,
+    this.askingKind,
+    this.fault,
+  });
 
   /// The code to show, once the listener is up.
   final String? code;
@@ -222,21 +521,39 @@ class LinkState {
   /// The address it points at, for the line under the code.
   final String? host;
 
-  /// Six digits to compare, once a browser has revealed its nonce.
+  /// Six digits to compare, once a device has revealed its nonce.
   final String? digits;
 
-  /// What that browser calls itself.
+  /// What that device calls itself.
   final String? asking;
+
+  /// What kind of device it said it is.
+  final String? askingKind;
 
   /// Why there is no code: no network, or no free port.
   final String? fault;
+
+  /// Whether the device asking is one of Saekhi's apps, so that saying They
+  /// match makes one record of two.
+  bool get askingIsApp => askingKind != null && isAppKind(askingKind ?? '');
 }
 
-/// The phone's side of the link.
-class LinkListener {
-  LinkListener({required this.keeper, required this.brain, this.onChanged});
+/// This device's listening side of the link.
+///
+/// **Notifies** when what the sheet draws changes - the code is up, a device
+/// is asking, digits arrived - so the sheet redraws without re-reading the
+/// whole core. [onChanged] is for the core: it is called for the same, and
+/// after an exchange that changed the log.
+class LinkListener extends ChangeNotifier {
+  LinkListener({
+    required this.keeper,
+    required this.brain,
+    this.onChanged,
+    this.interfaces = systemInterfaces,
+    this.address,
+  });
 
-  /// This phone's key and pins.
+  /// This device's key and pins.
   final LinkKeeper keeper;
 
   /// The open core. Every answer is the core's; this only carries bytes.
@@ -246,128 +563,197 @@ class LinkListener {
   /// changes, so the screen re-reads.
   final void Function()? onChanged;
 
+  /// Where the addresses come from. A test hands over its own list.
+  final Future<List<LinkInterface>> Function() interfaces;
+
+  /// An address to listen at instead of the one the core picks - for a test
+  /// that pairs two cores over loopback, which the core rightly never picks.
+  final Future<String?> Function()? address;
+
   HttpServer? _server;
   String? _host;
   int _slot = 0;
   _Pending? _pending;
   String? _digits;
+  String? _fault;
 
-  /// True only while the pairing sheet is open. A browser that says hello at
-  /// any other time is refused: pairing needs a person looking at the phone.
+  /// Bumped by every [stop], so a [start] still waiting on the network when
+  /// the app left - or the core was replaced - does not carry on after it.
+  int _generation = 0;
+
+  /// True only while this device is showing its code. A device that says
+  /// hello at any other time is refused: pairing needs a person looking at
+  /// this screen. The sheet sets it and clears it; leaving the app stops the
+  /// listener but does not clear it, so coming back to a code still on screen
+  /// answers again.
   bool pairing = false;
 
   /// Whether the listener is up.
   bool get listening => _server != null;
 
+  /// The port it is listening on, while it is.
+  int? get port => _server == null ? null : portBase + _slot;
+
   /// What the sheet should draw.
   LinkState get state {
-    if (_server == null || _host == null) {
-      return const LinkState(
-        fault: 'This phone is not on a local network, so there is nothing for a '
-            'browser to reach. Join the Wi-Fi the computer is on.',
+    final String? host = _host;
+    if (_server == null || host == null) {
+      return LinkState(
+        fault:
+            _fault ??
+            'This ${keeper.kind} is not on a local network, so there is '
+                'nothing for another device to reach. Join the same Wi-Fi as '
+                'the other device, or turn on a hotspot on one and join it '
+                'from the other.',
       );
     }
-    final String code =
-        (jsonDecode(brain.linkWhere(_host ?? '', _slot)) as Map<String, dynamic>)['code']
-            as String;
+    final Object? where = jsonDecode(brain.linkWhere(host, _slot));
     return LinkState(
-      code: code,
-      host: _host,
+      code: where is Map<String, dynamic> ? _text(where, 'code') : null,
+      host: host,
       digits: _digits,
       asking: _pending?.name,
+      askingKind: _pending?.kind,
     );
+  }
+
+  void _changed() {
+    notifyListeners();
+    onChanged?.call();
   }
 
   /// Starts listening, if it can. Does nothing when it already is.
   Future<void> start() async {
     if (_server != null) return;
-    final String? host = await lanAddress();
+    final int generation = _generation;
+    final String? host;
+    final Future<String?> Function()? given = address;
+    if (given != null) {
+      host = await given();
+    } else {
+      final List<LinkInterface> found = await _listed(interfaces);
+      if (generation != _generation) return;
+      host = pickAddress(brain, found);
+    }
+    if (generation != _generation || _server != null) return;
     if (host == null) {
-      onChanged?.call();
+      _fault = null;
+      _changed();
       return;
     }
 
     for (int slot = 0; slot < portSlots; slot++) {
       try {
-        // Bound to every interface, because the address the browser dials is
-        // this phone's address on the network rather than one this process
-        // chooses. The reader has to be looking at the code for anything to
-        // happen at all, and nothing is accepted from a browser that is not
-        // pinned.
+        // Bound to every interface, because the address the other device
+        // dials is this one's address on the network rather than one this
+        // process chooses. The reader has to be looking at the code for
+        // pairing to happen at all, and nothing is accepted from a device
+        // that is not pinned.
         final HttpServer server = await HttpServer.bind(
           InternetAddress.anyIPv4,
           portBase + slot,
           shared: false,
         );
+        if (generation != _generation || _server != null) {
+          await server.close(force: true);
+          return;
+        }
         _server = server;
         _host = host;
         _slot = slot;
+        _fault = null;
         server.listen(_handle, onError: (Object _) {});
-        onChanged?.call();
+        _changed();
         return;
       } on SocketException {
         continue; // That port is taken. Try the next of the eight.
       }
     }
-    onChanged?.call();
+    _fault =
+        'Another app is holding the ports Saekhi listens on, so there is no '
+        'code to show. Close it, or restart this ${keeper.kind}, and try again.';
+    _changed();
   }
 
   /// Stops listening and forgets anything half-paired.
   Future<void> stop() async {
+    _generation++;
     final HttpServer? server = _server;
     _server = null;
     _host = null;
     _pending = null;
     _digits = null;
-    pairing = false;
     await server?.close(force: true);
   }
 
-  /// The reader says the digits match. **The only thing that pins a key.**
+  /// The reader says the digits match. **The only thing on this side that
+  /// pins a key.**
   void confirm() {
     final _Pending? asking = _pending;
     if (asking == null) return;
     keeper.pin(
-      PairedBrowser(
+      Peer(
         public: asking.public,
         name: asking.name,
+        kind: asking.kind,
         at: DateTime.now(),
       ),
     );
     _pending = null;
     _digits = null;
-    onChanged?.call();
+    _changed();
   }
 
   /// The reader says they do not match, or changes their mind. Nothing is kept.
   void refuse() {
     _pending = null;
     _digits = null;
-    onChanged?.call();
+    _changed();
   }
 
   Future<void> _handle(HttpRequest request) async {
     try {
       // A web page in the same browser could dial this address; an extension
-      // service worker sends its own origin, and a page sends the site's. Only
-      // the extension is answered.
+      // service worker sends its own origin, a page sends the site's, and
+      // another app sends none. Only the extension and apps are answered.
       // Every one of these is `await`ed rather than returned bare: a bare
       // `return future` inside `try` leaves the try before the future
       // completes, so a failure inside one of them would escape this catch and
-      // the dialling browser would get no reply at all instead of the 400 the
+      // the dialling device would get no reply at all instead of the 400 the
       // catch exists to send.
       final String? origin = request.headers.value('origin');
       if (origin != null && !origin.startsWith('chrome-extension://')) {
         return await _say(request, HttpStatus.forbidden, 'not for web pages');
       }
 
+      final String path = request.uri.path;
+      // **Link v1 is refused by name**, before anything is read. Its body
+      // would not open here anyway, and "did not open" would send somebody
+      // looking for a stranger on their network when what they need is an
+      // update.
+      if (path.startsWith('/link/v1/')) {
+        await request.drain<void>();
+        request.response.headers.set('upgrade', 'link/v2');
+        return await _say(
+          request,
+          HttpStatus.upgradeRequired,
+          'this device speaks link v2 - update Saekhi on the other device',
+        );
+      }
+
+      final int generation = _generation;
       final String body = await utf8.decoder.bind(request).join();
-      switch (request.uri.path) {
-        case '/link/v1/hello':
+      // Stopped while the body was arriving - the app left, or the core is
+      // being replaced and may already be closed. Nothing more is touched.
+      if (generation != _generation) {
+        return await _say(request, HttpStatus.serviceUnavailable, 'stopped');
+      }
+      switch (path) {
+        case '/link/v2/hello':
           return await _hello(request, body);
-        case '/link/v1/reveal':
+        case '/link/v2/reveal':
           return await _reveal(request, body);
-        case '/link/v1/exchange':
+        case '/link/v2/exchange':
           return await _exchange(request, body);
         default:
           return await _say(request, HttpStatus.notFound, 'no such path');
@@ -377,60 +763,76 @@ class LinkListener {
     }
   }
 
-  /// Step one: the browser's key, and this phone's commitment to its nonce.
+  /// Step one: the caller's key, name and kind, and this device's commitment
+  /// to its nonce, name and kind.
   Future<void> _hello(HttpRequest request, String body) async {
     if (!pairing) {
       return _say(
         request,
         HttpStatus.locked,
-        'open Your browser on the phone to pair',
+        'this device is not showing its code - open Your devices on it and '
+        'tap Show my code',
       );
     }
-    final Map<String, dynamic> said = jsonDecode(body) as Map<String, dynamic>;
-    final String public = (said['public'] as String?) ?? '';
-    final String name = (said['name'] as String?) ?? 'A browser';
+    final Object? said = jsonDecode(body);
+    if (said is! Map<String, dynamic>) {
+      return _say(request, HttpStatus.badRequest, 'hello is not an object');
+    }
+    final String public = _text(said, 'public') ?? '';
+    // The browser was the only caller before v2, and said no kind.
+    final String kind = _text(said, 'kind') ?? browserKind;
+    final String name = _text(said, 'name') ?? kindName(kind);
 
     final _Pending asking = _Pending(
       public: public,
       name: name,
+      kind: kind,
       nonce: keeper.fresh(32),
     );
-    // Committed before the browser has revealed anything, which is what makes
+    // Committed before the caller has revealed anything, which is what makes
     // the digits worth comparing.
-    final String committed = brain.linkCommit(keeper.secret, public, asking.nonce);
+    final Object? committed = jsonDecode(
+      brain.linkCommit(keeper.secret, public, asking.nonce),
+    );
     _pending = asking;
     _digits = null;
-    onChanged?.call();
+    _changed();
 
-    final Map<String, dynamic> reply =
-        jsonDecode(committed) as Map<String, dynamic>;
     return _say(
       request,
       HttpStatus.ok,
-      jsonEncode(<String, Object?>{...reply, 'name': 'Your phone'}),
+      jsonEncode(<String, Object?>{
+        if (committed is Map<String, dynamic>) ...committed,
+        'name': keeper.name,
+        'kind': keeper.kind,
+      }),
     );
   }
 
-  /// Step two: the browser's nonce, and then this phone's. Both screens can now
-  /// work out the same six digits.
+  /// Step two: the caller's nonce, and then this device's. Both screens can
+  /// now work out the same six digits.
   Future<void> _reveal(HttpRequest request, String body) async {
     final _Pending? asking = _pending;
-    final Map<String, dynamic> said = jsonDecode(body) as Map<String, dynamic>;
-    if (!pairing || asking == null || asking.public != (said['public'] as String?)) {
+    final Object? said = jsonDecode(body);
+    if (!pairing ||
+        asking == null ||
+        said is! Map<String, dynamic> ||
+        asking.public != _text(said, 'public')) {
       return _say(request, HttpStatus.forbidden, 'say hello first');
     }
 
-    asking.theirNonce = (said['nonce'] as String?) ?? '';
-    final Map<String, dynamic> shown = jsonDecode(
+    asking.theirNonce = _text(said, 'nonce') ?? '';
+    final Object? mine = jsonDecode(brain.linkPublic(keeper.secret));
+    final Object? shown = jsonDecode(
       brain.linkDigits(
         asking.public,
-        jsonDecode(brain.linkPublic(keeper.secret))['public'] as String,
+        mine is Map<String, dynamic> ? _text(mine, 'public') ?? '' : '',
         asking.theirNonce ?? '',
         asking.nonce,
       ),
-    ) as Map<String, dynamic>;
-    _digits = shown['digits'] as String?;
-    onChanged?.call();
+    );
+    _digits = shown is Map<String, dynamic> ? _text(shown, 'digits') : null;
+    _changed();
 
     return _say(
       request,
@@ -439,22 +841,31 @@ class LinkListener {
     );
   }
 
-  /// The exchange itself, from a browser this phone pinned.
+  /// The exchange itself, from one of the reader's own devices.
   Future<void> _exchange(HttpRequest request, String body) async {
     final String from = request.headers.value('x-link-from') ?? '';
-    if (!keeper.knows(from)) {
-      return _say(request, HttpStatus.forbidden, 'this browser is not paired');
+    if (!keeper.mayExchange(from)) {
+      return _say(
+        request,
+        HttpStatus.forbidden,
+        'this device is not paired with that one',
+      );
     }
 
     // Merged, written through and answered by the core. A call that does not
-    // open — a changed byte, another browser's key — throws here and is refused
-    // whole, which is the only safe answer to an op log.
-    final Map<String, dynamic> answered = jsonDecode(
+    // open — a changed byte, another device's key, a v1 body — throws here and
+    // is refused whole, which is the only safe answer to an op log.
+    final Object? answered = jsonDecode(
       brain.linkAnswer(keeper.secret, from, keeper.fresh(24), body, linkPage),
-    ) as Map<String, dynamic>;
+    );
+    final Map<String, dynamic> reply = answered is Map<String, dynamic>
+        ? answered
+        : const <String, dynamic>{};
 
-    if (((answered['merged'] as num?)?.toInt() ?? 0) > 0) onChanged?.call();
-    return _say(request, HttpStatus.ok, (answered['body'] as String?) ?? '');
+    final Peer? peer = keeper.peer(from);
+    if (peer != null) keeper.update(peer.answered(DateTime.now()));
+    if (_whole(reply, 'merged') > 0) _changed();
+    return _say(request, HttpStatus.ok, _text(reply, 'body') ?? '');
   }
 
   Future<void> _say(HttpRequest request, int status, String body) async {
@@ -462,5 +873,475 @@ class LinkListener {
     request.response.headers.contentType = ContentType.text;
     request.response.write(body);
     await request.response.close();
+  }
+}
+
+/// A device part-way through joining, as the caller sees it: found by its
+/// code, greeted, its nonce checked against its promise, and showing digits
+/// this reader has not compared yet. **Nothing is pinned.**
+class Joining {
+  const Joining({
+    required this.host,
+    required this.port,
+    required this.public,
+    required this.name,
+    required this.kind,
+    required this.digits,
+  });
+
+  final String host;
+  final int port;
+  final String public;
+  final String name;
+  final String kind;
+
+  /// The six digits to compare with the other screen.
+  final String digits;
+
+  /// Whether it is one of Saekhi's apps, so that They match makes one record
+  /// of two. Always so today: a browser cannot listen.
+  bool get isApp => isAppKind(kind);
+}
+
+/// How one catch-up went.
+class Reach {
+  const Reach({required this.reached, this.sent = 0, this.took = 0, this.said});
+
+  /// Whether the other device answered at least once.
+  final bool reached;
+
+  /// How many ops went across, and how many came back and were kept.
+  final int sent;
+  final int took;
+
+  /// The sentence to show, when there is one: why it did not reach, what is
+  /// waiting for an update, or that there is more to bring across.
+  final String? said;
+}
+
+/// A refusal already worded for the reader.
+class LinkTrouble implements Exception {
+  const LinkTrouble(this.said);
+
+  final String said;
+
+  @override
+  String toString() => said;
+}
+
+/// The other device answered, and not with a yes.
+class _Refused implements Exception {
+  const _Refused(this.status, this.body);
+
+  final int status;
+  final String body;
+
+  @override
+  String toString() => 'the other device answered $status: $body';
+}
+
+/// [said] with a capital, as the first words of a sentence.
+String _opened(String said) =>
+    said.isEmpty ? said : said[0].toUpperCase() + said.substring(1);
+
+/// [said] as a whole sentence: a capital, and a full stop.
+String _sentence(String said) {
+  final String trimmed = said.trim();
+  if (trimmed.isEmpty) return trimmed;
+  final String opened = trimmed[0].toUpperCase() + trimmed.substring(1);
+  return opened.endsWith('.') ? opened : '$opened.';
+}
+
+/// What went wrong, as a sentence the reader can act on, about [other] (`the
+/// phone`). [fresh] is true for a device never reached yet, where a refusal
+/// means the other screen has not said They match.
+///
+/// What is kept is the same every time and the sheet says it once: no cursor
+/// moves unless an answer was taken, so trying again costs nothing.
+String linkSaid(
+  Object error, {
+  String other = 'the other device',
+  bool fresh = false,
+}) {
+  final String named = _opened(other);
+  if (error is LinkTrouble) return error.said;
+  if (error is _Refused) {
+    switch (error.status) {
+      case HttpStatus.forbidden:
+        return fresh
+            ? 'Waiting for $other to tap They match. Then tap Catch up here.'
+            : '$named does not know this device any more. Forget it here and '
+                  'pair the two again.';
+      case HttpStatus.locked:
+        return '$named is not showing its code. Open Your devices there, tap '
+            'Show my code, and try again.';
+      case HttpStatus.notFound:
+      case HttpStatus.upgradeRequired:
+        return '$named has an older Saekhi. Update Saekhi there, then try '
+            'again.';
+      case HttpStatus.serviceUnavailable:
+        return '$named closed Saekhi while this was being sent. Open it '
+            'there, then try again.';
+    }
+    return _fromCore(error.body, other) ??
+        '$named could not take this: ${_sentence(error.body)}';
+  }
+  if (error is BrainError) {
+    return _fromCore(error.message, other) ?? _sentence(error.message);
+  }
+  if (error is SocketException ||
+      error is TimeoutException ||
+      error is HttpException) {
+    return 'Could not reach $other. Open Saekhi on it, on the same Wi-Fi as '
+        'this one, and try again. If its code has changed, type the new one.';
+  }
+  return _sentence('$error');
+}
+
+/// The core's refusals that a reader needs worded differently - with the
+/// device named and what to do. The rest of the core's sentences are already
+/// written for a person and pass through.
+String? _fromCore(String said, String other) {
+  final String named = _opened(other);
+  if (said.contains('did not open')) {
+    return 'What came back did not open: it was changed on the way, or it is '
+        'not from $other. Nothing was taken.';
+  }
+  if (said.contains('newer Saekhi')) {
+    return '$named has a newer Saekhi. Update Saekhi on this device to get '
+        'its changes. Nothing was taken.';
+  }
+  if (said.contains('could not be read here')) {
+    return "$named's changes could not be read here, so none were taken. "
+        'Update Saekhi on both.';
+  }
+  // The core's own words, without the boundary's name in front of them.
+  final int colon = said.indexOf('): ');
+  if (said.startsWith('BrainError(') && colon > 0) {
+    return _sentence(said.substring(colon + 3));
+  }
+  return null;
+}
+
+/// This device calling another of the reader's (link v2): joining one by its
+/// code, and catching up with one already pinned.
+///
+/// **By tap only**, and once right after pairing. A catch-up asks for pages
+/// of [linkPage] until neither side has more, at most [linkRounds] of them,
+/// and **saves both cursors after every page** - the ops behind them are
+/// already on disk, because the core writes what it took through before it
+/// hands the cursors back. A catch-up cut off half way costs only the page it
+/// was on.
+class LinkCaller {
+  LinkCaller({required this.keeper, required this.brain, this.onChanged});
+
+  /// This device's key and pins, shared with the listener.
+  final LinkKeeper keeper;
+
+  /// The open core.
+  final Brain brain;
+
+  /// Called after a page changed the log, so the screen re-reads.
+  final void Function()? onChanged;
+
+  final Set<HttpClient> _open = <HttpClient>{};
+  final Set<String> _reaching = <String>{};
+  bool _stopped = false;
+
+  /// Whether a catch-up with this device is running now.
+  bool reaching(String public) => _reaching.contains(public);
+
+  /// Stops for good: whatever is in flight is cut off and touches nothing
+  /// after. Called where the listener stops, before the core is closed.
+  void stop() {
+    _stopped = true;
+    for (final HttpClient http in _open.toList()) {
+      http.close(force: true);
+    }
+    _open.clear();
+  }
+
+  /// Refuses to start anything once stopped: the core behind it may be gone.
+  void _check() {
+    if (_stopped) {
+      throw const LinkTrouble('Saekhi is starting again. Try once it is open.');
+    }
+  }
+
+  String get _mine {
+    final Object? said = jsonDecode(brain.linkPublic(keeper.secret));
+    return said is Map<String, dynamic> ? _text(said, 'public') ?? '' : '';
+  }
+
+  /// Finds the device behind a typed code, greets it, checks the nonce it
+  /// reveals against the one it promised, and comes back with the six digits
+  /// to compare. Throws a [LinkTrouble] with a sentence to show.
+  Future<Joining> join(String code) async {
+    _check();
+    try {
+      final Map<String, dynamic> found = _object(brain.linkFind(code));
+      final String host = _text(found, 'host') ?? '';
+      final int port = _whole(found, 'port');
+      final String mine = _mine;
+      final String myNonce = keeper.fresh(32);
+
+      final Map<String, dynamic> hello = _object(
+        await _post(
+          host,
+          port,
+          'hello',
+          jsonEncode(<String, Object?>{
+            'public': mine,
+            'name': keeper.name,
+            'kind': keeper.kind,
+          }),
+          mine,
+        ),
+      );
+      _check();
+      final Map<String, dynamic> revealed = _object(
+        await _post(
+          host,
+          port,
+          'reveal',
+          jsonEncode(<String, Object?>{'public': mine, 'nonce': myNonce}),
+          mine,
+        ),
+      );
+      _check();
+
+      final String public = _text(hello, 'public') ?? '';
+      // Refused outright when the other device revealed a nonce other than
+      // the one it committed to. That is not a typo; it is somebody in the
+      // middle.
+      final Map<String, dynamic> shown = _object(
+        brain.linkCheckedDigits(
+          _text(hello, 'commit') ?? '',
+          mine,
+          public,
+          myNonce,
+          _text(revealed, 'nonce') ?? '',
+        ),
+      );
+      final String kind = _text(hello, 'kind') ?? 'phone';
+      return Joining(
+        host: host,
+        port: port,
+        public: public,
+        name: _text(hello, 'name') ?? kindName(kind),
+        kind: kind,
+        digits: _text(shown, 'digits') ?? '',
+      );
+    } on LinkTrouble {
+      rethrow;
+    } on Object catch (error) {
+      // Only a reveal is refused this way while joining: another device said
+      // hello in between, or the code was hidden. Nothing was pinned.
+      if (error is _Refused && error.status == HttpStatus.forbidden) {
+        throw const LinkTrouble(
+          'The other device stopped answering this one part way, or another '
+          'device asked at the same moment. Nothing was paired. Try again.',
+        );
+      }
+      throw LinkTrouble(linkSaid(error));
+    }
+  }
+
+  /// The reader says the digits match. **The only thing on this side that
+  /// pins a key**, and then the one catch-up that is not a tap.
+  Future<Reach> confirm(Joining joining) {
+    keeper.pin(
+      Peer(
+        public: joining.public,
+        name: joining.name,
+        kind: joining.kind,
+        at: DateTime.now(),
+        host: joining.host,
+        port: joining.port,
+      ),
+    );
+    onChanged?.call();
+    return catchUp(joining.public);
+  }
+
+  /// Points a pinned device at the address in a code the reader typed - its
+  /// network changed, or it only ever called here - and catches up. **Nothing
+  /// is paired again**: the key decides who it is, not the address.
+  Future<Reach> reachAt(String public, String code) async {
+    final Peer? peer = keeper.peer(public);
+    if (peer == null) {
+      return const Reach(
+        reached: false,
+        said: 'That device is not paired any more.',
+      );
+    }
+    try {
+      _check();
+      final Map<String, dynamic> found = _object(brain.linkFind(code));
+      keeper.update(
+        peer.addressedAt(_text(found, 'host') ?? '', _whole(found, 'port')),
+      );
+    } on Object catch (error) {
+      return Reach(
+        reached: false,
+        said: linkSaid(error, other: theKind(peer.kind)),
+      );
+    }
+    return catchUp(public);
+  }
+
+  /// Trades ops with a pinned device until neither has more.
+  Future<Reach> catchUp(String public) async {
+    final Peer? pinned = keeper.peer(public);
+    if (pinned == null) {
+      return const Reach(
+        reached: false,
+        said: 'That device is not paired any more.',
+      );
+    }
+    Peer peer = pinned;
+    final String other = theKind(peer.kind);
+    final String? host = peer.host;
+    final int? port = peer.port;
+    if (host == null || port == null) {
+      return Reach(
+        reached: false,
+        said:
+            'This ${keeper.kind} does not know where $other is yet. Tap Show '
+            'my code on $other, then type its code here.',
+      );
+    }
+    if (_stopped || !_reaching.add(public)) {
+      return const Reach(reached: false);
+    }
+
+    final bool fresh = peer.reachedAt == null;
+    int sent = 0;
+    int took = 0;
+    bool more = true;
+    bool reached = false;
+    String? waiting;
+    try {
+      final String mine = _mine;
+      for (int round = 0; round < linkRounds && more; round++) {
+        final Peer now = peer;
+        final Map<String, dynamic> call = _object(
+          brain.linkCall(
+            keeper.secret,
+            public,
+            keeper.fresh(24),
+            now.mineAfter,
+            now.theirsAfter,
+            linkPage,
+          ),
+        );
+        final String body = await _post(
+          host,
+          port,
+          'exchange',
+          _text(call, 'body') ?? '',
+          mine,
+        );
+        // The core may already be closed behind a stop: touch nothing.
+        if (_stopped) return const Reach(reached: false);
+
+        // Written through by the core before it answers, so the cursors
+        // below never run ahead of what is on disk.
+        final Map<String, dynamic> taken = _object(
+          brain.linkTake(
+            keeper.secret,
+            public,
+            jsonEncode(call['ticket']),
+            body,
+          ),
+        );
+        reached = true;
+        // An older device takes none of this page (held "mine"): it was
+        // offered, not sent.
+        if (taken['held'] != 'mine') sent += _whole(call, 'sending');
+        final int merged = _whole(taken, 'merged');
+        took += merged;
+        more = taken['more'] == true;
+        final String say = _text(taken, 'say') ?? '';
+        waiting = say.isEmpty ? null : say;
+
+        peer = now.caughtUp(
+          mineAfter: _whole(taken, 'mine_after'),
+          theirsAfter: _whole(taken, 'theirs_after'),
+          at: DateTime.now(),
+          waiting: waiting,
+        );
+        keeper.update(peer);
+        if (merged > 0) onChanged?.call();
+      }
+    } on Object catch (error) {
+      if (_stopped) return const Reach(reached: false);
+      final String why = linkSaid(
+        error,
+        other: other,
+        fresh: fresh && !reached,
+      );
+      // The latest saved row, so a forget in the meantime stands.
+      final Peer? still = keeper.peer(public);
+      if (still != null) keeper.update(still.missed(why));
+      return Reach(reached: reached, sent: sent, took: took, said: why);
+    } finally {
+      _reaching.remove(public);
+    }
+
+    return Reach(
+      reached: true,
+      sent: sent,
+      took: took,
+      said:
+          waiting ??
+          (more ? 'There is more to bring across. Tap Catch up again.' : null),
+    );
+  }
+
+  Map<String, dynamic> _object(String json) {
+    final Object? said = jsonDecode(json);
+    if (said is Map<String, dynamic>) return said;
+    throw const FormatException(
+      'the core answered with something other than an object',
+    );
+  }
+
+  /// One request to the other device. Throws a [_Refused] for any answer but
+  /// a yes, and the socket's own error when nothing answered.
+  Future<String> _post(
+    String host,
+    int port,
+    String step,
+    String body,
+    String from,
+  ) async {
+    _check();
+    final HttpClient http = HttpClient()..connectionTimeout = linkConnect;
+    _open.add(http);
+    try {
+      final HttpClientRequest request = await http
+          .postUrl(
+            Uri(scheme: 'http', host: host, port: port, path: '/link/v2/$step'),
+          )
+          .timeout(linkPatience);
+      request.headers.contentType = ContentType.text;
+      request.headers.set('x-link-from', from);
+      request.write(body);
+      final HttpClientResponse response = await request.close().timeout(
+        linkPatience,
+      );
+      final String text = await utf8.decoder
+          .bind(response)
+          .join()
+          .timeout(linkPatience);
+      if (response.statusCode != HttpStatus.ok) {
+        throw _Refused(response.statusCode, text);
+      }
+      return text;
+    } finally {
+      _open.remove(http);
+      http.close(force: true);
+    }
   }
 }

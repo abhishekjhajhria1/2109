@@ -25,7 +25,7 @@ import '../design/hue.dart';
 import '../shell/navbar.dart';
 import '../shell/shell.dart';
 import 'assistant.dart';
-import 'browser.dart';
+import 'devices.dart';
 import 'capture.dart';
 import 'card.dart';
 import 'health.dart';
@@ -316,11 +316,11 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         open: (BuildContext c) => showSettings(c, at: SettingsGroup.connectors),
       ),
       Door(
-        name: 'Your browser',
+        name: 'Your devices',
         glyph: Glyphs.window,
         hue: Hue.cyan,
-        also: 'extension chrome pair laptop',
-        open: showBrowser,
+        also: 'browser extension chrome pair phone tablet laptop join sync',
+        open: showDevices,
       ),
       Door(
         name: 'Privacy',

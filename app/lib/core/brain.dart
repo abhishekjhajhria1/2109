@@ -312,6 +312,42 @@ typedef _AnswerD =
       int,
     );
 
+/// `(handle, a, b, c, d, e)` — the caller's checked digits: a commitment,
+/// two keys and two nonces, all hex (link v2).
+typedef _FiveTextC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _FiveTextD = _FiveTextC;
+
+/// `(handle, secret, listener, nonce, mine_after, theirs_after, limit)` — a
+/// call to a paired listener. The two cursors are `uint64_t`.
+typedef _CallC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Uint64,
+      Uint64,
+      Uint32,
+    );
+typedef _CallD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+      int,
+      int,
+    );
+
 /// `(handle, op_id, at_ms, text, instant_ms)` — an op about one thing and a
 /// moment: a reminder names a capture and when to bring it back.
 typedef _InstantOpC =
@@ -2833,17 +2869,19 @@ class Brain {
   void triage(String capture, String state, DateTime at) =>
       append(_twoTextOp('brain_capture_triaged_op', capture, state, at));
 
-  // ---- the browser on the same network (ADR-0069) ----
+  // ---- another of the reader's devices on the same network (ADR-0069, v2) ----
   //
-  // The phone listens and the browser calls. Keys and nonces cross as hex and
-  // sealed bodies as base64, and every one of these answers is the core's.
+  // One device listens and shows a code; the other types it and calls. A
+  // browser only calls; a phone listens, and since v2 calls another phone too.
+  // Keys and nonces cross as hex and sealed bodies as base64, and every one of
+  // these answers is the core's.
 
-  /// This phone's public key, from the secret it keeps. `{"public": hex}`.
+  /// This device's public key, from the secret it keeps. `{"public": hex}`.
   String linkPublic(String secretHex) =>
       _withText('brain_link_public', secretHex);
 
-  /// This phone's commitment to a pairing nonce, made before it has seen the
-  /// browser's. `{"public": hex, "commit": hex}`.
+  /// The listener's commitment to a pairing nonce, made before it has seen the
+  /// caller's. `{"public": hex, "commit": hex}`.
   String linkCommit(
     String secretHex,
     String callerPublicHex,
@@ -2864,7 +2902,7 @@ class Brain {
     listenerNonceHex,
   );
 
-  /// The code to show for where this phone is listening. `{"code": "ABCD-EFGH"}`.
+  /// The code to show for where this device is listening. `{"code": "ABCD-EFGH"}`.
   String linkWhere(String host, int slot) {
     final Pointer<Utf8> cHost = host.toNativeUtf8();
     try {
@@ -2881,12 +2919,117 @@ class Brain {
     }
   }
 
-  /// Answers a pinned browser's sealed call: merges its ops, writes them
-  /// through, and seals a page of this phone's own.
+  /// Which address the code should carry, from every interface this device
+  /// found: `[{"name": "wlan0", "address": "192.168.1.20"}, ...]`.
+  /// `{"address": "192.168.43.1"}`, or `{"address": null}` when none can be
+  /// reached from another device. The ranking is the core's: never a carrier,
+  /// VPN or loopback address, and the hotspot first.
+  String linkPick(String candidatesJson) =>
+      _withText('brain_link_pick', candidatesJson);
+
+  /// Where a typed code points. `{"host": "192.168.1.20", "port": 47312}`.
+  /// Throws a [BrainError] that says so when the code has a typo in it.
+  String linkFind(String code) => _withText('brain_link_find', code);
+
+  /// The six digits as the caller works them out, only after checking that
+  /// the listener revealed the nonce it committed to. `{"digits": "042 917"}`.
+  /// A broken promise throws: nothing may be pinned.
+  String linkCheckedDigits(
+    String commitHex,
+    String callerPublicHex,
+    String listenerPublicHex,
+    String callerNonceHex,
+    String listenerNonceHex,
+  ) {
+    final List<Pointer<Utf8>> args = <Pointer<Utf8>>[
+      for (final String s in <String>[
+        commitHex,
+        callerPublicHex,
+        listenerPublicHex,
+        callerNonceHex,
+        listenerNonceHex,
+      ])
+        s.toNativeUtf8(),
+    ];
+    try {
+      return _take(
+        'brain_link_checked_digits',
+        _lib.lookupFunction<_FiveTextC, _FiveTextD>(
+          'brain_link_checked_digits',
+        )(_handle, args[0], args[1], args[2], args[3], args[4]),
+      );
+    } finally {
+      args.forEach(calloc.free);
+    }
+  }
+
+  /// A sealed call to a paired listener: a page of this log after
+  /// [mineAfter], asking for the listener's ops after [theirsAfter].
+  /// [nonceHex] is 24 fresh random bytes; [limit] 0 means 500.
   ///
-  /// Throws when the call does not open — a browser that is not paired, or a
-  /// message changed on the way. Refusing the whole call is the only safe
-  /// answer where an op log is concerned.
+  /// `{"body": base64, "ticket": {..}, "sending": N}`. Send `body`; keep
+  /// `ticket` until the answer arrives and hand it, re-encoded as JSON, to
+  /// [linkTake]. The ticket holds no secret.
+  String linkCall(
+    String secretHex,
+    String listenerPublicHex,
+    String nonceHex,
+    int mineAfter,
+    int theirsAfter,
+    int limit,
+  ) {
+    final Pointer<Utf8> cSecret = secretHex.toNativeUtf8();
+    final Pointer<Utf8> cListener = listenerPublicHex.toNativeUtf8();
+    final Pointer<Utf8> cNonce = nonceHex.toNativeUtf8();
+    try {
+      return _take(
+        'brain_link_call',
+        _lib.lookupFunction<_CallC, _CallD>('brain_link_call')(
+          _handle,
+          cSecret,
+          cListener,
+          cNonce,
+          mineAfter,
+          theirsAfter,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cSecret);
+      calloc.free(cListener);
+      calloc.free(cNonce);
+    }
+  }
+
+  /// Takes the listener's answer to the call [ticketJson] came from, and
+  /// **writes what it took through before returning**, so the cursors it
+  /// hands back never run ahead of what is on disk.
+  ///
+  /// `{"taken": [...], "merged": N, "mine_after": N, "theirs_after": N,
+  /// "more": bool, "held": null|"theirs"|"mine", "say": "..."}`. Keep both
+  /// cursors and call again while `more`. Throws when the answer does not
+  /// open — a replay, an answer to another call, an unpaired device — and then
+  /// nothing was merged and the old cursors are the ones to keep.
+  String linkTake(
+    String secretHex,
+    String listenerPublicHex,
+    String ticketJson,
+    String body,
+  ) => _fourText(
+    'brain_link_take',
+    secretHex,
+    listenerPublicHex,
+    ticketJson,
+    body,
+  );
+
+  /// Answers a paired caller's sealed call: merges its ops as far as the two
+  /// schemas allow, writes them through, and seals a page of this device's
+  /// own, bound to that one call.
+  ///
+  /// Throws when the call does not open — a device that is not paired, a
+  /// message changed on the way, or a v1 call. Refusing the whole call is the
+  /// only safe answer where an op log is concerned.
   String linkAnswer(
     String secretHex,
     String callerPublicHex,
