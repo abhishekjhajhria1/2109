@@ -247,4 +247,50 @@ void main() {
     },
     skip: !hostCore,
   );
+
+  testWidgets(
+    'a device reached before that refuses this one offers its new code, and '
+    'says both ways out',
+    (WidgetTester tester) async {
+      final (_Device phone, _Device other, _) = await _toTheDigits(tester);
+      await tester.tap(_on(_showing, find.text('They match')));
+      await tester.pump();
+      await tester.runAsync(() async {
+        await tester.tap(_on(_joining, find.text('They match')));
+      });
+      await _until(
+        tester,
+        () => other.keeper.peers.firstOrNull?.reachedAt != null,
+      );
+      await tester.pump();
+      expect(_on(_joining, find.text('Type its new code')), findsNothing);
+
+      // Whatever answers at the phone's address now does not know this key:
+      // the phone forgot it, or another device took the address.
+      phone.keeper.forget(phone.keeper.peers.single.public);
+      await tester.runAsync(() async {
+        await tester.tap(_on(_joining, find.text('Catch up')));
+      });
+      await _until(tester, () => other.keeper.peers.firstOrNull?.why != null);
+      await tester.pump();
+
+      expect(other.keeper.peers.single.unreachable, isTrue);
+      expect(_on(_joining, find.text('Type its new code')), findsOneWidget);
+      expect(
+        _on(
+          _joining,
+          find.textContaining('If its code has changed, type the new one.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        _on(
+          _joining,
+          find.textContaining('forget it here and pair the two again'),
+        ),
+        findsOneWidget,
+      );
+    },
+    skip: !hostCore,
+  );
 }

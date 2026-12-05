@@ -680,8 +680,17 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// says so and offers one tap back ([leaveSafe]).
   bool _safe = false;
 
-  /// Handles replaced after a caught panic, this run (ADR-0084).
+  /// Handles replaced after a caught panic, this run (ADR-0084). A write
+  /// that failed is not counted: see [_reopen].
   int _reopens = 0;
+
+  /// What the reader just did that was not kept - a write a full disk
+  /// refused - waiting to be said at the window's foot.
+  ///
+  /// **The host sits above the shell**, so it cannot say anything itself:
+  /// the app below listens, says it with the shell's own `say`, and sets it
+  /// back to null, so it is said once. Null when there is nothing to say.
+  final ValueNotifier<String?> unkept = ValueNotifier<String?>(null);
 
   /// Last night and today's screen time, as the phone last reported them
   /// (ADR-0103) — **held for the next question to the core and never
@@ -901,16 +910,23 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     }
   }
 
-  /// An exchange changed the log, or a device is waiting to be compared.
+  /// An exchange changed the log, a device is waiting to be compared, or a
+  /// link call found the core stopped.
   ///
   /// **After the frame.** This arrives from a socket, and can land while the
   /// framework is taking the pairing sheet down; re-reading then would be a
   /// setState during a build, which is an error rather than a subtle bug.
+  ///
+  /// **And that frame is asked for.** A socket wakes nothing: an idle app
+  /// draws no frame until the reader touches it, so a core stopped by a call
+  /// (ADR-0084) would be replaced only at their next tap, and every device
+  /// calling meanwhile refused.
   void _linkChanged() {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reread();
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
@@ -922,15 +938,22 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _brain?.close();
     understanding.dispose();
     messaging.dispose();
+    unkept.dispose();
     super.dispose();
   }
 
   /// Opens the core, loads the syllabus and draws the first screen.
   ///
-  /// Run once per launch, and once more if a caught panic poisons the handle
+  /// Run once per launch, and again whenever a stopped handle is replaced
   /// ([_reopen]) — which is why the launch count is only taken when
   /// [reopening] is false: a replaced handle is not a new launch.
-  Future<void> _boot({bool reopening = false}) async {
+  ///
+  /// [quiet] after a write that failed: **nothing that writes on its own is
+  /// started** - taps from the shade, the party's sync. On a disk still full
+  /// each would fail, stop the handle and reopen it, and that would go round
+  /// with nobody touching anything. They wait for the app to come back to
+  /// the front, which is the reader's doing.
+  Future<void> _boot({bool reopening = false, bool quiet = false}) async {
     try {
       // `getApplicationSupportDirectory` **is** `filesDir` on Android, so the
       // log goes straight into it. Appending another "files" gave
@@ -1056,14 +1079,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         Party.open(dir).then((Party ready) {
           if (!mounted) return;
           setState(() => _party = ready);
-          if (!_safe) unawaited(_syncParty());
+          if (!_safe && !quiet) unawaited(_syncParty());
         }),
       );
 
       _reread();
       if (!_safe) unawaited(_link?.start() ?? Future<void>.value());
       unawaited(sense());
-      if (!_safe) unawaited(_heard());
+      if (!_safe && !quiet) unawaited(_heard());
 
       // Ten seconds up and this launch was not the crash the counter guards
       // against. A timer rather than the first frame alone, because the
@@ -1174,13 +1197,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   ///
   /// The single write path. Every screen calls this and no screen calls the
   /// core directly, which is what keeps "what happens after an op" in one place.
-  void act(void Function(Brain) op) {
+  void act(void Function(Brain) op) => _act(op, asked: true);
+
+  /// [act], for a write the reader [asked] for just now or not - taps on a
+  /// notification, recorded as the app opens, were not just now, and a
+  /// failure is said at the foot only for one that was.
+  void _act(void Function(Brain) op, {required bool asked}) {
     final Brain? brain = _brain;
     if (brain == null) return;
     try {
       op(brain);
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped, asked: asked);
       return;
     }
     _reread();
@@ -1247,8 +1275,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (brain == null) return null;
     try {
       return read(brain);
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped);
       return null;
     }
   }
@@ -1270,16 +1298,28 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (view != null) unawaited(_matchWatchers(view.catching));
   }
 
-  /// A caught panic stopped the handle (ADR-0084): close it and open a new one
-  /// over the same log, which is the one thing the panic could not have
-  /// touched.
+  /// A caught panic or a write that failed stopped the handle (ADR-0084):
+  /// close it and open a new one over the same log, which is the one thing
+  /// neither could have touched.
   ///
-  /// **Once per run.** A second poisoning means the log itself now leads the
-  /// core into the panic on every replay, and reopening again would be a loop
-  /// that looks like a frozen app. That ends on the failure screen instead,
-  /// which offers the log for export — an error the reader can act on rather
-  /// than a crash they cannot.
-  void _reopen() {
+  /// **Once per run, for a panic.** A second one means the log itself now
+  /// leads the core into the panic on every replay, and reopening again would
+  /// be a loop that looks like a frozen app. That ends on the failure screen
+  /// instead, which offers the log for export — an error the reader can act
+  /// on rather than a crash they cannot.
+  ///
+  /// **A write that failed is not counted.** It is a disk that is full, not a
+  /// log that is wrong: the new handle replays only what reached the file,
+  /// and works until the next write. When [asked] - the reader's own write
+  /// through [act] or [withParty] - they are told at the foot that it was not
+  /// kept. On a disk still full every write fails and reopens again, and
+  /// each of those is something somebody did: the boot after one starts
+  /// nothing that writes on its own ([_boot]'s `quiet`), and a reread writes
+  /// nothing, so it cannot go round by itself.
+  void _reopen(BrainPoisoned stopped, {bool asked = false}) {
+    // Already being replaced: the same stop seen twice must not open a
+    // second handle on the same file.
+    if (_brain == null) return;
     final LinkListener? link = _link;
     _link = null;
     unawaited(link?.stop() ?? Future<void>.value());
@@ -1291,18 +1331,31 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _brain?.close();
     _brain = null;
 
-    if (_reopens >= 1) {
-      setState(
-        () => _failure =
-            'The core stopped twice in one run, so it was not restarted a '
-            'third time.',
-      );
-      return;
+    final bool unwritten = stopped.unwritten != null;
+    if (!unwritten) {
+      if (_reopens >= 1) {
+        setState(
+          () => _failure =
+              'The core stopped twice in one run, so it was not restarted a '
+              'third time.',
+        );
+        return;
+      }
+      _reopens++;
+    } else if (asked) {
+      final String self = thisDeviceKind();
+      unkept.value = stopped.outOfSpace
+          ? 'This $self is out of space, so what you just did was not kept. '
+                'Free some space, then try again.'
+          : 'This $self could not save what you just did, so it was not '
+                'kept. Try again.';
     }
-    _reopens++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_boot(reopening: true));
+      if (mounted) unawaited(_boot(reopening: true, quiet: unwritten));
     });
+    // Asked for, not waited on: a stop found by a socket or a timer comes
+    // with no frame of its own.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   /// Puts the reader's own topics on the map (ADR-0090), rebuilding the
@@ -1338,8 +1391,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final Stopwatch watch = Stopwatch()..start();
     try {
       _rereadFrom();
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped);
     }
     // What a refresh cost end to end - the core's answers and reading them
     // here - which is the pause a tap can feel (ADR-0160).
@@ -1681,18 +1734,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (taps.isNotEmpty) await PracticeClock.load();
     if (mounted && taps.isNotEmpty) {
       int read = 0;
-      act((Brain brain) {
+      _act((Brain brain) {
         read = record(brain, taps, _view?.tasks.open ?? const <TaskRow>[]);
-      });
+      }, asked: false);
       await inbox.clear(read);
     }
     final List<HeardNudge> heard = await nudges.heard();
     if (!mounted || heard.isEmpty) return;
-    act((Brain brain) {
+    _act((Brain brain) {
       for (final HeardNudge h in heard) {
         brain.nudgeHeard(kind: h.kind, sent: h.sent, opened: h.opened);
       }
-    });
+    }, asked: false);
   }
 
   /// Starts or stops each watcher to match what the log says is allowed.
@@ -1781,8 +1834,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final T result;
     try {
       result = await work(party, BrainParty(brain));
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped, asked: true);
       return null;
     }
     if (mounted) _reread();

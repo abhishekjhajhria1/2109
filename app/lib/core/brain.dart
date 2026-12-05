@@ -970,15 +970,30 @@ class BrainError implements Exception {
   String toString() => 'BrainError($call): $message';
 }
 
-/// The core caught a panic, and this handle will answer nothing again
-/// (ADR-0084).
+/// The core caught a panic, or could not write to the log file, and this
+/// handle will answer nothing again (ADR-0084).
 ///
 /// **Not a refusal — a stop.** A panic can halt half way through folding an op,
-/// so what the handle holds in memory cannot be trusted afterwards; the log on
-/// disk can. The only repair is to close this [Brain] and open a new one over
-/// the same file, which `CoreHost` does when it sees this.
+/// and a failed write leaves memory holding ops the file does not, so what the
+/// handle holds cannot be trusted afterwards; the log on disk can. The only
+/// repair is to close this [Brain] and open a new one over the same file,
+/// which `CoreHost` does when it sees this.
 class BrainPoisoned extends BrainError {
-  const BrainPoisoned(super.call, super.message);
+  const BrainPoisoned(super.call, super.message, {this.unwritten});
+
+  /// The core's words for the write to the log file that stopped this handle
+  /// - a full disk, most often - or null when a panic stopped it.
+  ///
+  /// Kept by the [Brain] from the one call that failed, because every call
+  /// after it says only that the handle is stopped, in words that fit a panic
+  /// as well. The two are told apart because they are not the same trouble:
+  /// a panic that comes back is a log that leads the core into it on every
+  /// replay, and a write that fails again is a disk that is still full.
+  final String? unwritten;
+
+  /// Whether that write failed for want of space. ENOSPC, which the core's
+  /// file error words as `os error 28` on Android, iOS and Linux alike.
+  bool get outOfSpace => unwritten?.contains('os error 28') ?? false;
 
   @override
   String toString() => 'BrainPoisoned($call): $message';
@@ -3748,7 +3763,8 @@ class Brain {
   String scene(DateTime now) => _atLocal('brain_scene', now);
 
   /// Releases the handle. After this the object is unusable.
-  /// Whether a caught panic has stopped this handle (ADR-0084).
+  /// Whether a caught panic, or a write to the log file that failed, has
+  /// stopped this handle (ADR-0084).
   ///
   /// True means every further call fails and the handle must be replaced —
   /// see [BrainPoisoned]. A closed handle reads as not poisoned, because it is
@@ -3942,7 +3958,15 @@ class Brain {
       // Asked only on failure, so a healthy call costs nothing extra. A
       // poisoned handle is a different kind of null from a refused op: one is
       // "not that", the other is "not anything, ever again".
-      if (poisoned) throw BrainPoisoned(call, _lastError());
+      if (poisoned) {
+        final String why = _lastError();
+        // Only the call that stopped the handle can carry the write's own
+        // words: nothing runs on a stopped handle after it.
+        if (_unwritten == null && why.contains(_unwrittenMark)) {
+          _unwritten = why;
+        }
+        throw BrainPoisoned(call, why, unwritten: _unwritten);
+      }
       throw BrainError(call, _lastError());
     }
     try {
@@ -3953,6 +3977,18 @@ class Brain {
       );
     }
   }
+
+  /// The core's words for the write that stopped this handle, once one has.
+  /// See [BrainPoisoned.unwritten].
+  String? _unwritten;
+
+  /// What only a failed write to the log file ends with: `Brain::persist` in
+  /// `crates/ffi`, *"...open a new one, which replays what reached the
+  /// file"*. A panic says something else, and so does a call that failed for
+  /// another reason after taking ops, which replays "the log"; both count as
+  /// the stop they are. The sentence every later call gets is no use here: it
+  /// names a panic and a failed write in one breath.
+  static const String _unwrittenMark = 'replays what reached the file';
 
   String _lastError() {
     final Pointer<Utf8> err = _lib

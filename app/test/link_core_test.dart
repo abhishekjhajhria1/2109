@@ -16,6 +16,7 @@ import 'package:constellation/core/brain.dart';
 import 'package:constellation/core/link.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'full_disk.dart';
 import 'walk.dart' show hostCore, noHostCore;
 
 /// One of the two apps: its folder, its core, its key and pins.
@@ -43,13 +44,19 @@ class _App {
           as String;
 
   /// Listens on loopback, ready to pair.
-  Future<LinkListener> listen({int bodyCap = linkBodyCap}) async {
+  Future<LinkListener> listen({
+    int bodyCap = linkBodyCap,
+    Duration readPatience = linkPatience,
+    int bodiesAtOnce = linkBodiesAtOnce,
+  }) async {
     final LinkListener l = LinkListener(
       keeper: keeper,
       brain: brain,
       address: () async => '127.0.0.1',
       onChanged: () => heard?.call(),
       bodyCap: bodyCap,
+      readPatience: readPatience,
+      bodiesAtOnce: bodiesAtOnce,
     );
     await l.start();
     listener = l;
@@ -65,6 +72,9 @@ class _App {
             case final String id)
           id,
   };
+
+  /// The log on disk.
+  String get log => '${dir.path}/ops.jsonl';
 
   /// The kinds of op in the log on disk.
   List<String> kinds() => <String>[
@@ -428,39 +438,103 @@ void main() {
     expect(phone.keeper.mayExchange(stranger.public), isFalse);
   }, skip: hostCore ? false : noHostCore);
 
+  test('forgetting a device after one page of a catch-up stops the next page, '
+      'and nothing written here since goes to it', () async {
+    final Reach first = await pair();
+    expect(first.reached, isTrue, reason: first.said);
+    // More than one page waiting on the phone.
+    for (int i = 0; i < linkPage + 100; i++) {
+      phone.brain.noteMood('good', at: now.add(Duration(seconds: i)));
+    }
+    final Set<String> before = other.ids();
+
+    int pages = 0;
+    Set<String> since = <String>{};
+    final LinkCaller caller = LinkCaller(
+      keeper: other.keeper,
+      brain: other.brain,
+      onChanged: () {
+        pages++;
+        if (pages != 1) return;
+        // Written here after the first page, which the next page would
+        // carry to the phone...
+        final Set<String> held = other.ids();
+        other.brain.setTask(title: 'Gym at six', at: now);
+        other.brain.noteMood('low', at: now);
+        since = other.ids().difference(held);
+        // ...and then Forget it, tapped while the catch-up is running.
+        other.keeper.forget(phone.public);
+      },
+    );
+    addTearDown(caller.stop);
+    final Reach reach = await caller.catchUp(phone.public);
+
+    expect(pages, 1, reason: 'no page was taken after the forget');
+    expect(reach.reached, isFalse);
+    expect(reach.said, 'That device is not paired any more.');
+    expect(since, hasLength(2));
+    expect(
+      phone.ids().intersection(since),
+      isEmpty,
+      reason: 'no page went to a device forgotten here',
+    );
+    expect(
+      other.ids().difference(before).difference(since).length,
+      linkPage,
+      reason: 'only the first page is on disk here',
+    );
+    expect(other.keeper.peer(phone.public), isNull);
+  }, skip: hostCore ? false : noHostCore);
+
   test(
-    'forgetting a device after one page of a catch-up stops the next page',
+    'pairing a device again while a page is out leaves the new pin as it was '
+    'made, and takes nothing',
     () async {
+      other.brain.noteMood('good', at: now);
+      phone.brain.noteMood('low', at: now);
       final Reach first = await pair();
       expect(first.reached, isTrue, reason: first.said);
-      // More than one page waiting on the phone.
-      for (int i = 0; i < linkPage + 100; i++) {
-        phone.brain.noteMood('good', at: now.add(Duration(seconds: i)));
-      }
-      final Set<String> before = other.ids();
+      final Peer old = other.keeper.peer(phone.public)!;
+      expect(old.mineAfter, greaterThan(0));
+      expect(old.theirsAfter, greaterThan(0));
+      final Set<String> phoneBefore = phone.ids();
+      phone.brain.setTask(title: 'Call home', at: now);
+      final Set<String> theirs = phone.ids().difference(phoneBefore);
+      other.brain.setTask(title: 'Gym at six', at: now);
 
-      int pages = 0;
-      final LinkCaller caller = LinkCaller(
-        keeper: other.keeper,
-        brain: other.brain,
-        onChanged: () {
-          pages++;
-          // Forget it, tapped while the catch-up is still running.
-          if (pages == 1) other.keeper.forget(phone.public);
-        },
+      // The phone merges what came and, before it answers, the reader here
+      // forgets it and pairs it again: the same key, a new pin.
+      final Peer again = Peer(
+        public: phone.public,
+        name: 'Phone',
+        kind: 'phone',
+        at: old.at.add(const Duration(minutes: 1)),
+        host: old.host,
+        port: old.port,
       );
-      addTearDown(caller.stop);
-      final Reach reach = await caller.catchUp(phone.public);
+      phone.heard = () {
+        other.keeper.forget(phone.public);
+        other.keeper.pin(again);
+      };
+      final Reach reach = await other.caller.catchUp(phone.public);
 
-      expect(pages, 1, reason: 'no page was taken after the forget');
       expect(reach.reached, isFalse);
-      expect(reach.said, 'That device is not paired any more.');
       expect(
-        other.ids().difference(before).length,
-        linkPage,
-        reason: 'only the first page is on disk here',
+        reach.said,
+        'That device was paired again part way through. Tap Catch up to '
+        'start over.',
       );
-      expect(other.keeper.peer(phone.public), isNull);
+      expect(
+        other.ids().intersection(theirs),
+        isEmpty,
+        reason: 'the answer came back and was not taken',
+      );
+      final Peer kept = other.keeper.peer(phone.public)!;
+      expect(kept.at, again.at, reason: 'the new pin is the one kept');
+      expect(kept.mineAfter, 0, reason: 'its cursors start over');
+      expect(kept.theirsAfter, 0);
+      expect(kept.reachedAt, isNull);
+      expect(kept.why, isNull);
     },
     skip: hostCore ? false : noHostCore,
   );
@@ -586,4 +660,220 @@ void main() {
     final Joining joining = await caller.caller.join(listening.state.code!);
     expect(listening.state.digits, joining.digits);
   }, skip: hostCore ? false : noHostCore);
+
+  test(
+    'a body that stops short of the length it declared is let go at the read '
+    'deadline',
+    () async {
+      final LinkListener listening = await phone.listen(
+        readPatience: const Duration(milliseconds: 300),
+      );
+      listening.pairing = true;
+      final Stopwatch waited = Stopwatch()..start();
+      expect(
+        await _answeredUnread(
+          listening.port!,
+          'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+              'Content-Length: 1000',
+          '{"pub',
+        ),
+        contains('408'),
+      );
+      expect(waited.elapsed, lessThan(const Duration(seconds: 3)));
+      expect(listening.state.askingPublic, isNull, reason: 'nobody is asking');
+    },
+    skip: hostCore ? false : noHostCore,
+  );
+
+  test('no more bodies are read at once than the cap: the next is refused '
+      'unread, and a place comes back once a body is let go', () async {
+    final LinkListener listening = await phone.listen(
+      bodiesAtOnce: 1,
+      readPatience: const Duration(seconds: 1),
+    );
+    listening.pairing = true;
+    final int port = listening.port!;
+
+    // A body that stops part way holds the only place.
+    final Socket holding = await Socket.connect('127.0.0.1', port);
+    addTearDown(holding.destroy);
+    holding.write(
+      'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+      'Content-Length: 1000\r\n\r\n{"pub',
+    );
+    await holding.flush();
+    final Future<String> held = utf8.decoder
+        .bind(holding)
+        .first
+        .timeout(const Duration(seconds: 5));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    // The next is answered busy before a byte of its body is read.
+    expect(
+      await _answeredUnread(
+        port,
+        'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+            'Content-Length: 1000000',
+        '{"pub',
+      ),
+      contains('503'),
+    );
+
+    // The first is let go at its deadline, and its place with it.
+    expect((await held).split('\r\n').first, contains('408'));
+    final _App caller = _App('caller');
+    addTearDown(caller.close);
+    final Joining joining = await caller.caller.join(listening.state.code!);
+    expect(listening.state.digits, joining.digits);
+  }, skip: hostCore ? false : noHostCore);
+
+  test('a device reached before that no longer knows this one is offered a new '
+      'code, and both remedies are said', () async {
+    final Reach first = await pair();
+    expect(first.reached, isTrue, reason: first.said);
+    // Whatever answers at the address now does not know this key.
+    phone.keeper.forget(other.public);
+
+    final Reach reach = await other.caller.catchUp(phone.public);
+
+    expect(reach.reached, isFalse);
+    expect(
+      reach.said,
+      "Something at the phone's address does not know this device. If its "
+      'code has changed, type the new one. If it forgot this device, '
+      'forget it here and pair the two again.',
+    );
+    final Peer after = other.keeper.peer(phone.public)!;
+    expect(
+      after.unreachable,
+      isTrue,
+      reason: 'another device may hold the address now: a new code helps',
+    );
+  }, skip: hostCore ? false : noHostCore);
+
+  test(
+    'a listener that cannot write what came answers 503 in plain words, asks '
+    'to be replaced, and moves no cursor',
+    () async {
+      final Reach first = await pair();
+      expect(first.reached, isTrue, reason: first.said);
+      final Peer before = other.keeper.peer(phone.public)!;
+      final Set<String> phoneBefore = phone.ids();
+      other.brain.setTask(title: 'Gym at six', at: now);
+      final String phoneKey = phone.public;
+      int told = 0;
+      phone.heard = () => told++;
+      fillTheDiskUnder(phone.log);
+
+      final Reach reach = await other.caller.catchUp(phoneKey);
+
+      expect(reach.reached, isFalse);
+      expect(
+        reach.said,
+        'The phone could not save what came. Free some space on it, then try '
+        'again.',
+      );
+      expect(phone.brain.poisoned, isTrue);
+      expect(phone.ids(), phoneBefore, reason: 'nothing reached the file');
+      final Peer after = other.keeper.peer(phoneKey)!;
+      expect(after.mineAfter, before.mineAfter, reason: 'nothing was taken');
+      expect(after.theirsAfter, before.theirsAfter);
+      expect(after.why, reach.said);
+      expect(after.unreachable, isFalse, reason: 'the phone answered');
+
+      // What the listener sends is plain words, never its error's own text.
+      final Map<String, dynamic> call =
+          jsonDecode(
+                other.brain.linkCall(
+                  other.keeper.secret,
+                  phoneKey,
+                  other.keeper.fresh(24),
+                  before.mineAfter,
+                  before.theirsAfter,
+                  linkPage,
+                ),
+              )
+              as Map<String, dynamic>;
+      final (int status, String body) = await _post(
+        phone.listener!.port!,
+        '/link/v2/exchange',
+        other.public,
+        call['body'] as String,
+      );
+      expect(status, HttpStatus.serviceUnavailable);
+      expect(
+        body,
+        'this device could not save what came - free some space on it, then '
+        'try again',
+      );
+      // Told once each answer is out, so by the second the first was told.
+      expect(
+        told,
+        greaterThanOrEqualTo(1),
+        reason: 'the view is asked to replace the core',
+      );
+    },
+    skip: !hostCore
+        ? noHostCore
+        : !fullDisk
+        ? noFullDisk
+        : false,
+  );
+
+  test(
+    'a catch-up whose take cannot be written here says so plainly, moves no '
+    'cursor, and the stopped core still knows it was a write',
+    () async {
+      final Reach first = await pair();
+      expect(first.reached, isTrue, reason: first.said);
+      final Peer before = other.keeper.peer(phone.public)!;
+      phone.brain.setTask(title: 'Call home', at: now);
+      final Set<String> otherBefore = other.ids();
+      int told = 0;
+      final LinkCaller caller = LinkCaller(
+        keeper: other.keeper,
+        brain: other.brain,
+        onChanged: () => told++,
+      );
+      addTearDown(caller.stop);
+      fillTheDiskUnder(other.log);
+
+      final Reach reach = await caller.catchUp(phone.public);
+
+      expect(reach.reached, isFalse);
+      expect(
+        reach.said,
+        'This phone could not save what came. Free some space, then tap Catch '
+        'up again.',
+      );
+      expect(told, 1, reason: 'the view is asked to replace the core');
+      expect(other.ids(), otherBefore, reason: 'nothing reached the file');
+      final Peer after = other.keeper.peer(phone.public)!;
+      expect(after.mineAfter, before.mineAfter);
+      expect(after.theirsAfter, before.theirsAfter);
+      expect(after.why, reach.said);
+      expect(after.unreachable, isFalse);
+      expect(
+        File('${other.dir.path}/link.json').readAsStringSync(),
+        isNot(contains('os error')),
+        reason: "the core's own words are not kept to show",
+      );
+
+      // Every later call says only that the handle is stopped; the Brain
+      // still knows a write stopped it, not a panic.
+      expect(
+        () => other.brain.tasks(),
+        throwsA(
+          isA<BrainPoisoned>()
+              .having((BrainPoisoned p) => p.unwritten, 'unwritten', isNotNull)
+              .having((BrainPoisoned p) => p.outOfSpace, 'outOfSpace', isTrue),
+        ),
+      );
+    },
+    skip: !hostCore
+        ? noHostCore
+        : !fullDisk
+        ? noFullDisk
+        : false,
+  );
 }

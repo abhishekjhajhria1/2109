@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:constellation/core/brain.dart';
 import 'package:constellation/core/link.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -132,7 +133,8 @@ void main() {
   });
 
   test('what is held for an update is kept apart from why a catch-up failed, '
-      'and only nothing answering asks for a new code', () async {
+      'and only a try that may not have reached the device asks for a new '
+      'code', () async {
     final File file = _file(await _dir());
     final LinkKeeper keeper = LinkKeeper(file)..load();
     keeper.pin(_phone('aa'));
@@ -156,12 +158,13 @@ void main() {
     expect(back.why, isNull);
     expect(back.unreachable, isFalse);
 
-    // A refusal from the address it has: a reason, not a lost device.
-    keeper.update(
-      keeper.peer('aa')!.missed('The phone does not know this device.'),
-    );
+    // An older build answering from the address it has: a reason, not a
+    // lost device.
+    const String older =
+        'The phone has an older Saekhi. Update Saekhi there, then try again.';
+    keeper.update(keeper.peer('aa')!.missed(older));
     back = (LinkKeeper(file)..load()).peer('aa')!;
-    expect(back.why, 'The phone does not know this device.');
+    expect(back.why, older);
     expect(back.unreachable, isFalse);
     expect(back.waiting, held, reason: 'a failed try says nothing new');
 
@@ -314,6 +317,34 @@ void main() {
     expect(keeper.peer('aa'), isNull);
   });
 
+  test('a row from a pin forgotten and made again is not written over the new '
+      'one', () async {
+    final LinkKeeper keeper = LinkKeeper(_file(await _dir()))..load();
+    keeper.pin(_phone('aa'));
+    final Peer out = keeper.peer('aa')!;
+    keeper.forget('aa');
+    final Peer again = Peer(
+      public: 'aa',
+      name: 'Tablet',
+      kind: 'tablet',
+      at: DateTime.fromMillisecondsSinceEpoch(9),
+    );
+    keeper.pin(again);
+
+    keeper.update(
+      out.caughtUp(mineAfter: 3, theirsAfter: 3, at: DateTime(2026)),
+    );
+    keeper.update(out.missed('Could not reach the phone.', unreachable: true));
+
+    final Peer kept = keeper.peer('aa')!;
+    expect(kept.at, again.at);
+    expect(kept.name, 'Tablet');
+    expect(kept.mineAfter, 0, reason: 'a new pin starts its cursors over');
+    expect(kept.why, isNull);
+    expect(kept.unreachable, isFalse);
+    expect(kept.addressed, isFalse, reason: 'the old address is not its');
+  });
+
   test('the atomic write leaves a readable file', () async {
     final Directory dir = await _dir();
     final File file = _file(dir);
@@ -390,5 +421,53 @@ void main() {
       ),
       'That code has a typo in it.',
     );
+  });
+
+  test("a core stopped part way is worded for the reader, never in the core's "
+      'own words', () {
+    const String full =
+        'the log file could not be used: No space left on device (os error '
+        '28); nothing more will be done on this handle - open a new one, '
+        'which replays what reached the file';
+    expect(
+      linkSaid(
+        const BrainPoisoned('brain_link_take', full, unwritten: full),
+        other: 'the phone',
+        self: 'tablet',
+      ),
+      'This tablet could not save what came. Free some space, then tap Catch '
+      'up again.',
+    );
+    expect(
+      linkSaid(
+        const BrainPoisoned(
+          'brain_link_take',
+          'brain_link_take panicked; this is a bug in the core, not in the '
+              'caller',
+        ),
+        other: 'the phone',
+      ),
+      'Saekhi stopped part way and is starting again. Tap Catch up once it is '
+      'open.',
+    );
+  });
+
+  test('a stopped core says whether a write stopped it, and whether for want '
+      'of space', () {
+    const String full =
+        'the log file could not be used: No space left on device (os error '
+        '28); nothing more will be done on this handle - open a new one, '
+        'which replays what reached the file';
+    const String denied =
+        'the log file could not be used: Input/output error (os error 5); '
+        'nothing more will be done on this handle - open a new one, which '
+        'replays what reached the file';
+    expect(const BrainPoisoned('c', full, unwritten: full).outOfSpace, isTrue);
+    expect(
+      const BrainPoisoned('c', denied, unwritten: denied).outOfSpace,
+      isFalse,
+    );
+    expect(const BrainPoisoned('c', 'panicked').unwritten, isNull);
+    expect(const BrainPoisoned('c', 'panicked').outOfSpace, isFalse);
   });
 }

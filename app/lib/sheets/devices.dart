@@ -531,8 +531,10 @@ class _DevicesSheetState extends State<DevicesSheet> {
   List<Widget> _peer(Palette p, Peer peer) {
     final bool reaching = _caller?.reaching(peer.public) ?? false;
     final String? news = _news[peer.public];
-    // A new code is the answer only when there is no address, or nothing
-    // answered at the one it has - not for a refusal or an older build.
+    // A new code is the answer when there is no address, or when the last
+    // try may not have reached this device at all - nothing answered, or
+    // what answered did not know it (see Peer.unreachable) - and not for an
+    // older build, a full disk or a busy device.
     final bool lost = peer.isApp && (!peer.addressed || peer.unreachable);
     return <Widget>[
       Ledger(
