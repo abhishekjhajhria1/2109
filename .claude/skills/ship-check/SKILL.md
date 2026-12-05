@@ -87,7 +87,7 @@ node extension/test/pairing.cjs           # a real Chrome and a real socket
 node connect/test/host.cjs
 
 # The party host (ADR-0096): five readers on five phones, the real core,
-# SQLite standing in for D1. 44 checks.
+# SQLite standing in for D1. 47 checks.
 node party/test/host.cjs
 ```
 

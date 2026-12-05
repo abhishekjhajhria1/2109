@@ -742,12 +742,41 @@ is a machine you sync with, and one of your own phones is a Peer while never
 being a Partner. Getting these two words the wrong way round produces code that
 authenticates a person and trusts a device, or the reverse.
 
+In the app since ADR-0190, one list of the devices this one has pinned
+(`Peer` in `core/link.dart`): its key, the name and **kind** it gave
+(`phone`, `tablet`, `laptop`, `browser`), its **role**, the address its last
+code pointed at, and two cursors. The only role today is `own` - one of the
+reader's own devices, whose record and this one's are one record - and only an
+own device may exchange ops. A friend's device, later, gets a role and key
+labels of its own. The labels are public, so they only keep an honest friend's
+app from sealing a record exchange; **what refuses one is the listener's role
+check** (`LinkKeeper.mayExchange`). A stronger promise needs something only the
+reader's own devices hold, and is the friends' ADR to make (ADR-0190 §10).
+
 **Link**
 The sealed exchange between two of one reader's own devices on a network
-(ADR-0069): the phone listens, the browser calls, and each holds the other's
-pinned public key. **Not sync.** Sync is a server, a cursor and sequence numbers
-the server mints; a Link has no server, and each side keeps a cursor into the
-other's log. A device on a Link is a Peer.
+(ADR-0069, ADR-0190). One device shows its code and listens; the other types
+the code and calls. A browser only calls. **Since link v2 any Saekhi may call
+any Saekhi**: a phone or a tablet can listen and can call, and the pin is
+mutual, so whichever showed the code, either may call the other later. Each
+holds the other's pinned public key. **Not sync.** Sync is a server, a cursor
+and sequence numbers the server mints; a Link has no server, and the caller
+keeps a cursor into each log. Every page carries its schema number, and an
+answer opens only for the call it answers (I-85). A device on a Link is a
+Peer.
+
+- **Code**: the eight characters a listener shows. **An address, not a
+  secret**, and not the pairing: it changes when the network does, and the
+  pairing - the pinned key - does not.
+- **Pin**: keeping the other device's public key once a person has said the
+  six digits match on both screens - and only the key those digits were
+  worked out for. Pinning is the pairing. Not a *Pinned*
+  note (ADR-0110) and not `PartnerPinned`: a pinned device is never an op.
+- **Ticket**: what a caller keeps between its call and the answer - the
+  call's nonce and both cursors, no secret - and hands back to the core to open
+  the answer.
+- **Catch up**: one exchange, page by page, until neither side has more. Two
+  apps catch up only on a tap; a browser also reaches the phone on its own.
 
 **Endpoint**
 Where a model call goes: a dialect (`anthropic` or `openai`), an address and a

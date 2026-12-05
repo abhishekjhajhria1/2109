@@ -171,6 +171,7 @@ class AskScreen extends StatefulWidget {
     this.understand,
     this.doors,
     this.autofocus = false,
+    this.focusWhen,
   });
 
   final CoreView view;
@@ -198,6 +199,11 @@ class AskScreen extends StatefulWidget {
   /// Whether the keyboard comes up at once: true when Ask is opened from
   /// Today's box, where the tap was the reader saying they want to type.
   final bool autofocus;
+
+  /// The box takes focus each time this notifies: Ask is a tab, built once
+  /// and kept, so [autofocus] covers only the first visit. Today's box fires
+  /// it after switching here (R0).
+  final Listenable? focusWhen;
 
   @override
   State<AskScreen> createState() => _AskScreenState();
@@ -566,6 +572,7 @@ class _AskScreenState extends State<AskScreen> {
                     words: _words,
                     onSend: _send,
                     autofocus: widget.autofocus,
+                    focusWhen: widget.focusWhen,
                     voice: _canHear ? _voice : null,
                     onListen: _listen,
                   ),
@@ -1351,6 +1358,7 @@ class _Box extends StatelessWidget {
     required this.words,
     required this.onSend,
     this.autofocus = false,
+    this.focusWhen,
     this.voice,
     this.onListen,
   });
@@ -1358,6 +1366,7 @@ class _Box extends StatelessWidget {
   final TextEditingController words;
   final VoidCallback onSend;
   final bool autofocus;
+  final Listenable? focusWhen;
 
   /// The microphone, where the phone can listen: held, not toggled, so it is
   /// never left open on a phone put down mid-sentence.
@@ -1382,6 +1391,7 @@ class _Box extends StatelessWidget {
               controller: words,
               hint: 'Ask, or name a place to go',
               autofocus: autofocus,
+              focusWhen: focusWhen,
               action: TextInputAction.send,
               capitalization: TextCapitalization.sentences,
               onSubmitted: (_) => onSend(),

@@ -90,9 +90,12 @@ char *brain_costs(BrainHandle *handle);
 /* Forgets what the meter measured. */
 void brain_costs_reset(BrainHandle *handle);
 
-/* Whether a caught panic has stopped this handle (ADR-0084). True means every
- * further call refuses and the caller must open a new handle, which replays the
- * log from disk. There is no way to un-poison a handle. */
+/* Whether this handle has stopped: a caught panic (ADR-0084), or a call that
+ * failed after taking ops into memory - a write to the log file that failed,
+ * say, or a brain_load() refused part way. Memory then holds ops the caller
+ * was told were not kept. True means every further call refuses and the
+ * caller must open a new handle, which replays the log. There is no way to
+ * un-poison a handle. */
 bool brain_poisoned(BrainHandle *handle);
 
 /* Frees a string this library returned. NULL is accepted and ignored. */
@@ -113,7 +116,11 @@ uint32_t brain_schema_version(void);
  * Returns how many were replayed, or -1 on failure.
  *
  * A log from a NEWER schema than this build is refused rather than guessed at.
- * Call this once at launch, before anything else. */
+ * Call this once at launch, before anything else.
+ *
+ * A log refused part way - two ops claiming one position - has already taken
+ * the ops before that one, so it also poisons the handle (brain_poisoned());
+ * one refused before taking any leaves the handle as it was. */
 int64_t brain_load(BrainHandle *handle, uint32_t stored_version, const char *ops_json);
 
 /* Records something that happened. Takes a pending op as JSON; returns the
@@ -783,11 +790,13 @@ char *brain_reminder_cleared_op(BrainHandle *handle, const char *op_id, double a
 char *brain_capture_triaged_op(BrainHandle *handle, const char *op_id, double at_ms,
                                const char *capture, const char *state);
 
-/* ---- the browser on the same network (ADR-0069) ----
+/* ---- another of the reader's devices on the same network (ADR-0069, link v2) ----
  *
- * The phone listens and the browser calls. Keys, nonces and commitments cross
- * as lower-case hex; sealed bodies as base64. Secrets and nonces come from the
- * caller's CSPRNG - the core has no randomness, by design. */
+ * One device listens and shows a code; the other types it and calls. A phone
+ * listens for a browser, and listens for or calls another phone. Keys, nonces
+ * and commitments cross as lower-case hex; sealed bodies as base64. Secrets
+ * and nonces come from the caller's CSPRNG - the core has no randomness, by
+ * design. Every error says "the other device", never which kind it is. */
 
 /* This device's public key, from its 32-byte secret. {"public": hex}. */
 char *brain_link_public(BrainHandle *handle, const char *secret_hex);
@@ -841,8 +850,8 @@ char *brain_qr(BrainHandle *handle, const char *text);
 char *brain_partner_scene(BrainHandle *handle, const char *shared_json, double now_ms,
                           int16_t utc_offset_minutes);
 
-/* The phone's commitment to its 32-byte pairing nonce, made before it has seen
- * the browser's. {"public": hex, "commit": hex}. */
+/* The listener's commitment to its 32-byte pairing nonce, made before it has
+ * seen the caller's. {"public": hex, "commit": hex}. */
 char *brain_link_commit(BrainHandle *handle, const char *listener_secret_hex,
                         const char *caller_public_hex, const char *listener_nonce_hex);
 
@@ -852,14 +861,60 @@ char *brain_link_digits(BrainHandle *handle, const char *caller_public_hex,
                         const char *listener_public_hex, const char *caller_nonce_hex,
                         const char *listener_nonce_hex);
 
-/* The code to show for where the phone is listening: its IPv4 address and which
- * of the eight ports from 47310 it bound. {"code": "ABCD-EFGH"}. */
+/* The code to show for where this device is listening: its IPv4 address and
+ * which of the eight ports from 47310 it bound. {"code": "ABCD-EFGH"}. */
 char *brain_link_where(BrainHandle *handle, const char *host, uint8_t slot);
 
-/* Answers a pinned browser's sealed call: merges its ops, writes them through,
- * and seals a page of this phone's ops. `nonce_hex` is 24 fresh random bytes.
+/* Which address the code should carry, from every interface the surface found:
+ * [{"name": "wlan0", "address": "192.168.1.20"}, ...]. Anything not dotted IPv4
+ * is passed over. Never a carrier, VPN or loopback address; the hotspot first.
+ * {"address": "192.168.43.1"} or {"address": null} when none can be reached. */
+char *brain_link_pick(BrainHandle *handle, const char *candidates_json);
+
+/* Where a typed code points. {"host": "192.168.1.20", "port": 47312}. A typo
+ * is an error that says so. */
+char *brain_link_find(BrainHandle *handle, const char *code);
+
+/* The six digits as the caller works them out, only after checking that the
+ * listener's revealed nonce is the one it committed to. {"digits": "042 917"}.
+ * A broken promise is an error: nothing may be pinned. */
+char *brain_link_checked_digits(BrainHandle *handle, const char *commit_hex,
+                                const char *caller_public_hex,
+                                const char *listener_public_hex,
+                                const char *caller_nonce_hex,
+                                const char *listener_nonce_hex);
+
+/* A sealed call to a pinned listener: a page of this log's ops after
+ * `mine_after`, asking for the listener's after `theirs_after`. `nonce_hex` is
+ * 24 fresh random bytes; `limit` 0 means 500.
+ * {"body": base64, "ticket": {"call": hex, "mine_after": N, "theirs_after": N,
+ *  "through": N, "more": bool}, "sending": N}. Send `body`; keep `ticket` as it
+ * is, re-encoded as JSON, for brain_link_take. */
+char *brain_link_call(BrainHandle *handle, const char *secret_hex,
+                      const char *listener_public_hex, const char *nonce_hex,
+                      uint64_t mine_after, uint64_t theirs_after, uint32_t limit);
+
+/* Takes the listener's answer to the call `ticket_json` came from, and writes
+ * what it took through before returning. {"taken": [...], "merged": N,
+ * "mine_after": N, "theirs_after": N, "more": bool, "held": null|"theirs"|"mine",
+ * "say": "..."}. Keep both cursors and call again while `more`. `held` names
+ * what waits for an update ("theirs": this build is older; "mine": the other
+ * is) and `say` is the sentence for it, empty when nothing is held. An answer
+ * to another call, a changed byte, an unpaired device, or a newer build's
+ * answer carrying ops is an error: nothing merged, no cursor to keep. If what
+ * it took could not be written, it is an error too and the handle is poisoned:
+ * keep the old cursors and open a new handle, which replays what is on disk. */
+char *brain_link_take(BrainHandle *handle, const char *secret_hex,
+                      const char *listener_public_hex, const char *ticket_json,
+                      const char *body);
+
+/* Answers a pinned caller's sealed call: takes its ops as far as the two
+ * schemas allow, writes them through, and seals a page of this device's ops
+ * bound to that call. `nonce_hex` is 24 fresh random bytes.
  * {"body": base64, "merged": N, "taken": [...]}. Send `body` back. A call that
- * does not open - an unpaired browser, a changed byte - is an error. */
+ * does not open - an unpaired device, a changed byte, a v1 call - is an error.
+ * So is a call whose ops could not be written, and that one also poisons the
+ * handle: open a new one before answering again. */
 char *brain_link_answer(BrainHandle *handle, const char *secret_hex,
                         const char *caller_public_hex, const char *nonce_hex,
                         const char *body, uint32_t limit);
@@ -909,7 +964,8 @@ char *brain_ops_since(BrainHandle *handle, uint64_t after, uint32_t limit);
  *
  * Returns {"merged": N, "head": N, "ops": [...]} where `ops` is exactly what
  * was taken, at its new local positions. Already flushed before this
- * returns. */
+ * returns. NULL means count none of the page as pulled; if the write failed,
+ * the handle is also poisoned, so open a new one before pulling again. */
 char *brain_merge(BrainHandle *handle, const char *ops_json);
 
 /* ---- the fitted model ---- */

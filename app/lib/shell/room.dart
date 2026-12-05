@@ -75,10 +75,24 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
   /// Where an edge swipe began, while one is under way.
   double? _dragFrom;
 
+  /// Whether it has been asked to leave. It slides out, then removes itself.
+  bool _leaving = false;
+
+  bool _held = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_in.status == AnimationStatus.dismissed) {
+    if (!_held) {
+      _held = true;
+      // Every way out moves (R0): the arrow, system back and a predictive
+      // back swipe all slide the room off the way it came.
+      ShellScope.of(context).holdSheet?.call(
+        context,
+        SheetHandle(close: _leave, follow: _followBack, settle: _settleBack),
+      );
+    }
+    if (_in.status == AnimationStatus.dismissed && !_leaving) {
       _in.duration = reduced(context) ? D.destination : D.room;
       _in.forward();
     }
@@ -91,6 +105,37 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
   }
 
   void _back() => ShellScope.of(context).dismissTop();
+
+  /// Slides out from wherever it is - mid-swipe included - on the curve it
+  /// came in on, then removes itself. Without a shell to remove it from (a
+  /// test's hand-built scope) it asks to be dismissed as before.
+  void _leave() {
+    if (_leaving) return;
+    final ShellScope scope = ShellScope.of(context);
+    final void Function(BuildContext)? remove = scope.removeSheet;
+    if (remove == null) {
+      scope.dismissTop();
+      return;
+    }
+    _leaving = true;
+    _dragFrom = null;
+    _in.duration = reduced(context) ? D.destination : D.room;
+    _in.reverse().whenComplete(() {
+      if (mounted) remove(context);
+    });
+  }
+
+  /// A predictive back swipe moves the room a third of the way off.
+  void _followBack(double progress) {
+    if (_leaving || reduced(context)) return;
+    _in.stop();
+    _in.value = 1 - progress / 3;
+  }
+
+  void _settleBack() {
+    if (_leaving) return;
+    _in.forward();
+  }
 
   @override
   Widget build(BuildContext context) {

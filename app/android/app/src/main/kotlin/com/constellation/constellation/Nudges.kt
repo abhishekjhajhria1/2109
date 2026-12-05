@@ -20,8 +20,9 @@ import org.json.JSONObject
  * The day's nudges, set as alarms (ADR-0103).
  *
  * **When, and what each one says, is the core's** - `brain_day` answers the
- * instants the reader asked to hear from the app today, already worded, and
- * never one in quiet hours. This sets an alarm for each and posts the
+ * instants the reader asked to hear from the app today, and every time they
+ * gave a task on the six days after it (ADR-0189), already worded, and never
+ * one in quiet hours. A phone left unopened for days still rings them. This sets an alarm for each and posts the
  * notification when it fires. It chooses nothing.
  *
  * ## Replaced whole, every time
@@ -111,8 +112,16 @@ class Nudges(private val context: Context) {
         /** Request codes 7100 onwards. Anything unique to this app will do. */
         private const val CODES = 7100
 
-        /** More than this in one day is not a plan, it is nagging. */
-        private const val MOST = 8
+        /**
+         * Alarms set at most. **What rings is the core's** - it holds the
+         * helpful nudges to a few a day (ADR-0138) - and since ADR-0189 the
+         * list also carries the times the reader gave tasks on the six days
+         * after today, so the cap is a guard against a runaway list, not a
+         * daily limit: eight a day for today and those six. **Keep it under
+         * 100**: each nudge's alarm, notification and actions take request
+         * codes a hundred apart (7100, 8100, 9100 ... 9900, plus `which`).
+         */
+        private const val MOST = 56
 
         /** How late a nudge may arrive: ten minutes. */
         private const val WINDOW = 10L * 60_000L

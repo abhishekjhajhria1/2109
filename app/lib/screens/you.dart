@@ -49,7 +49,7 @@ import '../design/zone.dart';
 import '../sheets/health.dart';
 import '../sheets/letter.dart';
 import '../sheets/money.dart';
-import '../sheets/browser.dart';
+import '../sheets/devices.dart';
 import '../sheets/note.dart' show showNote;
 import '../sheets/page.dart' show showKeptPage;
 import '../sheets/party.dart';
@@ -190,8 +190,8 @@ class You extends StatelessWidget {
                             ),
                             AppRow(
                               flat: true,
-                              title: 'The browser extension',
-                              onTap: () => showBrowser(context),
+                              title: 'Your devices',
+                              onTap: () => showDevices(context),
                             ),
                             AppRow(
                               flat: true,

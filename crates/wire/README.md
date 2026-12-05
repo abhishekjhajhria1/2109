@@ -53,7 +53,11 @@ fails.
 - `lib.rs` - everything that predates the split below.
 - `ai.rs` - the reader's own key: requests built without the key, answers
   checked (ADR-0070), and drafted cards (ADR-0090).
-- `link.rs` - the phone and the browser on one network (ADR-0069).
+- `link.rs` - two of one reader's devices on one network (ADR-0069,
+  ADR-0190): a phone and a browser, or since link v2 two phones. Pages
+  carry their schema number and the number decides what is taken; an answer
+  opens only for the call it answers; a switch that lets a device read or act
+  never crosses (`OpKind::stays_on_device`).
 - `sources.rs` - what a reader adds: a concept of their own, a save filed
   against what it names, and what speaks of each concept (ADR-0090).
 
@@ -67,6 +71,16 @@ fails.
   most-recognisable siblings first and does not limit them; the slice happens
   here, and the untruncated count travels alongside so a surface can say how
   many it is not showing rather than pretending the list ended.
+- **`link::take` merges into the session before the boundary writes.** If
+  the write then fails, the session holds ops the disk does not, and a second
+  `take` of the same page finds them already held, takes nothing and moves
+  the cursor past them. So a boundary that cannot write must throw the
+  session away: `brain-ffi` poisons the handle (ADR-0084, ADR-0190 §4) - and
+  does so for any call that fails after the session took ops, not only a
+  failed write - and the extension lets the brain go and marks it dead, so
+  nothing holding it writes again. Writing again from the same store is no
+  fix: `FileLog::store` counts an op as held before it writes it, so a second
+  store writes nothing.
 - **The name maps are the contract.** `temperature_name`, `notice_name`,
   `tone_name` and friends turn core enums into the strings surfaces switch on.
   Renaming a variant here breaks every surface silently — the JSON still parses,

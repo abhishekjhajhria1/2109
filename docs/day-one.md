@@ -68,9 +68,13 @@ map was already there finds the row saying they turned it on themselves.
 
 ### Across devices
 
-Six digits, once per network, and no server: the phone listens and the browser
-calls it (ADR-0069). Everything saved in the browser crosses when both are open
-on the same wifi.
+Six digits, once, and no server: one device shows a code and the other types
+it (ADR-0069, ADR-0190). The code is an address, so it changes on a new
+network. Two of your own phones, or a phone and a tablet, keep their pairing
+and only retype the code; they become one record and catch up when you tap.
+The browser has no way to retype it yet, so on a new network it forgets the
+phone and compares six digits again. Everything saved in the browser crosses
+when both are open on the same wifi.
 
 ---
 

@@ -50,8 +50,23 @@ class ShellScope extends InheritedWidget {
     this.say,
     this.lift,
     this.foot,
+    this.holdSheet,
+    this.removeSheet,
     required super.child,
   });
+
+  /// A sheet or room hands the shell its own way out (R0, 5 Dec 2026), so
+  /// system back, [dismissTop] and a predictive back swipe close it **with
+  /// its animation** - before this, every one of them was a cut. `sheet` is
+  /// the caller's own context, which is how the shell knows which sheet it
+  /// is. Null in a test that builds a scope by hand.
+  final void Function(BuildContext sheet, SheetHandle handle)? holdSheet;
+
+  /// A sheet that has finished animating out removes **itself**, by
+  /// identity: a tap that closes one sheet and opens the next has already
+  /// put the next on top, and removing "the top one" would remove that.
+  /// Null in a test that builds a scope by hand; use [dismissTop] then.
+  final void Function(BuildContext sheet)? removeSheet;
 
   /// How tall whatever floats at the current destination's foot stands - the
   /// capsule and the capture key - so what [say] says rises above it rather
@@ -208,6 +223,41 @@ class PaneHost extends InheritedWidget {
 }
 
 /// One thing the shell is holding above the peers.
+/// What a sheet or room gives the shell so that every way out of it moves.
+class SheetHandle {
+  const SheetHandle({
+    required this.close,
+    required this.follow,
+    required this.settle,
+  });
+
+  /// Animate out, then remove itself through [ShellScope.removeSheet].
+  final VoidCallback close;
+
+  /// A predictive back swipe's progress, 0 to 1 (Android 14 and up): the
+  /// sheet gives way under the finger, and the page behind starts to return.
+  /// Letting go past the system's threshold calls [close]; short of it,
+  /// [settle].
+  final void Function(double progress) follow;
+
+  /// The swipe was let go short: back to rest.
+  final VoidCallback settle;
+}
+
+/// Which held sheet a subtree belongs to, so [ShellScope.holdSheet] and
+/// [ShellScope.removeSheet] can name it from a context.
+class _HeldScope extends InheritedWidget {
+  const _HeldScope({required this.held, required super.child});
+
+  final _Held held;
+
+  static _Held? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_HeldScope>()?.held;
+
+  @override
+  bool updateShouldNotify(_HeldScope old) => held != old.held;
+}
+
 class _Held {
   _Held(this.build);
 
@@ -219,6 +269,14 @@ class _Held {
 
   /// Whether it drew itself as the pane. A sheet does; a mode never does.
   bool paned = false;
+
+  /// Its own way out, when it gave one. A mode that gave none is removed at
+  /// once, as every sheet was before.
+  SheetHandle? handle;
+
+  /// Whether it is on its way out. It stays drawn until it removes itself,
+  /// and the next back goes to the sheet under it.
+  bool closing = false;
 }
 
 /// The four peers and the layer above them.
@@ -281,6 +339,15 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// shell.
   final ValueNotifier<double> _todayScrolled = ValueNotifier<double>(0);
 
+  /// Each peer as it was last built while it was showing (R0, 5 Dec 2026).
+  ///
+  /// **A hidden peer is handed the same widget again, so it does not
+  /// rebuild.** Every write re-reads the core and rebuilds this shell with a
+  /// new `build`; before this, all four peers rebuilt each time while one was
+  /// on screen - three whole screens laid out for nothing on every tick of a
+  /// task. A peer is rebuilt with the latest answer the frame it is shown.
+  final Map<Dest, Widget> _shown = <Dest, Widget>{};
+
   void _go(Dest d) {
     if (d == _current) return;
     setState(() {
@@ -317,10 +384,73 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     });
   }
 
+  /// Closes the topmost sheet not already leaving - with its own animation
+  /// when it gave the shell a way out, at once when it did not.
   bool _dismissTop() {
-    if (_sheets.isEmpty) return false;
-    setState(_sheets.removeLast);
+    final int at = _sheets.lastIndexWhere((_Held h) => !h.closing);
+    // Everything up is already leaving: back is still ours, not the app's.
+    if (at < 0) return _sheets.isNotEmpty;
+    final _Held held = _sheets[at];
+    final SheetHandle? handle = held.handle;
+    if (handle != null) {
+      held.closing = true;
+      handle.close();
+      return true;
+    }
+    setState(() => _sheets.removeAt(at));
     return true;
+  }
+
+  void _holdSheet(BuildContext sheet, SheetHandle handle) =>
+      _HeldScope.of(sheet)?.handle = handle;
+
+  void _removeSheet(BuildContext sheet) {
+    final _Held? held = _HeldScope.of(sheet);
+    if (held == null || !mounted || !_sheets.contains(held)) return;
+    if (_following == held) _following = null;
+    setState(() => _sheets.remove(held));
+  }
+
+  /// The sheet a predictive back swipe is moving, while one is under way.
+  _Held? _following;
+
+  /// **A predictive back swipe moves the top sheet** (Android 14 and up).
+  /// Followed only when back would close that sheet: a mode inside it that
+  /// claimed back (Review's put-down) hears the committed back instead,
+  /// through [didPopRoute], and nothing moves under the finger that would
+  /// not then leave.
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    final int depth = _sheets.length;
+    if (depth == 0) return false;
+    if (_claims.any(((int, bool Function()) c) => c.$1 == depth)) {
+      return false;
+    }
+    final _Held top = _sheets.last;
+    if (top.closing || top.handle == null) return false;
+    _following = top;
+    top.handle!.follow(0);
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) =>
+      _following?.handle?.follow(backEvent.progress);
+
+  @override
+  void handleCommitBackGesture() {
+    final _Held? held = _following;
+    _following = null;
+    if (held == null || held.closing) return;
+    held.closing = true;
+    held.handle?.close();
+  }
+
+  @override
+  void handleCancelBackGesture() {
+    final _Held? held = _following;
+    _following = null;
+    held?.handle?.settle();
   }
 
   /// Claims on back, each with the depth of the sheet that made it.
@@ -383,6 +513,31 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     if (ours == _toldPlatform) return;
     _toldPlatform = ours;
     SystemNavigator.setFrameworkHandlesBack(ours);
+  }
+
+  /// One peer.
+  ///
+  /// **A `Builder`, so the screen is built BELOW the `ShellScope` this state
+  /// returns.** `context` here is this `State`'s own, which sits *above* the
+  /// scope - a destination built with it cannot see the shell, and every
+  /// `ShellScope.of` in a callback throws the moment a finger lands on it.
+  /// Nothing catches that at build time: the screens draw perfectly and only
+  /// the taps are dead. The sheets have always had this `Builder`; the peers
+  /// did not.
+  Widget _peer(Dest d) {
+    final Widget screen = Builder(
+      builder: (BuildContext c) => widget.build(c, d),
+    );
+    if (d != Dest.today) return screen;
+    return NotificationListener<ScrollNotification>(
+      onNotification: (ScrollNotification n) {
+        if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
+          _todayScrolled.value = n.metrics.pixels;
+        }
+        return false;
+      },
+      child: screen,
+    );
   }
 
   @override
@@ -453,31 +608,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 enabled: d == _current,
                 child: IgnorePointer(
                   ignoring: d != _current,
-                  // **A `Builder`, so the screen is built BELOW the
-                  // `ShellScope` this method returns.** `context` here is this
-                  // `State`'s own, which sits *above* the scope — a destination
-                  // built with it cannot see the shell, and every
-                  // `ShellScope.of` in a callback throws the moment a finger
-                  // lands on it. Nothing catches that at build time: the
-                  // screens draw perfectly and only the taps are dead. The
-                  // sheets below have always had this `Builder`; the peers did
-                  // not.
-                  child: d == Dest.today
-                      ? NotificationListener<ScrollNotification>(
-                          onNotification: (ScrollNotification n) {
-                            if (n.depth == 0 &&
-                                n.metrics.axis == Axis.vertical) {
-                              _todayScrolled.value = n.metrics.pixels;
-                            }
-                            return false;
-                          },
-                          child: Builder(
-                            builder: (BuildContext c) => widget.build(c, d),
-                          ),
-                        )
-                      : Builder(
-                          builder: (BuildContext c) => widget.build(c, d),
-                        ),
+                  child: d == _current
+                      ? (_shown[d] = _peer(d))
+                      : (_shown[d] ??= _peer(d)),
                 ),
               ),
             ),
@@ -514,6 +647,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       dismissTop: _dismissTop,
       claimBack: _claim,
       releaseBack: _release,
+      holdSheet: _holdSheet,
+      removeSheet: _removeSheet,
       say: _say,
       lift: _lift,
       foot: _foot,
@@ -688,10 +823,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     excluding: i != _sheets.length - 1,
                     child: ExcludeSemantics(
                       excluding: i != _sheets.length - 1,
-                      child: PaneHost(
-                        region: pane,
-                        claim: () => _claimPane(_sheets[i]),
-                        child: Builder(builder: _sheets[i].build),
+                      child: _HeldScope(
+                        held: _sheets[i],
+                        child: PaneHost(
+                          region: pane,
+                          claim: () => _claimPane(_sheets[i]),
+                          child: Builder(builder: _sheets[i].build),
+                        ),
                       ),
                     ),
                   ),

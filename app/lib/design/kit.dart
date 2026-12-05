@@ -631,6 +631,7 @@ class Writing extends StatefulWidget {
     this.action = TextInputAction.done,
     this.capitalization = TextCapitalization.sentences,
     this.autofocus = false,
+    this.focusWhen,
     this.onChanged,
     this.onSubmitted,
     this.lead,
@@ -669,6 +670,11 @@ class Writing extends StatefulWidget {
   /// Whether the keyboard comes up on its own.
   final bool autofocus;
 
+  /// Takes focus each time this notifies: a tap somewhere else that meant
+  /// "I want to type here" (Today's Ask box, R0). For a field already built,
+  /// where [autofocus] has had its one chance.
+  final Listenable? focusWhen;
+
   final ValueChanged<String>? onChanged;
 
   /// When the keyboard's action key is pressed, for a one-line field whose
@@ -690,6 +696,11 @@ class _WritingState extends State<Writing> {
     super.initState();
     // Redraws the placeholder as the field empties and fills.
     widget.controller.addListener(_redraw);
+    widget.focusWhen?.addListener(_takeFocus);
+  }
+
+  void _takeFocus() {
+    if (mounted) _focus.requestFocus();
   }
 
   void _redraw() {
@@ -697,8 +708,18 @@ class _WritingState extends State<Writing> {
   }
 
   @override
+  void didUpdateWidget(Writing old) {
+    super.didUpdateWidget(old);
+    if (old.focusWhen != widget.focusWhen) {
+      old.focusWhen?.removeListener(_takeFocus);
+      widget.focusWhen?.addListener(_takeFocus);
+    }
+  }
+
+  @override
   void dispose() {
     widget.controller.removeListener(_redraw);
+    widget.focusWhen?.removeListener(_takeFocus);
     _focus.dispose();
     super.dispose();
   }

@@ -540,3 +540,28 @@ fn the_calendar_widget_shows_today_from_now_and_the_week_ahead() {
     assert_eq!(c.ahead.len(), 1);
     assert_eq!((c.ahead[0].when.as_str(), c.ahead[0].title.as_str()), ("Thu 5", "Task essay"));
 }
+
+/// ADR-0189: a time set on Monday for Wednesday is in Monday's list for the
+/// phone, through everything the session adds and limits - even with Ward
+/// told to stay quiet, since the reader asked for that time themselves.
+#[test]
+fn a_reminder_set_for_wednesday_is_handed_to_the_phone_on_monday() {
+    let wednesday_six = at(MONDAY + 2, 18, 0);
+    let week =
+        Week::new().on(at(MONDAY, 8, 0), task("call", None, Some(wednesday_six), 10)).on(
+            at(MONDAY, 8, 1),
+            OpKind::ButlerSet {
+                name: "Ward".to_owned(),
+                speaks: false,
+                morning: None,
+                evening: None,
+            },
+        );
+    let plan = week.session.day_with(now(MONDAY, 9, 0), IST, &Phone::default());
+    let rings: Vec<_> =
+        plan.nudges.iter().filter(|n| n.task == Some(TaskId::new("call"))).collect();
+    assert_eq!(rings.len(), 1, "{:?}", plan.nudges);
+    assert_eq!(rings[0].at, wednesday_six);
+    assert_eq!(rings[0].kind, NudgeKind::Task);
+    assert!(rings[0].exact);
+}

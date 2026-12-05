@@ -85,6 +85,12 @@ const MARK_MINUTES: i64 = 5;
 /// A block cut shorter than this by quiet hours is not worth placing.
 const SHORTEST: u32 = 5;
 
+/// How many days after today a time the reader gave a task is handed to the
+/// phone to ring (ADR-0189): the six the week ahead shows (ADR-0159). The
+/// phone rings what it was last handed, so without these a reminder for
+/// Wednesday rang only if the app was opened on Wednesday.
+pub const AHEAD_DAYS: i64 = 6;
+
 /// What a block of time is for.
 ///
 /// Declared in no particular order: a plan is ordered by time, not kind.
@@ -179,7 +185,8 @@ impl Block {
     }
 }
 
-/// An instant the reader asked to hear from the app today.
+/// An instant the reader asked to hear from the app: today, or - for a time
+/// they gave a task - any of the [`AHEAD_DAYS`] after it (ADR-0189).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Nudge {
     /// What it is for, which is what the learning limit counts (ADR-0138).
@@ -443,6 +450,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         return Plan {
             said: Some(late(tone)),
             quiet: true,
+            // Tonight is over, and tomorrow's times still ring (ADR-0189).
+            nudges: ahead(known, today, offset, utc_offset_minutes),
             quiet_from: Some(Timestamp::from_millis(quiet_from)),
             wake: known.sleep.wake,
             bed: known.sleep.bed,
@@ -909,6 +918,9 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             minutes: None,
         });
     }
+    // The times the reader gave tasks on the days after today (ADR-0189):
+    // the phone rings what it was handed, whether or not the app is opened.
+    nudges.extend(ahead(known, today, offset, utc_offset_minutes));
     nudges.sort_by_key(|nudge| nudge.at);
 
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
@@ -1187,6 +1199,45 @@ fn span(block: &Block) -> (i64, i64) {
 fn mark(millis: i64) -> i64 {
     let step = MARK_MINUTES * MINUTE;
     (millis + step - 1).div_euclid(step) * step
+}
+
+/// A nudge for every time the reader gave a task on the [`AHEAD_DAYS`] after
+/// `today` (ADR-0189), by the rule today's chosen blocks follow: inside that
+/// day's waking hours, and not cut below [`SHORTEST`] by its bed. Each rings
+/// exactly, as today's do (ADR-0122), and carries its own *Later*.
+///
+/// The reader's usual hours are used for every later day: a short night
+/// cannot be known until it has been slept.
+fn ahead(known: &Known<'_>, today: i64, offset: i64, utc_offset_minutes: i16) -> Vec<Nudge> {
+    let mut out: Vec<Nudge> = known
+        .tasks
+        .iter()
+        .filter_map(|task| task.planned.map(|at| (*task, at)))
+        .filter(|(task, at)| {
+            let at = at.as_millis();
+            (1..=AHEAD_DAYS).any(|day| {
+                let midnight = (today + day) * DAY_MS - offset;
+                let wakes = midnight + known.sleep.wake * MINUTE;
+                let bed = midnight + known.sleep.quiet_from(false) * MINUTE;
+                at >= wakes
+                    && at < bed
+                    && task_minutes(task).min(minutes_between(at, bed)) >= SHORTEST
+            })
+        })
+        .map(|(task, at)| Nudge {
+            kind: NudgeKind::Task,
+            at,
+            title: task.title.clone(),
+            said: "At the time you chose".to_owned(),
+            task: Some(task.task.clone()),
+            exact: true,
+            later: Some(later_than(at, utc_offset_minutes)),
+            course: None,
+            minutes: None,
+        })
+        .collect();
+    out.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.task.cmp(&b.task)));
+    out
 }
 
 fn minutes_between(from: i64, to: i64) -> u32 {
@@ -1594,6 +1645,94 @@ mod tests {
             "on the next five-minute mark"
         );
         assert_eq!(plan.minutes, NO_ROUTINE_MINUTES);
+    }
+
+    /// The nudges about one task.
+    fn about<'a>(plan: &'a Plan, id: &str) -> Vec<&'a Nudge> {
+        plan.nudges.iter().filter(|n| n.task == Some(TaskId::new(id))).collect()
+    }
+
+    #[test]
+    fn a_time_given_for_a_later_day_rings_without_the_app_being_opened() {
+        // Set on Monday for Wednesday at six (ADR-0189). The phone rings what
+        // it was last handed, so Monday's list must already hold it.
+        let monday = WEDNESDAY - 2;
+        let wednesday_six = local(WEDNESDAY, 18, 0);
+        let tasks = [task("call", None, Some(wednesday_six), Some(10))];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let plan = plan(&known(None, &open), Signals::default(), now(monday, 9, 0), IST);
+
+        let found = about(&plan, "call");
+        assert_eq!(found.len(), 1, "{:?}", plan.nudges);
+        let nudge = found[0];
+        assert_eq!(nudge.at.as_millis(), wednesday_six);
+        assert_eq!(nudge.kind, NudgeKind::Task);
+        assert!(nudge.exact, "a time the reader gave rings on it (ADR-0122)");
+        assert_eq!(nudge.later, Some(later_than(nudge.at, IST)));
+        assert_eq!(nudge.title, "Task call");
+        assert!(
+            !plan.blocks.iter().any(|b| b.task == Some(TaskId::new("call"))),
+            "Wednesday's task is rung, not planned into Monday"
+        );
+    }
+
+    #[test]
+    fn later_days_reach_six_ahead_and_no_further() {
+        let tasks = [
+            task("sixth", None, Some(local(WEDNESDAY + 6, 18, 0)), None),
+            task("seventh", None, Some(local(WEDNESDAY + 7, 18, 0)), None),
+        ];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let plan = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 9, 0), IST);
+        assert_eq!(about(&plan, "sixth").len(), 1);
+        assert!(about(&plan, "seventh").is_empty(), "the next open hands it over");
+    }
+
+    #[test]
+    fn a_later_day_keeps_its_quiet_hours() {
+        let thursday = WEDNESDAY + 1;
+        let tasks = [
+            task("late", None, Some(local(thursday, 23, 30)), None),
+            task("early", None, Some(local(thursday, 6, 30)), None),
+            task("edge", None, Some(local(thursday, 22, 58)), None),
+            task("morning", None, Some(local(thursday, 7, 0)), None),
+        ];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let plan = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 9, 0), IST);
+        assert!(about(&plan, "late").is_empty(), "after bed, as today");
+        assert!(about(&plan, "early").is_empty(), "before waking, as today");
+        assert!(about(&plan, "edge").is_empty(), "cut below five minutes by bed, as today");
+        assert_eq!(about(&plan, "morning").len(), 1);
+    }
+
+    #[test]
+    fn after_bed_tonight_tomorrows_times_still_ring() {
+        let tasks = [task("tomorrow", None, Some(local(WEDNESDAY + 1, 8, 0)), None)];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let tonight =
+            plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 23, 30), IST);
+        assert!(tonight.quiet && tonight.blocks.is_empty());
+        assert_eq!(about(&tonight, "tomorrow").len(), 1);
+    }
+
+    #[test]
+    fn a_time_today_is_nudged_once() {
+        let tasks = [task("today", None, Some(local(WEDNESDAY, 18, 0)), None)];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let plan = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 9, 0), IST);
+        assert_eq!(about(&plan, "today").len(), 1, "{:?}", plan.nudges);
+    }
+
+    #[test]
+    fn a_bed_after_midnight_still_counts_as_that_days_evening() {
+        // Bed at half past midnight: Thursday's 00:15 belongs to Wednesday's
+        // waking hours, so a time there on a later day rings.
+        let tasks = [task("night", None, Some(local(WEDNESDAY + 2, 0, 15)), None)];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let mut late = known(None, &open);
+        late.sleep = crate::rest::Hours::of(30, 8 * 60, crate::rest::HoursFrom::Said);
+        let plan = plan(&late, Signals::default(), now(WEDNESDAY, 9, 0), IST);
+        assert_eq!(about(&plan, "night").len(), 1);
     }
 
     #[test]

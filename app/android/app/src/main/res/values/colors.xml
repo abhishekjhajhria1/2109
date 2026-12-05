@@ -6,4 +6,9 @@
     <!-- The paper behind the launcher's mark: `ground` in tokens.dart. Not
          in values-night: a launcher icon is the same mark in either theme. -->
     <color name="ic_launcher_background">#F5F6FB</color>
+    <!-- What the window shows before Flutter's first frame: the light
+         palette's `ground` in tokens.dart, so a cold start goes from this to
+         the app with no white flash between (R0, 5 Dec 2026). The night value
+         is in values-night/colors.xml. -->
+    <color name="launch_ground">#F0F1F8</color>
 </resources>

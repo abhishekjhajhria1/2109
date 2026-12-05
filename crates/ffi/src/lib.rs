@@ -55,6 +55,16 @@
 //! The real answer is still that the core must not panic (ADR-0062). This is
 //! what happens when that answer is wrong.
 //!
+//! **So does any call that fails after the session has taken ops.** The one
+//! that happens is a write to the log file that failed - a full disk, say. A
+//! NULL tells the surface nothing was kept, so it keeps its cursors and writes
+//! nothing, while the session holds the ops all the same. A handle that
+//! carried on would count them as kept: its answers would show them, a
+//! retried link call would move its cursors past them, and a restart would
+//! lose them. The same repair holds - a new handle replays the log, and the
+//! cursors a NULL left where they were ask for the rest again. See
+//! `Brain::failed`.
+//!
 //! # Threading
 //!
 //! A `Brain` is not `Sync` and this library does no locking. One handle per
@@ -99,20 +109,25 @@ pub struct Brain {
     /// `None` means everything lives in memory and dies with the handle, which
     /// is what [`brain_new`] gives you and what tests want.
     store: Option<FileLog>,
-    /// Set by a caught panic, and never cleared (ADR-0084).
+    /// Set by a caught panic (ADR-0084), or by a call that failed after the
+    /// session had taken ops ([`Brain::failed`]) - a write to the log file
+    /// that failed ([`Brain::persist`]) is the usual one - and never cleared.
     ///
-    /// A panic can stop half way through folding an op, so nothing this handle
-    /// holds in memory can be trusted afterwards. The log on disk can: open a
-    /// new handle. There is deliberately no way to un-poison one - a handle
-    /// that decided it was fine again would be guessing.
+    /// A panic can stop half way through folding an op, and a call that fails
+    /// after the session took ops leaves memory out of step with what the
+    /// caller was told, so either way nothing this handle holds in memory can
+    /// be trusted afterwards. The log on disk can: open a new handle. There is
+    /// deliberately no way to un-poison one - a handle that decided it was
+    /// fine again would be guessing.
     poisoned: bool,
     /// What each call has cost (ADR-0160). Beside the session, never in it.
     meter: meter::Meter,
 }
 
 /// What every refused call says once a handle is poisoned.
-const POISONED: &str = "an earlier call on this handle panicked, so what it holds in memory \
-                        can no longer be trusted; open a new handle, which replays the log";
+const POISONED: &str = "an earlier call on this handle panicked, or failed after taking ops into \
+                        memory (a write to the log file that failed, say), so what it holds can \
+                        no longer be trusted; open a new handle, which replays the log";
 
 impl Brain {
     /// Mirrors ops the session has already committed into the file.
@@ -121,11 +136,75 @@ impl Brain {
     /// the other way round - letting the file mint too - would give one op two
     /// different positions and is the shape of the bug that once ate the
     /// extension's log.
+    ///
+    /// **A write that fails poisons the handle.** By then the session has
+    /// already taken the ops, and `FileLog::store` has already counted them as
+    /// held before writing each one, so memory now holds ops the file does
+    /// not. Carrying on would be worse than stopping: a retried link call
+    /// would find them "already present", take nothing, write nothing, and
+    /// hand back cursors that skip them - and a restart would then lose them
+    /// for good. A new handle replays only what reached the file, and the
+    /// surface's cursors, which a NULL did not move, ask for the rest again.
+    /// It is the common case of [`Brain::failed`]'s rule, poisoned here so the
+    /// store's own reason is the one the caller reads.
     fn persist(&mut self, ops: &[brain_core::Op]) -> Result<(), String> {
-        match &mut self.store {
-            Some(store) => store.store(ops).map(|_| ()).map_err(|error| error.to_string()),
-            None => Ok(()),
+        let Some(store) = &mut self.store else {
+            return Ok(());
+        };
+        match store.store(ops) {
+            Ok(_) => Ok(()),
+            Err(error) => {
+                self.poison();
+                Err(format!(
+                    "{error}; nothing more will be done on this handle - open a new one, \
+                     which replays what reached the file"
+                ))
+            }
         }
+    }
+
+    /// Stops this handle for good, and lets go of its file.
+    ///
+    /// The file goes now, not at `brain_free`. A failed flush leaves its lines
+    /// in the writer's buffer, and the buffer flushes when it is dropped; if
+    /// that waited for `brain_free`, a surface that opened the new handle
+    /// first would get those lines written behind the new handle's back, at
+    /// positions it is about to mint again. Dropped here, that last flush
+    /// happens before any new handle can exist - and a poisoned handle writes
+    /// nothing more, so nothing is lost by letting go early.
+    fn poison(&mut self) {
+        self.poisoned = true;
+        self.store = None;
+    }
+
+    /// Records why a call failed, and poisons the handle if the session took
+    /// ops before it did. `held` is how many ops the log held when the call
+    /// began.
+    ///
+    /// A failure tells the caller nothing was kept: it keeps its cursors, and
+    /// a `brain_new` handle's own storage writes nothing. If the session took
+    /// ops anyway - the core's reply would not decode, the second op of a
+    /// review failed after the first went in, a stored log was refused part
+    /// way through `brain_load` - memory no longer matches what the caller
+    /// holds, and carrying on would build on ops the caller never kept, or on
+    /// half a log. That is the state a failed write leaves, so it gets the
+    /// same repair, on a stored handle and a memory-only one alike.
+    ///
+    /// Counted in ops, not by the head: ops are never removed (I-1), so the
+    /// count moves whenever anything went in, and a replay can put an op back
+    /// below the head without moving it.
+    fn failed(&mut self, held: usize, why: String) {
+        if self.poisoned || self.session.op_count() == held {
+            // Nothing went in, or `persist` already stopped the handle and
+            // said why in its own words.
+            self.last_error = Some(why);
+            return;
+        }
+        self.poison();
+        self.last_error = Some(format!(
+            "{why}; this call had already taken ops into memory, so nothing more will be done \
+             on this handle - open a new one, which replays the log"
+        ));
     }
 }
 
@@ -154,6 +233,9 @@ unsafe fn borrow<'a>(text: *const c_char) -> Option<&'a str> {
 
 /// Runs `work` against the handle, catching panics and recording failures.
 ///
+/// A failure after the session took ops poisons the handle ([`Brain::failed`]),
+/// so no entry point has to remember to.
+///
 /// # Safety
 /// `handle` must be null or a pointer from [`brain_new`] that has not been freed.
 unsafe fn answering(
@@ -171,17 +253,18 @@ unsafe fn answering(
     }
     brain.last_error = None;
 
+    let held = brain.session.op_count();
     let started = meter::start();
     let outcome = catch_unwind(AssertUnwindSafe(|| work(brain)));
     brain.meter.note(what, &started);
     match outcome {
         Ok(Ok(reply)) => hand_over(reply),
         Ok(Err(why)) => {
-            brain.last_error = Some(why);
+            brain.failed(held, why);
             std::ptr::null_mut()
         }
         Err(_) => {
-            brain.poisoned = true;
+            brain.poison();
             brain.last_error =
                 Some(format!("{what} panicked; this is a bug in the core, not in the caller"));
             std::ptr::null_mut()
@@ -300,7 +383,9 @@ pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
     }
 }
 
-/// Whether a caught panic has stopped this handle (ADR-0084).
+/// Whether this handle has stopped: a caught panic (ADR-0084), or a call that
+/// failed after taking ops into memory (`Brain::failed`) - a write to the
+/// log file that failed, say, or a [`brain_load`] refused part way.
 ///
 /// True means every further call refuses and the surface must open a new
 /// handle. A null handle is not poisoned - it is absent, which every call
@@ -383,6 +468,11 @@ pub extern "C" fn brain_schema_version() -> u32 {
 /// [`brain_last_error`]. A log from a newer build is refused rather than
 /// guessed at.
 ///
+/// A log refused part way - two ops claiming one position - has already put
+/// the ops before that one in, so the handle is poisoned (`Brain::failed`):
+/// it holds part of a log, and the next op it minted could take a position the
+/// rest already uses. One refused before anything went in leaves it usable.
+///
 /// # Safety
 /// `handle` must be live; `ops_json` must be a valid NUL-terminated string.
 #[no_mangle]
@@ -405,16 +495,17 @@ pub unsafe extern "C" fn brain_load(
         return -1;
     };
 
+    let held = brain.session.op_count();
     match catch_unwind(AssertUnwindSafe(|| {
         brain_wire::load(&mut brain.session, stored_version, ops)
     })) {
         Ok(Ok(count)) => count as i64,
         Ok(Err(why)) => {
-            brain.last_error = Some(why);
+            brain.failed(held, why);
             -1
         }
         Err(_) => {
-            brain.poisoned = true;
+            brain.poison();
             brain.last_error = Some("load panicked; this is a bug in the core".to_owned());
             -1
         }
@@ -859,10 +950,12 @@ pub unsafe extern "C" fn brain_capture_triaged_op(
     })
 }
 
-// ---- the browser on the same network (ADR-0069) ----
+// ---- another of the reader's devices on the same network (ADR-0069) ----
 //
-// The phone is the listener, so these are its half: its key, its commitment,
-// the digits, the code it shows, and the answer to a paired browser's call.
+// A phone listens for a browser, and since link v2 listens for or calls
+// another phone. So both halves are here: the listener's key, commitment,
+// digits, code, address and answer, and the caller's find, checked digits,
+// call and take.
 
 /// This device's public key, from the secret it keeps. `{"public": hex}`.
 ///
@@ -1157,10 +1250,10 @@ pub unsafe extern "C" fn brain_link_where(
     })
 }
 
-/// Answers a paired browser's call, and writes what it merged through.
+/// Answers a paired device's call, and writes what it merged through.
 ///
 /// Persisted here for the reason `brain_merge` persists: an op merged and not
-/// written is one this phone forgets on the next cold start, while the browser
+/// written is one this phone forgets on the next cold start, while the caller
 /// has already moved its cursor past it and will never send it again.
 ///
 /// # Safety
@@ -1196,10 +1289,149 @@ pub unsafe extern "C" fn brain_link_answer(
     })
 }
 
-/// Just enough of a link answer to persist what it took.
+/// Just enough of a link answer, or a take, to persist what it took.
 #[derive(serde::Deserialize)]
 struct Answered {
     taken: Vec<brain_core::Op>,
+}
+
+/// Where a typed code points. `{"host": "192.168.1.20", "port": 47312}`; a
+/// typo is an error that says so.
+///
+/// # Safety
+/// `handle` must be live; `code` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_find(
+    handle: *mut Brain,
+    code: *const c_char,
+) -> *mut c_char {
+    let code = borrow(code).map(str::to_owned);
+    answering(handle, "link_find", move |_| {
+        brain_wire::link::find(&code.ok_or("code was null or not valid UTF-8")?)
+    })
+}
+
+/// The six digits, as the caller works them out, only after checking the
+/// listener revealed the nonce it committed to. `{"digits": "042 917"}`; a
+/// broken promise is an error.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_checked_digits(
+    handle: *mut Brain,
+    commit_hex: *const c_char,
+    caller_public_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    caller_nonce_hex: *const c_char,
+    listener_nonce_hex: *const c_char,
+) -> *mut c_char {
+    let commit = borrow(commit_hex).map(str::to_owned);
+    let caller = borrow(caller_public_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let caller_nonce = borrow(caller_nonce_hex).map(str::to_owned);
+    let listener_nonce = borrow(listener_nonce_hex).map(str::to_owned);
+    answering(handle, "link_checked_digits", move |_| {
+        brain_wire::link::checked_digits(
+            &commit.ok_or("commit_hex was null or not valid UTF-8")?,
+            &caller.ok_or("caller_public_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &caller_nonce.ok_or("caller_nonce_hex was null or not valid UTF-8")?,
+            &listener_nonce.ok_or("listener_nonce_hex was null or not valid UTF-8")?,
+        )
+    })
+}
+
+/// A sealed call to a paired listener: a page of this log after `mine_after`,
+/// asking for the listener's ops after `theirs_after`.
+/// `{"body": base64, "ticket": {..}, "sending": N}`. See
+/// `brain_wire::link::call`.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_call(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    nonce_hex: *const c_char,
+    mine_after: u64,
+    theirs_after: u64,
+    limit: u32,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let nonce = borrow(nonce_hex).map(str::to_owned);
+    answering(handle, "link_call", move |brain| {
+        brain_wire::link::call(
+            &brain.session,
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &nonce.ok_or("nonce_hex was null or not valid UTF-8")?,
+            mine_after,
+            theirs_after,
+            limit as usize,
+        )
+    })
+}
+
+/// Takes a listener's answer to one call, and writes what it took through
+/// **before** the cursors come back. See `brain_wire::link::take`.
+///
+/// The order is the point. A surface keeps the cursors this returns; if the
+/// ops behind them were only in memory, a phone killed straight after would
+/// come back holding cursors past ops it never kept, and would never ask for
+/// them again. Persisted the way `brain_link_answer` persists.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_take(
+    handle: *mut Brain,
+    secret_hex: *const c_char,
+    listener_public_hex: *const c_char,
+    ticket_json: *const c_char,
+    body: *const c_char,
+) -> *mut c_char {
+    let secret = borrow(secret_hex).map(str::to_owned);
+    let listener = borrow(listener_public_hex).map(str::to_owned);
+    let ticket = borrow(ticket_json).map(str::to_owned);
+    let body = borrow(body).map(str::to_owned);
+    answering(handle, "link_take", move |brain| {
+        let reply = brain_wire::link::take(
+            &mut brain.session,
+            &secret.ok_or("secret_hex was null or not valid UTF-8")?,
+            &listener.ok_or("listener_public_hex was null or not valid UTF-8")?,
+            &ticket.ok_or("ticket_json was null or not valid UTF-8")?,
+            &body.ok_or("body was null or not valid UTF-8")?,
+        )?;
+
+        let took: Answered = serde_json::from_str(&reply)
+            .map_err(|e| format!("the core returned ops that will not decode: {e}"))?;
+        brain.persist(&took.taken)?;
+
+        Ok(reply)
+    })
+}
+
+/// Which of this device's addresses its code should carry, from every
+/// interface it found: `[{"name": "wlan0", "address": "192.168.1.20"}, ...]`.
+/// `{"address": "192.168.43.1"}` or `{"address": null}`. See
+/// `brain_wire::link::pick`.
+///
+/// # Safety
+/// `handle` must be live; `candidates_json` must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_link_pick(
+    handle: *mut Brain,
+    candidates_json: *const c_char,
+) -> *mut c_char {
+    let candidates = borrow(candidates_json).map(str::to_owned);
+    answering(handle, "link_pick", move |_| {
+        brain_wire::link::pick(
+            &candidates.ok_or("candidates_json was null or not valid UTF-8")?,
+        )
+    })
 }
 
 // ---- the party ----
@@ -4979,6 +5211,225 @@ mod tests {
         }
     }
 
+    /// Points the descriptor an open handle writes `path` through at
+    /// `/dev/full`, so its next write fails exactly as a full disk does.
+    ///
+    /// Done underneath a live handle because there is no other honest way:
+    /// the store opens its file once and keeps it, and opening a store on
+    /// `/dev/full` itself would never finish, since reading it yields zeros
+    /// forever. Linux only - it needs `/proc/self/fd` and `/dev/full`.
+    ///
+    /// Nothing puts the descriptor back. A handle whose write fails lets go
+    /// of its file, which closes that number, and by then it may belong to
+    /// another test's file.
+    #[cfg(target_os = "linux")]
+    fn fill_the_disk_under(path: &str) {
+        use std::os::fd::AsRawFd;
+        use std::os::raw::c_int;
+        extern "C" {
+            fn dup2(old: c_int, new: c_int) -> c_int;
+        }
+
+        let wanted = std::fs::canonicalize(path).expect("the log exists");
+        let open: Vec<c_int> = std::fs::read_dir("/proc/self/fd")
+            .expect("this process's descriptors can be listed")
+            .filter_map(Result::ok)
+            .filter_map(|entry| {
+                let number: c_int = entry.file_name().to_str()?.parse().ok()?;
+                (std::fs::read_link(entry.path()).ok()? == wanted).then_some(number)
+            })
+            .collect();
+        assert_eq!(open.len(), 1, "expected one descriptor on {path}, found {open:?}");
+
+        let full =
+            std::fs::OpenOptions::new().write(true).open("/dev/full").expect("/dev/full");
+        // SAFETY: both numbers are open; dup2 swaps what the second refers to
+        // in one step, so no other thread can be handed it in between.
+        let swapped = unsafe { dup2(full.as_raw_fd(), open[0]) };
+        assert_eq!(swapped, open[0], "the descriptor could not be swapped");
+    }
+
+    /// A full disk, met part way through a session. The session took the op
+    /// and the file did not, so the handle must stop believing itself; a new
+    /// one over the same file knows only what reached it.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_write_that_fails_stops_the_handle_and_a_new_one_holds_only_what_reached_the_file() {
+        let path = scratch("full-disk");
+
+        unsafe {
+            let first = brain_open(c(&path).as_ptr());
+            for n in 1..=2 {
+                take(brain_append(first, c(&capture(n)).as_ptr())).expect("appends");
+            }
+
+            fill_the_disk_under(&path);
+            assert!(
+                brain_append(first, c(&capture(3)).as_ptr()).is_null(),
+                "a write to a full disk was reported as kept"
+            );
+            let why = take(brain_last_error(first)).expect("says why");
+            assert!(why.contains("could not be used"), "the store's reason was lost: {why}");
+            assert!(why.contains("open a new one"), "got {why}");
+            assert!(brain_poisoned(first), "a handle whose write failed still trusts itself");
+
+            // Refused from here on, with no way back.
+            assert!(brain_today(first, 0.0).is_null(), "a poisoned handle still answered");
+            let why = take(brain_last_error(first)).expect("says why");
+            assert!(why.contains("failed after taking ops into memory"), "got {why}");
+            assert_eq!(brain_op_count(first), -1);
+
+            // And it has let go of the file, so lines a failed flush left in
+            // its buffer cannot land later, behind a new handle's back.
+            assert!((*first).store.is_none(), "a poisoned handle still holds its file");
+
+            // The new handle opens while the old one still lives - an order a
+            // surface is free to choose.
+            let second = brain_open(c(&path).as_ptr());
+            assert!(!second.is_null());
+            assert_eq!(brain_op_count(second), 2, "more came back than reached the file");
+            let again = take(brain_append(second, c(&capture(3)).as_ptr())).expect("appends");
+            assert!(again.contains("\"seq\":3"), "got {again}");
+            brain_free(first);
+            brain_free(second);
+
+            let third = brain_open(c(&path).as_ptr());
+            assert!(!third.is_null(), "the file was left contradicting itself");
+            assert_eq!(brain_op_count(third), 3);
+            brain_free(third);
+        }
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// Takes `pending` into the session the way `brain_append` does, then
+    /// fails before anything is written - the way a reply from the core that
+    /// would not decode would.
+    ///
+    /// No entry point can be made to do this today: the session's own log
+    /// never refuses an op, and the core's replies always decode. So the body
+    /// is handed to `answering` directly, as the panic tests hand it a panic;
+    /// the rule under test lives there, not in any one entry point.
+    ///
+    /// # Safety
+    /// `handle` must be live.
+    unsafe fn take_an_op_then_fail(handle: *mut Brain, pending: &str) -> *mut c_char {
+        answering(handle, "a deliberate test", |brain| {
+            brain_wire::append(&mut brain.session, pending)?;
+            Err("the core's reply would not decode".to_owned())
+        })
+    }
+
+    /// The session took the op and the file never saw it, while the NULL told
+    /// the surface nothing was kept - the state a full disk leaves, by another
+    /// road, so the same repair.
+    #[test]
+    fn a_call_that_fails_after_taking_an_op_stops_the_handle_and_lets_go_of_the_file() {
+        let path = scratch("failed-after-taking");
+
+        unsafe {
+            let first = brain_open(c(&path).as_ptr());
+            take(brain_append(first, c(&capture(1)).as_ptr())).expect("appends");
+
+            assert!(take_an_op_then_fail(first, &capture(2)).is_null());
+            let why = take(brain_last_error(first)).expect("says why");
+            assert!(why.contains("would not decode"), "the call's own reason was lost: {why}");
+            assert!(why.contains("open a new one"), "got {why}");
+            assert!(
+                brain_poisoned(first),
+                "a handle holding an op it never wrote trusts itself"
+            );
+            assert!((*first).store.is_none(), "a poisoned handle still holds its file");
+            assert!(brain_today(first, 0.0).is_null(), "a poisoned handle still answered");
+
+            // The new handle knows only what reached the file, and the op the
+            // surface was told failed can be recorded again at the next position.
+            let second = brain_open(c(&path).as_ptr());
+            assert!(!second.is_null());
+            assert_eq!(brain_op_count(second), 1, "an op that was never written came back");
+            let again = take(brain_append(second, c(&capture(2)).as_ptr())).expect("appends");
+            assert!(again.contains("\"seq\":2"), "got {again}");
+            brain_free(first);
+            brain_free(second);
+        }
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// A `brain_new` handle has no file to fall behind, but its caller keeps
+    /// the log and was told nothing was kept, so memory is just as far ahead.
+    #[test]
+    fn a_memory_only_handle_stops_too_when_a_call_fails_after_taking_an_op() {
+        unsafe {
+            let brain = brain_new();
+            take(brain_append(brain, c(&capture(1)).as_ptr())).expect("appends");
+
+            assert!(take_an_op_then_fail(brain, &capture(2)).is_null());
+            assert!(
+                brain_poisoned(brain),
+                "memory ran ahead of the caller and nothing stopped"
+            );
+            assert!(brain_append(brain, c(&capture(3)).as_ptr()).is_null());
+            let why = take(brain_last_error(brain)).expect("says why");
+            assert!(why.contains("open a new handle"), "got {why}");
+            brain_free(brain);
+        }
+    }
+
+    /// The same rule on a real path. A stored log in which two different ops
+    /// claim position 1 is refused at the second, after the first went in;
+    /// carrying on, the next op would be minted at position 2, which the rest
+    /// of the caller's log already uses. A load refused before anything went
+    /// in leaves the handle as it was, and so does any other failure that
+    /// took nothing.
+    #[test]
+    fn a_load_refused_part_way_stops_the_handle_and_one_refused_at_the_start_does_not() {
+        unsafe {
+            // Committed ops, as a phone with storage of its own keeps them.
+            let one = brain_new();
+            let other = brain_new();
+            let first = take(brain_append(one, c(&capture(1)).as_ptr())).expect("appends");
+            let second = take(brain_append(one, c(&capture(2)).as_ptr())).expect("appends");
+            let clash = take(brain_append(other, c(&capture(3)).as_ptr())).expect("appends");
+            brain_free(one);
+            brain_free(other);
+            assert!(clash.contains("\"seq\":1"), "got {clash}");
+
+            let untouched = brain_new();
+            let clean = format!("[{first},{second}]");
+            assert_eq!(
+                brain_load(untouched, brain_schema_version() + 1, c(&clean).as_ptr()),
+                -1,
+                "a log from a newer build was taken"
+            );
+            assert!(brain_append(untouched, c("not an op").as_ptr()).is_null());
+            assert!(
+                !brain_poisoned(untouched),
+                "a failure that took nothing stopped the handle"
+            );
+            assert_eq!(brain_load(untouched, brain_schema_version(), c(&clean).as_ptr()), 2);
+            brain_free(untouched);
+
+            let half = brain_new();
+            let corrupt = format!("[{first},{clash},{second}]");
+            assert_eq!(brain_load(half, brain_schema_version(), c(&corrupt).as_ptr()), -1);
+            let why = take(brain_last_error(half)).expect("says why");
+            assert!(
+                why.contains("both claim position 1"),
+                "the load's own reason was lost: {why}"
+            );
+            assert!(why.contains("open a new one"), "got {why}");
+            assert!(brain_poisoned(half), "a handle holding half a log still trusts itself");
+            assert!(
+                brain_append(half, c(&capture(4)).as_ptr()).is_null(),
+                "a position the rest of the log already uses was handed out"
+            );
+            brain_free(half);
+        }
+    }
+
     #[test]
     fn a_log_survives_a_round_trip_through_the_c_boundary() {
         unsafe {
@@ -6133,7 +6584,270 @@ mod tests {
                 take(brain_export(ffi, now)),
             );
 
+            // Link v2. A browser calls through WASM and since v2 a phone calls
+            // through C, and the same phone answers both: a code read, a
+            // promise checked, a call sealed or an answer taken differently on
+            // the two is two devices that never catch each other up. Last,
+            // because the take changes both logs.
+            let code = brain_wasm::link_where("192.168.1.20", 2).expect("w");
+            let code = code.split('"').nth(3).expect("a code").to_owned();
+            same(
+                "where a typed code points",
+                brain_wasm::link_find(&code).expect("f"),
+                take(brain_link_find(ffi, c(&code).as_ptr())),
+            );
+            let mine = brain_wasm::link_public(&secret).expect("k");
+            let mine = mine.split('"').nth(3).expect("a public key").to_owned();
+            let listener_secret = "2a".repeat(32);
+            let promise = brain_wasm::link_commit(&listener_secret, &mine, &n2).expect("c");
+            let promise = promise.split('"').nth(7).expect("a commitment").to_owned();
+            same(
+                "the six digits, checked against the promise",
+                brain_wasm::link_checked_digits(&promise, &mine, &other, &n1, &n2).expect("d"),
+                take(brain_link_checked_digits(
+                    ffi,
+                    c(&promise).as_ptr(),
+                    c(&mine).as_ptr(),
+                    c(&other).as_ptr(),
+                    c(&n1).as_ptr(),
+                    c(&n2).as_ptr(),
+                )),
+            );
+            let call_nonce = "0c".repeat(24);
+            let called = take(brain_link_call(
+                ffi,
+                c(&secret).as_ptr(),
+                c(&other).as_ptr(),
+                c(&call_nonce).as_ptr(),
+                1,
+                0,
+                3,
+            ))
+            .expect("the C boundary called");
+            same(
+                "a sealed call, with its ticket",
+                wasm.link_call(&secret, &other, &call_nonce, 1.0, 0.0, 3).expect("c"),
+                Some(called.clone()),
+            );
+
+            // One phone answers, and both boundaries take that answer.
+            let called: serde_json::Value = serde_json::from_str(&called).expect("JSON");
+            let listener = brain_new();
+            for n in 50..=51 {
+                take(brain_append(listener, c(&capture(n)).as_ptr())).expect("appends");
+            }
+            let answered = take(brain_link_answer(
+                listener,
+                c(&listener_secret).as_ptr(),
+                c(&mine).as_ptr(),
+                c(&"0d".repeat(24)).as_ptr(),
+                c(called["body"].as_str().expect("a body")).as_ptr(),
+                0,
+            ))
+            .expect("the listener answered");
+            let answered: serde_json::Value = serde_json::from_str(&answered).expect("JSON");
+            let ticket = called["ticket"].to_string();
+            let body = answered["body"].as_str().expect("a body");
+            let took_here = take(brain_link_take(
+                ffi,
+                c(&secret).as_ptr(),
+                c(&other).as_ptr(),
+                c(&ticket).as_ptr(),
+                c(body).as_ptr(),
+            ))
+            .expect("the C boundary took");
+            assert!(
+                took_here.contains("\"merged\":2"),
+                "two takes of nothing agree about nothing: {took_here}"
+            );
+            same(
+                "a taken answer, and the cursors it moves",
+                wasm.link_take(&secret, &other, &ticket, body).expect("t"),
+                Some(took_here),
+            );
+            brain_free(listener);
+
             brain_free(ffi);
+        }
+    }
+
+    /// The caller's half of what `brain_link_answer` does for the listener.
+    ///
+    /// A phone that calls keeps the cursors `brain_link_take` returns. If the
+    /// ops behind them were only in memory, a phone killed straight after
+    /// would come back holding cursors past ops it never kept - and never ask
+    /// for them again, because as far as its cursors know it has them.
+    #[test]
+    fn a_taken_answer_is_written_through_before_the_cursors_come_back() {
+        let path = scratch("link-take");
+        let (caller_secret, listener_secret) = ("07".repeat(32), "2a".repeat(32));
+
+        unsafe {
+            let public_of = |handle: *mut Brain, secret: &str| -> String {
+                let reply =
+                    take(brain_link_public(handle, c(secret).as_ptr())).expect("a public key");
+                reply.split('"').nth(3).expect("hex").to_owned()
+            };
+
+            let caller = brain_open(c(&path).as_ptr());
+            take(brain_append(caller, c(&capture(1)).as_ptr())).expect("appends");
+            let listener = brain_new();
+            for n in 2..=4 {
+                take(brain_append(listener, c(&capture(n)).as_ptr())).expect("appends");
+            }
+            let caller_public = public_of(listener, &caller_secret);
+            let listener_public = public_of(listener, &listener_secret);
+
+            let call = take(brain_link_call(
+                caller,
+                c(&caller_secret).as_ptr(),
+                c(&listener_public).as_ptr(),
+                c(&"0c".repeat(24)).as_ptr(),
+                0,
+                0,
+                0,
+            ))
+            .expect("calls");
+            let call: serde_json::Value = serde_json::from_str(&call).expect("JSON");
+            let answer = take(brain_link_answer(
+                listener,
+                c(&listener_secret).as_ptr(),
+                c(&caller_public).as_ptr(),
+                c(&"0d".repeat(24)).as_ptr(),
+                c(call["body"].as_str().expect("a body")).as_ptr(),
+                0,
+            ))
+            .expect("answers");
+            let answer: serde_json::Value = serde_json::from_str(&answer).expect("JSON");
+            let took = take(brain_link_take(
+                caller,
+                c(&caller_secret).as_ptr(),
+                c(&listener_public).as_ptr(),
+                c(&call["ticket"].to_string()).as_ptr(),
+                c(answer["body"].as_str().expect("a body")).as_ptr(),
+            ))
+            .expect("takes");
+            let took: serde_json::Value = serde_json::from_str(&took).expect("JSON");
+            assert_eq!(took["merged"], 3, "{took}");
+            assert_eq!(took["mine_after"], 4);
+            assert_eq!(took["theirs_after"], 4);
+
+            // Killed the moment the cursors came back: the handle is gone, the
+            // file is not.
+            brain_free(caller);
+            let reopened = brain_open(c(&path).as_ptr());
+            assert_eq!(brain_op_count(reopened), 4, "the three taken were only in memory");
+
+            // So the kept cursors are ones the log behind them can stand on: a
+            // call from them carries nothing, and nothing comes back.
+            let again = take(brain_link_call(
+                reopened,
+                c(&caller_secret).as_ptr(),
+                c(&listener_public).as_ptr(),
+                c(&"0e".repeat(24)).as_ptr(),
+                4,
+                4,
+                0,
+            ))
+            .expect("calls");
+            assert!(again.contains("\"sending\":0"), "{again}");
+
+            brain_free(reopened);
+            brain_free(listener);
+        }
+    }
+
+    /// What a failed write used to leave behind. The take merged the
+    /// listener's ops into memory and could not write them. Had the handle
+    /// carried on, the retry would have found them already present, taken
+    /// nothing, written nothing, and handed back cursors past ops that were
+    /// never on disk - lost for good at the next restart. Now the retry is
+    /// refused, and a new handle, calling from the cursors the NULL left
+    /// alone, is sent them again.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped() {
+        let path = scratch("link-take-full");
+        let (caller_secret, listener_secret) = ("07".repeat(32), "2a".repeat(32));
+
+        unsafe {
+            let public_of = |handle: *mut Brain, secret: &str| -> String {
+                let reply =
+                    take(brain_link_public(handle, c(secret).as_ptr())).expect("a public key");
+                reply.split('"').nth(3).expect("hex").to_owned()
+            };
+
+            let caller = brain_open(c(&path).as_ptr());
+            take(brain_append(caller, c(&capture(1)).as_ptr())).expect("appends");
+            let listener = brain_new();
+            for n in 2..=4 {
+                take(brain_append(listener, c(&capture(n)).as_ptr())).expect("appends");
+            }
+            let caller_public = public_of(listener, &caller_secret);
+            let listener_public = public_of(listener, &listener_secret);
+
+            // One catch-up from cursors (0, 0) - all a surface has kept, since
+            // no take has come back yet. None when the caller is refused.
+            let round = |handle: *mut Brain, nonce: u8| -> Option<String> {
+                let call = take(brain_link_call(
+                    handle,
+                    c(&caller_secret).as_ptr(),
+                    c(&listener_public).as_ptr(),
+                    c(&format!("{nonce:02x}").repeat(24)).as_ptr(),
+                    0,
+                    0,
+                    0,
+                ))?;
+                let call: serde_json::Value = serde_json::from_str(&call).expect("JSON");
+                let answer = take(brain_link_answer(
+                    listener,
+                    c(&listener_secret).as_ptr(),
+                    c(&caller_public).as_ptr(),
+                    c(&format!("{:02x}", nonce + 1).repeat(24)).as_ptr(),
+                    c(call["body"].as_str().expect("a body")).as_ptr(),
+                    0,
+                ))
+                .expect("the listener answers");
+                let answer: serde_json::Value = serde_json::from_str(&answer).expect("JSON");
+                take(brain_link_take(
+                    handle,
+                    c(&caller_secret).as_ptr(),
+                    c(&listener_public).as_ptr(),
+                    c(&call["ticket"].to_string()).as_ptr(),
+                    c(answer["body"].as_str().expect("a body")).as_ptr(),
+                ))
+            };
+
+            fill_the_disk_under(&path);
+            assert!(
+                round(caller, 0x10).is_none(),
+                "a take the disk refused handed back cursors"
+            );
+            assert!(brain_poisoned(caller));
+
+            // The retry the reader makes once there is room again. It must
+            // not get as far as a take that finds nothing new.
+            assert!(round(caller, 0x20).is_none(), "the retry ran on the handle that failed");
+            let why = take(brain_last_error(caller)).expect("says why");
+            assert!(why.contains("open a new handle"), "got {why}");
+            brain_free(caller);
+
+            let reopened = brain_open(c(&path).as_ptr());
+            assert_eq!(brain_op_count(reopened), 1, "the three taken were never on disk");
+            let took = round(reopened, 0x30).expect("the new handle takes");
+            let took: serde_json::Value = serde_json::from_str(&took).expect("JSON");
+            assert_eq!(took["merged"], 3, "the listener's ops were not sent again: {took}");
+            assert_eq!(took["mine_after"], 4);
+            assert_eq!(took["theirs_after"], 4);
+            brain_free(reopened);
+
+            let relaunched = brain_open(c(&path).as_ptr());
+            assert_eq!(brain_op_count(relaunched), 4, "the second take was only in memory");
+            brain_free(relaunched);
+            brain_free(listener);
+        }
+        if let Some(dir) = std::path::Path::new(&path).parent() {
+            let _ = std::fs::remove_dir_all(dir);
         }
     }
 

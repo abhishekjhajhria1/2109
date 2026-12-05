@@ -43,7 +43,7 @@ final List<AddWay> addWays = <AddWay>[
     'Reminder',
     Glyphs.clock,
     'Add a reminder or a thing to do',
-    showTasks,
+    showReminder,
   ),
   AddWay('Photo', Glyphs.photo, 'Keep the words in a photo', _photos),
   AddWay('Speak', Glyphs.voice, 'Say something to keep', showSpeak),

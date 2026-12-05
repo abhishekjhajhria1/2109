@@ -251,19 +251,21 @@ class _ThemedState extends State<_Themed> {
                   Dest.path => 'path',
                   Dest.you => 'you',
                 }),
-                build: (BuildContext context, Dest dest) => _Shared(
-                  child: _Opened(
-                    child: _Copied(
-                      child: _screen(
-                        context,
-                        dest,
-                        view,
-                        arriving: _arriving,
-                        arrive: (bool still) {
-                          if (still != _arriving) {
-                            setState(() => _arriving = still);
-                          }
-                        },
+                build: (BuildContext context, Dest dest) => _Unkept(
+                  child: _Shared(
+                    child: _Opened(
+                      child: _Copied(
+                        child: _screen(
+                          context,
+                          dest,
+                          view,
+                          arriving: _arriving,
+                          arrive: (bool still) {
+                            if (still != _arriving) {
+                              setState(() => _arriving = still);
+                            }
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -616,6 +618,58 @@ class _CopiedState extends State<_Copied> with WidgetsBindingObserver {
   Widget build(BuildContext context) => widget.child;
 }
 
+/// Says at the window's foot what the core host could not keep (ADR-0084):
+/// a write the reader made that a full disk refused, so they are not left
+/// thinking it was saved.
+///
+/// **Here, below the `ShellScope`,** because the host sits above the shell
+/// and cannot reach the one way the app says something after an act. Every
+/// visited destination has one of these; the first to hear takes the
+/// sentence, so it is said once.
+class _Unkept extends StatefulWidget {
+  const _Unkept({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Unkept> createState() => _UnkeptState();
+}
+
+class _UnkeptState extends State<_Unkept> {
+  ValueNotifier<String?>? _unkept;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ValueNotifier<String?>? unkept = CoreHost.maybeActOn(context)?.unkept;
+    if (identical(unkept, _unkept)) return;
+    _unkept?.removeListener(_heard);
+    _unkept = unkept?..addListener(_heard);
+  }
+
+  @override
+  void dispose() {
+    _unkept?.removeListener(_heard);
+    super.dispose();
+  }
+
+  void _heard() {
+    final ValueNotifier<String?>? unkept = _unkept;
+    final String? said = unkept?.value;
+    if (unkept == null || said == null) return;
+    unkept.value = null;
+    // After the frame, so it replaces a "done" the screen says right after
+    // its act: that act was not kept.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ShellScope.maybeOf(context)?.say?.call(said);
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 /// The core could not be opened at all.
 ///
 /// A real screen rather than a crash: the reader is told plainly what happened
@@ -753,12 +807,20 @@ Widget _screen(
     onReview: () => ShellScope.of(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
-    // Ask is a tab since ADR-0159; anything on Today that asks goes there.
-    onAsk: () => ShellScope.of(context).go(Dest.ask),
+    // Ask is a tab since ADR-0159; anything on Today that asks goes there,
+    // and the box is ready to type in when it arrives (R0): the tap on
+    // Today's box was the reader saying they want to type. After the frame,
+    // so a first visit has built the box to focus.
+    onAsk: () {
+      ShellScope.of(context).go(Dest.ask);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (Duration _) => _askTyping.value += 1,
+      );
+    },
   ),
   // Ask, the assistant, as a peer (ADR-0159): the job done or the answer
   // given where you type, and any place in the app one word away.
-  Dest.ask => AskScreen(view: view, doors: _doors),
+  Dest.ask => AskScreen(view: view, doors: _doors, focusWhen: _askTyping),
   Dest.path => PathScreen(
     view: view,
     onOpenAtlas: () => _openAtlas(context),
@@ -777,6 +839,10 @@ Widget _screen(
 /// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
 /// Review, both built here at the root.
 const RootDoors _doors = RootDoors(atlas: _openAtlas, review: _review);
+
+/// Moved each time Today's Ask box sends the reader to Ask, so Ask's box
+/// takes focus there (R0). One per app, as the shell is.
+final ValueNotifier<int> _askTyping = ValueNotifier<int>(0);
 
 /// Review over everything, run from today's sitting - the same mode Today's
 /// row opens.
