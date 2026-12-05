@@ -15,9 +15,11 @@ compared six digits on the two screens.
 The file keeps its old name because `extension/test/pairing.cjs` and the
 `ship-check` skill point at it.
 
-**Nothing in this runbook has been run between two real phones.** The phone
-and the browser were paired on one machine in a real Chrome (below). Two
-phones are built, with tests that run on a host only.
+**Nothing in this runbook has been run between two real phones.** The browser
+was paired in a real Chrome with a stand-in phone - a Node server over the
+WASM core, on the same machine (below). The app's own listener and caller -
+what two phones use, and what a real phone would answer the browser with -
+have run only in host tests, on no phone or emulator.
 
 ## The phone and the browser
 
@@ -36,12 +38,16 @@ on. Mobile data has no address a browser on your desk can reach.
 
 ### 2. In the browser: type it
 
-Open the extension, then **Tune this → Your phone**. Type the code and press
-**Pair**.
+Open the extension, then **Tune this → Your phone**. It says *"On your phone,
+open Saekhi and tap You, then Your devices, then Show my code."* Type the code
+and press **Pair**.
 
 The code is an address, not a secret: it carries the phone's IPv4 address and
 which of the eight ports from 47310 it bound, plus a check that catches almost
-every typo. A mistyped code says so rather than failing to connect.
+every typo. A mistyped code says so rather than failing to connect. If the
+phone's code is not showing, the browser gives the phone's own words: *"This
+device is not showing its code - open Your devices on it and tap Show my
+code."*
 
 ### 3. Compare the six digits
 
@@ -49,17 +55,26 @@ Both screens now show six digits. **They have to be the same, character for
 character.**
 
 - Same on both: press **They match** in the browser and **They match** on the
-  phone. Each side pins the other's key, and that is the pairing.
+  phone. Each side pins the other's key, and that is the pairing. The browser
+  says *"Paired with your phone. It will be reached when it is open on this
+  network."* The phone says *"Paired with the browser. It catches up on its
+  own while Saekhi is open here."*
 - Different: press **They do not**. Nothing is pinned. Two different numbers mean
   something else answered, and the thing to do is try again on a network you
   trust.
 
 ### 4. Send and receive
 
-Press **Send and receive now** in the browser. It says what crossed — "sent 12
-entries, took 3". After that the browser tries the phone every fifteen minutes
-and after every save, and fails quietly whenever the phone is not open. That is
-the browser's own habit, older than the tap rule below, and ADR-0190 keeps it.
+Press **Send and receive now** in the browser. It says what crossed: *"Reached
+your phone: sent 12 entries, took 3 entries."* After that the browser tries
+the phone every fifteen minutes and after every save, and fails quietly
+whenever the phone is not open. That is the browser's own habit, older than
+the tap rule below, and ADR-0190 keeps it.
+
+At rest the popup names the phone, its address and when they last met. If the
+last try reached nothing, it adds *"The last try did not reach it."* If the
+phone answered and said no, it says why instead of *"Everything you save
+crosses…"*, because nothing crosses until that is put right.
 
 ## Two phones, or a phone and a tablet
 
@@ -92,10 +107,19 @@ character, then tap **They match** on **both** devices. If they differ, tap
 ### 4. Catch up, by tap
 
 The device that joined catches up once, right after its *They match*. It says
-what crossed, or *"Already up to date."*
+what crossed - *"Sent 3 and took 5. Both are up to date."* - or *"Already up
+to date."*
 
-If it says *"Waiting for the other device to tap They match"*, the other screen
-has not confirmed yet. Tap **They match** there, then **Catch up** here.
+The device that showed its code says *"Paired with the phone. Tap They match
+there, or Catch up if you already have."* (or *the tablet*). That is true
+whichever of you tapped first.
+
+If the device that joined says *"Waiting for the phone to tap They match. Then
+tap Catch up here."* (or *the tablet*), it tapped first and the other screen
+had not confirmed yet. Tap **They match** there, then **Catch up** here.
+
+If it says *"There is more to bring across. Tap Catch up again."*, tap again:
+one tap carries at most 25 pages of 500.
 
 After that, **nothing moves without a tap** (the owner's rule of 4 Oct 2026:
 notify, then tap to sync). Open **Your devices** on the device that joined and
@@ -123,27 +147,52 @@ open, on the same network.
 
 ## When it does not work
 
-**"Could not reach it."** The other device is not open, or the two are on
-different networks. Open Saekhi on it and try again; nothing is lost by a failed
-attempt, because no cursor moves until an answer is taken.
+**"Could not reach the phone."** (between two apps) or **"Could not reach
+it."** (in the browser). Nothing answered: the other device is not open, the
+two are on different networks, or its code has changed. Open Saekhi on it and
+try again; nothing is lost by a failed attempt, because no cursor moves until
+an answer is taken. Between two apps this is the only failure that offers
+**Type its new code**: a refusal or an older build answered from the address
+this device already has, so a new code would not help.
 
 **The code changed.** Networks hand out new addresses, and the code is only an
 address. **The pairing does not change**: it is the pinned key. On the device
 that showed the code, tap **Show my code** for the new one. Between two apps,
-tap **Type its new code** beside the device: it re-addresses it and pairs
-nothing again. **The browser has no such button yet**: press *Forget this
-phone*, then pair with the new code and compare the digits again. Nothing is
-lost - the browser asks for everything again, and the merge skips what each
-side already holds.
+tap **Type its new code** beside the device, which appears once a catch-up
+could not reach it: it re-addresses the device and pairs nothing again. **The
+browser has no such button yet**: press *Forget this phone*, then pair with
+the new code and compare the digits again. Nothing is lost - the browser asks
+for everything again, and the merge skips what each side already holds.
+
+**"Nothing was paired: a device asked again as you tapped. Check the digits
+once more."** On the device showing the code, another device said hello in
+the moment between the digits appearing and your tap. Nothing was pinned.
+Compare the digits on screen now before you tap again; if a device you do not
+know is asking, tap **They do not**.
+
+**"does not know this device any more"** (between two apps): the other device
+forgot this one. Forget it here and pair the two again. In the browser the
+same refusal reads *"The phone does not have this browser paired. If you have
+not tapped They match on it, do that there. If it forgot this browser, tap
+Forget this phone here and pair again."* The browser cannot tell which of the
+two happened, so it says both.
+
+**"is not showing its code."** The device you typed the code of has hidden it.
+Open **Your devices** there, tap **Show my code**, and try again.
 
 **"has an older Saekhi" / "has a newer Saekhi."** The two builds differ.
-Nothing is lost:
+Nothing is lost, and only the device that tapped **Catch up** says anything:
 
-- The newer device takes the older one's changes; the older one says *"Update
-  Saekhi on this device to get its changes."*
-- A phone too old for link v2 has no `/link/v2` and answers 404; the browser
-  says *"Update Saekhi on the phone."* The other way round, a v2 device
-  answers an old v1 call with a refusal by name (426).
+- If the older device tapped, the newer one takes its changes, and the older
+  one says *"The other device has a newer Saekhi. Update Saekhi on this device
+  to get its changes."*
+- If the newer device tapped, it takes the older one's changes and says *"The
+  other device has an older Saekhi. Update Saekhi there to give it this
+  device's changes."* The older one only answered, and shows nothing.
+- A phone too old for link v2 has no `/link/v2` and answers 404. The browser
+  says *"Update Saekhi on the phone."* An app says *"The phone has an older
+  Saekhi. Update Saekhi there, then try again."* The other way round, a v2
+  device answers an old v1 call with a refusal by name (426).
 
 Update the older one and tap **Catch up** again.
 
@@ -157,11 +206,14 @@ own private LAN address (not loopback, which Chrome treats differently) and
 drives a real extension through the whole thing: `fetch` to a private address
 accepted, both sides computing the same six digits independently, the sealed
 exchange completing, and the phone's capture arriving in the browser's inbox.
-Nine checks, and it runs in CI.
+Nine checks then; eleven on link v2, run again on 5 Dec 2026. It runs in CI.
+**The phone in it is a stand-in**: a Node server over the WASM core that
+answers the three v2 paths, not the app's own listener.
 
 That was the last part of the browser's design nothing could prove. **What is
 still not proved is two different machines**, which is the next paragraph and
-is not about Chrome at all.
+is not about Chrome at all, and the app's own listener answering a real
+browser.
 
 **Campus, office and hotel Wi-Fi often isolate clients** from each other. Then
 nothing on that network can reach the other device, whatever the code says. A
@@ -172,8 +224,9 @@ internet" still carries the exchange; how each phone maker names its hotspot
 interface; and Android 17's local-network permission, which this app does not
 yet ask for (see `docs/known-traps.md`).
 
-**Starting over.** *Forget this phone* in the browser, or tap a device in **Your
-devices** and *Forget it*. The ops that already crossed stay where they are;
+**Starting over.** *Forget this phone* (or *tablet*) in the browser, or tap
+**Forget it** beside a device in **Your devices**. A catch-up already running
+stops before its next page. The ops that already crossed stay where they are;
 only the key and the address go.
 
 ## What this does not do

@@ -173,10 +173,12 @@ And it is **not the missing piece it looks like**, because two things already
 cover most of what people want sync for:
 
 - One device is the whole product. The log is local and complete.
-- Two of one reader's devices on one wifi already trade ops with no server at
+- Two of one reader's devices on one wifi can trade ops with no server at
   all — one shows a code and the other calls it: the phone and the browser,
   and since ADR-0190 two of the reader's phones
   ([`pair-the-phone-and-the-browser.md`](pair-the-phone-and-the-browser.md)).
+  Built, and not yet run on a real phone: the browser has paired only with a
+  stand-in phone in a real Chrome, and two phones only in host tests.
 
 What is genuinely missing is a reader with a phone *and* a laptop that are not
 on the same network. That is a real gap and a real decision, not an afternoon:

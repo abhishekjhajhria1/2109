@@ -747,8 +747,11 @@ In the app since ADR-0190, one list of the devices this one has pinned
 (`phone`, `tablet`, `laptop`, `browser`), its **role**, the address its last
 code pointed at, and two cursors. The only role today is `own` - one of the
 reader's own devices, whose record and this one's are one record - and only an
-own device may exchange ops. A friend's device, later, gets a role and a key
-label of its own, so its key can never open a record exchange.
+own device may exchange ops. A friend's device, later, gets a role and key
+labels of its own. The labels are public, so they only keep an honest friend's
+app from sealing a record exchange; **what refuses one is the listener's role
+check** (`LinkKeeper.mayExchange`). A stronger promise needs something only the
+reader's own devices hold, and is the friends' ADR to make (ADR-0190 §10).
 
 **Link**
 The sealed exchange between two of one reader's own devices on a network
@@ -766,7 +769,8 @@ Peer.
   secret**, and not the pairing: it changes when the network does, and the
   pairing - the pinned key - does not.
 - **Pin**: keeping the other device's public key once a person has said the
-  six digits match on both screens. Pinning is the pairing. Not a *Pinned*
+  six digits match on both screens - and only the key those digits were
+  worked out for. Pinning is the pairing. Not a *Pinned*
   note (ADR-0110) and not `PartnerPinned`: a pinned device is never an op.
 - **Ticket**: what a caller keeps between its call and the answer - the
   call's nonce and both cursors, no secret - and hands back to the core to open

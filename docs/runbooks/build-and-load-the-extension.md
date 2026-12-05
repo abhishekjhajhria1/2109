@@ -49,7 +49,8 @@ PATH=/tmp/binaryen/node_modules/.bin:$PATH wasm-pack build --target web \
   --out-dir ../../extension/vendor/brain --out-name brain --release
 ```
 
-Expect roughly 400 KB of `.wasm`. `--target web` is required: the `bundler`
+Expect roughly 2 MB of `.wasm` (2,024,296 bytes on 5 Dec 2026; it was 400 KB
+in September, and grows with the core). `--target web` is required: the `bundler`
 target emits imports no bundler-free extension can resolve, and `nodejs` emits
 CommonJS a service worker cannot load.
 

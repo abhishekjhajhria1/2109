@@ -2812,15 +2812,24 @@ phone and work on every older one.
 typed last week, so the devices must have to pair again.
 **Actually:** the code is an **address**: the IPv4 address, which of eight
 ports, and a typo check. It changes whenever the network hands out a new
-address. The pairing is the pinned key, which never changes. A reach that
-fails offers *Type its new code*, which re-addresses the device and keeps its
-key and its cursors. (The extension has no such button yet: it forgets the
+address. The pairing is the pinned key, which never changes. *Type its new
+code* re-addresses the device and keeps its key and its cursors. It is
+offered only when the device has no address yet, or when nothing answered at
+the one it has - no socket, no reply in time (`Peer.unreachable`, set from
+`_unanswered` in `core/link.dart`). A refusal, an answer that did not open,
+or an older build's held sentence (`Peer.waiting`) came from that address, so
+none of them offers it. (The extension has no such button yet: it forgets the
 phone and pairs again, which costs a second look at the digits and nothing
 else.)
 **If you change it:** making a new code mean a new pairing asks people to
 compare digits on every network, and drops two cursors each time. Making the
-code a secret is wrong too: it carries nothing worth keeping.
-**See:** ADR-0069 §1, ADR-0190, `app/lib/core/link.dart`.
+code a secret is wrong too: it carries nothing worth keeping. Offering a new
+code after any failed catch-up - it once followed `Peer.why` - sends a reader
+to retype a code that is fine, when the other device is asking for an update
+or for its own *They match*.
+**See:** ADR-0069 §1, ADR-0190 §7, `app/lib/core/link.dart`,
+`app/test/link_test.dart::what is held for an update is kept apart from why a
+catch-up failed, and only nothing answering asks for a new code`.
 
 ### A 10.x address is private and still never shown in the code
 **Looks like:** `pick_address` throws away a perfectly good private address,
@@ -2834,9 +2843,9 @@ address it found, which could be exactly that one. The picker now ranks the
 hotspot first and never shows a carrier, VPN, 464XLAT or dummy interface.
 **If you change it:** the commonest way two students meet - one phone's
 hotspot, mobile data on - shows a code nobody can reach, and the other phone
-says "could not reach it" with nothing wrong in sight. The interface names are
-from Android phones we have not run on; a real phone may name its hotspot
-differently.
+says "Could not reach the phone" with nothing wrong in sight. The interface
+names are from Android phones we have not run on; a real phone may name its
+hotspot differently.
 **See:** ADR-0190 §9, `crates/link/src/lib.rs` (`pick_address`),
 `link::tests::the_hotspot_address_is_shown_before_the_carriers`.
 
@@ -2884,3 +2893,64 @@ the browser's away means nothing saved in the browser reaches the phone until
 somebody remembers to press a button.
 **See:** ADR-0190 §7, `extension/src/background.js` (`REACH_EVERY_MINUTES`),
 `app/lib/core/link.dart`.
+
+### *They match* on the showing side takes the digits it drew
+**Looks like:** ceremony. `LinkListener.confirm` takes the digits and the key
+the sheet drew, when the listener already holds what is pending.
+**Actually:** a tap is handled against the last frame drawn. Another device
+can say hello between the frame that showed the digits and the reader's
+finger, and `_hello` replaces what is pending without asking. Pinning
+whatever is pending then would pin a device whose digits nobody compared, and
+it could ask for the whole record. So `confirm` pins only when the pending
+key and the digits on screen are the ones the row was drawn with, and says
+whether it pinned; the sheet then says *"Nothing was paired: a device asked
+again as you tapped. Check the digits once more."*
+**If you change it:** back to a bare `confirm()`, and a stranger who times a
+hello well is pinned as one of the reader's own devices.
+**See:** ADR-0190 §2, I-51, `app/lib/core/link.dart` (`confirm`),
+`app/test/link_core_test.dart::They match pins only the device whose digits
+the reader saw, never one that said hello after`.
+
+### The listener refuses before it reads, and reads at most 64 MiB
+**Looks like:** checks in the wrong place. `_handle` turns away an unknown
+path, a hello or reveal while the code is hidden, and an exchange from an
+unpinned key before reading the body, then `_hello` and `_exchange` check the
+same things again. And `linkBodyCap` refuses a request no real page comes
+near.
+**Actually:** the listener runs whenever the app is open, and anything on the
+same Wi-Fi can dial it. A body read before any gate, with no cap, is memory a
+stranger chooses. So the gates run first, and each step checks again once the
+body is in, because the code can be hidden or a device forgotten while it
+arrives. A declared length past the cap gets 413 unread; a chunked body is
+counted as it comes and refused the moment it passes. **The body is listened
+to and dropped, never cancelled**: dart:io waits to drain a body nobody
+listened to before it writes the answer, and cancelling it closes the
+connection before any answer goes out.
+**If you change it:** reading first lets one device on a café's Wi-Fi grow the
+app's memory until Android kills it. Cancelling instead of dropping turns
+every refusal into a reset connection, which the other device reads as
+"could not reach".
+**See:** ADR-0190 §8, `app/lib/core/link.dart` (`_handle`, `_read`,
+`_refuse`), `app/test/link_core_test.dart::the listener refuses before
+reading: a path it does not have, a hello while the code is hidden, and an
+exchange from a key it never pinned`, `::a body past the cap is refused,
+whether its length is declared or it arrives in chunks`.
+
+### A full disk stops the core, as a panic does
+**Looks like:** an overreaction. One write failed - the disk was full - and
+the whole handle refuses everything after, so the app reopens the core.
+**Actually:** the core merges a page into memory and then writes it, and
+`FileLog::store` counts each op as held before it writes it. After a failed
+write, memory holds ops the file does not. A retry finds them already held,
+takes nothing, writes nothing, and hands back cursors that skip them; once the
+app closes they are gone. So `Brain::persist` poisons the handle and lets go
+of its file at once, and the surface opens a new one, which replays only what
+reached the file. The link then calls `onChanged`, so the view reopens the
+core on its next frame rather than at the reader's next tap, and the cursors
+it kept ask for those ops again. The extension
+does the same by dropping its woken brain when `putOp` fails after `linkTake`.
+**If you change it:** carrying on after the error, or "retrying the write" from
+the same store, which writes nothing because the ops already count as held,
+loses a page for good while every cursor says it arrived.
+**See:** ADR-0190 §4, ADR-0084, I-85, `crates/ffi/src/lib.rs` (`persist`),
+`ffi::a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped`.

@@ -103,6 +103,11 @@ keys (the info is the label, the caller's key and the listener's key), so a pin
 made by showing the code is as good as one made by typing it. Either device may
 call the other later. Only the caller keeps cursors.
 
+The device that showed its code pins only the key whose digits its screen
+drew. *They match* hands back those digits and that key, so a device that
+says hello between the frame and the reader's tap is not pinned; the sheet
+says nothing was paired and shows what is asking now.
+
 The one role today is **the reader's own device** (`own`), and only an own
 device may exchange ops.
 
@@ -147,10 +152,24 @@ bytes. The caller keeps a **ticket** - the call's nonce and both cursors, no
 secret - until the answer comes, and hands it to `take`. An answer recorded and
 replayed against a later call does not open.
 
-On any error nothing is merged and no cursor comes back, so the old ones stand.
-A cursor moves only past ops the other side took. `brain_link_take` writes what
-it took to disk **before** it returns the cursors, as `brain_link_answer`
-already did for the listener.
+On any refusal nothing is merged and no cursor comes back, so the old ones
+stand. A cursor moves only past ops the other side took. `brain_link_take`
+writes what it took to disk **before** it returns the cursors, as
+`brain_link_answer` already did for the listener.
+
+**A write that fails stops the handle.** The core merges a page into memory
+and then writes it. If the write fails - a full disk - those ops are in memory
+and not on disk. A retry would find them already held, take nothing, and move
+the cursor past them, and once the app closed they would be gone. So a failed
+write poisons the handle, as a caught panic does (ADR-0084): it lets go of its
+file at once and refuses every later call. No cursor came back from the failed
+call, so the surface keeps the old ones, opens a new handle that replays only
+what reached the disk, and the old cursors ask for the rest again. Every write
+through `Brain::persist` in `crates/ffi` does this - an append, a merge, an
+import, either half of the link. The app replaces a poisoned core once per run
+(`core/view.dart`), and the link tells it at once rather than at the reader's
+next tap. The extension does the same in its own way: if `putOp` fails after
+`linkTake`, it drops the woken brain, so the next wake replays IndexedDB.
 
 ### 5. Switches that let a device read or act stay on that device
 
@@ -178,10 +197,13 @@ studies).
 
 Ops are never deleted (rule 1). Once two apps have caught up, each holds the
 other's whole record, and nothing can take it back. Forgetting a device stops
-the next exchange; what crossed stays. So **both screens say it before *They
-match***: *"Both records become one. This can't be undone."* The link is for
-the reader's own devices, never a friend's phone. Pairing a browser shows no
-such warning: its record has always been the phone's too (ADR-0069).
+the next exchange, and the next page of one already running: the pin is asked
+for before every page and again before an answer is taken, so an answer that
+was out when the reader tapped *Forget it* is left untaken. What crossed
+stays. So **both screens say it before *They match***: *"Both records become
+one. This can't be undone."* The link is for the reader's own devices, never a
+friend's phone. Pairing a browser shows no such warning: its record has always
+been the phone's too (ADR-0069).
 
 ### 7. Two apps catch up by tap
 
@@ -190,7 +212,11 @@ after its *They match*. After that two apps catch up only when the reader taps
 *Catch up*: pages of 500, at most 25 rounds a tap, both ways in one tap. The
 device that joined knows where the other is and offers *Catch up* at once. The
 device that showed its code learned a key but no address, so it offers *Type
-its code* until its reader has typed the other's code there once.
+its code* until its reader has typed the other's code there once. A device
+that has an address offers *Type its new code* only when nothing answered
+there at all - no socket, no reply in time. A refusal, an answer that did not
+open, or an older build came from the address it already has, and a new code
+would not help.
 
 **The browser keeps reaching the phone on its own** every fifteen minutes and
 after a save. It has done so since September, before the rule was said, and it
@@ -204,7 +230,19 @@ Nobody uses v1, and the extension moved in this change. A listener answers
 body (HTTP 426), saying the other device needs an update. Left to the core, a
 v1 body would only say *did not open*, which sends a person looking for a
 stranger on their network when what they need is an update. The extension
-reads a 404 or a 426 as *"Update Saekhi on the phone"*.
+reads a 404 or a 426 as *"Update Saekhi on the phone"*. A 403 to an exchange
+means the phone does not have the browser paired - not confirmed there yet, or
+forgotten there - and the browser cannot tell which, so it says both remedies.
+Any other refusal is shown in the phone's own words, which say what to do
+there.
+
+The listener runs whenever the app is open, so anything on the same Wi-Fi can
+dial it. **It decides who may be heard before it reads a body**: a path it
+does not have (404), a hello or a reveal while its code is hidden (423), and
+an exchange from a key it has not pinned as an own device (403) are refused
+unread. It reads at most 64 MiB of one request (413), far above a sealed page
+of 500 ops, whether the length is declared or the body arrives in chunks. Each
+step checks again once the body is in.
 
 ### 9. The core chooses which address a code carries
 
@@ -221,9 +259,18 @@ interface name is a fact about Android that Dart has no business ranking.
 ### 10. A friend's device, later, gets its own label
 
 When friends' devices come (smart files, splits), they pair under their own
-HKDF labels, not `to-listener` and `to-caller`, and their own role. **A
-friend's key can then never open a record exchange**, however a surface files
-it. Not built.
+HKDF labels, not `to-listener` and `to-caller`, and their own role. Not built.
+
+**The labels are not the gate.** They are constants in public code, expanded
+from the shared secret that both paired devices hold, so a changed friend app
+could expand `to-listener` and `to-caller` itself and seal a record exchange.
+Labels only keep an honest friend app from sealing one. What refuses it is the
+listener's role check (`LinkKeeper.mayExchange` in `core/link.dart`): only a
+key filed as an own device may exchange. If a friend's key must be unable to
+open a record exchange even when a surface files it wrong, record exchange has
+to be bound to something only the reader's own devices hold - an own-device
+identity key, or a record secret handed over at own-pairing. That is for the
+friends' ADR.
 
 ### 11. Dart still opens the sockets
 
@@ -263,17 +310,27 @@ draws. The extension does the same in JavaScript.
   would cross that way. Only the link filters them.
 - **A mistyped party code now says "check it against the other device"**: the
   typo and not-a-code sentences are shared with the link.
+- **A second failed write in one run ends on the failure screen.** The app
+  reopens a poisoned core once per run (ADR-0084), so a disk still full after
+  the first reopen stops there, and that screen's sentence speaks only of the
+  core stopping, not of a full disk. Not changed here.
 
 **What it forecloses.**
 
 - Joining the records of two different people. A friend never joins records;
-  a friend gets a different label (§10).
+  a friend gets a different label and role, and the listener's role check
+  refuses it a record exchange (§10).
 - A device taking an op written by a build newer than its own.
 - A v1 device talking to a v2 one.
 
 **What is not proven.** Nothing here has run between two real phones. In
 particular:
 
+- **The app's own listener and caller have run only in host tests**: two
+  cores over a localhost socket (`app/test/link_core_test.dart`), on no phone
+  and no emulator. The browser was paired in a real Chrome only with a
+  stand-in phone, a Node server over the WASM core
+  (`extension/test/pairing.cjs`), never with the app.
 - Real hotspot routing.
 - The interface names phone makers use. A hotspot named `wlan1` ranks with
   networks joined, and then the address range decides.
@@ -302,10 +359,17 @@ a_switch_that_reads_or_acts_never_crosses_the_link,
 the_core_picks_the_address_a_code_carries_from_everything_the_surface_found}`;
 `core::op::tests::a_switch_that_lets_a_device_read_or_act_stays_on_it_and_settings_carry_over`;
 `ffi::{a_taken_answer_is_written_through_before_the_cursors_come_back,
-the_c_and_wasm_boundaries_return_identical_bytes}`; `app/test/link_test.dart`,
-`app/test/link_core_test.dart` and `app/test/devices_test.dart` (the warning
-on both screens); `extension/test/worker.cjs` and `pairing.cjs`. Invariant
-I-85.
+the_c_and_wasm_boundaries_return_identical_bytes}`, and on Linux, where the
+log's descriptor is swapped for `/dev/full`,
+`ffi::{a_write_that_fails_stops_the_handle_and_a_new_one_holds_only_what_reached_the_file,
+a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped}`;
+`app/test/link_test.dart`, `app/test/link_core_test.dart` (among them *They
+match pins only the device whose digits the reader saw, never one that said
+hello after*, *forgetting a device after one page of a catch-up stops the next
+page*, *the listener refuses before reading…* and *a body past the cap is
+refused…*) and `app/test/devices_test.dart` (the warning on both screens, and
+the true next step whichever reader taps *They match* first);
+`extension/test/worker.cjs` and `pairing.cjs`. Invariants I-51 and I-85.
 
 ## Revisit when
 
@@ -313,7 +377,8 @@ I-85.
   name the picker ranks wrong.
 - The app's target SDK moves to 37.
 - Friends' devices are built (smart files, splits): then the friend label and
-  role of §10.
+  role of §10, and whether record exchange needs binding to something only the
+  reader's own devices hold.
 - The owner moves a borderline switch (§5), or wants the browser's own
   catch-up to wait for a tap too (§7).
 - Two devices sync through the server: then `core::sync` needs
