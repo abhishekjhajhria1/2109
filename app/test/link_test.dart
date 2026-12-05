@@ -434,6 +434,7 @@ void main() {
         const BrainPoisoned('brain_link_take', full, unwritten: full),
         other: 'the phone',
         self: 'tablet',
+        catchingUp: true,
       ),
       'This tablet could not save what came. Free some space, then tap Catch '
       'up again.',
@@ -446,9 +447,64 @@ void main() {
               'caller',
         ),
         other: 'the phone',
+        catchingUp: true,
       ),
       'Saekhi stopped part way and is starting again. Tap Catch up once it is '
       'open.',
+    );
+  });
+
+  test('a stopped core is told in words for what the reader was doing', () {
+    const String full =
+        'the log file could not be used: No space left on device (os error '
+        '28); nothing more will be done on this handle - open a new one, '
+        'which replays what reached the file';
+    // Every call after the one that stopped the handle says this; the Brain
+    // keeps the write's own words beside it.
+    const String stopped =
+        'an earlier call on this handle panicked, or failed after taking ops '
+        'into memory (a write to the log file that failed, say), so what it '
+        'holds can no longer be trusted; open a new handle, which replays the '
+        'log';
+    const BrainPoisoned unwritten = BrainPoisoned(
+      'brain_link_find',
+      stopped,
+      unwritten: full,
+    );
+    const BrainPoisoned panicked = BrainPoisoned('brain_link_find', stopped);
+    String said(BrainPoisoned error, {required bool catchingUp}) => linkSaid(
+      error,
+      other: 'the phone',
+      self: 'tablet',
+      catchingUp: catchingUp,
+    );
+
+    // Pairing, or typing a device's new code: nothing came, and the next
+    // step is not Catch up.
+    expect(
+      said(unwritten, catchingUp: false),
+      'This tablet is out of space. Free some space, then try again.',
+    );
+    expect(
+      said(panicked, catchingUp: false),
+      'Saekhi stopped part way and is starting again. Try again once it is '
+      'open.',
+    );
+    // A catch-up: something came, and Catch up is the next step.
+    expect(
+      said(unwritten, catchingUp: true),
+      'This tablet could not save what came. Free some space, then tap Catch '
+      'up again.',
+    );
+    expect(
+      said(panicked, catchingUp: true),
+      'Saekhi stopped part way and is starting again. Tap Catch up once it is '
+      'open.',
+    );
+    // Told as for pairing unless the caller says it is a catch-up.
+    expect(
+      linkSaid(unwritten, other: 'the phone', self: 'tablet'),
+      said(unwritten, catchingUp: false),
     );
   });
 

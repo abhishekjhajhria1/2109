@@ -19,10 +19,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'full_disk.dart';
 import 'walk.dart' show hostCore, noHostCore;
 
-/// One of the two apps: its folder, its core, its key and pins.
+/// One of the two apps: its folder, its core, its key and pins. [secret] is a
+/// key fixed beforehand, for a test that sends what was sealed to it.
 class _App {
-  _App(String name)
+  _App(String name, {String? secret})
     : dir = Directory.systemTemp.createTempSync('saekhi-link-$name') {
+    if (secret != null) {
+      File('${dir.path}/link.json').writeAsStringSync(
+        jsonEncode(<String, Object?>{
+          'version': 2,
+          'secret': secret,
+          'peers': <Object?>[],
+        }),
+      );
+    }
     brain = Brain.open('${dir.path}/ops.jsonl');
     keeper = LinkKeeper(File('${dir.path}/link.json'), kind: 'phone')..load();
     caller = LinkCaller(keeper: keeper, brain: brain);
@@ -116,8 +126,20 @@ Future<(int, String)> _post(
 /// answers the status line that comes back. The body [head] declares can be
 /// far longer than what is sent: a listener that waited to read it before
 /// answering would never answer, and this would time out.
-Future<String> _answeredUnread(int port, String head, String sent) async {
-  final Socket socket = await Socket.connect('127.0.0.1', port);
+///
+/// From [from], when given: another address on loopback, which on Linux is
+/// all of 127/8, so the listener sees a second device calling.
+Future<String> _answeredUnread(
+  int port,
+  String head,
+  String sent, {
+  InternetAddress? from,
+}) async {
+  final Socket socket = await Socket.connect(
+    '127.0.0.1',
+    port,
+    sourceAddress: from,
+  );
   try {
     socket.write('$head\r\n\r\n$sent');
     await socket.flush();
@@ -130,6 +152,41 @@ Future<String> _answeredUnread(int port, String head, String sent) async {
     socket.destroy();
   }
 }
+
+/// A second device on the same network, as far as the listener can tell.
+final InternetAddress _elsewhere = InternetAddress('127.0.0.2');
+
+/// Why a test that calls from [_elsewhere] is skipped: all of 127/8 is
+/// loopback on Linux, and only 127.0.0.1 is on macOS unless it is added.
+final Object _twoAddresses = !hostCore
+    ? noHostCore
+    : !Platform.isLinux
+    ? 'needs Linux, where 127.0.0.2 is loopback too'
+    : false;
+
+/// A listener's key and a caller's, fixed so a call can be sealed for them
+/// beforehand.
+final String _sealedListener = '11' * 32;
+final String _sealedCaller = '22' * 32;
+
+/// The listener's public key for [_sealedListener]: the one [_notAPage] was
+/// sealed to.
+const String _sealedListenerPublic =
+    '7b4e909bbe7ffe44c465a220037d608ee35897d31ef972f07f74892cb0f73f13';
+
+/// A call from [_sealedCaller] that **opens** on [_sealedListener] and is not
+/// a page of ops: `{"schema":"next","after":0,"ops":[]}`, whose schema is not
+/// a number. Nothing the app exports seals anything but a page of ops, which
+/// is the point, so this was sealed outside it, the way `Channel::seal_call`
+/// in `crates/link` seals: X25519, HKDF-SHA256 with the salt
+/// `constellation/link/v1` and the label `to-listener` and both public keys,
+/// then XChaCha20-Poly1305 under the nonce `33` × 24, bound to
+/// `constellation/link/v2/exchange/call`. If the channel's labels change this
+/// stops opening, the listener answers "did not open", and the test fails:
+/// seal it again.
+const String _notAPage =
+    'MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzchy/aS61t85YyV5aHogfOODvPXHWMMqrAWc83w/o'
+    'Ouyex8oponRfGl2ZdXE8JWOW+Oxx6A==';
 
 /// An op's kind as the log writes it: `{"kind": {"op": "signal_allowed", ..}}`.
 String _kindOf(Object? op) {
@@ -708,13 +765,16 @@ void main() {
         .timeout(const Duration(seconds: 5));
     await Future<void>.delayed(const Duration(milliseconds: 200));
 
-    // The next is answered busy before a byte of its body is read.
+    // The next, from another address - so it is the cap that turns it away,
+    // not the rule of one body at a time from each - is answered busy before
+    // a byte of its body is read.
     expect(
       await _answeredUnread(
         port,
         'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
             'Content-Length: 1000000',
         '{"pub',
+        from: _elsewhere,
       ),
       contains('503'),
     );
@@ -725,6 +785,113 @@ void main() {
     addTearDown(caller.close);
     final Joining joining = await caller.caller.join(listening.state.code!);
     expect(listening.state.digits, joining.digits);
+  }, skip: _twoAddresses);
+
+  test('one address is read one body at a time, so a slow sender cannot hold '
+      'every place', () async {
+    final LinkListener listening = await phone.listen(
+      readPatience: const Duration(seconds: 1),
+    );
+    listening.pairing = true;
+    final int port = listening.port!;
+    expect(linkBodiesAtOnce, greaterThan(2), reason: 'places to spare');
+
+    // A body that stops part way holds one of the places.
+    final Socket holding = await Socket.connect('127.0.0.1', port);
+    addTearDown(holding.destroy);
+    holding.write(
+      'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+      'Content-Length: 1000\r\n\r\n{"pub',
+    );
+    await holding.flush();
+    bool letGo = false;
+    final Future<String> held = utf8.decoder
+        .bind(holding)
+        .first
+        .timeout(const Duration(seconds: 5))
+        .whenComplete(() => letGo = true);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    // A second at once from the same address is answered busy before a byte
+    // of its body is read, with places still free.
+    expect(
+      await _answeredUnread(
+        port,
+        'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+            'Content-Length: 1000000',
+        '{"pub',
+      ),
+      contains('503'),
+    );
+
+    // Another address is still read and answered meanwhile.
+    final String hello = jsonEncode(<String, Object?>{
+      'public': other.public,
+      'name': 'Tablet',
+      'kind': 'tablet',
+    });
+    expect(
+      await _answeredUnread(
+        port,
+        'POST /link/v2/hello HTTP/1.1\r\nHost: 127.0.0.1\r\n'
+        'Content-Length: ${utf8.encode(hello).length}',
+        hello,
+        from: _elsewhere,
+      ),
+      contains('200'),
+    );
+    expect(listening.state.askingPublic, other.public);
+    expect(letGo, isFalse, reason: 'the first still holds its place');
+
+    // The first is let go at its deadline, and its address is read again.
+    expect((await held).split('\r\n').first, contains('408'));
+    final _App caller = _App('caller');
+    addTearDown(caller.close);
+    final Joining joining = await caller.caller.join(listening.state.code!);
+    expect(listening.state.digits, joining.digits);
+    expect(listening.state.askingPublic, caller.public);
+  }, skip: _twoAddresses);
+
+  test("a call that opens but is not a page of ops is refused in plain words, "
+      "without the parser's", () async {
+    final _App sealed = _App('sealed', secret: _sealedListener);
+    addTearDown(sealed.close);
+    expect(
+      sealed.public,
+      _sealedListenerPublic,
+      reason: 'the key the call was sealed to',
+    );
+    final LinkListener listening = await sealed.listen();
+    final String caller =
+        (jsonDecode(sealed.brain.linkPublic(_sealedCaller))
+                as Map<String, dynamic>)['public']
+            as String;
+    // One of the reader's own devices, paired.
+    sealed.keeper.pin(
+      Peer(public: caller, name: 'Laptop', kind: 'laptop', at: now),
+    );
+    final int countBefore = sealed.brain.opCount;
+
+    final (int status, String body) = await _post(
+      listening.port!,
+      '/link/v2/exchange',
+      caller,
+      _notAPage,
+    );
+
+    expect(status, HttpStatus.badRequest);
+    // Not "did not open": it opened, and is still not read.
+    expect(body, 'that call could not be read');
+    for (final String parser in <String>[
+      'invalid type',
+      'line 1',
+      'column',
+      'expected u32',
+    ]) {
+      expect(body, isNot(contains(parser)));
+    }
+    expect(sealed.brain.opCount, countBefore, reason: 'nothing merged');
+    expect(sealed.brain.poisoned, isFalse);
   }, skip: hostCore ? false : noHostCore);
 
   test('a device reached before that no longer knows this one is offered a new '
@@ -869,6 +1036,61 @@ void main() {
               .having((BrainPoisoned p) => p.outOfSpace, 'outOfSpace', isTrue),
         ),
       );
+    },
+    skip: !hostCore
+        ? noHostCore
+        : !fullDisk
+        ? noFullDisk
+        : false,
+  );
+
+  test(
+    'pairing, or typing a new code, on a core already stopped asks for it to '
+    'be replaced, in words for that step',
+    () async {
+      final Reach first = await pair();
+      expect(first.reached, isTrue, reason: first.said);
+      final Peer before = other.keeper.peer(phone.public)!;
+      final LinkListener listening = phone.listener!;
+      listening.pairing = true;
+      final String code = listening.state.code!;
+      int told = 0;
+      final LinkCaller caller = LinkCaller(
+        keeper: other.keeper,
+        brain: other.brain,
+        onChanged: () => told++,
+      );
+      addTearDown(caller.stop);
+      // Stopped by a write the disk refused, before either tap.
+      fillTheDiskUnder(other.log);
+      expect(
+        () => other.brain.noteMood('good', at: now),
+        throwsA(isA<BrainPoisoned>()),
+      );
+
+      await expectLater(
+        caller.join(code),
+        throwsA(
+          isA<LinkTrouble>().having(
+            (LinkTrouble t) => t.said,
+            'said',
+            'This phone is out of space. Free some space, then try again.',
+          ),
+        ),
+      );
+      expect(told, 1, reason: 'the view is asked to replace the core');
+      expect(listening.state.askingPublic, isNull, reason: 'nothing was sent');
+
+      final Reach reach = await caller.reachAt(phone.public, code);
+      expect(reach.reached, isFalse);
+      expect(
+        reach.said,
+        'This phone is out of space. Free some space, then try again.',
+      );
+      expect(told, 2, reason: 'asked again, for this tap');
+      final Peer after = other.keeper.peer(phone.public)!;
+      expect(after.mineAfter, before.mineAfter);
+      expect(after.theirsAfter, before.theirsAfter);
     },
     skip: !hostCore
         ? noHostCore
