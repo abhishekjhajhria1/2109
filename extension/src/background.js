@@ -181,23 +181,48 @@ async function record(brain, pendingJson) {
 }
 
 /**
+ * Writes running now, each settled once every op it was given is on disk or
+ * its brain is let go. A reach waits for them before it moves a cursor
+ * (`writesSettled`).
+ */
+const writes = new Set();
+
+/**
  * Writes ops this brain has just committed, in order.
  *
  * A brain let go meanwhile writes nothing more. A write that fails lets this
  * brain go too: it now holds an op the disk does not, and the next position
  * it gave out, or the next exchange it answered, would be built on that op.
+ *
+ * **Counted in `writes` from the moment it is called**, in the same turn as
+ * the core call that committed the ops, so nothing can seal those ops into a
+ * call before the write that keeps them is known about.
  */
-async function keepOps(brain, ops) {
-  try {
-    for (const op of ops) {
-      alive(brain);
-      await putOp(op);
+function keepOps(brain, ops) {
+  const work = (async () => {
+    try {
+      for (const op of ops) {
+        alive(brain);
+        await putOp(op);
+      }
+    } catch (error) {
+      letGo(brain);
+      throw error;
     }
-  } catch (error) {
-    letGo(brain);
-    throw error;
-  }
+  })();
+  writes.add(work);
+  const settle = () => writes.delete(work);
+  work.then(settle, settle);
+  return work;
 }
+
+/**
+ * Waits until every write running now has settled, kept or failed. A call
+ * seals every op the brain holds, and one still being written when the
+ * answer comes can yet fail - so a reach waits here, then asks `alive`, before
+ * it moves its cursor past what it sent.
+ */
+const writesSettled = () => Promise.allSettled([...writes]);
 
 /** Saves an extracted page or selection. */
 async function save(extracted) {
@@ -847,12 +872,15 @@ async function toPhone(where, step, body, from) {
  * - A 503 is a phone that could not take the call just then: Saekhi left the
  *   screen, it is taking other calls, or it is starting its core again after
  *   a failed write. Its body says which, in words for its own screen; one
- *   plain sentence here covers them all.
+ *   plain sentence here covers them all but a full disk, which only the
+ *   reader can fix and the phone's own screen does not mention.
  */
 async function refusal(response, step, where) {
   const status = response.status;
-  // Read and let go, so the connection is not held open by a body nobody reads.
-  await response.text().catch(() => "");
+  // Read, so the connection is not held open by a body nobody reads. Only a
+  // fixed sentence of the app's own is ever matched in it; nothing in it is
+  // shown.
+  const body = await response.text().catch(() => "");
   if (status === 404 || status === 426) return UPDATE_THE_PHONE;
   const device = deviceWord(where.kind);
   if (status === 403 && step === "exchange") {
@@ -872,6 +900,15 @@ async function refusal(response, step, where) {
     );
   }
   if (status === 408) return `The ${device} gave up waiting for what this browser sent. Try again.`;
+  // The phone's fixed answer when its disk is full (`LinkListener._unsaved`):
+  // its own screen says nothing about a call it was not looking at, and this
+  // browser asks again every quarter hour, so the reader is told here.
+  if (status === 503 && body.startsWith("this device could not save what came")) {
+    return (
+      `The ${device} is out of space, so it could not keep what this browser ` +
+      `sent. Free some space on it.`
+    );
+  }
   if (status === 503) return `The ${device} could not answer just now. Try again in a moment.`;
   return `The ${device} answered ${status}.`;
 }
@@ -1056,7 +1093,10 @@ async function reachOnce() {
       say = answer.say || null;
       // Let go meanwhile by another write that failed: the call may have
       // carried an op the disk does not hold, and a cursor past it would skip
-      // whatever the next brain records at its place.
+      // whatever the next brain records at its place. A write still running -
+      // a save made while the phone answered - is waited for first, since it
+      // can still fail.
+      await writesSettled();
       alive(brain);
       const kept = await keep({ mineAfter, theirsAfter, reachedAt, why: null, answered: false, say });
       if (!kept) return gone();
