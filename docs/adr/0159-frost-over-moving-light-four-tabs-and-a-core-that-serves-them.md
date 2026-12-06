@@ -1,6 +1,6 @@
 # ADR-0159: Frost over moving light, four tabs, and a core that serves the new screens
 
-- **Status:** Accepted - 10 Nov 2026. Built 9-10 Nov 2026, **not yet on a
+- **Status:** Accepted - 10 Nov 2026; **superseded in part by [ADR-0191](0191-one-look-at-launch-ask-as-a-key-tokens-in-the-core.md)** (6 Dec 2026: §2's four tabs now - Ask is a key; the faces and Frost screen by screen as each converts). Built 9-10 Nov 2026, **not yet on a
   device**: walked through the real app with the real core
   (`test/walk_test.dart`, `test/walk_exam_test.dart`), the camera redrawn
   whole, a release APK built. Supersedes in part ADR-0158 (the hour's light

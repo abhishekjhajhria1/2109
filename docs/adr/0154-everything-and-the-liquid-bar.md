@@ -1,6 +1,6 @@
 # ADR-0154: Everything, a liquid bar, coloured doors and glass sheets
 
-- **Status:** Accepted - 5 Nov 2026. Built the same day: the bar's lens and
+- **Status:** Accepted - 5 Nov 2026; **superseded in part by [ADR-0191](0191-one-look-at-launch-ask-as-a-key-tokens-in-the-core.md)** (6 Dec 2026: the lens bar now; the coloured doors and glass sheets screen by screen). Built the same day: the bar's lens and
   All button (`shell/navbar.dart`), Everything (`sheets/everything.dart`), the
   hue tiles (`design/hue.dart`) on Everything, the Settings index, Today's
   door rows, Path's Atlas door and the skill panes, sheets in glass with

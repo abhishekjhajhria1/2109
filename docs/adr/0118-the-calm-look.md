@@ -1,6 +1,6 @@
 # ADR-0118: The calm look - warm grounds, readable greys, plain-word labels, and one colour for what can be acted on
 
-- **Status:** Accepted - 21 Oct 2026; **superseded in part by [ADR-0152](0152-glass-over-your-sky.md)** (5 Nov 2026: Night replaces the warm charcoal, and colour may also mark a kind of block in the day, beside its word)
+- **Status:** Accepted - 21 Oct 2026; **superseded in part by [ADR-0152](0152-glass-over-your-sky.md)** (5 Nov 2026: Night replaces the warm charcoal, and colour may also mark a kind of block in the day, beside its word); **and in part by [ADR-0191](0191-one-look-at-launch-ask-as-a-key-tokens-in-the-core.md)** (6 Dec 2026: the one action colour - the new look's buttons are ink - screen by screen)
 - **Date:** 2026-10-21
 - **Deciders:** the owner, with Claude. The owner's words:
   - 20 Oct 2026, relaying a tester: *"the tones and colour we are using looks
