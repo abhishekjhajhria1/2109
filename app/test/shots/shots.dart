@@ -337,7 +337,9 @@ void main() {
   testWidgets('your day', (WidgetTester tester) async {
     // **The new Today** (ADR-0191), from the literal answer its tests read:
     // Calm and Pastel, light and dark, at both widths, and at 200%; the
-    // week by its word; and the item sheet grown out of the Physics row.
+    // week by its word; and the item sheet grown out of the Maths row - a
+    // class that ended unmarked, so the sheet has both its buttons (Physics,
+    // not yet begun, has none: a class is marked once it has begun).
     final CoreView view = dayView(dayAnswer());
     Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
       initial: Settings(rows: rows),
@@ -355,8 +357,8 @@ void main() {
       await t.pump(const Duration(milliseconds: 800));
     }
 
-    Future<void> physics(WidgetTester t) async {
-      await t.tap(find.text('Physics').first);
+    Future<void> maths(WidgetTester t) async {
+      await t.tap(find.text('Maths').first);
       await t.pump(const Duration(milliseconds: 1200));
     }
 
@@ -392,7 +394,7 @@ void main() {
           scale: 1.0,
           name: 'block-${rows.name}',
           child: day(rows: rows),
-          drive: physics,
+          drive: maths,
         );
       }
     }
@@ -423,7 +425,7 @@ void main() {
       scale: 2.0,
       name: 'block-calm',
       child: day(),
-      drive: physics,
+      drive: maths,
     );
   });
 

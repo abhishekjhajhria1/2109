@@ -90,6 +90,7 @@ decision on record, with what was built instead).
 
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
+| **A complete redo: a minimal app with cool animations, not AI-made or sluggish** | 5 Dec | **Partly, unproven on a phone** | The look chosen 5 Dec (the October look made better: Bricolage for one sentence, Plex for the rest, black buttons, Calm or Pastel rows) is built on Today, the + Ask sheet and a row's sheet (ADR-0191), as the slice the owner lives with for 2-3 days. Path and You keep the old look until the owner's yes on the phone; then screen by screen |
 | The map on Today | 30 Aug | **Built** | Since 26 Sep a landscape: every concept on your path a tree (ADR-0094) |
 | Choose how the map looks (stellar stream, …) | 30 Aug | **Built** | *The sky* in Settings: Constellation or Stellar stream, drawn in You's short sky. This row said there was no picker; there was one. Today is a landscape now (ADR-0094) and has no style of its own |
 | Atlas like a sci-fi scientist exploring: tap a node, a pop-up, dive deeper | 1 Sep | **Built** | Terrain and Stars lenses, the callout with steps and *Back* |
@@ -287,6 +288,17 @@ same list as the first eight groups, in a reader's words.
   server, and no files yet
 
 **Around it**
+- **The redo slice** (6 Dec 2026, ADR-0191, walked with the real core,
+  not yet on a phone): Today in the new look - the date, the core's one
+  sentence rewritten word by word as the day moves, Day | Week by the words
+  or a pinch, what was done earlier folding at four, the now row with
+  Start, Needs you, free stretches of 75 minutes or more, rows ticked by
+  the op the core names; the bar is Today, Path, You and a **+ Ask** key
+  whose sheet grows out of it (nothing changes until the ink button);
+  tapping a row grows its sheet with buttons by kind; Row colour Calm or
+  Pastel; *Speed on this phone* counts late frames and the last tap. The
+  colours come from the core and stay out of the purple band by test.
+  Path and You are in the old look until the owner says yes on the phone
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question

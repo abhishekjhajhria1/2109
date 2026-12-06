@@ -669,7 +669,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       // keeps the last style it was told, so without a region here the icons
       // stayed white over the light page of every other destination (found on
       // the emulator, 26 Sep 2026). The painting's region is deeper and wins
-      // only while it is under the clock (I-67).
+      // only while it is under the clock (I-67, superseded by I-86 now that
+      // Today is drawn in the new look, ADR-0191).
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
           statusBarColor: const Color(0x00000000),

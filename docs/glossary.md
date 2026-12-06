@@ -62,13 +62,15 @@ arranging the shelf is not writing.
 The lower half of You: what the reader kept, in three ideas - *Coming up*
 (found dates and the way to the task list), *Notes* (the shelf) and *Saved*
 (kept pages by their queue) - under the one search. **Not a destination**:
-the bar is Today, Path, Ask, You (ADR-0150), and a door that names a section
+the bar is Today, Path and You with the **+ Ask** key (ADR-0191), and a door that names a section
 (`openDesk`) opens You there. **Not a sheet** either: the notes and library
 sheets it replaced are gone, so there is one way to each thing.
 
-**Ask** *(ADR-0150)*
-The third destination, in the place the Atlas had: a box at the thumb and a
-conversation the core answers on the phone - something to do offered for the
+**Ask** *(ADR-0150; a key and a sheet since ADR-0191)*
+Since 6 Dec 2026 **not a destination**: the **+ Ask** key at the right of the
+bar grows a sheet out of itself, and closing it puts the reader back where
+they were. Before that it was the third destination, in the place the Atlas
+had. The sheet holds a box and a conversation the core answers on the phone - something to do offered for the
 list (written only on *Add*), a question answered from what was kept, a
 concept opened, anything else searched. **Not a model chat**: no model off
 the phone is asked anything there without a tap, and the conversation is not
@@ -76,6 +78,45 @@ kept. Since ADR-0180 the phone's own model, if the reader downloaded it,
 reads a sentence the rules found nothing in; it names an action and the core
 decides the rest (*Understood*). Not the `ask` query (ADR-0129), which is
 one of the answers it shows.
+
+**+ Ask** *(ADR-0191)*
+The key at the right of the bar, the one black thing on it: a plus and the
+word *Ask*, sized to the word, and only the plus when the word does not fit
+(at 200% on a narrow phone). Tapped, the **Ask** sheet grows out of it.
+**Not a tab** - it has no screen of its own and never stays lit.
+
+**Grown sheet** *(ADR-0191)*
+A sheet that opens out of what was tapped - a row on Today, the + Ask key -
+and closes back into it, or downward if that is gone (`showGrown`,
+`shell/grow.dart`). Follows the finger down and hands the throw to a spring.
+Not the older **sheet** (`Sheet`), which every other sheet still uses and
+which rises from the bottom.
+
+**Row colour** *(ADR-0191)*
+How Today's rows are drawn, the reader's choice of two: **Calm** (the
+default - ink on paper, hairlines between rows) and **Pastel** (each row on
+a soft fill by its kind: a class, study, exercise, a task due today, and
+anything else of the reader's; a break or rest has none). A look, so a
+setting (`Settings.rows`) and never an op. The fill never carries a meaning
+alone: every row says its kind in words (I-35). Not the **background**
+(ADR-0161), whose own *Calm* is a different thing: the background is what
+stands behind the old look's pages, and the new look has none.
+
+**The new look** / **Paper** *(ADR-0191)*
+The October look made better, chosen on 5 Dec 2026: one sentence per screen
+in Bricolage, everything else in IBM Plex Sans, no colour but the **row
+colour**, black buttons. Its colours are `Paper` (`design/paper/`), held to
+the core's `design::paper` by a test; the older screens read `Palette`
+until they convert. Today, the + Ask sheet and the item sheet are drawn in
+it; Path and You are not yet. Not the **Paper** background (ADR-0161), the
+older look's solid cards.
+
+**The day's sentence** *(ADR-0191)*
+The one line at the top of Today, worded by the core for the stretch of the
+day it is in - *Ratios review now, then Physics at 11.* - and rewritten word
+by word as the day moves (`said_from`, `SayLine`). When the core has no
+sentence for now, its lead stands instead, with *Start* under it while
+cards are due.
 
 **Busy stretch** *(ADR-0182)*
 A time the core says the reader cannot answer a message: a class, the
@@ -874,7 +915,7 @@ nothing.
 The companion column beside a list on a window two panes wide - a tablet, a
 desktop window, an open fold. A sheet opened there is drawn in it, with no
 scrim; a new one replaces it; it never navigates. **Not a destination** (Today,
-Path, Ask, You) and **not a mode** (a review), which still cover the window.
+Path, You) and **not a mode** (a review), which still cover the window.
 
 **Drift** *(ADR-0099)*
 Time spent, in one sitting, on a site the reader named as where they lose

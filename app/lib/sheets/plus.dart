@@ -177,7 +177,10 @@ class _PlusSheetState extends State<PlusSheet> with AskingThread<PlusSheet> {
 
   /// The reading's ink button: the one thing on the sheet that writes.
   void _keep(Reading r) {
-    final String said = _words.text.trim();
+    // The words the reading on screen was read from: typing on within the
+    // pause leaves the old reading showing, and the button keeps what it
+    // says, never the newer words under the older title and time.
+    final String said = r.words ?? _words.text.trim();
     final ShellScope? shell = ShellScope.maybeOf(context);
     final Deed? deed = r.deed;
     if (deed != null) {

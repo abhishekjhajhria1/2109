@@ -14,6 +14,13 @@
 ///   *Skip* (`ExerciseSkipped`);
 /// - a rest, a break, a busy hour - nothing to press.
 ///
+/// **A row that already stands writes nothing again.** A class is marked
+/// only once it has begun (the core gives a class not yet begun no tick),
+/// and a row from earlier today that is done or marked - a logged session,
+/// a marked class, a done task - opens to read, not to write: a second
+/// press was a second `ExerciseLogged`, a class counted twice, a task's
+/// Undo marking it not done. Its tick on the row is where it is taken back.
+///
 /// Each button writes its op and the sheet goes home into its row, so the
 /// strike lands where the eye already is.
 library;
@@ -44,6 +51,7 @@ void showBlock(
   BuildContext row,
   DayBlock block, {
   Color? from,
+  String? mark,
   VoidCallback? onReview,
   BlockWrite? write,
 }) {
@@ -51,8 +59,13 @@ void showBlock(
     row,
     title: block.title,
     from: from,
-    body: (BuildContext _) =>
-        BlockSheet(block: block, origin: row, onReview: onReview, write: write),
+    body: (BuildContext _) => BlockSheet(
+      block: block,
+      mark: mark,
+      origin: row,
+      onReview: onReview,
+      write: write,
+    ),
   );
 }
 
@@ -61,12 +74,19 @@ class BlockSheet extends StatelessWidget {
   const BlockSheet({
     super.key,
     required this.block,
+    this.mark,
     this.origin,
     this.onReview,
     this.write,
   });
 
   final DayBlock block;
+
+  /// How the row reads when it is from earlier today (`Earlier.mark`):
+  /// `done` and `marked` stand, and offer nothing that writes them again.
+  final String? mark;
+
+  bool get _stands => mark == 'done' || mark == 'marked';
 
   /// The row the sheet grew from, which outlives it: what *Start* opens
   /// after the sheet has gone home opens from there.
@@ -87,13 +107,25 @@ class BlockSheet extends StatelessWidget {
     return '${clockSaid(block.starts)} to ${clockSaid(ends)}';
   }
 
-  void _write(BuildContext context, String kind, Map<String, Object?> f) {
+  /// Writes through the core; false when it refused, and the sheet stays
+  /// open on the row as it was rather than going home as if it had landed.
+  static bool _act(CoreHostState? host, void Function(Brain) op) {
+    if (host == null) return false;
+    try {
+      host.act(op);
+    } on BrainError {
+      return false;
+    }
+    return true;
+  }
+
+  bool _write(BuildContext context, String kind, Map<String, Object?> f) {
     final BlockWrite? given = write;
     if (given != null) {
       given(kind, f);
-    } else {
-      CoreHost.maybeActOn(context)?.act((Brain b) => b.lifeOp(kind, f));
+      return true;
     }
+    return _act(CoreHost.maybeActOn(context), (Brain b) => b.lifeOp(kind, f));
   }
 
   void _done(BuildContext context) {
@@ -103,9 +135,12 @@ class BlockSheet extends StatelessWidget {
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final ShellScope? shell = ShellScope.maybeOf(context);
     if (given != null) {
-      given('task_done', <String, Object?>{'task': task});
-    } else {
-      host?.act((Brain b) => b.markTask(task, true, DateTime.now()));
+      given('task_done', <String, Object?>{'task': task, 'done': true});
+    } else if (!_act(
+      host,
+      (Brain b) => b.markTask(task, true, DateTime.now()),
+    )) {
+      return;
     }
     Feel.done();
     Grown.close(
@@ -115,7 +150,8 @@ class BlockSheet extends StatelessWidget {
         action: host == null ? null : 'Undo',
         onAction: host == null
             ? null
-            : () => host.act(
+            : () => _act(
+                host,
                 (Brain b) => b.markTask(task, false, DateTime.now()),
               ),
       ),
@@ -164,13 +200,15 @@ class BlockSheet extends StatelessWidget {
                 _thenOpen(context, (BuildContext c) => showSkill(c, skill)),
           ),
         ];
-      case 'class' when block.course != null:
+      case 'class' when block.course != null && block.tick != null && !_stands:
         final String course = block.course!;
         void mark(bool attended) {
-          _write(context, 'class_marked', <String, Object?>{
+          if (!_write(context, 'class_marked', <String, Object?>{
             'course': course,
             'attended': attended,
-          });
+          })) {
+            return;
+          }
           Feel.done();
           Grown.close(context);
         }
@@ -181,22 +219,26 @@ class BlockSheet extends StatelessWidget {
         ];
       case 'task' when block.task != null:
         return <Widget>[
-          InkButton(label: 'Done', wide: true, onTap: () => _done(context)),
-          const SizedBox(height: PaperSpace.s2),
+          if (!_stands) ...<Widget>[
+            InkButton(label: 'Done', wide: true, onTap: () => _done(context)),
+            const SizedBox(height: PaperSpace.s2),
+          ],
           QuietButton(
             label: 'Open your list',
             onTap: () => _thenOpen(context, showTasks),
           ),
         ];
-      case 'exercise':
+      case 'exercise' when !_stands:
         return <Widget>[
           InkButton(
             label: 'Done',
             wide: true,
             onTap: () {
-              _write(context, 'exercise_logged', <String, Object?>{
+              if (!_write(context, 'exercise_logged', <String, Object?>{
                 'minutes': block.minutes,
-              });
+              })) {
+                return;
+              }
               Feel.done();
               Grown.close(context);
             },
@@ -205,7 +247,13 @@ class BlockSheet extends StatelessWidget {
           QuietButton(
             label: 'Skip',
             onTap: () {
-              _write(context, 'exercise_skipped', const <String, Object?>{});
+              if (!_write(
+                context,
+                'exercise_skipped',
+                const <String, Object?>{},
+              )) {
+                return;
+              }
               Grown.close(context);
             },
           ),

@@ -124,7 +124,14 @@ pub struct Course {
     pub kind: CourseKind,
     /// When a class of it was last marked, attended or missed (ADR-0157).
     pub last_marked: Option<Timestamp>,
+    /// When its most recent classes were marked, oldest first, at most
+    /// [`RECENT_MARKS`] (ADR-0191): a course that meets twice in a day needs
+    /// each class's own mark, which `last_marked` alone cannot tell apart.
+    pub recent_marks: Vec<Timestamp>,
 }
+
+/// How many mark times a course keeps: more than a course meets in one day.
+pub const RECENT_MARKS: usize = 8;
 
 /// One mark in one assessment.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -299,9 +306,11 @@ impl Projection for Life {
                 }
                 let previous =
                     self.courses.remove(course).or_else(|| self.dropped.remove(course));
-                let (attended, held, marks, made, last_marked) = previous
-                    .map(|c| (c.attended, c.held, c.marks, c.made, c.last_marked))
-                    .unwrap_or((0, 0, Vec::new(), op.at, None));
+                let (attended, held, marks, made, last_marked, recent_marks) = previous
+                    .map(|c| {
+                        (c.attended, c.held, c.marks, c.made, c.last_marked, c.recent_marks)
+                    })
+                    .unwrap_or((0, 0, Vec::new(), op.at, None, Vec::new()));
                 let next = Course {
                     course: course.clone(),
                     name,
@@ -316,6 +325,7 @@ impl Projection for Life {
                     slots: timetable(slots),
                     kind: *kind,
                     last_marked,
+                    recent_marks,
                 };
                 if *dropped {
                     self.dropped.insert(course.clone(), next);
@@ -329,6 +339,13 @@ impl Projection for Life {
                 {
                     c.held += 1;
                     c.last_marked = Some(op.at);
+                    // By time, not by arrival: a mark synced late is not
+                    // the newest one.
+                    c.recent_marks.push(op.at);
+                    c.recent_marks.sort();
+                    if c.recent_marks.len() > RECENT_MARKS {
+                        c.recent_marks.remove(0);
+                    }
                     if *attended {
                         c.attended += 1;
                     }

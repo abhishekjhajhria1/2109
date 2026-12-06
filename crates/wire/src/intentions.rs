@@ -20,6 +20,12 @@ const NONE_MS: f64 = -1.0;
 ///
 /// Answers the JSON `null` when nothing is left once the marker and the time
 /// are taken out - *remind me tomorrow* says when, and not what.
+///
+/// `offered` says whether the words ask for a task on their own (ADR-0191):
+/// they opened with *remind me* or the like, or they say when and are not a
+/// question (`ask::is_question`). *What did I note about ratios on Monday*
+/// says when and asks something, with or without its question mark, so Ask
+/// offers no task for it - read as it is typed or after Go alike.
 pub fn intention_read(
     text: &str,
     now_ms: f64,
@@ -27,7 +33,21 @@ pub fn intention_read(
 ) -> Result<String, String> {
     let now = at(now_ms);
     let read = intentions::read(text, now.instant(), utc_offset_minutes);
-    encode(&read.map(|intention| IntentionDto::of(&intention, now)))
+    encode(&read.map(|intention| {
+        let timed = intention.due().is_some() || intention.planned(now).is_some();
+        ReadDto {
+            offered: intention.marked || (timed && !brain_core::ask::is_question(text)),
+            read: IntentionDto::of(&intention, now),
+        }
+    }))
+}
+
+/// A reading of typed words: the intention, and whether it is offered.
+#[derive(Serialize)]
+struct ReadDto {
+    #[serde(flatten)]
+    read: IntentionDto,
+    offered: bool,
 }
 
 /// Builds the `TaskSet` that typed or spoken words ask for: the core's title,
@@ -198,4 +218,28 @@ struct NoteIntentionDto {
     /// The intention it says.
     #[serde(flatten)]
     read: IntentionDto,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::intention_read;
+    use serde_json::Value;
+
+    /// Wednesday 10:00, UTC.
+    const NOW: f64 = 20.0 * 86_400_000.0 + 10.0 * 3_600_000.0;
+
+    fn offered(text: &str) -> Option<bool> {
+        let read: Value =
+            serde_json::from_str(&intention_read(text, NOW, 0).expect("read")).expect("json");
+        read.get("offered").and_then(Value::as_bool)
+    }
+
+    #[test]
+    fn a_question_that_says_when_is_not_offered_as_a_task_with_or_without_its_mark() {
+        assert_eq!(offered("remind me to call Asha at 6"), Some(true), "asked for");
+        assert_eq!(offered("call Asha at 6"), Some(true), "says when");
+        assert_eq!(offered("what did I write about ratios on monday"), Some(false));
+        assert_eq!(offered("what did I write about ratios on monday?"), Some(false));
+        assert_eq!(offered("remind me what is due on friday"), Some(true), "asked for, still");
+    }
 }

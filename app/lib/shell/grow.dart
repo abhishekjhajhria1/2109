@@ -204,6 +204,10 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   // ---- dragging ----
 
   void _move(double dy) {
+    // Once closing, a finger cannot catch it: stopping the close spring part
+    // way left the sheet half-sized on screen, with every way to close it
+    // already spent (`_closing` turns each one away).
+    if (_closing) return;
     _height;
     _t.stop();
     _drop.stop();
@@ -225,6 +229,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
 
   void _release(double velocity) {
     _pulling = false;
+    if (_closing) return;
     // Projected along the flick, as a scroll's decay would carry it.
     final double projected = _drop.value + velocity * 0.25;
     if (projected > _height * 0.5) {

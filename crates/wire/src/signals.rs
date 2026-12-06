@@ -136,7 +136,7 @@ pub fn day_with(
 ) -> Result<String, String> {
     let phone = phone_from(phone_json)?;
     let plan = session.day_with(at(now_ms), utc_offset_minutes, &phone);
-    super::tasks::encode_day(&plan)
+    super::tasks::encode_day(&plan, at(now_ms))
 }
 
 /// The week ahead (ADR-0159): today and the six days after it, each planned

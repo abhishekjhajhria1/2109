@@ -1567,10 +1567,16 @@ impl Tick {
 
 impl Block {
     /// What ticking this row writes, or `None` when it cannot be ticked.
-    pub fn tick(&self) -> Option<Tick> {
+    ///
+    /// A class is marked only once it has begun: a mark made before it is
+    /// not attendance, and `earlier` would not count it for the class - which
+    /// would then ask *"Did you go?"* and take a second mark for one class.
+    pub fn tick(&self, now: Now) -> Option<Tick> {
         match self.kind {
             BlockKind::Task if self.task.is_some() => Some(Tick::TaskDone),
-            BlockKind::Class if self.course.is_some() => Some(Tick::ClassMarked),
+            BlockKind::Class if self.course.is_some() && self.starts <= now.instant() => {
+                Some(Tick::ClassMarked)
+            }
             BlockKind::Exercise => Some(Tick::ExerciseLogged),
             _ => None,
         }
@@ -1721,7 +1727,7 @@ pub struct Past<'a> {
     /// Everything the reader's week puts in today, ended or not: classes and
     /// the session not yet logged ([`Known::fixed`]).
     pub fixed: &'a [Block],
-    /// When each course was last marked.
+    /// When each course's recent classes were marked, a pair per mark.
     pub marked: Vec<(crate::ids::CourseId, Timestamp)>,
     /// Sessions logged, with their minutes.
     pub sessions: &'a [(Timestamp, u16)],
@@ -1783,10 +1789,22 @@ pub fn earlier(past: &Past<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Earlie
     }
     for block in past.fixed {
         let starts = block.starts.as_millis();
-        let marked = block.course.as_ref().is_some_and(|course| {
-            past.marked
+        // A mark belongs to the class it follows: from this class's start to
+        // the next class of the same course today. A course that meets at 9
+        // and at 3 keeps the morning's question when only the afternoon is
+        // marked, and its answer when both are.
+        let next = block.course.as_ref().and_then(|course| {
+            past.fixed
                 .iter()
-                .any(|(c, at)| c == course && at.as_millis() >= starts && today(at.as_millis()))
+                .filter(|b| b.course.as_ref() == Some(course) && b.starts.as_millis() > starts)
+                .map(|b| b.starts.as_millis())
+                .min()
+        });
+        let marked = block.course.as_ref().is_some_and(|course| {
+            past.marked.iter().any(|(c, at)| {
+                let at = at.as_millis();
+                c == course && at >= starts && next.map_or(true, |n| at < n) && today(at)
+            })
         });
         let ended = block.ends().as_millis() <= now_ms;
         let mark = match block.kind {
@@ -2604,16 +2622,17 @@ mod tests {
 
     #[test]
     fn only_a_task_a_class_whose_attendance_is_kept_and_a_session_can_be_ticked() {
+        let at = now(WEDNESDAY, 9, 30);
         let mut task = row(BlockKind::Task, "Essay", (9, 0), 30);
-        assert_eq!(task.tick(), None, "a task row with no task cannot be ticked");
+        assert_eq!(task.tick(at), None, "a task row with no task cannot be ticked");
         task.task = Some(TaskId::new("t1"));
-        assert_eq!(task.tick(), Some(Tick::TaskDone));
+        assert_eq!(task.tick(at), Some(Tick::TaskDone));
         let mut class = row(BlockKind::Class, "Physics", (9, 0), 60);
-        assert_eq!(class.tick(), None, "a shift or standup is not marked");
+        assert_eq!(class.tick(at), None, "a shift or standup is not marked");
         class.course = Some(crate::ids::CourseId::new("phy"));
-        assert_eq!(class.tick(), Some(Tick::ClassMarked));
+        assert_eq!(class.tick(at), Some(Tick::ClassMarked));
         assert_eq!(
-            row(BlockKind::Exercise, "Gym", (9, 0), 45).tick(),
+            row(BlockKind::Exercise, "Gym", (9, 0), 45).tick(at),
             Some(Tick::ExerciseLogged)
         );
         for kind in [
@@ -2624,8 +2643,18 @@ mod tests {
             BlockKind::Rest,
             BlockKind::Break,
         ] {
-            assert_eq!(row(kind, "x", (9, 0), 10).tick(), None, "{kind:?}");
+            assert_eq!(row(kind, "x", (9, 0), 10).tick(at), None, "{kind:?}");
         }
+    }
+
+    #[test]
+    fn a_class_cannot_be_marked_before_it_begins() {
+        let mut class = row(BlockKind::Class, "Physics", (15, 0), 60);
+        class.course = Some(crate::ids::CourseId::new("phy"));
+        assert_eq!(class.tick(now(WEDNESDAY, 10, 0)), None, "at ten, a class at three");
+        assert_eq!(class.tick(now(WEDNESDAY, 14, 59)), None, "a minute before");
+        assert_eq!(class.tick(now(WEDNESDAY, 15, 0)), Some(Tick::ClassMarked), "as it begins");
+        assert_eq!(class.tick(now(WEDNESDAY, 16, 30)), Some(Tick::ClassMarked), "after it");
     }
 
     #[test]
@@ -2695,5 +2724,47 @@ mod tests {
         let rows = earlier(&past, now(WEDNESDAY, 10, 30), IST);
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].mark, Mark::Asked);
+    }
+
+    #[test]
+    fn a_course_that_meets_twice_in_a_day_keeps_each_classs_own_mark() {
+        let phy = crate::ids::CourseId::new("phy");
+        let class = |hour: i64| {
+            let mut b = row(BlockKind::Class, "Physics", (hour, 0), 60);
+            b.course = Some(phy.clone());
+            b
+        };
+        let fixed = vec![class(9), class(15)];
+        let at = |hour: i64, minute: i64| {
+            (phy.clone(), Timestamp::from_millis(local(WEDNESDAY, hour, minute)))
+        };
+        let read = |marked: Vec<(crate::ids::CourseId, Timestamp)>| {
+            let past =
+                Past { done: &[], fixed: &fixed, marked, sessions: &[], exercise: "Gym" };
+            earlier(&past, now(WEDNESDAY, 16, 30), IST)
+                .iter()
+                .map(|e| {
+                    (
+                        local_minute(e.block.starts.as_millis(), i64::from(IST) * MINUTE) / 60,
+                        e.mark,
+                    )
+                })
+                .collect::<Vec<(i64, Mark)>>()
+        };
+        assert_eq!(
+            read(vec![at(15, 30)]),
+            vec![(9, Mark::Asked), (15, Mark::Marked)],
+            "the afternoon's mark leaves the morning asked"
+        );
+        assert_eq!(
+            read(vec![at(9, 30), at(15, 30)]),
+            vec![(9, Mark::Marked), (15, Mark::Marked)],
+            "both marked, both say so"
+        );
+        assert_eq!(
+            read(vec![at(9, 30)]),
+            vec![(9, Mark::Marked), (15, Mark::Asked)],
+            "the morning's mark does not mark the afternoon"
+        );
     }
 }

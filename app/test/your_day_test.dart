@@ -188,13 +188,9 @@ void main() {
     WidgetTester tester,
   ) async {
     final List<(String, Map<String, Object?>)> written = await _pump(tester);
-    await tester.tap(find.bySemanticsLabel('Physics, mark as done'));
-    await tester.pumpAndSettle();
-    expect(written.last.$1, 'class_marked');
-    expect(written.last.$2, <String, Object?>{
-      'course': 'phys',
-      'attended': true,
-    });
+    // Physics at 11 has not begun at 10:20: the core gave it no tick, so
+    // there is none to press - a mark before a class is not attendance.
+    expect(find.bySemanticsLabel(RegExp('^Physics, mark')), findsNothing);
     await tester.tap(find.bySemanticsLabel('DBMS assignment, mark as done'));
     await tester.pumpAndSettle();
     expect(written.last.$1, 'task_done');
@@ -409,5 +405,83 @@ void main() {
     await tester.tap(find.text('Calm'));
     await tester.pumpAndSettle();
     expect(filled(), isFalse);
+  });
+
+  group('a row\'s sheet', () {
+    testWidgets('a class not begun offers no mark; one that ended asks', (
+      WidgetTester tester,
+    ) async {
+      final List<(String, Map<String, Object?>)> written = await _pump(tester);
+      await tester.tap(find.text('Physics'));
+      await tester.pumpAndSettle();
+      expect(find.text('I was there'), findsNothing);
+      expect(find.text('Missed it'), findsNothing);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Maths'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('I was there'));
+      await tester.pumpAndSettle();
+      expect(written, hasLength(1));
+      expect(written.single.$1, 'class_marked');
+      expect(written.single.$2, <String, Object?>{
+        'course': 'maths',
+        'attended': true,
+      });
+    });
+
+    testWidgets('a row that stands writes nothing again', (
+      WidgetTester tester,
+    ) async {
+      final List<(String, Map<String, Object?>)> written = await _pump(tester);
+      // The gym, logged this morning: read, not logged twice.
+      await tester.tap(find.text('Gym'));
+      await tester.pumpAndSettle();
+      expect(find.text('Done'), findsNothing);
+      expect(find.text('Skip'), findsNothing);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      // The bank, called: the list is still a way on, Done is not.
+      await tester.tap(find.text('Call the bank'));
+      await tester.pumpAndSettle();
+      expect(find.text('Done'), findsNothing);
+      expect(find.text('Open your list'), findsOne);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(written, isEmpty);
+      // A task still open is done from its sheet, said as done.
+      await tester.tap(find.text('DBMS assignment'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(written, hasLength(1));
+      expect(written.single.$1, 'task_done');
+      expect(written.single.$2, <String, Object?>{
+        'task': 't-dbms',
+        'done': true,
+      });
+    });
+
+    testWidgets('caught while it closes, it still goes', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester);
+      await tester.tap(find.text('DBMS assignment'));
+      await tester.pumpAndSettle();
+      // The sheet's head, where a finger grabs it.
+      final Offset head =
+          tester.getTopLeft(find.text('Close')) + const Offset(-120, 8);
+      await tester.tap(find.text('Close'));
+      await tester.pump(const Duration(milliseconds: 16));
+      // A finger on the sheet the frame after Close, as it starts home.
+      final TestGesture finger = await tester.startGesture(head);
+      for (int i = 0; i < 6; i++) {
+        await finger.moveBy(const Offset(0, 10));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(find.text('Close'), findsNothing, reason: 'the sheet is gone');
+    });
   });
 }

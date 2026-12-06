@@ -122,6 +122,12 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
   /// Rows ticked whose op is waiting for the pen to land, by key.
   final Map<String, bool> _ticking = <String, bool>{};
 
+  /// Of those, the ones whose op has been written: the next answer from the
+  /// core holds them, so they are let go then - and only they. A re-read
+  /// for anything else (the minute, a message) while the pen is still
+  /// landing leaves a tick where it is, rather than unticking it for 300 ms.
+  final Set<String> _written = <String>{};
+
   /// The pinch in progress: each finger's start and where it is now.
   final Map<int, (Offset, Offset)> _fingers = <int, (Offset, Offset)>{};
   bool _pinched = false;
@@ -150,8 +156,11 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
   @override
   void didUpdateWidget(YourDay old) {
     super.didUpdateWidget(old);
-    // The core has answered: what was ticked is in the day now.
-    if (!identical(old.view, widget.view)) _ticking.clear();
+    // The core has answered: what was ticked and written is in the day now.
+    if (!identical(old.view, widget.view)) {
+      _ticking.removeWhere((String key, bool _) => _written.contains(key));
+      _written.clear();
+    }
   }
 
   @override
@@ -174,10 +183,12 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
     final Settings? s = SettingsHost.maybeOf(context);
     final String today = _dayKey(_now);
     if (s == null || s.drawnOn == today) return;
-    SettingsHost.set(context, s.copyWith(drawnOn: today));
     final RenderObject? rows = _rows.currentContext?.findRenderObject();
     final RenderObject? now = _nowRow.currentContext?.findRenderObject();
+    // Not laid out (the week is showing): the day is not used up, and the
+    // drawing plays the next time Today opens on the day.
     if (rows is! RenderBox || !rows.hasSize) return;
+    SettingsHost.set(context, s.copyWith(drawnOn: today));
     _ruleTo = now is RenderBox && now.hasSize
         ? now.localToGlobal(Offset.zero, ancestor: rows).dy + 30
         : rows.size.height;
@@ -243,14 +254,15 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
   static String _key(DayBlock b) =>
       b.task ?? '${b.kind}-${b.starts.millisecondsSinceEpoch}';
 
-  void _write(String kind, Map<String, Object?> fields) {
+  /// Writes the op; false when the core refused it.
+  bool _write(String kind, Map<String, Object?> fields) {
     final DayWrite? given = widget.write;
     if (given != null) {
       given(kind, fields);
-      return;
+      return true;
     }
     final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
+    if (host == null) return false;
     try {
       host.act((Brain b) {
         if (kind == 'task_done') {
@@ -264,8 +276,9 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
         }
       });
     } on BrainError {
-      return;
+      return false;
     }
+    return true;
   }
 
   /// The op a tick on [b] writes, as the core named it.
@@ -295,7 +308,14 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
     // The day re-sorts once the stroke has landed.
     void write() {
       if (!mounted) return;
-      _write(op.$1, op.$2);
+      _written.add(key);
+      if (!_write(op.$1, op.$2) && mounted) {
+        // Refused: the row goes back to what the core says it is.
+        setState(() {
+          _ticking.remove(key);
+          _written.remove(key);
+        });
+      }
     }
 
     if (reduced(context) || widget.write != null) {
@@ -307,15 +327,17 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
 
   // ---- opening ----
 
-  void _open(BuildContext row, DayBlock b, Color? fill) => showBlock(
-    row,
-    b,
-    from: fill,
-    onReview: widget.onReview,
-    write: widget.write == null
-        ? null
-        : (String kind, Map<String, Object?> f) => widget.write!(kind, f),
-  );
+  void _open(BuildContext row, DayBlock b, Color? fill, {String? mark}) =>
+      showBlock(
+        row,
+        b,
+        from: fill,
+        mark: mark,
+        onReview: widget.onReview,
+        write: widget.write == null
+            ? null
+            : (String kind, Map<String, Object?> f) => widget.write!(kind, f),
+      );
 
   void _start(DayBlock b) {
     switch (b.kind) {
@@ -508,7 +530,8 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
             done: done,
             asks: e.mark == 'asked' && !done,
             onTick: _heldTick(e, done),
-            onOpen: (BuildContext c, Color? fill) => _open(c, e.block, fill),
+            onOpen: (BuildContext c, Color? fill) =>
+                _open(c, e.block, fill, mark: e.mark),
           ),
         ),
       );

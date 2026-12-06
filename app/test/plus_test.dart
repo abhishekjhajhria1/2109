@@ -25,7 +25,8 @@ import 'package:flutter_test/flutter_test.dart';
 final IntentionRead _remind = IntentionRead.parse(
   '{"title":"Call Asha","said":"at 6","due_ms":null,'
   '"planned_ms":1793023200000,"all_day":false,"deadline":false,'
-  '"marked":true,"when":"Today, 6:00 pm","go":"Add to your list"}',
+  '"marked":true,"when":"Today, 6:00 pm","go":"Add to your list",'
+  '"offered":true}',
 )!;
 
 /// `brain_deed_with` for "gym done" (ADR-0165).
@@ -46,6 +47,7 @@ Reading? _read(String said, DateTime at) => switch (said) {
     line: _remind.when,
     go: _remind.go,
     intention: _remind,
+    words: said,
   ),
   'gym done' => Reading(title: _gym.said, go: _gym.go, deed: _gym),
   'am I free at 5?' => Reading(title: _free.said, line: _free.lines.first),
@@ -162,6 +164,24 @@ void main() {
     expect(log.added, <String>['remind me to call Asha at 6']);
     expect(find.text('Add anything or ask'), findsNothing, reason: 'closed');
     expect(find.text('On your list'), findsOneWidget);
+  });
+
+  testWidgets('Add keeps the words its reading showed, typed on or not', (
+    WidgetTester tester,
+  ) async {
+    final _Log log = await _open(tester);
+    expect(_remind.offered, isTrue, reason: 'the core offers it');
+    await _type(tester, 'remind me to call Asha at 6');
+    // More words, and the tap before the reading has caught up with them.
+    await tester.enterText(
+      find.byType(EditableText),
+      'remind me to call Asha at 6 tomorrow',
+    );
+    await tester.pump();
+    expect(find.text('Today, 6:00 pm'), findsOneWidget, reason: 'still shown');
+    await tester.tap(find.text('Add to your list'));
+    await tester.pumpAndSettle();
+    expect(log.added, <String>['remind me to call Asha at 6']);
   });
 
   testWidgets('Enter is Go: it answers as a thread and writes nothing', (

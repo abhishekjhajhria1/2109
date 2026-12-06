@@ -4267,6 +4267,7 @@ class IntentionRead {
     required this.marked,
     this.when,
     this.go = 'Add to your list',
+    this.offered = false,
   });
 
   /// The task's title: the words with the marker and the time taken out.
@@ -4300,6 +4301,11 @@ class IntentionRead {
   /// Whether it says when at all.
   bool get timed => due != null || planned != null;
 
+  /// Whether the words ask for a task on their own, as the core reads them
+  /// (ADR-0191): marked, or timed and not a question. Only from typed
+  /// words; a note's line is false here.
+  final bool offered;
+
   static IntentionRead? from(Map<String, dynamic> m) {
     final String title = _str(m, 'title');
     if (title.isEmpty) return null;
@@ -4313,6 +4319,7 @@ class IntentionRead {
       marked: m['marked'] == true,
       when: _maybe(m, 'when'),
       go: _maybe(m, 'go') ?? 'Add to your list',
+      offered: m['offered'] == true,
     );
   }
 

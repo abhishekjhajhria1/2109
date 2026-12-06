@@ -21,7 +21,7 @@ use brain_core::op::{NudgeKind, OpKind, TaskSource};
 use brain_core::projection::tasks::LONGEST_TITLE;
 use brain_core::projection::Task;
 use brain_core::session::Session;
-use brain_core::time::Timestamp;
+use brain_core::time::{Now, Timestamp};
 use serde::Serialize;
 
 /// The longest a task's estimate may be: a day.
@@ -168,7 +168,7 @@ pub fn day(
     let nights = nights_from(nights_json)?;
     let screen = u32::try_from(screen_minutes).ok();
     let plan = session.day(at(now_ms), utc_offset_minutes, &nights, screen);
-    encode(&day_dto(&plan))
+    encode(&day_dto(&plan, at(now_ms)))
 }
 
 /// Brings a task that could wait back into today (ADR-0169): the task's
@@ -193,9 +193,9 @@ pub fn bring_back(
     }
 }
 
-/// A planned day, encoded as [`day`] answers it.
-pub(crate) fn encode_day(plan: &Plan) -> Result<String, String> {
-    encode(&day_dto(plan))
+/// A planned day, encoded as [`day`] answers it, read at `now`.
+pub(crate) fn encode_day(plan: &Plan, now: Now) -> Result<String, String> {
+    encode(&day_dto(plan, now))
 }
 
 /// The words to listen for, as the reader wrote them.
@@ -280,7 +280,7 @@ pub(crate) fn kind_word(kind: BlockKind) -> &'static str {
     }
 }
 
-fn day_dto(plan: &Plan) -> DayDto {
+fn day_dto(plan: &Plan, now: Now) -> DayDto {
     DayDto {
         wake: plan.wake,
         bed: plan.bed,
@@ -300,7 +300,7 @@ fn day_dto(plan: &Plan) -> DayDto {
             .collect(),
         can_wait_said: plan.can_wait_said(),
         rule_said: plan.rule_said.clone(),
-        blocks: plan.blocks.iter().map(|block| block_dto(plan, block)).collect(),
+        blocks: plan.blocks.iter().map(|block| block_dto(plan, block, now)).collect(),
         said_from: plan
             .said_from
             .iter()
@@ -319,7 +319,7 @@ fn day_dto(plan: &Plan) -> DayDto {
             .earlier
             .iter()
             .map(|e| EarlierDto {
-                block: block_dto(plan, &e.block),
+                block: block_dto(plan, &e.block, now),
                 mark: e.mark.name(),
                 // Only a done task has an inverse (`TaskDone { done: false }`);
                 // a mark or a logged session stands as given.
@@ -350,7 +350,7 @@ fn day_dto(plan: &Plan) -> DayDto {
     }
 }
 
-fn block_dto(plan: &Plan, block: &Block) -> BlockDto {
+fn block_dto(plan: &Plan, block: &Block, now: Now) -> BlockDto {
     let due_today = block.task.as_ref().is_some_and(|t| plan.due_today.contains(t));
     BlockDto {
         kind: kind_word(block.kind),
@@ -368,7 +368,7 @@ fn block_dto(plan: &Plan, block: &Block) -> BlockDto {
         course: block.course.as_ref().map(|c| c.as_str().to_owned()),
         fill: fill_of(block.kind, due_today).map(|f| f.name()),
         fill_word: fill_of(block.kind, due_today).map(|f| f.word()),
-        tick: block.tick().map(|t| t.name()),
+        tick: block.tick(now).map(|t| t.name()),
     }
 }
 
@@ -795,7 +795,18 @@ mod tests {
         assert_eq!(maths["course"], "maths");
         assert_eq!(maths["fill"], "class");
         assert_eq!(maths["fill_word"], "Class");
-        assert_eq!(maths["tick"], "class_marked");
+        assert_eq!(maths["tick"], Value::Null, "a class not yet begun cannot be marked");
+        let at_one: Value = serde_json::from_str(
+            &day(&session, today + 13.0 * HOUR + 10.0 * 60_000.0, 0, "[]", -1).expect("day"),
+        )
+        .expect("json");
+        let begun = at_one["blocks"]
+            .as_array()
+            .expect("blocks")
+            .iter()
+            .find(|b| b["title"] == "Maths")
+            .expect("Maths on");
+        assert_eq!(begun["tick"], "class_marked", "once it has begun it can");
 
         let earlier = plan["earlier"].as_array().expect("earlier");
         let read: Vec<(&str, &str, bool)> = earlier

@@ -72,6 +72,8 @@ String dayAnswer({List<Map<String, Object?>>? earlier}) =>
           fill: 'study',
           fillWord: 'Study',
         ),
+        // Not begun at 10:20, so the core gives it no tick yet: a class is
+        // marked once it has begun.
         dayBlock(
           kind: 'class',
           h: 11,
@@ -80,7 +82,6 @@ String dayAnswer({List<Map<String, Object?>>? earlier}) =>
           course: 'phys',
           fill: 'class',
           fillWord: 'Class',
-          tick: 'class_marked',
         ),
         dayBlock(
           kind: 'task',

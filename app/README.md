@@ -14,9 +14,10 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
 |---|---|
 | `lib/core/` | The FFI boundary. `brain.dart` binds the C API, `answers.dart` parses every DTO, `view.dart` holds `CoreHost` — the single read/write path. |
 | `lib/design/` | The design system: palette, type, glyphs (stroke paths, never a font), the hue tiles a door wears (`hue.dart`), first light and frost (`atmosphere.dart`), metrics, motion, and the sky painter. |
-| `lib/shell/` | Three peers (Today, Grow, You), the liquid-glass bar with its lens, sheets and rooms. **No `Navigator`, no Material.** |
-| `lib/screens/` | Day one (`begin.dart`), Today, Grow (`path.dart`), You, Ask, the Atlas, and Review. |
-| `lib/sheets/` | Every sheet: a concept, the list, the week, a skill, Settings and the rest - and the doors (`doors.dart`): every place, found by typing it in Ask (ADR-0155). |
+| `lib/design/paper/` | **The new look** (ADR-0191), which Today, the + Ask sheet and the item sheet are drawn in: `Paper` colours held to the core's `design::paper` by `test/paper_test.dart` (`tokens.dart`), Bricolage and Plex (`type.dart`), springs from the core's (response, damping) pairs (`motion.dart`), the timed row, buttons, the pen tick and pictograms (`kit.dart`), and the day's sentence rewritten word by word (`say.dart`). The older screens read `lib/design/` until they convert. |
+| `lib/shell/` | Three peers (Today, Path, You), the bar with its **+ Ask** key (`bar.dart`), the sheet that grows out of what was tapped (`grow.dart`), sheets and rooms, settings (`prefs.dart`) and the frame meter that *Speed on this phone* reads (`frames.dart`). **No `Navigator`, no Material.** |
+| `lib/screens/` | Day one (`begin.dart`), Today in the new look (`your_day.dart`, with the week in `your_week.dart`), Path (`path.dart`), You, the Atlas, and Review. The older Today (`today.dart`) and Ask's conversation (`chat.dart`) still compile: their tests run, and the + Ask sheet reuses chat's cards. |
+| `lib/sheets/` | Every sheet: the + Ask sheet (`plus.dart`), a row of the day (`block.dart`), a concept, the list, the week, a skill, Settings and the rest - and the doors (`doors.dart`): every place, found by typing it in Ask (ADR-0155). |
 
 ## The rules that bite
 
@@ -29,8 +30,8 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
   `SCHEMA_VERSION`.** Two build systems that know nothing about each other; this
   check is the only thing between a forgotten core rebuild and a wrong schedule.
 - **Every screen survives 85% and 200% text scale on a 360pt phone.** That width
-  is where four grade columns, four navbar labels and a two-line row all run out
-  of slack.
+  is where four grade columns, the bar's three words and its + Ask key, and a
+  two-line row all run out of slack.
 - **The `.so` files are not built by anything here.**
   `android/app/src/main/jniLibs/` holds a prebuilt `libbrain.so` per ABI. Change
   the core and nothing in this module rebuilds them for you.
@@ -40,7 +41,7 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
 ```
 flutter analyze
 flutter test                      # assertions
-flutter test test/shots/shots.dart   # the camera: 100 golden screenshots
+flutter test test/shots/shots.dart   # the camera: 256 golden screenshots
 ```
 
 The camera is named `shots.dart`, not `shots_test.dart`, **so `flutter test` does

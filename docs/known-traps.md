@@ -2493,15 +2493,20 @@ every test that pumps Today.
 group installs `Ambient` itself to check the layers and the ticker (I-69).
 
 ### The status bar's ground is missing on Today
-**Looks like:** the shell's ground under the clock (see the entry on the
-status bar in `shell.dart`) was dropped for one destination.
-**Actually:** Today's hero is a painting that runs up behind the status bar
+**This entry described the painted Today, which ADR-0191 took off Today on
+6 Dec 2026.** The new Today stands on solid ground under the whole inset
+(I-86, which supersedes I-67); see *The paper band is chosen by what is
+drawn* below. Kept because the painting's code still compiles for its tests
+and the trap returns if it is ever drawn under the clock again.
+**Looks like:** the shell's ground under the clock was dropped for one
+destination.
+**Actually:** Today's hero was a painting that ran up behind the status bar
 (ADR-0095), whose top is dark at every hour and whose icons are light over it
-(an `AnnotatedRegion` on the hero). The ground returns, faded in, before the
-painting's foot reaches the bar, so no row ever passes under the clock
+(an `AnnotatedRegion` on the hero). The ground returned, faded in, before the
+painting's foot reached the bar, so no row ever passed under the clock
 without it (I-67).
-**If you change it:** the threshold is `SkyTuning.todayHero.height`; move the
-hero's height and the ground follows.
+**If you change it:** the threshold was `SkyTuning.todayHero.height`; move
+the hero's height and the ground follows.
 
 
 ### `dart format lib` rewraps files nobody touched
@@ -3115,3 +3120,118 @@ leaves the new pin as it was made, and takes nothing`,
 `app/test/link_test.dart::a row from a pin forgotten and made again is not
 written over the new one`, `extension/test/worker.cjs` ("a phone forgotten and
 paired again while a reach waits keeps the new pairing as it was pinned").
+
+### The paper band is chosen by what is drawn, not by the destination
+**Looks like:** a roundabout way to say "Today". `Shell.paper` is a set of
+destinations that `main.dart` fills with `{Dest.today}` only once the reader
+has started and is not arriving; the shell could test `_current == Dest.today`.
+**Actually:** day one runs under `Dest.today` too, in the old look. Tested by
+name, the new look's warm paper band stood across the top of the first
+screen a reader ever sees, over a page drawn in the old palette (the camera
+found it, 6 Dec 2026). The band belongs to the screen drawn, so the app says
+which screens those are.
+**If you change it:** when Path or You converts, add it to the set in
+`main.dart`; nothing in the shell changes.
+**See:** ADR-0191, I-86, `app/lib/shell/shell.dart` (`paper`),
+`app/test/shell_test.dart::on Today nothing sits under the clock: solid
+ground, scrolled or not (I-86)`.
+
+### The day's sentence is not one Text
+**Looks like:** `find.text(said)` should find the day's sentence on Today.
+**Actually:** `SayLine` draws each word as its own widget, so a rewrite can
+move the words both sentences share and fade only the ones that change
+(ADR-0191). No single `Text` holds the sentence. Find it by
+`find.bySemanticsLabel` (the line carries the whole sentence as its label) or,
+in a walk, by `Walk.said`, which reads `SayLine.text`.
+**If you change it:** a test that waits for `find.text` of a sentence waits
+for ever; a rewrite drawn as one `Text` cross-fades the whole line instead of
+the words that changed.
+**See:** `app/lib/design/paper/say.dart`, `app/test/walk.dart` (`said`).
+
+### A walk test's day depends on the hour it runs
+**Looks like:** the walks should reach review from Today's Start, as the
+reader does.
+**Actually:** the walks run the real core on the real clock. What Today says
+and whether Start is under it depends on the hour: after the last thing of
+the day the core's lead stands, and before it a block's row does. A walk that
+tapped Start passed in the morning and failed at night. They reach review
+through *+ Ask*, by typing "review" and opening the Review door, which is the
+same at every hour.
+**If you change it:** a walk that depends on Today's rows needs its own
+pinned clock first; the walk harness has none.
+**See:** `app/test/walk_exam_test.dart`, `app/test/walk_test.dart`.
+
+### `SettingsHost` reads `initial` once
+**Looks like:** pumping the same tree with a different `initial` should
+change the settings.
+**Actually:** `SettingsHost` is the settings' owner. It reads `initial` when
+its state is made and from then on holds what the reader chose, as an owner
+must - a rebuild from above with the old value would otherwise undo a tap. A
+test that pumps a second time with new settings keeps the first ones.
+**If you change it:** key the host (`ValueKey(settings)`) in the test so a
+new `initial` makes a new host, as `your_day_test.dart`'s `_pump` does.
+**See:** `app/lib/shell/prefs.dart` (`SettingsHost`),
+`app/test/your_day_test.dart`.
+
+### The + Ask sheet's stage is stretched to the sheet's width
+**Looks like:** a needless `SizedBox(width: double.infinity)` around the
+current child of the sheet's `AnimatedSwitcher`.
+**Actually:** `AnimatedSwitcher`'s stack centres a child narrower than itself.
+A reading - a title, a line and one button - is narrower than the field
+above it, so it stood in the middle of the sheet instead of at its left edge
+(the camera found it, 6 Dec 2026).
+**If you change it:** the reading drifts to the centre; the old stage, which
+is `Positioned` left and right, does not.
+**See:** `app/lib/sheets/plus.dart` (`layoutBuilder`).
+
+### The bar spaces its two halves instead of using a `Spacer`
+**Looks like:** `MainAxisAlignment.spaceBetween` where a `Spacer` between the
+tabs and the + Ask key would read more plainly.
+**Actually:** the tabs sit in a `Flexible` so they can shrink at 200% on a
+360pt phone. A `Flexible` and a `Spacer` share the free room by flex, one to
+one, so the tabs got half the width they could have had and their words were
+cut. With `spaceBetween` the tabs take what they need and the key keeps its
+own; past that the tabs scale down whole (`FittedBox`), and the key drops its
+word and keeps the plus.
+**If you change it:** `shell_test.dart`'s *at 200% on a 360-point phone the
+bar keeps every word* fails.
+**See:** `app/lib/shell/bar.dart`.
+
+### A tick with nothing to do has no label
+**Looks like:** a `PenTick` that a screen reader skips.
+**Actually:** a tick on a row that cannot be ticked (review, a break, a
+class not yet begun) is a picture of the row's state, and the row's own label
+already says it: *done*, *now*, the kind and the time. Labelled, it merged
+into the row as a second, separate phrase and the row was read twice.
+**If you change it:** `your_day_test.dart`'s label tests fail with the row's
+words doubled.
+**See:** `app/lib/design/paper/kit.dart` (`PenTick`).
+
+### A class has no tick until it begins
+**Looks like:** a missing tick. Every other class row on Today has a circle
+to press; one later today has none, and its sheet has no *I was there*.
+**Actually:** a mark made before a class is not attendance, and the core
+counts a mark for the class it follows (`day::earlier`). A class ticked at 10
+for 3 o'clock was written as attended, then shown unticked, then asked
+*"Did you go?"* at 4 - and a second tick counted the one class twice. So
+`Block::tick` takes the clock and gives a class no tick before it starts,
+and the sheet offers its buttons only where the core gave a tick. A course
+that meets twice in a day keeps each class's own mark: the life projection
+keeps the last few mark times per course (`recent_marks`), and a mark
+belongs to the class whose start it follows, up to the next one's.
+**If you change it:** `day.rs::a_class_cannot_be_marked_before_it_begins`,
+`::a_course_that_meets_twice_in_a_day_keeps_each_classs_own_mark` and
+`your_day_test.dart`'s *a class not begun offers no mark* fail.
+**See:** ADR-0191, `crates/core/src/day.rs` (`tick`, `earlier`),
+`app/lib/sheets/block.dart`.
+
+### A row from earlier today opens without its buttons
+**Looks like:** the item sheet forgot its buttons for the gym logged this
+morning, a marked class or a done task.
+**Actually:** those rows already stand. Their buttons wrote the op again -
+a second `ExerciseLogged`, a class counted twice, a task's Undo marking it
+not done. A row that is `done` or `marked` opens to read; its tick on Today
+is where a done task is taken back.
+**If you change it:** `your_day_test.dart`'s *a row that stands writes
+nothing again* fails.
+**See:** `app/lib/sheets/block.dart` (`mark`, `_stands`).

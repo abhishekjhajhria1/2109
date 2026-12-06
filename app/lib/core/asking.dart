@@ -136,11 +136,10 @@ Exchange answerSaid(BuildContext context, String said, DateTime at) {
     said: said,
     at: at,
     // **Offered when the words asked for it** - *remind me*, *remember
-    // to* - or say when and are not a question. "What is due today?" is
-    // timed, and it is a question, not a task called "what is due".
-    intention: read != null && (read.marked || (read.timed && !asked.asking))
-        ? read
-        : null,
+    // to* - or say when and are not a question, as the core reads them.
+    // "What is due today?" is timed, and it is a question, not a task
+    // called "what is due".
+    intention: read != null && read.offered ? read : null,
     asked: asked,
     found: asked.asking ? Found.none : Found.parse(brain.search(said)),
     concepts: Heard.parse(brain.heard(said, const <String>[])).named,
@@ -157,6 +156,7 @@ class Reading {
     this.go,
     this.deed,
     this.intention,
+    this.words,
   });
 
   /// What it is: the core's question for a deed, its answer for the day,
@@ -174,6 +174,10 @@ class Reading {
 
   /// The reminder the button adds, for one.
   final IntentionRead? intention;
+
+  /// The words this was read from: what the button keeps, even when the
+  /// field has moved on since and its new reading has not come yet.
+  final String? words;
 
   /// Whether tapping it changes anything - what decides between *Nothing
   /// changes until you tap* and *Answered on this phone*.
@@ -206,15 +210,15 @@ Reading? readingOf(BuildContext context, String said, DateTime at) {
   final IntentionRead? read = IntentionRead.parse(
     brain.intentionRead(words, now: at),
   );
-  // A reminder only when the words asked for one or said when; a question
-  // that says when ("what is due today?") waits for Go.
-  if (read == null || !(read.marked || read.timed) || words.endsWith('?')) {
-    return null;
-  }
+  // A reminder only when the core offers one - the words asked for it, or
+  // said when and asked nothing - the same test Go makes, so the reading
+  // never offers a task Go would not.
+  if (read == null || !read.offered) return null;
   return Reading(
     title: read.title,
     line: read.when,
     go: read.go,
     intention: read,
+    words: words,
   );
 }

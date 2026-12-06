@@ -1942,7 +1942,7 @@ impl Session {
             fixed: &fixed,
             marked: life
                 .courses()
-                .filter_map(|c| c.last_marked.map(|at| (c.course.clone(), at)))
+                .flat_map(|c| c.recent_marks.iter().map(|at| (c.course.clone(), *at)))
                 .collect(),
             sessions: life.sessions(),
             exercise,

@@ -40,6 +40,8 @@ them, and how forgetting is modelled.
 | `projection::yours` | The concepts a reader named for themselves, under `yours/` only. `Session` merges them into its graph and lexicon, so everything downstream treats them as concepts (ADR-0090). |
 | `projection::readiness` | The disclosure ladder, as a rule table rather than control flow. |
 | `projection::companion` | What is worth saying and when, plus what to do with the next N minutes. Writes its own sentences, and calibrates to the user. ADR-0015, ADR-0016. |
+| `day` | The day's plan: blocks by the clock, and since ADR-0191 the day's sentence for each stretch (`said_from`), the free stretches of at least `FREE_MINUTES` (75) before quiet hours (`free`), and what was done earlier today (`earlier`) - every one worded here, so the phone builds no sentence. |
+| `design` | The new look's tokens (ADR-0191): `paper` holds the light and dark colours, the Pastel fills and `fill_of(kind, due_today)`, the type sizes, spacing, radii, durations and springs; `fence` holds `oklch()` and `contrast()`, and the tests that every token stays out of the purple band and every ink reads on every ground. The app's `Paper` is a copy held to this by `app/test/paper_test.dart`. |
 
 ## Invariants
 
