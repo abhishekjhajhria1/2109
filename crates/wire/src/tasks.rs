@@ -13,7 +13,8 @@
 //! none.** No real deadline falls before 1970.
 
 use super::{at, encode, encode_op, id_of, nights_from};
-use brain_core::day::{BlockKind, Plan};
+use brain_core::day::{Block, BlockKind, Plan};
+use brain_core::design::fill_of;
 use brain_core::ids::{ConceptId, NoteId, TaskId};
 use brain_core::keywords::{self, Hit, LONGEST_WORD, MOST_WORDS};
 use brain_core::op::{NudgeKind, OpKind, TaskSource};
@@ -299,23 +300,30 @@ fn day_dto(plan: &Plan) -> DayDto {
             .collect(),
         can_wait_said: plan.can_wait_said(),
         rule_said: plan.rule_said.clone(),
-        blocks: plan
-            .blocks
+        blocks: plan.blocks.iter().map(|block| block_dto(plan, block)).collect(),
+        said_from: plan
+            .said_from
             .iter()
-            .map(|block| BlockDto {
-                kind: kind_word(block.kind),
-                starts_ms: block.starts.as_millis(),
-                minutes: block.minutes,
-                title: block.title.clone(),
-                why: block.why.clone(),
-                task: block.task.as_ref().map(|task| task.as_str().to_owned()),
-                skill: block.skill.as_ref().map(|s| s.as_str().to_owned()),
-                concept: block.concept.as_ref().map(id_of),
-                chosen: block.chosen,
-                focus: plan.focus && block.studies(),
-                ends_ms: block.ends().as_millis(),
-                from: block
-                    .source(block.task.as_ref().is_some_and(|t| plan.from_notes.contains(t))),
+            .map(|(at, said)| SaidDto { from_ms: at.as_millis(), said: said.clone() })
+            .collect(),
+        free: plan
+            .free
+            .iter()
+            .map(|f| FreeDto {
+                from_ms: f.from.as_millis(),
+                until_ms: f.until.as_millis(),
+                said: f.said.clone(),
+            })
+            .collect(),
+        earlier: plan
+            .earlier
+            .iter()
+            .map(|e| EarlierDto {
+                block: block_dto(plan, &e.block),
+                mark: e.mark.name(),
+                // Only a done task has an inverse (`TaskDone { done: false }`);
+                // a mark or a logged session stands as given.
+                untick: e.mark == brain_core::day::Mark::Done && e.block.task.is_some(),
             })
             .collect(),
         nudges: plan
@@ -339,6 +347,28 @@ fn day_dto(plan: &Plan) -> DayDto {
                     .map(|block| block.ends().as_millis()),
             })
             .collect(),
+    }
+}
+
+fn block_dto(plan: &Plan, block: &Block) -> BlockDto {
+    let due_today = block.task.as_ref().is_some_and(|t| plan.due_today.contains(t));
+    BlockDto {
+        kind: kind_word(block.kind),
+        starts_ms: block.starts.as_millis(),
+        minutes: block.minutes,
+        title: block.title.clone(),
+        why: block.why.clone(),
+        task: block.task.as_ref().map(|task| task.as_str().to_owned()),
+        skill: block.skill.as_ref().map(|s| s.as_str().to_owned()),
+        concept: block.concept.as_ref().map(id_of),
+        chosen: block.chosen,
+        focus: plan.focus && block.studies(),
+        ends_ms: block.ends().as_millis(),
+        from: block.source(block.task.as_ref().is_some_and(|t| plan.from_notes.contains(t))),
+        course: block.course.as_ref().map(|c| c.as_str().to_owned()),
+        fill: fill_of(block.kind, due_today).map(|f| f.name()),
+        fill_word: fill_of(block.kind, due_today).map(|f| f.word()),
+        tick: block.tick().map(|t| t.name()),
     }
 }
 
@@ -403,6 +433,41 @@ struct DayDto {
     /// A rule of the reader's own that held study back today, said plainly,
     /// or null (ADR-0183).
     rule_said: Option<String>,
+    /// What is on now and what comes next, from each instant it changes
+    /// (ADR-0191): `[{from_ms, said}]`. Show the last whose `from_ms` has
+    /// come; when none has, `said` stands.
+    said_from: Vec<SaidDto>,
+    /// Stretches of 75 minutes or more with nothing planned (ADR-0191):
+    /// `[{from_ms, until_ms, said}]`, said *"Free until 4:00"*.
+    free: Vec<FreeDto>,
+    /// What today already held, in time order (ADR-0191): each a block with
+    /// `mark` (`done`, `marked`, `asked` - *"Did you go?"* - or `passed`) and
+    /// `untick`, whether a tick on it can be taken back.
+    earlier: Vec<EarlierDto>,
+}
+
+/// One sentence, and when it starts to hold.
+#[derive(Serialize)]
+struct SaidDto {
+    from_ms: i64,
+    said: String,
+}
+
+/// A free stretch.
+#[derive(Serialize)]
+struct FreeDto {
+    from_ms: i64,
+    until_ms: i64,
+    said: String,
+}
+
+/// A row today already held.
+#[derive(Serialize)]
+struct EarlierDto {
+    #[serde(flatten)]
+    block: BlockDto,
+    mark: &'static str,
+    untick: bool,
 }
 
 /// A task the day has no room for, and why (ADR-0169).
@@ -437,6 +502,17 @@ struct BlockDto {
     ends_ms: i64,
     /// Where the block came from, in a few words (ADR-0157).
     from: Option<&'static str>,
+    /// The course a `class` block marks, when its attendance is kept.
+    course: Option<String>,
+    /// Its Pastel fill (ADR-0191): `class`, `study`, `exercise`, `personal`
+    /// or `deadline`, or null for rest and breaks, which sit plain.
+    fill: Option<&'static str>,
+    /// The fill's word, said with it, so colour is never the only signal
+    /// (I-35).
+    fill_word: Option<&'static str>,
+    /// What ticking it writes (ADR-0191): `task_done`, `class_marked`,
+    /// `exercise_logged`, or null when it cannot be ticked.
+    tick: Option<&'static str>,
 }
 
 /// One nudge.
@@ -666,5 +742,88 @@ mod tests {
         assert_eq!(block["title"], "Guitar");
         assert_eq!(block["from"], "Your practice plan");
         assert_eq!(block["minutes"], 30);
+    }
+
+    #[test]
+    fn today_reads_its_sentence_its_free_stretches_and_what_it_already_held() {
+        // Day 20 (a Wednesday), UTC. Physics 9:00-10:00 and Maths 13:00-14:00
+        // every Wednesday; an essay done at 8:30; Physics marked at 9:20.
+        const DAY: f64 = 86_400_000.0;
+        const HOUR: f64 = 3_600_000.0;
+        let today = 20.0 * DAY;
+        let mut session = Session::new();
+        let mut record = |op: String| {
+            session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        };
+        for (id, name, start) in [("phy", "Physics", 9 * 60), ("maths", "Maths", 13 * 60)] {
+            record(
+                super::super::life::life_op(
+                    &format!("op-{id}"),
+                    1_000.0,
+                    "course",
+                    &format!(
+                        r#"{{"course":"{id}","name":"{name}","credits":3,"min_attendance":75,"slots":[{{"day":"wed","start":{start},"minutes":60}}]}}"#
+                    ),
+                )
+                .expect("course"),
+            );
+        }
+        record(
+            task_set_op("op-t", 2_000.0, "t1", "Essay", -1.0, -1.0, 30, "", "", "")
+                .expect("task"),
+        );
+        record(task_done_op("op-d", today + 8.5 * HOUR, "t1", true).expect("done"));
+        record(
+            super::super::life::life_op(
+                "op-m",
+                today + 9.0 * HOUR + 20.0 * 60_000.0,
+                "class_marked",
+                r#"{"course":"phy","attended":true}"#,
+            )
+            .expect("marked"),
+        );
+
+        let now = today + 9.5 * HOUR;
+        let plan: Value =
+            serde_json::from_str(&day(&session, now, 0, "[]", -1).expect("day")).expect("json");
+        let blocks = plan["blocks"].as_array().expect("blocks");
+        assert!(
+            !blocks.iter().any(|b| b["title"] == "Physics"),
+            "a class marked once it began is no longer ahead: {blocks:?}"
+        );
+        let maths = blocks.iter().find(|b| b["title"] == "Maths").expect("Maths ahead");
+        assert_eq!(maths["course"], "maths");
+        assert_eq!(maths["fill"], "class");
+        assert_eq!(maths["fill_word"], "Class");
+        assert_eq!(maths["tick"], "class_marked");
+
+        let earlier = plan["earlier"].as_array().expect("earlier");
+        let read: Vec<(&str, &str, bool)> = earlier
+            .iter()
+            .map(|e| {
+                (
+                    e["title"].as_str().expect("title"),
+                    e["mark"].as_str().expect("mark"),
+                    e["untick"].as_bool().expect("untick"),
+                )
+            })
+            .collect();
+        assert_eq!(read, vec![("Essay", "done", true), ("Physics", "marked", false)]);
+        assert_eq!(earlier[0]["tick"], "task_done");
+        assert_eq!(earlier[0]["fill"], "personal");
+
+        let said = plan["said_from"].as_array().expect("said_from");
+        assert_eq!(said[0]["from_ms"].as_f64(), Some(now));
+        assert_eq!(said[0]["said"], "Free until 1:00, then Maths.");
+        assert_eq!(said[1]["said"], "Maths now.");
+        assert!(
+            plan["free"]
+                .as_array()
+                .expect("free")
+                .iter()
+                .any(|f| f["said"] == "Free until 1:00"),
+            "{}",
+            plan["free"]
+        );
     }
 }

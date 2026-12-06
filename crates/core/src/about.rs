@@ -1086,6 +1086,7 @@ mod tests {
             concept: None,
             chosen: false,
             skill: None,
+            course: None,
         }
     }
 
@@ -1103,6 +1104,10 @@ mod tests {
             bed: 23 * 60,
             can_wait: Vec::new(),
             rule_said: None,
+            said_from: Vec::new(),
+            free: Vec::new(),
+            earlier: Vec::new(),
+            due_today: Vec::new(),
         }
     }
 

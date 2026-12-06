@@ -583,7 +583,7 @@ fn exercise_said(
 /// The days of the week, Monday first.
 pub const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-fn kind_word(kind: ExerciseKind) -> &'static str {
+pub(crate) fn kind_word(kind: ExerciseKind) -> &'static str {
     match kind {
         ExerciseKind::Gym => "Gym",
         ExerciseKind::Run => "Run",
@@ -697,6 +697,9 @@ pub fn fixed_today(
             concept: None,
             chosen: false,
             skill: None,
+            // Only a class's attendance is kept; a shift or a standup is
+            // planned around and nobody marks it (ADR-0146).
+            course: course.kind.is_class().then(|| course.course.clone()),
         });
     }
     if let Some((week, session)) =
@@ -728,6 +731,7 @@ pub fn fixed_today(
             concept: None,
             chosen: false,
             skill: None,
+            course: None,
         });
     }
     out

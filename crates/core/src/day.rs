@@ -144,6 +144,10 @@ pub struct Block {
     /// The skill, for [`BlockKind::Practice`] (ADR-0172): what its *Start*
     /// starts.
     pub skill: Option<crate::ids::SkillId>,
+    /// The course whose attendance a [`BlockKind::Class`] counts toward, so
+    /// its tick can mark it (ADR-0191). `None` for a weekly thing nobody
+    /// marks - a shift, a standup - and for every other kind.
+    pub course: Option<crate::ids::CourseId>,
 }
 
 impl Block {
@@ -270,6 +274,21 @@ pub struct Plan {
     /// Why study was left out or cut short, when one of the reader's own
     /// rules is why (ADR-0183): *"Study stops at 11:00 pm, as you asked."*
     pub rule_said: Option<String>,
+    /// What is on now and what comes next, from each instant it changes
+    /// until bed (ADR-0191): *"Review now, then Physics at 11."* A surface
+    /// shows the last one whose instant has come. Empty when nothing is left
+    /// to say; the day's [`Plan::said`] stands then.
+    pub said_from: Vec<(Timestamp, String)>,
+    /// Stretches of at least [`FREE_MINUTES`] with nothing planned, before
+    /// the next thing: *"Free until 4:00"* (ADR-0191).
+    pub free: Vec<Free>,
+    /// What today already held: tasks done, classes and the session that
+    /// ended, in time order (ADR-0191). Set by `Session`, which can see the
+    /// done tasks and the marks; the plan itself starts from now.
+    pub earlier: Vec<Earlier>,
+    /// Tasks in the plan due today or overdue, so a surface can read them as
+    /// deadlines (ADR-0191). Set by `Session`.
+    pub due_today: Vec<TaskId>,
 }
 
 /// A task the day has no room for today, and why (ADR-0169).
@@ -540,6 +559,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             concept: task.concept.clone(),
             chosen: true,
             skill: None,
+            course: None,
         });
     }
     // ---- what the reader's week puts in today: classes, the gym, busy ----
@@ -587,6 +607,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             concept: None,
             chosen: false,
             skill: None,
+            course: None,
         });
     }
     let fixed: Vec<(i64, i64)> = day.blocks.iter().map(span).collect();
@@ -719,6 +740,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                     concept: None,
                     chosen: false,
                     skill: None,
+                    course: None,
                 },
             );
         }
@@ -739,6 +761,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 concept: task.concept.clone(),
                 chosen: false,
                 skill: None,
+                course: None,
             },
         );
     }
@@ -774,6 +797,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 concept: None,
                 chosen: false,
                 skill: None,
+                course: None,
             },
         );
         from = day.last_end.unwrap_or(from);
@@ -797,6 +821,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 concept: Some(concept.clone()),
                 chosen: false,
                 skill: None,
+                course: None,
             },
         );
         from = day.last_end.unwrap_or(from);
@@ -816,6 +841,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 concept: task.concept.clone(),
                 chosen: false,
                 skill: None,
+                course: None,
             },
         );
         from = day.last_end.unwrap_or(from);
@@ -842,6 +868,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 concept: None,
                 chosen: false,
                 skill: Some(due.skill.clone()),
+                course: None,
             },
         );
     }
@@ -938,6 +965,10 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         bed: known.sleep.bed,
         can_wait,
         rule_said,
+        said_from: Vec::new(),
+        free: Vec::new(),
+        earlier: Vec::new(),
+        due_today: Vec::new(),
     }
 }
 
@@ -1163,6 +1194,7 @@ impl Day {
                 concept: None,
                 chosen: false,
                 skill: None,
+                course: None,
             });
             self.worked = 0;
         }
@@ -1244,7 +1276,7 @@ fn minutes_between(from: i64, to: i64) -> u32 {
     u32::try_from(((to - from) / MINUTE).max(0)).unwrap_or(u32::MAX)
 }
 
-fn task_minutes(task: &Task) -> u32 {
+pub(crate) fn task_minutes(task: &Task) -> u32 {
     task.minutes.map_or(TASK_MINUTES, u32::from)
 }
 
@@ -1454,6 +1486,322 @@ fn spoken(minutes: u32) -> String {
         (hours, 0) => format!("{hours} hours"),
         (hours, rest) => format!("{hours} hours and {rest} minutes"),
     }
+}
+
+// ---------------------------------------------------------------------------
+// Now and next, free stretches, and what today already held (ADR-0191)
+
+/// A stretch with nothing planned this long or longer, before the next
+/// thing, is said: *"Free until 4:00"* (the redo's Today, ADR-0191). Shorter
+/// gaps are the ordinary space between things and are not worth a line.
+pub const FREE_MINUTES: i64 = 75;
+
+/// A stretch of today with nothing planned in it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Free {
+    /// When it starts: now, or the end of the thing before it.
+    pub from: Timestamp,
+    /// When the next thing starts.
+    pub until: Timestamp,
+    /// *"Free until 4:00"*.
+    pub said: String,
+}
+
+/// How a row today already held reads.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Mark {
+    /// Ticked: a task done, a session logged.
+    Done,
+    /// A class the reader marked, attended or missed.
+    Marked,
+    /// A class or session that ended unmarked: *"Did you go?"*
+    Asked,
+    /// A weekly thing nobody marks, which has simply passed.
+    Passed,
+}
+
+impl Mark {
+    /// The mark's name on the wire.
+    pub fn name(self) -> &'static str {
+        match self {
+            Mark::Done => "done",
+            Mark::Marked => "marked",
+            Mark::Asked => "asked",
+            Mark::Passed => "passed",
+        }
+    }
+}
+
+/// A row today already held.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Earlier {
+    /// The row, as it stood or as it was done.
+    pub block: Block,
+    /// How it reads now.
+    pub mark: Mark,
+}
+
+/// What a tick on a row writes. Only these three kinds can be ticked, each
+/// with an op that already exists; review, learn, practice, busy, rest and
+/// breaks have nothing to mark.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tick {
+    /// `TaskDone { done: true }`, which `done: false` undoes.
+    TaskDone,
+    /// `ClassMarked { attended: true }`: the reader was there.
+    ClassMarked,
+    /// `ExerciseLogged` with the block's minutes.
+    ExerciseLogged,
+}
+
+impl Tick {
+    /// The tick's name on the wire.
+    pub fn name(self) -> &'static str {
+        match self {
+            Tick::TaskDone => "task_done",
+            Tick::ClassMarked => "class_marked",
+            Tick::ExerciseLogged => "exercise_logged",
+        }
+    }
+}
+
+impl Block {
+    /// What ticking this row writes, or `None` when it cannot be ticked.
+    pub fn tick(&self) -> Option<Tick> {
+        match self.kind {
+            BlockKind::Task if self.task.is_some() => Some(Tick::TaskDone),
+            BlockKind::Class if self.course.is_some() => Some(Tick::ClassMarked),
+            BlockKind::Exercise => Some(Tick::ExerciseLogged),
+            _ => None,
+        }
+    }
+}
+
+fn local_minute(at: i64, offset: i64) -> i64 {
+    (at + offset).rem_euclid(DAY_MS) / MINUTE
+}
+
+fn hour12(minute: i64) -> (i64, i64) {
+    let (h, m) = (minute / 60, minute % 60);
+    let h12 = match h % 12 {
+        0 => 12,
+        h => h,
+    };
+    (h12, m)
+}
+
+/// A time in a sentence: *"11"*, *"4:30"*. Always later today, beside a
+/// timeline that shows the full times, so no am or pm.
+fn said_clock(at: i64, offset: i64) -> String {
+    let (h, m) = hour12(local_minute(at, offset));
+    if m == 0 {
+        format!("{h}")
+    } else {
+        format!("{h}:{m:02}")
+    }
+}
+
+/// A time on a free line: *"4:00"*.
+fn free_clock(at: i64, offset: i64) -> String {
+    let (h, m) = hour12(local_minute(at, offset));
+    format!("{h}:{m:02}")
+}
+
+fn capitalised(said: String) -> String {
+    let mut chars = said.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => said,
+    }
+}
+
+/// The sentence for each stretch of what is left of today (ADR-0191): what
+/// is on now and what comes next, said again at every instant either
+/// changes, until bed.
+///
+/// - Something on now, something after: *"Review now, then Physics at 11."*
+/// - Something on now, nothing after it: *"Review now."*
+/// - Nothing on, the next thing at least [`FREE_MINUTES`] away: *"Free until
+///   4:00, then Gym."*; nearer: *"Gym at 4."*
+///
+/// A break is never "next": the thing after it is what the reader is waiting
+/// for. Nothing at all left says nothing, and the day's sentence stands.
+pub fn now_and_next(
+    blocks: &[Block],
+    now: Now,
+    quiet_from: Timestamp,
+    utc_offset_minutes: i16,
+) -> Vec<(Timestamp, String)> {
+    let offset = i64::from(utc_offset_minutes) * MINUTE;
+    let now_ms = now.instant().as_millis();
+    let quiet = quiet_from.as_millis();
+    let mut instants: Vec<i64> = vec![now_ms];
+    for block in blocks {
+        for at in [block.starts.as_millis(), block.ends().as_millis()] {
+            if at > now_ms && at < quiet {
+                instants.push(at);
+            }
+        }
+    }
+    instants.sort_unstable();
+    instants.dedup();
+    let mut out: Vec<(Timestamp, String)> = Vec::new();
+    for at in instants {
+        let on =
+            blocks.iter().find(|b| b.starts.as_millis() <= at && b.ends().as_millis() > at);
+        let next = blocks.iter().find(|b| {
+            let starts = b.starts.as_millis();
+            starts > at && starts < quiet && b.kind != BlockKind::Break
+        });
+        let said = match (on, next) {
+            (Some(on), Some(next)) => format!(
+                "{} now, then {} at {}.",
+                on.title,
+                next.title,
+                said_clock(next.starts.as_millis(), offset)
+            ),
+            (Some(on), None) => format!("{} now.", on.title),
+            (None, Some(next)) if next.starts.as_millis() - at >= FREE_MINUTES * MINUTE => {
+                format!(
+                    "Free until {}, then {}.",
+                    free_clock(next.starts.as_millis(), offset),
+                    next.title
+                )
+            }
+            (None, Some(next)) => {
+                format!("{} at {}.", next.title, said_clock(next.starts.as_millis(), offset))
+            }
+            (None, None) => continue,
+        };
+        let said = capitalised(said);
+        if out.last().is_some_and(|(_, last)| *last == said) {
+            continue;
+        }
+        out.push((Timestamp::from_millis(at), said));
+    }
+    out
+}
+
+/// The stretches of at least [`FREE_MINUTES`] with nothing planned, from now
+/// to the last thing before bed (ADR-0191). The evening after the last thing
+/// is not a gap: nothing is waiting at its end.
+pub fn free_stretches(
+    blocks: &[Block],
+    now: Now,
+    quiet_from: Timestamp,
+    utc_offset_minutes: i16,
+) -> Vec<Free> {
+    let offset = i64::from(utc_offset_minutes) * MINUTE;
+    let quiet = quiet_from.as_millis();
+    let mut cursor = now.instant().as_millis();
+    let mut ordered: Vec<&Block> = blocks.iter().collect();
+    ordered.sort_by_key(|b| b.starts);
+    let mut out = Vec::new();
+    for block in ordered {
+        let starts = block.starts.as_millis();
+        if starts >= quiet {
+            break;
+        }
+        if starts - cursor >= FREE_MINUTES * MINUTE {
+            out.push(Free {
+                from: Timestamp::from_millis(cursor),
+                until: block.starts,
+                said: format!("Free until {}", free_clock(starts, offset)),
+            });
+        }
+        cursor = cursor.max(block.ends().as_millis());
+    }
+    out
+}
+
+/// What today already held, gathered by `Session` (ADR-0191).
+pub struct Past<'a> {
+    /// Tasks done, any day; only today's are kept.
+    pub done: &'a [&'a Task],
+    /// Everything the reader's week puts in today, ended or not: classes and
+    /// the session not yet logged ([`Known::fixed`]).
+    pub fixed: &'a [Block],
+    /// When each course was last marked.
+    pub marked: Vec<(crate::ids::CourseId, Timestamp)>,
+    /// Sessions logged, with their minutes.
+    pub sessions: &'a [(Timestamp, u16)],
+    /// What a logged session is called: *"Gym"*.
+    pub exercise: &'a str,
+}
+
+/// The rows today already held, in time order (ADR-0191): tasks done today,
+/// sessions logged today, a class the reader marked once it began, and
+/// classes and a session that ended unmarked - asked about, never assumed.
+pub fn earlier(past: &Past<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Earlier> {
+    let offset = i64::from(utc_offset_minutes) * MINUTE;
+    let now_ms = now.instant().as_millis();
+    let midnight = (now_ms + offset).div_euclid(DAY_MS) * DAY_MS - offset;
+    let today = |at: i64| at >= midnight && at <= now_ms;
+    let mut out: Vec<Earlier> = Vec::new();
+    for task in past.done {
+        let Some(at) = task.done_at.map(|t| t.as_millis()).filter(|at| today(*at)) else {
+            continue;
+        };
+        out.push(Earlier {
+            block: Block {
+                kind: BlockKind::Task,
+                starts: Timestamp::from_millis(at),
+                minutes: task_minutes(task),
+                title: task.title.clone(),
+                why: "Done".to_owned(),
+                task: Some(task.task.clone()),
+                concept: task.concept.clone(),
+                chosen: task.planned.is_some(),
+                skill: None,
+                course: None,
+            },
+            mark: Mark::Done,
+        });
+    }
+    for (at, minutes) in past.sessions {
+        let at = at.as_millis();
+        if !today(at) {
+            continue;
+        }
+        out.push(Earlier {
+            block: Block {
+                kind: BlockKind::Exercise,
+                starts: Timestamp::from_millis(
+                    (at - i64::from(*minutes) * MINUTE).max(midnight),
+                ),
+                minutes: u32::from(*minutes),
+                title: past.exercise.to_owned(),
+                why: "Done".to_owned(),
+                task: None,
+                concept: None,
+                chosen: false,
+                skill: None,
+                course: None,
+            },
+            mark: Mark::Done,
+        });
+    }
+    for block in past.fixed {
+        let starts = block.starts.as_millis();
+        let marked = block.course.as_ref().is_some_and(|course| {
+            past.marked
+                .iter()
+                .any(|(c, at)| c == course && at.as_millis() >= starts && today(at.as_millis()))
+        });
+        let ended = block.ends().as_millis() <= now_ms;
+        let mark = match block.kind {
+            BlockKind::Class if marked => Mark::Marked,
+            BlockKind::Class if ended && block.course.is_some() => Mark::Asked,
+            BlockKind::Exercise if ended => Mark::Asked,
+            _ if ended => Mark::Passed,
+            _ => continue,
+        };
+        out.push(Earlier { block: block.clone(), mark });
+    }
+    out.sort_by(|a, b| {
+        a.block.starts.cmp(&b.block.starts).then_with(|| a.block.title.cmp(&b.block.title))
+    });
+    out
 }
 
 #[cfg(test)]
@@ -2158,5 +2506,194 @@ mod tests {
             IST,
         );
         assert!(!walk(&busy));
+    }
+
+    // ---- now and next, free stretches, what today held (ADR-0191) ----
+
+    fn row(kind: BlockKind, title: &str, from: (i64, i64), minutes: u32) -> Block {
+        Block {
+            kind,
+            starts: Timestamp::from_millis(local(WEDNESDAY, from.0, from.1)),
+            minutes,
+            title: title.to_owned(),
+            why: String::new(),
+            task: None,
+            concept: None,
+            chosen: false,
+            skill: None,
+            course: None,
+        }
+    }
+
+    fn bed() -> Timestamp {
+        Timestamp::from_millis(local(WEDNESDAY, 23, 0))
+    }
+
+    fn sentences(said: &[(Timestamp, String)]) -> Vec<(i64, &str)> {
+        said.iter()
+            .map(|(at, s)| ((at.as_millis() - local(WEDNESDAY, 0, 0)) / MINUTE, s.as_str()))
+            .collect()
+    }
+
+    #[test]
+    fn the_sentence_says_what_is_on_now_and_what_comes_next_and_changes_with_the_day() {
+        let blocks = vec![
+            row(BlockKind::Review, "Ratios review", (10, 0), 30),
+            row(BlockKind::Class, "Physics", (11, 0), 60),
+            row(BlockKind::Exercise, "Gym", (16, 0), 45),
+        ];
+        let said = now_and_next(&blocks, now(WEDNESDAY, 10, 5), bed(), IST);
+        assert_eq!(
+            sentences(&said),
+            vec![
+                (10 * 60 + 5, "Ratios review now, then Physics at 11."),
+                (10 * 60 + 30, "Physics at 11."),
+                (11 * 60, "Physics now, then Gym at 4."),
+                (12 * 60, "Free until 4:00, then Gym."),
+                (16 * 60, "Gym now."),
+            ]
+        );
+    }
+
+    #[test]
+    fn nothing_left_today_says_nothing_so_the_days_own_sentence_stands() {
+        let blocks = vec![row(BlockKind::Task, "Call home", (9, 0), 15)];
+        assert!(now_and_next(&blocks, now(WEDNESDAY, 10, 0), bed(), IST).is_empty());
+        assert!(now_and_next(&[], now(WEDNESDAY, 10, 0), bed(), IST).is_empty());
+    }
+
+    #[test]
+    fn a_break_is_never_what_comes_next() {
+        let blocks = vec![
+            row(BlockKind::Task, "Essay", (14, 0), 50),
+            row(BlockKind::Break, "A break", (14, 50), 10),
+            row(BlockKind::Review, "Review", (15, 0), 20),
+        ];
+        let said = now_and_next(&blocks, now(WEDNESDAY, 14, 10), bed(), IST);
+        assert_eq!(said[0].1, "Essay now, then Review at 3.");
+        assert_eq!(said[1].1, "A break now, then Review at 3.");
+    }
+
+    #[test]
+    fn a_typed_title_starts_the_sentence_with_a_capital() {
+        let blocks = vec![row(BlockKind::Task, "call home", (10, 0), 15)];
+        let said = now_and_next(&blocks, now(WEDNESDAY, 10, 0), bed(), IST);
+        assert_eq!(said[0].1, "Call home now.");
+    }
+
+    #[test]
+    fn a_stretch_of_seventy_five_minutes_is_free_and_seventy_four_is_not() {
+        let at = |minutes: i64| {
+            let start = 10 * 60 + minutes;
+            let blocks = vec![row(BlockKind::Class, "Maths", (start / 60, start % 60), 60)];
+            free_stretches(&blocks, now(WEDNESDAY, 10, 0), bed(), IST)
+        };
+        let free = at(75);
+        assert_eq!(free.len(), 1);
+        assert_eq!(free[0].said, "Free until 11:15");
+        assert_eq!(free[0].from.as_millis(), local(WEDNESDAY, 10, 0));
+        assert_eq!(free[0].until.as_millis(), local(WEDNESDAY, 11, 15));
+        assert!(at(74).is_empty());
+    }
+
+    #[test]
+    fn the_evening_after_the_last_thing_is_not_a_free_stretch() {
+        let blocks = vec![row(BlockKind::Exercise, "Gym", (10, 30), 30)];
+        assert!(free_stretches(&blocks, now(WEDNESDAY, 10, 0), bed(), IST).is_empty());
+    }
+
+    #[test]
+    fn only_a_task_a_class_whose_attendance_is_kept_and_a_session_can_be_ticked() {
+        let mut task = row(BlockKind::Task, "Essay", (9, 0), 30);
+        assert_eq!(task.tick(), None, "a task row with no task cannot be ticked");
+        task.task = Some(TaskId::new("t1"));
+        assert_eq!(task.tick(), Some(Tick::TaskDone));
+        let mut class = row(BlockKind::Class, "Physics", (9, 0), 60);
+        assert_eq!(class.tick(), None, "a shift or standup is not marked");
+        class.course = Some(crate::ids::CourseId::new("phy"));
+        assert_eq!(class.tick(), Some(Tick::ClassMarked));
+        assert_eq!(
+            row(BlockKind::Exercise, "Gym", (9, 0), 45).tick(),
+            Some(Tick::ExerciseLogged)
+        );
+        for kind in [
+            BlockKind::Review,
+            BlockKind::Learn,
+            BlockKind::Practice,
+            BlockKind::Busy,
+            BlockKind::Rest,
+            BlockKind::Break,
+        ] {
+            assert_eq!(row(kind, "x", (9, 0), 10).tick(), None, "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn today_holds_what_was_done_and_asks_about_a_class_that_ended_unmarked() {
+        let mut done = task("t1", None, None, Some(20));
+        done.done = true;
+        done.done_at = Some(Timestamp::from_millis(local(WEDNESDAY, 8, 30)));
+        let mut yesterday = task("t2", None, None, None);
+        yesterday.done = true;
+        yesterday.done_at = Some(Timestamp::from_millis(local(WEDNESDAY - 1, 20, 0)));
+        let tasks = [&done, &yesterday];
+        let phy = crate::ids::CourseId::new("phy");
+        let maths = crate::ids::CourseId::new("maths");
+        let mut physics = row(BlockKind::Class, "Physics", (9, 0), 60);
+        physics.course = Some(phy.clone());
+        let mut maths_class = row(BlockKind::Class, "Maths", (11, 0), 60);
+        maths_class.course = Some(maths.clone());
+        let standup = row(BlockKind::Class, "Standup", (8, 0), 15);
+        let later = {
+            let mut b = row(BlockKind::Class, "Economics", (15, 0), 60);
+            b.course = Some(crate::ids::CourseId::new("eco"));
+            b
+        };
+        let fixed = vec![standup, physics, maths_class, later];
+        let sessions = [(Timestamp::from_millis(local(WEDNESDAY, 7, 45)), 45)];
+        let past = Past {
+            done: &tasks,
+            fixed: &fixed,
+            // Maths was marked at 11:30, during the class.
+            marked: vec![(maths, Timestamp::from_millis(local(WEDNESDAY, 11, 30)))],
+            sessions: &sessions,
+            exercise: "Gym",
+        };
+        let rows = earlier(&past, now(WEDNESDAY, 11, 40), IST);
+        let read: Vec<(&str, Mark)> =
+            rows.iter().map(|e| (e.block.title.as_str(), e.mark)).collect();
+        assert_eq!(
+            read,
+            vec![
+                ("Gym", Mark::Done),
+                ("Standup", Mark::Passed),
+                ("Task t1", Mark::Done),
+                ("Physics", Mark::Asked),
+                ("Maths", Mark::Marked),
+            ]
+        );
+        assert_eq!(
+            rows[0].block.starts.as_millis(),
+            local(WEDNESDAY, 7, 0),
+            "a session reads from when it began"
+        );
+    }
+
+    #[test]
+    fn a_mark_from_before_the_class_began_does_not_mark_it() {
+        let phy = crate::ids::CourseId::new("phy");
+        let mut physics = row(BlockKind::Class, "Physics", (9, 0), 60);
+        physics.course = Some(phy.clone());
+        let fixed = vec![physics];
+        let past = Past {
+            done: &[],
+            fixed: &fixed,
+            marked: vec![(phy, Timestamp::from_millis(local(WEDNESDAY - 1, 9, 30)))],
+            sessions: &[],
+            exercise: "Gym",
+        };
+        let rows = earlier(&past, now(WEDNESDAY, 10, 30), IST);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].mark, Mark::Asked);
     }
 }

@@ -707,6 +707,7 @@ mod tests {
                 concept: None,
                 chosen: false,
                 skill: None,
+                course: None,
             }],
             ..Plan::default()
         };

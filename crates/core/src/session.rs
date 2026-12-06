@@ -1911,7 +1911,71 @@ impl Session {
         plan.nudges = self.ward_nudges(&plan, now, utc_offset_minutes);
         plan.nudges.extend(self.life_nudges(&plan, now, utc_offset_minutes));
         plan.nudges.sort_by_key(|nudge| nudge.at);
+        self.read_now(&mut plan, now, utc_offset_minutes, phone);
         plan
+    }
+
+    /// What Today reads from the plan beside its blocks (ADR-0191): what
+    /// today already held, the sentence for each stretch of what is left,
+    /// the free stretches, and which tasks are due today.
+    ///
+    /// A class the reader marked once it began moves from the plan's blocks
+    /// to what today held, as a done task does: it is no longer ahead.
+    fn read_now(
+        &self,
+        plan: &mut crate::day::Plan,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) {
+        let life = self.life();
+        let fixed = crate::life::fixed_today(
+            life,
+            &self.life_today(now, utc_offset_minutes, phone),
+            now,
+            utc_offset_minutes,
+        );
+        let done = self.tasks().done();
+        let exercise = life.exercise().map_or("Exercise", |p| crate::life::kind_word(p.kind));
+        let past = crate::day::Past {
+            done: &done,
+            fixed: &fixed,
+            marked: life
+                .courses()
+                .filter_map(|c| c.last_marked.map(|at| (c.course.clone(), at)))
+                .collect(),
+            sessions: life.sessions(),
+            exercise,
+        };
+        plan.earlier = crate::day::earlier(&past, now, utc_offset_minutes);
+        let marked: Vec<(Timestamp, Option<crate::ids::CourseId>)> = plan
+            .earlier
+            .iter()
+            .filter(|e| e.mark == crate::day::Mark::Marked)
+            .map(|e| (e.block.starts, e.block.course.clone()))
+            .collect();
+        plan.blocks.retain(|b| {
+            !(b.kind == crate::day::BlockKind::Class
+                && marked.iter().any(|(at, course)| *at == b.starts && *course == b.course))
+        });
+        let tomorrow = crate::butler::local_instant(
+            crate::butler::local_day(now.instant(), utc_offset_minutes) + 1,
+            0,
+            utc_offset_minutes,
+        );
+        plan.due_today = self
+            .tasks()
+            .open()
+            .iter()
+            .filter(|t| t.due.is_some_and(|d| d < tomorrow))
+            .map(|t| t.task.clone())
+            .collect();
+        if let (false, Some(quiet)) = (plan.quiet, plan.quiet_from) {
+            plan.said_from =
+                crate::day::now_and_next(&plan.blocks, now, quiet, utc_offset_minutes);
+            plan.free =
+                crate::day::free_stretches(&plan.blocks, now, quiet, utc_offset_minutes);
+        }
     }
 
     /// Your things (ADR-0159): what was kept, counted by kind, the dates
