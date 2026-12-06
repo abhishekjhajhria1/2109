@@ -55,7 +55,7 @@ struct WorkHoursDto {
     /// Each stretch, as the work-hours sheet edits it: an `end` at or
     /// before `start` is the next morning.
     slots: Vec<WorkSlotDto>,
-    /// The week in a line, the core's: `Mon to Fri, 9 am to 6 pm`.
+    /// The week in a line, the core's: `Mon to Fri, 9 to 6`.
     said: String,
 }
 

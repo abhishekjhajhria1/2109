@@ -57,33 +57,47 @@ class Appointments(private val activity: Activity) {
 
     /**
      * When the reader is busy from [from] to [to] (ADR-0146): **the start and
-     * end of each busy event and nothing else.** The projection names no
-     * title, place, description or attendee, so none is ever read into this
-     * process. All-day events are left out (a birthday is not a busy hour),
-     * and so are events marked free.
+     * end of each busy event**, and its title only when [titles] is true -
+     * which the Dart side passes only while the core says the reader allowed
+     * meeting names as well as the calendar (ADR-0192). Without it the
+     * projection names no title, so none is read into this process; it never
+     * names a place, description or attendee. The title is handed to the core
+     * as it is and cleaned there; nothing here keeps it.
+     *
+     * All-day events are left out (a birthday is not a busy hour), and so are
+     * events marked free and calendars the reader hid in their calendar app.
      */
-    private fun busy(from: Long, to: Long): List<Map<String, Long>> {
+    private fun busy(from: Long, to: Long, titles: Boolean): List<Map<String, Any>> {
         if (!mayRead()) return emptyList()
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             android.content.ContentUris.appendId(it, from)
             android.content.ContentUris.appendId(it, to)
         }.build()
-        val columns = arrayOf(
+        val columns = listOfNotNull(
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.AVAILABILITY,
-        )
-        val out = mutableListOf<Map<String, Long>>()
+            if (titles) CalendarContract.Instances.TITLE else null,
+        ).toTypedArray()
+        val visible = "${CalendarContract.Instances.VISIBLE} = 1"
+        val out = mutableListOf<Map<String, Any>>()
         try {
-            activity.contentResolver.query(uri, columns, null, null, null)?.use { c ->
+            activity.contentResolver.query(uri, columns, visible, null, null)?.use { c ->
                 while (c.moveToNext() && out.size < 300) {
                     val begin = c.getLong(0)
                     val end = c.getLong(1)
                     val allDay = c.getInt(2) == 1
                     val free = c.getInt(3) == CalendarContract.Instances.AVAILABILITY_FREE
                     if (allDay || free || end <= begin) continue
-                    out.add(mapOf("from_ms" to begin, "to_ms" to end))
+                    val title = if (titles) c.getString(4)?.take(MOST_TITLE) else null
+                    out.add(
+                        if (title.isNullOrBlank()) {
+                            mapOf("from_ms" to begin, "to_ms" to end)
+                        } else {
+                            mapOf("from_ms" to begin, "to_ms" to end, "title" to title)
+                        },
+                    )
                 }
             }
         } catch (_: SecurityException) {
@@ -110,7 +124,10 @@ class Appointments(private val activity: Activity) {
             "busy" -> {
                 val from = call.argument<Number>("from")?.toLong() ?: 0L
                 val to = call.argument<Number>("to")?.toLong() ?: 0L
-                result.success(if (to > from) busy(from, to) else emptyList<Map<String, Long>>())
+                val titles = call.argument<Boolean>("titles") == true
+                result.success(
+                    if (to > from) busy(from, to, titles) else emptyList<Map<String, Any>>(),
+                )
             }
 
             "insert" -> {
@@ -270,3 +287,10 @@ class Appointments(private val activity: Activity) {
 
 /** The request code the calendar permission is asked with (ADR-0146). */
 const val CALENDAR_PERMISSION = 4809
+
+/**
+ * The most of a title carried to the core: generous, so the core's own cut
+ * (80 characters, after dropping what hides in text) decides what is shown,
+ * and bounded, so a title of a megabyte never crosses the channel.
+ */
+private const val MOST_TITLE = 320

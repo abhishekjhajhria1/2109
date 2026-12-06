@@ -158,6 +158,75 @@ String dayAnswer({List<Map<String, Object?>>? earlier}) =>
           ],
     });
 
+/// `brain_day_with` for a working day at 10:20 (ADR-0192), as the real core
+/// answered it on 6 Dec 2026: work hours Thursday 9 to 6, the calendar and
+/// meeting names allowed, and the phone's calendar holding *Design review*
+/// at 2 and a time with no name at 4. Kept apart from [dayAnswer] so Today's
+/// pictures do not change before the drawing's yes (q-work-day-look): the
+/// rows still carry the Personal fill the core gives them today.
+String workDayAnswer() => jsonEncode(<String, Object?>{
+  'wake': 420,
+  'bed': 1380,
+  'focus': false,
+  'said': null,
+  'quiet': false,
+  'minutes': 0,
+  'can_wait': <Object?>[],
+  'can_wait_said': null,
+  'rule_said': null,
+  'nudges': <Object?>[],
+  'blocks': <Object?>[
+    dayBlock(
+      kind: 'busy',
+      h: 14,
+      minutes: 60,
+      title: 'Design review',
+      why: 'In your calendar',
+      fill: 'personal',
+      fillWord: 'Personal',
+    ),
+    dayBlock(
+      kind: 'busy',
+      h: 16,
+      minutes: 30,
+      title: 'Busy',
+      why: 'In your calendar',
+      fill: 'personal',
+      fillWord: 'Personal',
+    ),
+  ],
+  'said_from': <Object?>[
+    <String, Object?>{'from_ms': dayAt(10, 20), 'said': 'Design review at 2.'},
+    <String, Object?>{
+      'from_ms': dayAt(14),
+      'said': 'Design review now, then Busy at 4.',
+    },
+    <String, Object?>{'from_ms': dayAt(15), 'said': 'Busy at 4.'},
+    <String, Object?>{'from_ms': dayAt(16), 'said': 'Busy now.'},
+    <String, Object?>{'from_ms': dayAt(16, 30), 'said': 'At work until 6:00.'},
+  ],
+  'free': <Object?>[],
+  'work_hours': <Object?>[
+    <String, Object?>{
+      'from_ms': dayAt(9),
+      'until_ms': dayAt(18),
+      'said': 'At work until 6:00',
+    },
+  ],
+  'earlier': <Object?>[],
+});
+
+/// `brain_week_ahead` for the same working day: its line, its load (the
+/// meetings, never the work) and its work hours in local minutes.
+final WeekAhead workWeekAhead = WeekAhead.parse(
+  '{"said":"Today is the fullest day; the rest of the week is lighter.","days":['
+  '{"weekday":"Thu","date":10,"today":true,'
+  '"line":"Work 9 to 6 · busy in your calendar","due":[],"load":90,'
+  '"stretches":[{"kind":"busy","start":840,"minutes":60},'
+  '{"kind":"busy","start":960,"minutes":30}],'
+  '"work":[{"start":540,"minutes":540}]}]}',
+);
+
 /// `brain_week_ahead`, the first two days.
 final WeekAhead weekAhead = WeekAhead.parse(
   '{"said":"Saturday, Mock CAT. Monday, Physics test.","days":['

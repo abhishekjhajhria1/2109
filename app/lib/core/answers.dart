@@ -3358,6 +3358,7 @@ class DayView {
     this.ruleSaid,
     this.saidFrom = const <SaidFrom>[],
     this.free = const <FreeStretch>[],
+    this.workHours = const <WorkStretch>[],
     this.earlier = const <Earlier>[],
   });
 
@@ -3419,6 +3420,18 @@ class DayView {
               said: _str(row, 'said'),
             ),
       ],
+      workHours: <WorkStretch>[
+        for (final Object? row
+            in (m['work_hours'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _instant(row['from_ms']) != null &&
+              _instant(row['until_ms']) != null)
+            WorkStretch(
+              from: _instant(row['from_ms'])!,
+              until: _instant(row['until_ms'])!,
+              said: _str(row, 'said'),
+            ),
+      ],
       earlier: <Earlier>[
         for (final Object? row in (m['earlier'] as List?) ?? const <Object?>[])
           if (row is Map<String, dynamic>)
@@ -3438,6 +3451,11 @@ class DayView {
   /// Stretches of 75 minutes or more with nothing planned, each in the
   /// core's words: *Free until 4:00*.
   final List<FreeStretch> free;
+
+  /// Today's work hours (ADR-0192), real start and end, each in the core's
+  /// words: *At work until 6:00*. A stretch, never a block: nothing is
+  /// drawn as busy for it, and a meeting inside it is its own row.
+  final List<WorkStretch> workHours;
 
   /// What today already held, in time order: done, marked, asked about or
   /// passed.
@@ -3517,6 +3535,21 @@ class FreeStretch {
   final DateTime until;
 
   /// *Free until 4:00*, as the core words it.
+  final String said;
+}
+
+/// A stretch of work hours on the day (ADR-0192).
+class WorkStretch {
+  const WorkStretch({
+    required this.from,
+    required this.until,
+    required this.said,
+  });
+
+  final DateTime from;
+  final DateTime until;
+
+  /// *At work until 6:00*, as the core words it.
   final String said;
 }
 
@@ -5471,6 +5504,7 @@ class DayAhead {
     required this.due,
     required this.load,
     required this.stretches,
+    this.work = const <Stretch>[],
   });
 
   factory DayAhead.from(Map<String, dynamic> m) => DayAhead(
@@ -5486,6 +5520,15 @@ class DayAhead {
     stretches: <Stretch>[
       for (final Object? row in _list(m['stretches']))
         if (row is Map<String, dynamic>) Stretch.from(row),
+    ],
+    work: <Stretch>[
+      for (final Object? row in _list(m['work']))
+        if (row is Map<String, dynamic>)
+          Stretch(
+            kind: 'work',
+            start: _int(row, 'start'),
+            minutes: _int(row, 'minutes'),
+          ),
     ],
   );
 
@@ -5506,6 +5549,10 @@ class DayAhead {
   final int load;
 
   final List<Stretch> stretches;
+
+  /// Its work hours, cut to the day (ADR-0192), kind `work`. Never in
+  /// [load] or [stretches]: work is when the day happens, not what it holds.
+  final List<Stretch> work;
 }
 
 /// One block of a day ahead, in local minutes past midnight.

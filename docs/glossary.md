@@ -1001,8 +1001,10 @@ in the log, never parsed, never sent to a model, the connector's copy, the
 widget, a busy window or a nudge (I-87). `Session::meetings` is the one
 place a title survives; `day::clean_title` makes it one line of at most 80
 characters with control, direction and zero-width characters dropped. The
-switch is recorded since schema 37; the phone does not read titles yet and
-Settings has no row for it (ADR-0192's plan, steps 5-6).
+switch is recorded since schema 37. The phone asks the calendar for titles
+only while the core's `signals()` says `meeting_titles`, and only from
+calendars the reader shows; Settings has no row for it yet (ADR-0192's plan,
+step 6).
 
 **Work hours** *(ADR-0192)*
 When the reader works, the whole week: the slots of a `WorkHoursSet`, each a

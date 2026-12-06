@@ -703,9 +703,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   List<Map<String, Object?>> _apps = const <Map<String, Object?>>[];
   int? _steps;
 
-  /// When the calendar says the reader is busy, start and end only - read
-  /// only with `SignalAllowed { calendar }` in the log (ADR-0146), handed to
-  /// the core, never kept.
+  /// When the calendar says the reader is busy - read only with
+  /// `SignalAllowed { calendar }` in the log (ADR-0146), each event's title
+  /// only with meeting names allowed too (ADR-0192) - handed to the core,
+  /// never kept.
   List<Map<String, Object?>> _busy = const <Map<String, Object?>>[];
 
   /// This week's workouts from a watch or a fitness app - read only with
@@ -1653,8 +1654,13 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         ? await screen.apps()
         : const <Map<String, Object?>>[];
     final int? steps = allowed['steps'] == true ? await Rest.steps() : null;
+    // A meeting's name only with the core's yes to names too (ADR-0192):
+    // without it the phone does not even ask the calendar for one.
     final List<Map<String, Object?>> busy = allowed['calendar'] == true
-        ? await calendarBusy(DateTime.now())
+        ? await calendarBusy(
+            DateTime.now(),
+            titles: allowed['meeting_titles'] == true,
+          )
         : const <Map<String, Object?>>[];
     if (!mounted) return;
     final bool sameApps = jsonEncode(apps) == jsonEncode(_apps);

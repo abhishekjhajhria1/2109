@@ -79,9 +79,10 @@
     <!-- The calendar's busy times (ADR-0146), so the day and the gym are
          planned around real classes and events. Asked only when the reader
          turns on "Plan around your calendar" in Settings, after
-         `SignalAllowed { calendar }` is in the log. Only the start and end of
-         each busy event are read: no title, place or attendee, and nothing
-         is kept. -->
+         `SignalAllowed { calendar }` is in the log. The start and end of each
+         busy event are read, and its title only when the reader allowed
+         meeting names as well (ADR-0192); never a place, description or
+         attendee, and nothing is kept. -->
     <uses-permission android:name="android.permission.READ_CALENDAR"/>
 
     <!-- A reminder rings at the minute the reader gave it (ADR-0122).
