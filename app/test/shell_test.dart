@@ -483,17 +483,21 @@ void main() {
       // clock, so the inset is the page's own ground, solid, with a short
       // fade under it - at the top and while rows scroll under. Path and
       // You keep their own band until they convert.
-      await _shell(
-        tester,
-        build: (BuildContext context, Dest dest) => dest == Dest.today
-            ? ListView(
-                children: <Widget>[
-                  for (int i = 0; i < 40; i++)
-                    SizedBox(height: 60, child: Text('row $i')),
-                ],
-              )
-            : _Marker(dest: dest),
-      );
+      Widget build(BuildContext context, Dest dest) => dest == Dest.today
+          ? ListView(
+              children: <Widget>[
+                for (int i = 0; i < 40; i++)
+                  SizedBox(height: 60, child: Text('row $i')),
+              ],
+            )
+          : _Marker(dest: dest);
+      // Day one runs under Today too, in the old look: no paper band over
+      // it, or the first screen wears a warm stripe.
+      await _shell(tester, build: build);
+      expect(_paperBand(), findsNothing, reason: 'not drawn in the new look');
+      expect(_statusGround(), findsOneWidget);
+
+      await _shell(tester, build: build, paper: const <Dest>{Dest.today});
       expect(_paperBand(), findsOneWidget, reason: 'at the top');
       expect(_statusGround(), findsNothing);
 
@@ -531,6 +535,44 @@ void main() {
       expect(icons(), Brightness.dark, reason: 'a light page, dark icons');
     },
   );
+
+  testWidgets('at 200% on a 360-point phone the bar keeps every word', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 800),
+          textScaler: TextScaler.linear(2),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Chrome(
+            palette: Palette.light,
+            child: Shell(
+              destinations: barFor(chosen: true, arriving: false),
+              onAsk: (BuildContext _) {},
+              build: (BuildContext context, Dest dest) =>
+                  const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final String word in <String>['Today', 'Path', 'You']) {
+      final Rect r = tester.getRect(find.text(word));
+      expect(r.right, lessThanOrEqualTo(360), reason: '$word on screen');
+      expect(find.text(word).hitTestable(), findsOneWidget, reason: word);
+    }
+    // And none of them under the key.
+    final Rect key = tester.getRect(
+      find.bySemanticsLabel('Ask, or add anything'),
+    );
+    expect(tester.getRect(find.text('You')).right, lessThan(key.left));
+  });
 }
 
 /// The ground the shell lays under the status bar.
@@ -627,6 +669,7 @@ Future<void> _shell(
   List<Dest> destinations = const [Dest.today, Dest.path, Dest.you],
   Widget Function(BuildContext, Dest)? build,
   ValueChanged<Dest>? onGo,
+  Set<Dest> paper = const <Dest>{},
 }) async {
   await tester.binding.setSurfaceSize(phone);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -647,6 +690,7 @@ Future<void> _shell(
             child: Shell(
               destinations: destinations,
               onGo: onGo,
+              paper: paper,
               build:
                   build ??
                   (BuildContext context, Dest dest) => _Marker(dest: dest),

@@ -8,6 +8,8 @@
 /// a change of place.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -30,9 +32,38 @@ class YourWeek extends StatelessWidget {
     final double width = MediaQuery.sizeOf(context).width;
     final double gutter = PaperSpace.gutterFor(width);
     final bool narrow = width <= PaperSpace.narrow;
-    final double column =
-        MediaQuery.textScalerOf(context).scale(PaperSize.small) *
-        (narrow ? PaperSpace.timeColumnNarrow : PaperSpace.timeColumn);
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final TextStyle dayStyle = PaperType.time.copyWith(
+      fontWeight: FontWeight.w600,
+      fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+    );
+    // The day's time column - unless *Wed 16* is wider than a time, as it
+    // is on a narrow phone, where the date was cut to *1*.
+    double widest = 0;
+    for (final DayAhead d in ahead.days) {
+      final TextPainter tp = TextPainter(
+        text: TextSpan(
+          style: dayStyle,
+          children: <InlineSpan>[
+            TextSpan(text: d.weekday),
+            TextSpan(
+              text: ' ${d.date}',
+              style: PaperType.time.copyWith(fontWeight: FontWeight.w400),
+            ),
+          ],
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      widest = math.max(widest, tp.width.ceilToDouble() + 2);
+      tp.dispose();
+    }
+    final double column = math.max(
+      widest,
+      scaler.scale(PaperSize.small) *
+          (narrow ? PaperSpace.timeColumnNarrow : PaperSpace.timeColumn),
+    );
     final double gap = narrow
         ? PaperSpace.columnGapNarrow
         : PaperSpace.columnGap;
@@ -44,48 +75,52 @@ class YourWeek extends StatelessWidget {
             fill: true,
             onTap: d.today ? onToday : null,
             label: '${d.weekday} ${d.date}. ${d.line}',
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(bottom: BorderSide(color: p.hairline)),
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 14, gutter, 14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SizedBox(
-                      width: column,
-                      child: Text.rich(
-                        TextSpan(
-                          children: <InlineSpan>[
-                            TextSpan(
-                              text: d.weekday,
-                              style: TextStyle(
-                                color: d.today ? p.ink : p.inkSoft,
-                                fontWeight: FontWeight.w600,
-                                fontVariations: const <FontVariation>[
-                                  FontVariation('wght', 600),
-                                ],
+            // The hairline inset by the gutter, as the day's rows are.
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: p.hairline)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      SizedBox(
+                        width: column,
+                        child: Text.rich(
+                          TextSpan(
+                            children: <InlineSpan>[
+                              TextSpan(
+                                text: d.weekday,
+                                style: TextStyle(
+                                  color: d.today ? p.ink : p.inkSoft,
+                                  fontWeight: FontWeight.w600,
+                                  fontVariations: const <FontVariation>[
+                                    FontVariation('wght', 600),
+                                  ],
+                                ),
                               ),
-                            ),
-                            TextSpan(text: ' ${d.date}'),
-                          ],
-                        ),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: PaperType.time.copyWith(color: p.inkFaint),
-                      ),
-                    ),
-                    SizedBox(width: gap),
-                    Expanded(
-                      child: Text(
-                        d.line,
-                        style: PaperType.body.copyWith(
-                          color: d.today ? p.ink : p.inkSoft,
+                              TextSpan(text: ' ${d.date}'),
+                            ],
+                          ),
+                          maxLines: 1,
+                          softWrap: false,
+                          style: PaperType.time.copyWith(color: p.inkFaint),
                         ),
                       ),
-                    ),
-                  ],
+                      SizedBox(width: gap),
+                      Expanded(
+                        child: Text(
+                          d.line,
+                          style: PaperType.body.copyWith(
+                            color: d.today ? p.ink : p.inkSoft,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

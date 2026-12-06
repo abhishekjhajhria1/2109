@@ -91,11 +91,19 @@ class PaperBar extends StatelessWidget {
           child: SizedBox(
             height: paperBarHeight(context),
             child: Row(
+              // The key at the far edge; the words take everything else (a
+              // Spacer beside them would halve their room).
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
+                // **Every word, always.** At 200% on a 360-point phone the
+                // three words and the key do not fit even with the key's
+                // word dropped, and a row that clipped cut *Path* to *P* and
+                // lost *You*. So the words shrink together, only as far as
+                // they must, and stay where a thumb finds them.
                 Flexible(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const NeverScrollableScrollPhysics(),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
                     child: MarkedWords(
                       words: <String>[for (final Dest d in tabs) d.label],
                       chosen: chosen,
@@ -110,7 +118,6 @@ class PaperBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Spacer(),
                 if (onAsk != null)
                   Builder(
                     builder: (BuildContext keyContext) => AskKey(
@@ -186,6 +193,11 @@ class AskKey extends StatelessWidget {
 
 /// What the key shows: the drawn + and the word. Also what the grown sheet
 /// shows in the key's ink while it fades.
+///
+/// The word goes when [tight] says so - the bar decides that from the whole
+/// row - and also whenever the room this face is given is narrower than the
+/// word: the grown sheet lays the face out in the key's own rectangle, and
+/// at 200% that is the square key with no word in it.
 class AskFace extends StatelessWidget {
   const AskFace({super.key, required this.color, this.tight = false});
 
@@ -193,27 +205,36 @@ class AskFace extends StatelessWidget {
   final bool tight;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: <Widget>[
-      SizedBox.square(
-        dimension: 18,
-        child: CustomPaint(painter: _PlusPainter(color)),
-      ),
-      if (!tight) ...<Widget>[
-        const SizedBox(width: 7),
-        Text(
+  Widget build(BuildContext context) {
+    final Widget plus = SizedBox.square(
+      dimension: 18,
+      child: CustomPaint(painter: _PlusPainter(color)),
+    );
+    if (tight) return plus;
+    final TextStyle style = PaperType.control.copyWith(
+      color: color,
+      fontWeight: FontWeight.w600,
+      fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double word = PaperBar._measure(
           'Ask',
-          maxLines: 1,
-          style: PaperType.control.copyWith(
-            color: color,
-            fontWeight: FontWeight.w600,
-            fontVariations: const <FontVariation>[FontVariation('wght', 600)],
-          ),
-        ),
-      ],
-    ],
-  );
+          style,
+          MediaQuery.textScalerOf(context),
+        );
+        if (box.maxWidth < 18 + 7 + word) return Center(child: plus);
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            plus,
+            const SizedBox(width: 7),
+            Text('Ask', maxLines: 1, style: style),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _PlusPainter extends CustomPainter {

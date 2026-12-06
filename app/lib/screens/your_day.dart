@@ -741,6 +741,10 @@ class _Row extends StatelessWidget {
     final bool onFill = pastel && fill != null;
     final String time = focus && live ? 'Now' : _column(block.starts);
     final String? sub = asks ? 'Did you go?' : (focus ? block.why : null);
+    // A row of one line centres its time, title and tick in the row's 56
+    // points; the 44-point tick would otherwise stand the row as tall as
+    // one with a second line, with an empty band under the title.
+    final bool single = (sub == null || sub.isEmpty) && act == null;
 
     final TextStyle title = focus
         ? PaperType.focus.copyWith(color: p.ink)
@@ -804,12 +808,14 @@ class _Row extends StatelessWidget {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  focus ? 17 : 14,
+                  single ? 6 : (focus ? 17 : 14),
                   gutter - 11,
-                  focus ? 18 : 14,
+                  single ? 6 : (focus ? 18 : 14),
                 ),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: single
+                      ? CrossAxisAlignment.center
+                      : CrossAxisAlignment.start,
                   children: <Widget>[
                     SizedBox(
                       width: _columnWidth(context),
@@ -871,7 +877,7 @@ class _Row extends StatelessWidget {
                     ),
                     if (block.tick != null)
                       Transform.translate(
-                        offset: Offset(0, focus ? -9 : -10),
+                        offset: Offset(0, single ? 0 : (focus ? -9 : -10)),
                         child: PenTick(
                           done: done,
                           onTap: onTick,
@@ -994,6 +1000,11 @@ class _NeedsYou extends StatelessWidget {
   final CoreView view;
   final double gutter;
 
+  /// The assistant's own card is named after the assistant - *Saekhi*, or
+  /// the reader's own name for it - and a bare name on a row says nothing,
+  /// so it reads *From Saekhi*. The other kinds are already phrases.
+  String _said(String kind) => kind == view.ward.name ? 'From $kind' : kind;
+
   static Pict _pictFor(String kind) => switch (kind) {
     'While you were busy' => Picts.bubble,
     "What's in the way" => Picts.flag,
@@ -1053,7 +1064,7 @@ class _NeedsYou extends StatelessWidget {
             PaperPress(
               fill: true,
               onTap: () => showNeedsYou(context),
-              label: '$kind, $n',
+              label: '${_said(kind)}, $n',
               child: Padding(
                 padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 13),
                 child: Row(
@@ -1072,7 +1083,7 @@ class _NeedsYou extends StatelessWidget {
                     SizedBox(width: _gap(context)),
                     Expanded(
                       child: Text(
-                        kind,
+                        _said(kind),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: PaperType.body.copyWith(

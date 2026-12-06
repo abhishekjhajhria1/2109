@@ -361,7 +361,10 @@ class _PlusSheetState extends State<PlusSheet> with AskingThread<PlusSheet> {
               // The old stage fades without holding the sheet's height.
               for (final Widget w in previous)
                 Positioned(left: 0, right: 0, top: 0, child: w),
-              ?current,
+              // The sheet's width, so a narrow stage - a reading - starts
+              // at the left edge rather than centring under the field.
+              if (current != null)
+                SizedBox(width: double.infinity, child: current),
             ],
           ),
           transitionBuilder: (Widget child, Animation<double> a) =>

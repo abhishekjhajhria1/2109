@@ -295,7 +295,14 @@ class Shell extends StatefulWidget {
     required this.build,
     this.onGo,
     this.onAsk,
+    this.paper = const <Dest>{},
   });
+
+  /// The peers drawn in the new look (ADR-0191), which stand on its paper
+  /// band under the clock (I-86). **By what is drawn, not by name**: day one
+  /// runs under [Dest.today] too, in the old look, and a paper band over it
+  /// was a warm stripe across the first screen a reader sees.
+  final Set<Dest> paper;
 
   /// Opens Ask from the bar's + Ask key (ADR-0191), given the key's own
   /// context to grow from. Null draws no key, as on day one.
@@ -626,6 +633,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // a `navRoom` constant each screen adds for itself, is four places to get it
     // wrong and the reason the last row of a list ended up under the bar.
     final MediaQueryData mq = window;
+    final bool onPaper = widget.paper.contains(_current);
     final Widget inset = MediaQuery(
       data: mq.copyWith(
         // **The main pane's own width**, beside a rail or a pane: a
@@ -739,20 +747,19 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           // translucent ground under system icons is still two things
                           // drawn in one place.
                           //
-                          // **On Today, in the new look, solid ground under the
-                          // whole inset, then a 14pt fade** (ADR-0191, I-86):
-                          // content never sits under the clock. Path and You
-                          // keep their own band until they convert.
+                          // **On a screen in the new look, solid ground under
+                          // the whole inset, then a 14pt fade** (ADR-0191,
+                          // I-86): content never sits under the clock. Day
+                          // one, Path and You keep their own band until they
+                          // convert.
                           if (mq.padding.top > 0)
                             Positioned(
                               top: 0,
                               left: 0,
                               right: 0,
-                              height:
-                                  mq.padding.top +
-                                  (_current == Dest.today ? 14 : 20),
+                              height: mq.padding.top + (onPaper ? 14 : 20),
                               child: IgnorePointer(
-                                child: _current == Dest.today
+                                child: onPaper
                                     ? _PaperBand(inset: mq.padding.top)
                                     : DecoratedBox(
                                         decoration: BoxDecoration(

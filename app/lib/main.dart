@@ -259,6 +259,11 @@ class _ThemedState extends State<_Themed> {
                   onAsk: view.start.started && !_arriving
                       ? (BuildContext key) => showPlus(key, doors: _doors)
                       : null,
+                  // The new Today stands on the new paper; day one, under
+                  // the same destination, is still the old look.
+                  paper: view.start.started && !_arriving
+                      ? const <Dest>{Dest.today}
+                      : const <Dest>{},
                   onGo: (Dest dest) => _visit(context, switch (dest) {
                     Dest.today => 'today',
                     Dest.path => 'path',

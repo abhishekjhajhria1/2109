@@ -5,10 +5,9 @@ library;
 
 import 'dart:convert';
 
-import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
-import 'package:constellation/design/paper/kit.dart' show PenTick;
+import 'package:constellation/design/paper/kit.dart' show PaperPress, PenTick;
 import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/paper/type.dart';
 import 'package:constellation/design/tokens.dart';
@@ -19,197 +18,8 @@ import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'day_answer.dart';
 import 'fonts.dart';
-
-/// Thursday 10 December 2026, 10:20 in the morning.
-final DateTime _now = DateTime(2026, 12, 10, 10, 20);
-
-int _at(int h, [int m = 0]) =>
-    DateTime(2026, 12, 10, h, m).millisecondsSinceEpoch;
-
-Map<String, Object?> _block({
-  required String kind,
-  required int h,
-  int m = 0,
-  required int minutes,
-  required String title,
-  String why = '',
-  String? task,
-  String? course,
-  String? fill,
-  String? fillWord,
-  String? tick,
-}) => <String, Object?>{
-  'kind': kind,
-  'starts_ms': _at(h, m),
-  'ends_ms': _at(h, m) + minutes * 60000,
-  'minutes': minutes,
-  'title': title,
-  'why': why,
-  'task': task,
-  'skill': null,
-  'concept': null,
-  'chosen': false,
-  'focus': false,
-  'from': null,
-  'course': course,
-  'fill': fill,
-  'fill_word': fillWord,
-  'tick': tick,
-};
-
-/// `brain_day` at 10:20, in its own field names.
-String _day({List<Map<String, Object?>>? earlier}) =>
-    jsonEncode(<String, Object?>{
-      'wake': 420,
-      'bed': 1380,
-      'focus': false,
-      'said': '3 things today, about 2 hours.',
-      'quiet': false,
-      'minutes': 80,
-      'can_wait': <Object?>[],
-      'can_wait_said': null,
-      'rule_said': null,
-      'nudges': <Object?>[],
-      'blocks': <Object?>[
-        _block(
-          kind: 'review',
-          h: 10,
-          m: 15,
-          minutes: 20,
-          title: 'Ratios review',
-          why: '5 cards, about 8 minutes.',
-          fill: 'study',
-          fillWord: 'Study',
-        ),
-        _block(
-          kind: 'class',
-          h: 11,
-          minutes: 60,
-          title: 'Physics',
-          course: 'phys',
-          fill: 'class',
-          fillWord: 'Class',
-          tick: 'class_marked',
-        ),
-        _block(
-          kind: 'task',
-          h: 15,
-          minutes: 60,
-          title: 'DBMS assignment',
-          task: 't-dbms',
-          fill: 'deadline',
-          fillWord: 'Due today',
-          tick: 'task_done',
-        ),
-      ],
-      'said_from': <Object?>[
-        <String, Object?>{
-          'from_ms': _at(10, 15),
-          'said': 'Ratios review now, then Physics at 11.',
-        },
-        <String, Object?>{
-          'from_ms': _at(10, 35),
-          'said': 'Physics at 11, then the DBMS assignment.',
-        },
-      ],
-      'free': <Object?>[
-        <String, Object?>{
-          'from_ms': _at(12),
-          'until_ms': _at(15),
-          'said': 'Free until 3:00',
-        },
-      ],
-      'earlier':
-          earlier ??
-          <Object?>[
-            <String, Object?>{
-              ..._block(
-                kind: 'exercise',
-                h: 7,
-                minutes: 45,
-                title: 'Gym',
-                fill: 'exercise',
-                fillWord: 'Exercise',
-                tick: 'exercise_logged',
-              ),
-              'mark': 'done',
-              'untick': false,
-            },
-            <String, Object?>{
-              ..._block(
-                kind: 'class',
-                h: 8,
-                minutes: 60,
-                title: 'Maths',
-                course: 'maths',
-                fill: 'class',
-                fillWord: 'Class',
-                tick: 'class_marked',
-              ),
-              'mark': 'asked',
-              'untick': false,
-            },
-            <String, Object?>{
-              ..._block(
-                kind: 'task',
-                h: 9,
-                minutes: 15,
-                title: 'Call the bank',
-                task: 't-bank',
-                fill: 'personal',
-                fillWord: 'Personal',
-                tick: 'task_done',
-              ),
-              'mark': 'done',
-              'untick': true,
-            },
-          ],
-    });
-
-/// `brain_week_ahead`, the first two days.
-final WeekAhead _ahead = WeekAhead.parse(
-  '{"said":"Saturday, Mock CAT. Monday, Physics test.","days":['
-  '{"weekday":"Thu","date":10,"today":true,"line":"Physics at 11, DBMS due at 3",'
-  '"due":[],"load":140,"stretches":[]},'
-  '{"weekday":"Fri","date":11,"today":false,"line":"A light day. Call the bank.",'
-  '"due":[],"load":30,"stretches":[]}]}',
-);
-
-CoreView _view(
-  String day, {
-  int due = 0,
-  String headline = 'Nothing due.',
-}) => CoreView(
-  today: TodayView.parse(
-    '{"headline":"$headline","due_cards":$due,"due_minutes":0,'
-    '"inbox_count":0,"inbox_minutes":0,"slipping":0,"next_to_learn":[],'
-    '"census":{"unlit":4},"exams":[],"offer":null,"concepts_known":0,'
-    '"mastered":0}',
-  ),
-  exams: const <ExamStanding>[],
-  nodes: const <MapNode>[],
-  roadmap: RoadmapView.parse('{"slipping":[],"ready":[],"blocked":[]}'),
-  ladder: const <LadderRung>[],
-  titles: const <String, String>{},
-  routine: RoutineView.parse('{}'),
-  kept: null,
-  checkIn: null,
-  outlook: null,
-  opCount: 0,
-  library: LibraryView.parse('{}'),
-  examNames: const <String, String>{},
-  examGroups: const <String, String>{},
-  day: DayView.parse(day),
-  ahead: _ahead,
-  ward: WardView.parse(
-    '{"name":"Saekhi","setting":null,"part":"morning","hello":"Good morning",'
-    '"date":"Thursday 10 December","you":"",'
-    '"morning":{"said":null,"lines":[],"body":null},'
-    '"look_back":{"said":"","done":[],"reviewed":[],"reviewed_more":false,'
-    '"moves":[],"ask_mood":false},"paused":[],"helpful":1}',
-  ),
-);
 
 Future<List<(String, Map<String, Object?>)>> _pump(
   WidgetTester tester, {
@@ -241,8 +51,8 @@ Future<List<(String, Map<String, Object?>)>> _pump(
             child: Shell(
               destinations: const <Dest>[Dest.today],
               build: (BuildContext context, Dest dest) => YourDay(
-                view: view ?? _view(day ?? _day()),
-                clock: () => at ?? _now,
+                view: view ?? dayView(day ?? dayAnswer()),
+                clock: () => at ?? dayNow,
                 onReview: onReview,
                 write: (String kind, Map<String, Object?> f) =>
                     written.add((kind, f)),
@@ -280,7 +90,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Map<String, Object?> empty =
-        jsonDecode(_day(earlier: <Map<String, Object?>>[]))
+        jsonDecode(dayAnswer(earlier: <Map<String, Object?>>[]))
             as Map<String, Object?>;
     empty['blocks'] = <Object?>[];
     empty['said_from'] = <Object?>[];
@@ -295,7 +105,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final Map<String, Object?> after =
-        jsonDecode(_day(earlier: <Map<String, Object?>>[]))
+        jsonDecode(dayAnswer(earlier: <Map<String, Object?>>[]))
             as Map<String, Object?>;
     after['blocks'] = <Object?>[];
     after['said_from'] = <Object?>[];
@@ -304,7 +114,7 @@ void main() {
     int opened = 0;
     await _pump(
       tester,
-      view: _view(
+      view: dayView(
         jsonEncode(after),
         due: 10,
         headline: '10 cards due, about 5 minutes.',
@@ -348,6 +158,22 @@ void main() {
     expect(find.text('5 cards, about 8 minutes.'), findsOneWidget);
     expect(find.text('Start'), findsOneWidget);
     expect(find.text('Needs you'), findsOneWidget);
+    expect(
+      find.text('From Saekhi'),
+      findsOneWidget,
+      reason: "the assistant's own card is not a bare name",
+    );
+    // A row of one line stands at the row's 56 points, not the tick's
+    // height plus padding.
+    double rowOf(String title) => tester
+        .getSize(
+          find
+              .ancestor(of: find.text(title), matching: find.byType(PaperPress))
+              .first,
+        )
+        .height;
+    expect(rowOf('Physics'), 56);
+    expect(rowOf('Maths'), greaterThan(56), reason: 'Did you go? under it');
     expect(find.text('Later today'), findsOneWidget);
     expect(find.text('Free until 3:00'), findsOneWidget);
     expect(
@@ -430,7 +256,7 @@ void main() {
     WidgetTester tester,
   ) async {
     Map<String, Object?> held(int h, String title) => <String, Object?>{
-      ..._block(
+      ...dayBlock(
         kind: 'task',
         h: h,
         minutes: 10,
@@ -443,7 +269,7 @@ void main() {
     };
     await _pump(
       tester,
-      day: _day(
+      day: dayAnswer(
         earlier: <Map<String, Object?>>[
           held(6, 'One'),
           held(7, 'Two'),
@@ -553,7 +379,10 @@ void main() {
                   children: <Widget>[
                     const RowColourPicker(),
                     Expanded(
-                      child: YourDay(view: _view(_day()), clock: () => _now),
+                      child: YourDay(
+                        view: dayView(dayAnswer()),
+                        clock: () => dayNow,
+                      ),
                     ),
                   ],
                 ),

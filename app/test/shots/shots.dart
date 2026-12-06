@@ -45,6 +45,7 @@ import 'package:constellation/sheets/plus.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
+import 'package:constellation/screens/your_day.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/settings.dart'
     show SettingsGroup, SettingsGroupBody;
@@ -66,6 +67,7 @@ import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../day_answer.dart';
 import '../fakes/party.dart';
 import '../fonts.dart';
 
@@ -330,6 +332,99 @@ void main() {
         ),
       );
     }
+  });
+
+  testWidgets('your day', (WidgetTester tester) async {
+    // **The new Today** (ADR-0191), from the literal answer its tests read:
+    // Calm and Pastel, light and dark, at both widths, and at 200%; the
+    // week by its word; and the item sheet grown out of the Physics row.
+    final CoreView view = dayView(dayAnswer());
+    Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
+      initial: Settings(rows: rows),
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: view, clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> week(WidgetTester t) async {
+      await t.tap(find.text('Week'));
+      await t.pump(const Duration(milliseconds: 800));
+    }
+
+    Future<void> physics(WidgetTester t) async {
+      await t.tap(find.text('Physics').first);
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'day-${rows.name}',
+            child: day(rows: rows),
+          );
+        }
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: 1.0,
+          name: 'week',
+          child: day(),
+          drive: week,
+        );
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      for (final RowColour rows in RowColour.values) {
+        await _shoot(
+          tester,
+          phone: phones.first,
+          dark: dark,
+          scale: 1.0,
+          name: 'block-${rows.name}',
+          child: day(rows: rows),
+          drive: physics,
+        );
+      }
+    }
+    // The big type, on the narrow phone.
+    for (final RowColour rows in RowColour.values) {
+      await _shoot(
+        tester,
+        phone: phones.last,
+        dark: false,
+        scale: 2.0,
+        name: 'day-${rows.name}',
+        child: day(rows: rows),
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'week',
+      child: day(),
+      drive: week,
+    );
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'block-calm',
+      child: day(),
+      drive: physics,
+    );
   });
 
   testWidgets('landscape', (WidgetTester tester) async {
@@ -1958,7 +2053,12 @@ Future<void> _shoot(
           // shot was still revealed in the 100% one, and the shot after that
           // could not find the button it had already pressed. A camera
           // photographs a screen as a reader first meets it.
-          child: KeyedSubtree(key: UniqueKey(), child: child),
+          // The new look's paper (ADR-0191), as the app picks it: light on
+          // light, dark on dusk and dark.
+          child: PaperScope(
+            paper: identical(paint, Palette.light) ? Paper.light : Paper.dark,
+            child: KeyedSubtree(key: UniqueKey(), child: child),
+          ),
         ),
       ),
     ),
@@ -2066,6 +2166,7 @@ Exchange _chatAnswers(String said, DateTime at) => switch (said) {
 /// Today: the camera's way into + Ask.
 Widget _plusShell(CoreView base, {RootDoors? doors}) => Shell(
   destinations: barFor(chosen: true, arriving: false),
+  paper: const <Dest>{Dest.today},
   onAsk: (BuildContext key) => showGrown(
     key,
     title: 'Ask',
@@ -2080,7 +2181,10 @@ Widget _plusShell(CoreView base, {RootDoors? doors}) => Shell(
       autofocus: false,
     ),
   ),
-  build: (BuildContext context, Dest dest) => const SizedBox.shrink(),
+  // Today's ground, as the new Today paints it, so the sheet stands over
+  // the same page the reader would see.
+  build: (BuildContext context, Dest dest) =>
+      ColoredBox(color: Paper.of(context).ground),
 );
 
 /// What the core reads the camera's words as, while they are typed.
