@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 use crate::butler::{local_day, local_instant, weekday_of};
 use crate::ids::{CourseId, TaskId};
-use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Weekday};
+use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Weekday, WorkSlot};
 use crate::projection::life::{Course, ExercisePlan, Life};
 use crate::projection::{Routine, Task};
 use crate::rest::{Night, SHORT_NIGHT};
@@ -180,6 +180,18 @@ pub struct Today {
     pub stop: Option<String>,
     /// The weekday the reader keeps light.
     pub light_day: Option<Weekday>,
+    /// When the reader works, as they said it (ADR-0192), with the words
+    /// Settings shows. `None` when never asked.
+    pub work_hours: Option<WorkHours>,
+}
+
+/// The reader's work hours as they said them, and in words (ADR-0192).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WorkHours {
+    /// Each stretch of the working week, sorted; empty for "no fixed hours".
+    pub slots: Vec<WorkSlot>,
+    /// The week in a line: `Mon to Fri, 9 am to 6 pm`, or `No fixed hours`.
+    pub said: String,
 }
 
 /// How big today is.
@@ -260,7 +272,58 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
         stop: stop(size.done_today, capacity, short, now, offset),
         size,
         light_day: life.light_day(),
+        work_hours: life
+            .work_hours()
+            .map(|slots| WorkHours { slots: slots.to_vec(), said: work_said(slots) }),
     }
+}
+
+const WEEKDAY_SHORT: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/// The working week in one line (ADR-0192): days with the same hours run
+/// together - `Mon to Fri, 9 am to 6 pm; Sat, 10 am to 2 pm` - and a split
+/// day names both stretches - `Mon, 11 am to 3 pm and 6 pm to 11 pm`.
+pub fn work_said(slots: &[WorkSlot]) -> String {
+    if slots.is_empty() {
+        return "No fixed hours".to_owned();
+    }
+    let hours = |day: usize| -> Vec<(u16, u16)> {
+        let mut h: Vec<(u16, u16)> = slots
+            .iter()
+            .filter(|s| s.day as usize == day)
+            .map(|s| (s.start, s.minutes))
+            .collect();
+        h.sort_unstable();
+        h
+    };
+    let mut runs: Vec<String> = Vec::new();
+    let mut day = 0;
+    while day < 7 {
+        let these = hours(day);
+        if these.is_empty() {
+            day += 1;
+            continue;
+        }
+        let mut last = day;
+        while last + 1 < 7 && hours(last + 1) == these {
+            last += 1;
+        }
+        let days = match last - day {
+            0 => WEEKDAY_SHORT[day].to_owned(),
+            1 => format!("{} and {}", WEEKDAY_SHORT[day], WEEKDAY_SHORT[last]),
+            _ => format!("{} to {}", WEEKDAY_SHORT[day], WEEKDAY_SHORT[last]),
+        };
+        let shifts: Vec<String> = these
+            .iter()
+            .map(|(start, minutes)| {
+                let (from, to) = (i64::from(*start), i64::from(*start) + i64::from(*minutes));
+                format!("{} to {}", crate::ready::said_time(from), crate::ready::said_time(to))
+            })
+            .collect();
+        runs.push(format!("{days}, {}", shifts.join(" and ")));
+        day = last + 1;
+    }
+    runs.join("; ")
 }
 
 /// Today's size in minutes, from the routine and the record (ADR-0145).
@@ -1099,5 +1162,36 @@ mod tests {
         assert!(counts_for(K::Home, None), "a home workout Health Connect has no word for");
         assert!(!counts_for(K::Home, Some(K::Walk)));
         assert!(counts_for(K::Sport, Some(K::Sport)));
+    }
+
+    #[test]
+    fn work_hours_are_said_as_runs_of_days() {
+        use Weekday as D;
+        let slot = |day, start, minutes| WorkSlot { day, start, minutes };
+        assert_eq!(work_said(&[]), "No fixed hours");
+        let weekdays: Vec<WorkSlot> = [D::Mon, D::Tue, D::Wed, D::Thu, D::Fri]
+            .into_iter()
+            .map(|d| slot(d, 540, 540))
+            .collect();
+        assert_eq!(work_said(&weekdays), "Mon to Fri, 9 am to 6 pm");
+        assert_eq!(
+            work_said(&[slot(D::Sat, 600, 240), slot(D::Sun, 600, 240)]),
+            "Sat and Sun, 10 am to 2 pm"
+        );
+        // A split shift is two stretches on one day.
+        assert_eq!(
+            work_said(&[slot(D::Tue, 840, 240), slot(D::Tue, 540, 180)]),
+            "Tue, 9 am to 12 pm and 2 pm to 6 pm"
+        );
+        // A night shift ends the next morning.
+        assert_eq!(work_said(&[slot(D::Fri, 22 * 60, 480)]), "Fri, 10 pm to 6 am");
+        // A short Friday breaks the run, and a gap in the week breaks it too.
+        let mut short_friday = weekdays.clone();
+        short_friday[4] = slot(D::Fri, 540, 300);
+        assert_eq!(work_said(&short_friday), "Mon to Thu, 9 am to 6 pm; Fri, 9 am to 2 pm");
+        assert_eq!(
+            work_said(&[slot(D::Mon, 540, 540), slot(D::Wed, 540, 540)]),
+            "Mon, 9 am to 6 pm; Wed, 9 am to 6 pm"
+        );
     }
 }

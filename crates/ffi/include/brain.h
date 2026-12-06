@@ -1095,11 +1095,15 @@ char *brain_rule_dropped_op(BrainHandle *handle, const char *op_id, double at_ms
 /* The reader's rules: [{id, said, plain, kind, words}] (ADR-0183). */
 char *brain_rules(BrainHandle *handle);
 
-/* Builds SignalAllowed for "apps" or "steps" (ADR-0141). */
+/* Builds SignalAllowed for "apps", "steps", "calendar", "sleep", "workouts",
+   "sleep_sensed", "messages" or "meeting_titles" (ADR-0141, ADR-0192). */
 char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_ms,
                               const char *signal, bool allowed);
 
-/* Which signals the reader allowed: {apps, steps}. */
+/* Which signals the reader allowed, and what Saekhi may do for them:
+   {apps, steps, calendar, sleep, workouts, sleep_sensed, messages,
+   busy_replies, send_sms, meeting_titles}. meeting_titles is true only with
+   the calendar too (ADR-0192). */
 char *brain_signals(BrainHandle *handle);
 
 /* The day, and Ward, from everything the phone read today: `phone_json` is

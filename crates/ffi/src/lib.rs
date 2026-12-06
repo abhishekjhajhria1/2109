@@ -6361,6 +6361,22 @@ mod tests {
             );
             wasm.append(&apps_on).expect("appends");
             take(brain_append(ffi, c(&apps_on).as_ptr())).expect("appends");
+            let names_on =
+                brain_wasm::signal_allowed_op("op-names", now, "meeting_titles", true)
+                    .expect("names");
+            same(
+                "meeting names allowed",
+                names_on.clone(),
+                take(brain_signal_allowed_op(
+                    ffi,
+                    c("op-names").as_ptr(),
+                    now,
+                    c("meeting_titles").as_ptr(),
+                    true,
+                )),
+            );
+            wasm.append(&names_on).expect("appends");
+            take(brain_append(ffi, c(&names_on).as_ptr())).expect("appends");
             same("the signals allowed", wasm.signals().expect("s"), take(brain_signals(ffi)));
             let phone = r#"{"nights":[],"screen":300,"apps":[{"name":"Instagram","minutes":120}],"steps":800}"#;
             same(

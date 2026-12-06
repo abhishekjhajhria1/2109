@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use crate::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use crate::op::{
     ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, Op, OpKind, SpendKind,
-    Weekday,
+    Weekday, WorkSlot,
 };
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -37,6 +37,13 @@ const RECENT_REVIEWS: usize = 20_000;
 
 /// The longest description of a spend kept (ADR-0168).
 pub const LONGEST_SPEND: usize = 60;
+
+/// Stretches of work a week kept (ADR-0192): two a day.
+pub const MOST_WORK_SLOTS: usize = 14;
+
+/// The longest one stretch of work may run, in minutes (ADR-0192): sixteen
+/// hours, which a double shift reaches and nothing a person works goes past.
+pub const LONGEST_SHIFT: u16 = 960;
 
 /// A spend the reader logged and has not taken back (ADR-0168).
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -230,6 +237,10 @@ pub struct Life {
     sleep: Option<SleepSaid>,
     /// What fills the reader's days, as the last `DaysSaid` left it.
     days: Option<crate::op::Days>,
+    /// When the reader works, as the last `WorkHoursSet` left it (ADR-0192):
+    /// `None` when never asked, empty for "no fixed hours". Sorted, each
+    /// slot inside the limits, at most [`MOST_WORK_SLOTS`].
+    work: Option<Vec<WorkSlot>>,
     /// The reader's rules for their days (ADR-0183), with their own words,
     /// the last `RuleSet` of each, until `RuleDropped`.
     rules: BTreeMap<crate::ids::RuleId, (String, crate::op::Rule)>,
@@ -389,6 +400,19 @@ impl Projection for Life {
                 self.sleep = Some(SleepSaid { fixed: *fixed && bed != wake, bed, wake });
             }
             OpKind::DaysSaid { days } => self.days = Some(*days),
+            OpKind::WorkHoursSet { slots } => {
+                // Kept as said, inside the limits: a slot that cannot be a
+                // stretch of work is left out rather than stretched to fit.
+                let mut kept: Vec<WorkSlot> = slots
+                    .iter()
+                    .filter(|s| s.start < 24 * 60 && (1..=LONGEST_SHIFT).contains(&s.minutes))
+                    .copied()
+                    .collect();
+                kept.sort_unstable();
+                kept.dedup();
+                kept.truncate(MOST_WORK_SLOTS);
+                self.work = Some(kept);
+            }
             OpKind::WeeklyGoalSet { goal, title, toward, per_week, by, dropped } => {
                 let title: String = title.trim().chars().take(LONGEST_GOAL).collect();
                 if title.is_empty() {
@@ -673,6 +697,12 @@ impl Life {
     /// What fills the reader's days, if they said (ADR-0185).
     pub fn days(&self) -> Option<crate::op::Days> {
         self.days
+    }
+
+    /// When the reader works, if they said (ADR-0192): empty for "no fixed
+    /// hours", `None` when never asked.
+    pub fn work_hours(&self) -> Option<&[WorkSlot]> {
+        self.work.as_deref()
     }
 
     /// The reader's rules (ADR-0183): each with its id and their words, in id

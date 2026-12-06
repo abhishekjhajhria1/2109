@@ -979,6 +979,19 @@ pub enum OpKind {
         /// What fills them.
         days: Days,
     },
+    /// When the reader works, in their own answer (ADR-0192): every stretch of
+    /// their working week.
+    ///
+    /// **The whole answer, superseding the last.** An empty list is an
+    /// answer too - "no fixed hours" - and a log with no `WorkHoursSet` was
+    /// never asked. A slot may run past midnight, so a night shift is one
+    /// slot; a day may hold several, so a split shift is two. Work hours are
+    /// a stretch the day is planned around, never a block, and never a busy
+    /// stretch for messages (ADR-0182).
+    WorkHoursSet {
+        /// Each stretch of the working week.
+        slots: Vec<WorkSlot>,
+    },
     /// The reader said "Not now" to something Saekhi prepared for their
     /// go-ahead (ADR-0157). It is not offered again: a refusal is
     /// remembered, as every curated suggestion's is.
@@ -1225,6 +1238,7 @@ impl OpKind {
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
             | OpKind::DaysSaid { .. }
+            | OpKind::WorkHoursSet { .. }
             | OpKind::WeeklyGoalSet { .. }
             | OpKind::SpendBudgetSet { .. }
             | OpKind::WaterGoalSet { .. }
@@ -1365,6 +1379,7 @@ impl OpKind {
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
             | OpKind::DaysSaid { .. }
+            | OpKind::WorkHoursSet { .. }
             | OpKind::OfferDeclined { .. }
             | OpKind::ScrollWatchSet { .. }
             | OpKind::AiCallMade { .. } => 1,
@@ -1477,6 +1492,9 @@ impl OpKind {
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
             | OpKind::DaysSaid { .. }
+            // When the reader works is a fact about their week, as their
+            // timetable is: the laptop plans around it too (ADR-0192).
+            | OpKind::WorkHoursSet { .. }
             | OpKind::OfferDeclined { .. }
             // A nudge after a stretch in one app (ADR-0157). It lets the phone
             // notice time spent in other apps, but the owner's list of seven
@@ -1970,6 +1988,21 @@ pub struct ClassSlot {
     pub minutes: u16,
 }
 
+/// One stretch of the reader's working week (ADR-0192).
+///
+/// The same shape as a [`ClassSlot`] and deliberately not the same type: a
+/// class lives inside one day and a shift may not, and a class is marked
+/// while work hours never are.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+pub struct WorkSlot {
+    /// The day it starts on.
+    pub day: Weekday,
+    /// When it starts, in local minutes past midnight (0-1439).
+    pub start: u16,
+    /// How long it is, in minutes (1-960): it may run past midnight.
+    pub minutes: u16,
+}
+
 /// A day of the week, in the user's own life.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -2021,9 +2054,9 @@ pub enum Signal {
     /// Today's steps, from Health Connect.
     Steps,
     /// When the phone's calendar says the reader is busy, this week: the
-    /// start and end of each busy event and nothing else - never a title, a
-    /// place or who else is there (ADR-0146, carrying out ADR-0108's
-    /// `CalendarAllowed`).
+    /// start and end of each busy event - never a place or who else is there,
+    /// and never a title unless [`Signal::MeetingTitles`] says yes too
+    /// (ADR-0146, carrying out ADR-0108's `CalendarAllowed`; ADR-0192).
     Calendar,
     /// The nights Health Connect recorded: when the reader woke and how long
     /// they slept (ADR-0174). Read since ADR-0073 under Android's permission
@@ -2045,6 +2078,12 @@ pub enum Signal {
     /// the reader afterwards, and never an op. Reading before a tap, said out
     /// loud, as AGENTS.md rule 4 requires.
     Messages,
+    /// Each calendar event's title, beside its times (ADR-0192). Means
+    /// nothing without [`Signal::Calendar`]. A title is shown on Today and
+    /// in the sentence, read on the phone and never kept: never an op, never
+    /// in the connector's copy, the home-screen widget, a busy window or a
+    /// nudge, never parsed and never sent to a model.
+    MeetingTitles,
 }
 
 /// Something the reader lets Saekhi do on their behalf (ADR-0182). Each is
@@ -2426,6 +2465,27 @@ mod tests {
         ];
         for kind in &carries {
             assert!(!kind.stays_on_device(), "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn work_hours_cross_to_another_device_and_the_title_switch_does_not() {
+        // When the reader works is a fact about their week, which the laptop
+        // plans around (ADR-0192), as it does a timetable.
+        let work = OpKind::WorkHoursSet {
+            slots: vec![WorkSlot { day: Weekday::Mon, start: 540, minutes: 540 }],
+        };
+        assert!(!work.stays_on_device());
+        assert!(
+            !OpKind::WorkHoursSet { slots: Vec::new() }.stays_on_device(),
+            "no fixed hours is an answer, and crosses with the rest"
+        );
+        assert_eq!(work.category(), Category::Intent);
+        // A yes to meeting names is this phone's, like every signal: the
+        // laptop reads no calendar of its own on it (ADR-0190).
+        for allowed in [true, false] {
+            let names = OpKind::SignalAllowed { signal: Signal::MeetingTitles, allowed };
+            assert!(names.stays_on_device(), "{names:?}");
         }
     }
 }

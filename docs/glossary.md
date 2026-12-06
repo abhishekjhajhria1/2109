@@ -973,7 +973,8 @@ are its timetable, kept on the `CourseSet` that states the whole course.
 **Kind** (of a course) *(ADR-0146)*
 `class` or `weekly`. A **class** keeps attendance, takes marks and asks *were
 you there?* when it ends. A **weekly** thing - a shift, a standup, coaching,
-practice - is only planned around. Since ADR-0146 a Course can be either, so
+practice - is only planned around (since ADR-0192, the hours of a job are
+**work hours** instead). Since ADR-0146 a Course can be either, so
 "course" in the code means anything on the reader's weekly timetable; on
 screen a weekly thing is never called a course.
 
@@ -983,9 +984,30 @@ or weekly thing, today's exercise session, or a **Busy** time from the phone's
 calendar. Placed as it is; suggestions flow around it; never counted as work
 the day was sized for.
 
-**Busy** *(ADR-0146)*
-A time the phone's calendar says is taken, read as a start and an end only,
-with the reader's `SignalAllowed { calendar }`. Never titled, never kept.
+**Busy** *(ADR-0146, ADR-0192)*
+A time the phone's calendar says is taken, read as a start and an end, with
+the reader's `SignalAllowed { calendar }`. Never kept. Since ADR-0192 it may
+carry the event's title, only with **meeting names** allowed too.
+
+**Meeting names** *(ADR-0192)*
+`SignalAllowed { meeting_titles }`: the reader's yes to the core reading each
+calendar event's title beside its times. Off until turned on, it means nothing
+without the calendar's yes (the wire's `signals()` says `calendar &&
+meeting_titles`), and it stays on the device. A title is display-only: never
+in the log, never parsed, never sent to a model, the connector's copy, the
+widget, a busy window or a nudge. The switch is recorded since schema 37;
+nothing reads a title yet (ADR-0192's plan, step 4).
+
+**Work hours** *(ADR-0192)*
+When the reader works, the whole week: the slots of a `WorkHoursSet`, each a
+weekday, a start and a length of up to sixteen hours. A slot may cross
+midnight, so a night shift is one slot, and a day may hold two (a split
+shift). The whole answer replaces the last; an empty list is *no fixed hours*,
+and no `WorkHoursSet` at all means never asked. It syncs. Not a weekly
+Course - a course cannot cross midnight and is placed as a block - and never
+a block, nor a busy stretch messages are read in (ADR-0182). Not **work** in
+`day.rs`, which means the minutes a day was sized for. The planner does not
+read it yet (ADR-0192's plan, step 3).
 
 **Part of the day** *(ADR-0146)*
 Morning (until noon), midday (noon to five) or evening. What moved in the plan

@@ -445,6 +445,15 @@ pub const STEPS: &[Step] = &[
                  something else - day one's first question, which starts the app \
                  without a goal (ADR-0185)",
     },
+    Step {
+        from: 36,
+        to: 37,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "WorkHoursSet: when the reader works, the whole week, a stretch the day \
+                 is planned around; Signal::MeetingTitles: each calendar event's title, \
+                 behind its own yes and never kept (ADR-0192)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

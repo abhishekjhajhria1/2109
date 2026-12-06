@@ -14,8 +14,8 @@ use brain_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// Builds `SignalAllowed` for `apps`, `steps`, `calendar`, `sleep`,
-/// `workouts` (ADR-0174) or `sleep_sensed` (ADR-0181), refusing any other
-/// word.
+/// `workouts` (ADR-0174), `sleep_sensed` (ADR-0181), `messages` (ADR-0182)
+/// or `meeting_titles` (ADR-0192), refusing any other word.
 pub fn signal_allowed_op(
     op_id: &str,
     at_ms: f64,
@@ -27,8 +27,9 @@ pub fn signal_allowed_op(
 
 /// Which signals the reader allowed, and what Saekhi may do for them:
 /// `{apps, steps, calendar, sleep, workouts, sleep_sensed, messages,
-/// busy_replies, send_sms}`. `apps` is only true with the screen's total allowed too,
-/// because it is that total broken down.
+/// busy_replies, send_sms, meeting_titles}`. `apps` is only true with the screen's total allowed too,
+/// because it is that total broken down, and `meeting_titles` only with the
+/// calendar, because a title is read beside its times.
 pub fn signals(session: &Session) -> Result<String, String> {
     let shape = session.shape();
     encode(&SignalsDto {
@@ -45,6 +46,9 @@ pub fn signals(session: &Session) -> Result<String, String> {
         busy_replies: shape.may_read(Signal::Messages)
             && shape.may_act(brain_core::op::Act::BusyReplies),
         send_sms: shape.may_act(brain_core::op::Act::SendSms),
+        // A title is read beside its times: no calendar, no names (ADR-0192).
+        meeting_titles: shape.may_read(Signal::Calendar)
+            && shape.may_read(Signal::MeetingTitles),
     })
 }
 
@@ -213,9 +217,10 @@ fn signal_from(word: &str) -> Result<Signal, String> {
         "workouts" => Ok(Signal::Workouts),
         "sleep_sensed" => Ok(Signal::SleepSensed),
         "messages" => Ok(Signal::Messages),
+        "meeting_titles" => Ok(Signal::MeetingTitles),
         other => Err(format!(
-            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts, sleep_sensed or \
-             messages)"
+            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts, sleep_sensed, \
+             messages or meeting_titles)"
         )),
     }
 }
@@ -269,4 +274,49 @@ struct SignalsDto {
     messages: bool,
     busy_replies: bool,
     send_sms: bool,
+    meeting_titles: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use brain_core::ids::OpId;
+    use brain_core::op::PendingOp;
+    use serde_json::Value;
+
+    fn allow(session: &mut Session, id: &str, signal: Signal, allowed: bool) {
+        session
+            .record(PendingOp::new(
+                OpId::new(id),
+                Timestamp::from_millis(1_000),
+                OpKind::SignalAllowed { signal, allowed },
+            ))
+            .expect("records");
+    }
+
+    fn names(session: &Session) -> Value {
+        let v: Value = serde_json::from_str(&signals(session).unwrap()).unwrap();
+        v["meeting_titles"].clone()
+    }
+
+    #[test]
+    fn meeting_titles_mean_nothing_without_the_calendar() {
+        let mut session = Session::new();
+        assert_eq!(names(&session), false, "off until turned on");
+        allow(&mut session, "op-1", Signal::MeetingTitles, true);
+        assert_eq!(
+            names(&session),
+            false,
+            "a name is read beside its times, and there are none"
+        );
+        allow(&mut session, "op-2", Signal::Calendar, true);
+        assert_eq!(names(&session), true);
+        // Turning the calendar off takes the names with it.
+        allow(&mut session, "op-3", Signal::Calendar, false);
+        assert_eq!(names(&session), false);
+        allow(&mut session, "op-4", Signal::Calendar, true);
+        allow(&mut session, "op-5", Signal::MeetingTitles, false);
+        assert_eq!(names(&session), false);
+        assert!(signal_allowed_op("op-6", 1.0, "meeting_titles", true).is_ok());
+    }
 }
