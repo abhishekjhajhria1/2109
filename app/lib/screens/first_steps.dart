@@ -21,11 +21,13 @@ import '../sheets/capture.dart';
 import '../sheets/concept.dart';
 import '../sheets/practice.dart' show showSkill;
 import '../sheets/quarterly.dart' show showQuarterly;
+import '../sheets/work_hours.dart' show showWorkHours;
 import '../shell/navbar.dart';
 import '../shell/shell.dart';
 
 /// **Start here** (ADR-0176): a new reader's first steps - add a
-/// timetable, keep one thing, start improving. The owner, 10 Nov 2026,
+/// timetable, keep one thing, add work hours for a reader who works
+/// (ADR-0192), start improving. The owner, 10 Nov 2026,
 /// said what bothered them most was that it is not clear what to do; this
 /// says it, in a few rows that each make the plan real.
 ///
@@ -51,6 +53,8 @@ class FirstSteps extends StatelessWidget {
         showQuarterly(context);
       case 'keep':
         showCapture(context);
+      case 'work':
+        showWorkHours(context, CoreHost.maybeOf(context)?.life.workHours);
       case 'learn':
         final String? concept = step.concept;
         if (concept != null) showConcept(context, concept);
@@ -173,12 +177,14 @@ class FirstSteps extends StatelessWidget {
   static Hue _hueOf(String key) => switch (key) {
     'timetable' => Hue.blue,
     'keep' => Hue.orange,
+    'work' => Hue.teal,
     _ => Hue.violet,
   };
 
   static GlyphSpec _glyphOf(String key) => switch (key) {
     'timetable' => Glyphs.calendar,
     'keep' => Glyphs.note,
+    'work' => Glyphs.clock,
     _ => Glyphs.path,
   };
 }

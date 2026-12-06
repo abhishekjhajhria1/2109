@@ -282,6 +282,77 @@ void main() {
     expect(find.text('Four'), findsOneWidget);
   });
 
+  group('a working day (ADR-0192)', () {
+    double top(WidgetTester tester, String text) =>
+        tester.getTopLeft(find.text(text)).dy;
+
+    testWidgets('work hours are a line before the meeting inside them, and '
+        'the meeting is a row by its name', (WidgetTester tester) async {
+      await _pump(tester, day: workDayAnswer());
+      expect(find.text('At work until 6:00'), findsOneWidget);
+      expect(find.text('Design review'), findsOneWidget);
+      expect(find.text('Busy'), findsOneWidget);
+      expect(
+        top(tester, 'At work until 6:00'),
+        lessThan(top(tester, 'Design review')),
+        reason: 'the meeting at 2 sits inside work that began at 9',
+      );
+      expect(top(tester, 'Design review'), lessThan(top(tester, 'Busy')));
+      expect(
+        find.ancestor(
+          of: find.text('At work until 6:00'),
+          matching: find.byType(PaperPress),
+        ),
+        findsNothing,
+        reason: 'a line, not a row: nothing to open or tick',
+      );
+    });
+
+    testWidgets('with the meetings over, work still says until when', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, day: workDayAnswer(), at: DateTime(2026, 12, 10, 17));
+      expect(find.text('At work until 6:00'), findsOneWidget);
+      expect(
+        top(tester, 'At work until 6:00'),
+        lessThan(top(tester, 'Needs you')),
+      );
+    });
+
+    testWidgets('once work is over, its line is gone', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        day: workDayAnswer(),
+        at: DateTime(2026, 12, 10, 18, 30),
+      );
+      expect(find.text('At work until 6:00'), findsNothing);
+    });
+
+    testWidgets('work after the last row is later today', (
+      WidgetTester tester,
+    ) async {
+      final Map<String, Object?> early =
+          jsonDecode(workDayAnswer()) as Map<String, Object?>;
+      early['blocks'] = <Object?>[
+        dayBlock(kind: 'exercise', h: 7, minutes: 45, title: 'Gym'),
+      ];
+      await _pump(
+        tester,
+        day: jsonEncode(early),
+        at: DateTime(2026, 12, 10, 6, 30),
+      );
+      expect(find.text('Later today'), findsOneWidget);
+      expect(find.text('At work until 6:00'), findsOneWidget);
+      expect(top(tester, 'Gym'), lessThan(top(tester, 'Later today')));
+      expect(
+        top(tester, 'Later today'),
+        lessThan(top(tester, 'At work until 6:00')),
+      );
+    });
+  });
+
   testWidgets('Week shows the core\'s line for each day, and Day comes back', (
     WidgetTester tester,
   ) async {

@@ -57,6 +57,8 @@ import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/sheets/tasks.dart';
+import 'package:constellation/sheets/work_hours.dart' show showWorkHours;
+import 'package:constellation/core/life.dart' show WorkHours, WorkSlot;
 import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/shell/bar.dart' show AskFace;
 import 'package:constellation/shell/grow.dart';
@@ -427,6 +429,122 @@ void main() {
       child: day(),
       drive: maths,
     );
+  });
+
+  testWidgets('work day', (WidgetTester tester) async {
+    // **A working day** (ADR-0192), from the literal answer its tests read:
+    // work hours 9 to 6 as a faint line, *Design review* by its name (the
+    // reader showed meeting names) and a time with no name as Busy; the
+    // week, each line counting meetings and never naming one; and the
+    // work-hours sheet on its first opening, a weekday nine to six, and
+    // read back as a split day.
+    Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
+      initial: Settings(rows: rows),
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(
+                view: dayView(workDayAnswer(), ahead: workWeek),
+                clock: () => dayNow,
+              )
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> week(WidgetTester t) async {
+      await t.tap(find.text('Week'));
+      await t.pump(const Duration(milliseconds: 800));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: 1.0,
+          name: 'work-day-calm',
+          child: day(),
+        );
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'work-day-pastel',
+        child: day(rows: RowColour.pastel),
+      );
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'work-week',
+        child: day(),
+        drive: week,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'work-day-calm',
+      child: day(),
+    );
+
+    final WorkHours split = WorkHours(
+      slots: <WorkSlot>[
+        for (final String d in <String>[
+          'mon',
+          'tue',
+          'wed',
+          'thu',
+          'fri',
+        ]) ...<WorkSlot>[
+          WorkSlot(day: d, start: 540, end: 780),
+          WorkSlot(day: d, start: 840, end: 1080),
+        ],
+      ],
+      said: 'Mon to Fri, 9 to 1 and 2 to 6',
+    );
+    for (final (
+          String name,
+          WorkHours? current,
+          Phone phone,
+          bool dark,
+          double scale,
+        )
+        in <(String, WorkHours?, Phone, bool, double)>[
+          ('work-hours', null, phones.first, false, 1.0),
+          ('work-hours', null, phones.first, true, 1.0),
+          ('work-hours', null, phones.last, false, 2.0),
+          ('work-hours-split', split, phones.first, false, 1.0),
+        ]) {
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: name,
+        child: Shell(
+          destinations: const <Dest>[Dest.today],
+          build: (BuildContext context, Dest _) {
+            inner = context;
+            return const SizedBox.expand();
+          },
+        ),
+        drive: (WidgetTester tester) async {
+          showWorkHours(inner, current);
+          await tester.pumpAndSettle();
+        },
+      );
+    }
   });
 
   testWidgets('landscape', (WidgetTester tester) async {

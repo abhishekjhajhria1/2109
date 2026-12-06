@@ -2913,6 +2913,7 @@ impl Session {
             next,
             skill,
             days: life.days(),
+            work_hours: life.work_hours().is_some(),
         })
     }
 

@@ -161,9 +161,9 @@ String dayAnswer({List<Map<String, Object?>>? earlier}) =>
 /// `brain_day_with` for a working day at 10:20 (ADR-0192), as the real core
 /// answered it on 6 Dec 2026: work hours Thursday 9 to 6, the calendar and
 /// meeting names allowed, and the phone's calendar holding *Design review*
-/// at 2 and a time with no name at 4. Kept apart from [dayAnswer] so Today's
-/// pictures do not change before the drawing's yes (q-work-day-look): the
-/// rows still carry the Personal fill the core gives them today.
+/// at 2 and a time with no name at 4. Kept apart from [dayAnswer] so a
+/// student's Today stays as it was; the rows keep the Personal fill, as the
+/// owner chose on the drawing (q-work-day-look).
 String workDayAnswer() => jsonEncode(<String, Object?>{
   'wake': 420,
   'bed': 1380,
@@ -221,10 +221,29 @@ String workDayAnswer() => jsonEncode(<String, Object?>{
 final WeekAhead workWeekAhead = WeekAhead.parse(
   '{"said":"Today is the fullest day; the rest of the week is lighter.","days":['
   '{"weekday":"Thu","date":10,"today":true,'
-  '"line":"Work 9 to 6 · busy in your calendar","due":[],"load":90,'
+  '"line":"Work 9 to 6 · a meeting · busy in your calendar","due":[],"load":90,'
   '"stretches":[{"kind":"busy","start":840,"minutes":60},'
   '{"kind":"busy","start":960,"minutes":30}],'
   '"work":[{"start":540,"minutes":540}]}]}',
+);
+
+/// A working week as the week view draws it, each line in the words
+/// `ahead::line` writes: work, then meetings counted (names shown) or busy
+/// times (none), then the rest. Only the line is drawn, so only the line is
+/// here; the camera's work week.
+final WeekAhead workWeek = WeekAhead.parse(
+  '{"said":"Today is the fullest day; the rest of the week is lighter.","days":['
+  '{"weekday":"Thu","date":10,"today":true,'
+  '"line":"Work 9 to 6 · a meeting · busy in your calendar"},'
+  '{"weekday":"Fri","date":11,"today":false,'
+  '"line":"Work 9 to 6 · 3 meetings · the gym"},'
+  '{"weekday":"Sat","date":12,"today":false,"line":"The gym · a task"},'
+  '{"weekday":"Sun","date":13,"today":false,"line":"Nothing planned"},'
+  '{"weekday":"Mon","date":14,"today":false,'
+  '"line":"Work 9 to 6 · 2 meetings · study"},'
+  '{"weekday":"Tue","date":15,"today":false,'
+  '"line":"Work 9 to 6 · a meeting · the gym"},'
+  '{"weekday":"Wed","date":16,"today":false,"line":"Work 9 to 6 · study"}]}',
 );
 
 /// `brain_week_ahead`, the first two days.
@@ -240,6 +259,7 @@ CoreView dayView(
   String day, {
   int due = 0,
   String headline = 'Nothing due.',
+  WeekAhead? ahead,
 }) => CoreView(
   today: TodayView.parse(
     '{"headline":"$headline","due_cards":$due,"due_minutes":0,'
@@ -261,7 +281,7 @@ CoreView dayView(
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
   day: DayView.parse(day),
-  ahead: weekAhead,
+  ahead: ahead ?? weekAhead,
   ward: WardView.parse(
     '{"name":"Saekhi","setting":null,"part":"morning","hello":"Good morning",'
     '"date":"Thursday 10 December","you":"",'

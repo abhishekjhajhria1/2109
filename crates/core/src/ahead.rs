@@ -129,12 +129,20 @@ pub fn read(
                     )
                 })
                 .collect();
+            // A Busy block carries an event's own name only while the reader
+            // shows meeting names (ADR-0192); the line counts them and never
+            // names one. Untitled, a busy time is "Busy", as before.
+            let meetings = plan
+                .blocks
+                .iter()
+                .filter(|b| b.kind == BlockKind::Busy && b.title != "Busy")
+                .count();
             DayAhead {
                 day: *day,
                 weekday: crate::butler::weekday_of(*day),
                 date: crate::dates::civil_of(*day).2,
                 today: *day == today,
-                line: line(&shifts, &stretches, &due_today),
+                line: line(&shifts, &stretches, &due_today, meetings),
                 stretches,
                 due: due_today,
                 load,
@@ -146,12 +154,19 @@ pub fn read(
 }
 
 /// One line for a day: what it holds, in the order a reader plans around -
-/// work, classes, then what is due, then study, the gym and the rest.
-fn line(shifts: &[String], stretches: &[Stretch], due: &[String]) -> String {
+/// work and its meetings, classes, then what is due, then study, the gym
+/// and the rest. `meetings` is how many of the day's Busy blocks carry an
+/// event's name: counted, never named.
+fn line(shifts: &[String], stretches: &[Stretch], due: &[String], meetings: usize) -> String {
     let count = |kind: BlockKind| stretches.iter().filter(|s| s.kind == kind).count();
     let mut parts: Vec<String> = Vec::new();
     if !shifts.is_empty() {
         parts.push(format!("work {}", shifts.join(" and ")));
+    }
+    match meetings {
+        0 => {}
+        1 => parts.push("a meeting".to_owned()),
+        n => parts.push(format!("{n} meetings")),
     }
     match count(BlockKind::Class) {
         0 => {}
@@ -172,7 +187,7 @@ fn line(shifts: &[String], stretches: &[Stretch], due: &[String]) -> String {
         1 => parts.push("a task".to_owned()),
         n => parts.push(format!("{n} tasks")),
     }
-    if count(BlockKind::Busy) > 0 {
+    if count(BlockKind::Busy) > meetings {
         parts.push("busy in your calendar".to_owned());
     }
     if parts.is_empty() {
@@ -325,6 +340,43 @@ mod tests {
         let ahead = read(&plans, &[], MONDAY, 330);
         assert_eq!(ahead.days[0].load, 90 + 60);
         assert_eq!(ahead.days[0].stretches.len(), 3, "the strip still draws each one");
+    }
+
+    #[test]
+    fn the_week_counts_meetings_only_when_their_names_are_shown() {
+        let titled = |minute: i64, title: &str| Block {
+            title: title.to_owned(),
+            ..block(MONDAY, BlockKind::Busy, minute, 30)
+        };
+        let week = |monday: Vec<Block>| -> Vec<(i64, Plan)> {
+            (0..7)
+                .map(|d| {
+                    (MONDAY + d, if d == 0 { plan(monday.clone()) } else { Plan::default() })
+                })
+                .collect()
+        };
+        // Names off: every busy time is "Busy", as before.
+        let off = read(&week(vec![titled(600, "Busy"), titled(840, "Busy")]), &[], MONDAY, 330);
+        assert_eq!(off.days[0].line, "Busy in your calendar");
+        // Names on: counted, never named.
+        let on = read(
+            &week(vec![
+                titled(600, "Standup"),
+                titled(690, "Client call"),
+                titled(840, "Review"),
+            ]),
+            &[],
+            MONDAY,
+            330,
+        );
+        assert_eq!(on.days[0].line, "3 meetings");
+        assert!(!on.days[0].line.contains("Standup"));
+        let one = read(&week(vec![titled(600, "Standup")]), &[], MONDAY, 330);
+        assert_eq!(one.days[0].line, "A meeting");
+        // A named one beside a time with no name left: both said.
+        let both =
+            read(&week(vec![titled(600, "Standup"), titled(840, "Busy")]), &[], MONDAY, 330);
+        assert_eq!(both.days[0].line, "A meeting · busy in your calendar");
     }
 
     #[test]

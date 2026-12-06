@@ -12,7 +12,11 @@
 /// - **the rows**: what today already held (four or more fold into one
 ///   quiet line), then **now** - bigger, with *Start* when there is
 ///   something to start - then **Needs you**, then **Later today**, with the
-///   core's *Free until 4:00* between rows where a stretch is free.
+///   core's *Free until 4:00* between rows where a stretch is free, and its
+///   *At work until 6:00* where work hours begin (ADR-0192). Work hours are
+///   a line, not a row: nothing to tick or open, and the meetings and
+///   lunchtime plans inside them are rows of their own. A stretch already
+///   under way stands just before now's row; one already over is gone.
 ///
 /// **Calm or Pastel** (Settings, Look): plain rows with a hairline between,
 /// or each row on the soft fill the core named for its kind. Colour is never
@@ -546,13 +550,21 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
           (b.kind == 'review' ||
               (b.kind == 'learn' && b.concept != null) ||
               (b.kind == 'practice' && b.skill != null));
-      for (final FreeStretch f in day.free) {
-        if (!f.until.isAfter(b.starts) && f.until.isAfter(now)) {
+      final List<_Line> before = <_Line>[
+        for (final FreeStretch f in day.free)
           // A free stretch before now's row, already begun, still ahead.
-          if (!f.from.isAfter(now) || f.from.isBefore(b.starts)) {
-            rows.add(_reveal(index++, _Free(f: f, gutter: gutter)));
-          }
-        }
+          if (!f.until.isAfter(b.starts) &&
+              f.until.isAfter(now) &&
+              (!f.from.isAfter(now) || f.from.isBefore(b.starts)))
+            _Line(at: f.from, said: f.said, gutter: gutter),
+        // Work hours under way, or starting by now's row: a meeting at 2
+        // sits inside *At work until 6:00*, so the line comes first.
+        for (final WorkStretch w in day.workHours)
+          if (w.until.isAfter(now) && !w.from.isAfter(b.starts))
+            _Line(at: w.from, said: w.said, gutter: gutter),
+      ]..sort((_Line a, _Line c) => a.at.compareTo(c.at));
+      for (final _Line l in before) {
+        rows.add(_reveal(index++, l));
       }
       rows.add(
         _reveal(
@@ -577,13 +589,34 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
       );
     }
 
+    if (fi < 0) {
+      // Nothing planned is left, and work is still going on or to come.
+      for (final WorkStretch w in day.workHours) {
+        if (w.until.isAfter(now)) {
+          rows.add(
+            _reveal(index++, _Line(at: w.from, said: w.said, gutter: gutter)),
+          );
+        }
+      }
+    }
+
     final int upto = index;
     rows.add(_later(upto, _NeedsYou(view: widget.view, gutter: gutter)));
 
     final List<DayBlock> later = fi < 0
         ? const <DayBlock>[]
         : blocks.sublist(fi + 1);
-    if (later.isNotEmpty) {
+    // Work hours that begin after the last row: the gym at 7, then work.
+    final DateTime last = fi < 0
+        ? now
+        : (later.isEmpty ? blocks[fi] : later.last).starts;
+    final List<WorkStretch> after = fi < 0
+        ? const <WorkStretch>[]
+        : <WorkStretch>[
+            for (final WorkStretch w in day.workHours)
+              if (w.from.isAfter(last) && w.until.isAfter(now)) w,
+          ];
+    if (later.isNotEmpty || after.isNotEmpty) {
       rows.add(
         _later(
           upto,
@@ -595,12 +628,20 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
       );
       DateTime from = blocks[fi].starts;
       for (final DayBlock b in later) {
-        for (final FreeStretch f in day.free) {
-          if (f.from.isAfter(from) &&
-              !f.until.isAfter(b.starts) &&
-              f.from.isBefore(b.starts)) {
-            rows.add(_later(upto, _Free(f: f, gutter: gutter)));
-          }
+        final List<_Line> between = <_Line>[
+          for (final FreeStretch f in day.free)
+            if (f.from.isAfter(from) &&
+                !f.until.isAfter(b.starts) &&
+                f.from.isBefore(b.starts))
+              _Line(at: f.from, said: f.said, gutter: gutter),
+          for (final WorkStretch w in day.workHours)
+            if (w.from.isAfter(from) &&
+                !w.from.isAfter(b.starts) &&
+                w.until.isAfter(now))
+              _Line(at: w.from, said: w.said, gutter: gutter),
+        ]..sort((_Line a, _Line c) => a.at.compareTo(c.at));
+        for (final _Line l in between) {
+          rows.add(_later(upto, l));
         }
         from = b.starts;
         final String key = _key(b);
@@ -618,6 +659,9 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
             ),
           ),
         );
+      }
+      for (final WorkStretch w in after) {
+        rows.add(_later(upto, _Line(at: w.from, said: w.said, gutter: gutter)));
       }
     }
 
@@ -985,11 +1029,15 @@ class _Fold extends StatelessWidget {
   }
 }
 
-/// *Free until 4:00*: a stretch with nothing planned, in the core's words.
-class _Free extends StatelessWidget {
-  const _Free({required this.f, required this.gutter});
+/// A stretch between rows, in the core's words: *Free until 4:00*, or
+/// *At work until 6:00* where work hours begin (ADR-0192). Faint, and not a
+/// row - nothing to tick, nothing to open.
+class _Line extends StatelessWidget {
+  const _Line({required this.at, required this.said, required this.gutter});
 
-  final FreeStretch f;
+  /// When the stretch begins, in the time column.
+  final DateTime at;
+  final String said;
   final double gutter;
 
   @override
@@ -999,16 +1047,20 @@ class _Free extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 10),
       child: Row(
+        // The time sits on the first line, as a row's does, when the words
+        // wrap at a large type size.
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: <Widget>[
           SizedBox(
             width: _columnWidth(context),
             child: Text(
-              _column(f.from),
+              _column(at),
               style: PaperType.time.copyWith(color: p.inkFaint),
             ),
           ),
           SizedBox(width: _gap(context)),
-          Expanded(child: Text(f.said, style: faint)),
+          Expanded(child: Text(said, style: faint)),
         ],
       ),
     );

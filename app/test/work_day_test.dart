@@ -37,7 +37,11 @@ void main() {
 
   test('each day ahead carries its work apart from what it holds', () {
     final DayAhead thursday = workWeekAhead.days.single;
-    expect(thursday.line, 'Work 9 to 6 · busy in your calendar');
+    expect(
+      thursday.line,
+      'Work 9 to 6 · a meeting · busy in your calendar',
+      reason: 'Design review counted, never named; the untitled time is busy',
+    );
     expect(thursday.load, 90, reason: 'the meetings, never the work');
     expect(thursday.work.single.start, 540);
     expect(thursday.work.single.minutes, 540);
