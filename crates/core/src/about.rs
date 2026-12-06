@@ -414,10 +414,12 @@ fn counts(block: &Block) -> bool {
     !matches!(block.kind, BlockKind::Rest | BlockKind::Break)
 }
 
-/// What a busy block is called in a sentence. A calendar's busy time has no
-/// title the core was told.
+/// What a block is called in a sentence. A calendar time read without its
+/// name is *something in your calendar*; one the reader let Saekhi name
+/// says its name (ADR-0192), here on their own screen.
 fn called(block: &Block) -> String {
-    if block.kind == BlockKind::Busy || block.title.trim().is_empty() {
+    let unnamed = block.kind == BlockKind::Busy && block.title == "Busy";
+    if unnamed || block.title.trim().is_empty() {
         "Something in your calendar".to_owned()
     } else {
         block.title.clone()

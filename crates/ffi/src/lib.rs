@@ -6395,10 +6395,22 @@ mod tests {
             );
             wasm.append(&work).expect("appends");
             take(brain_append(ffi, c(&work).as_ptr())).expect("appends");
+            // The calendar, so the named meeting below is drawn by name on
+            // both (ADR-0192).
+            let calendar =
+                brain_wasm::signal_allowed_op("op-cal", now, "calendar", true).expect("cal");
+            wasm.append(&calendar).expect("appends");
+            take(brain_append(ffi, c(&calendar).as_ptr())).expect("appends");
             same("the signals allowed", wasm.signals().expect("s"), take(brain_signals(ffi)));
-            let phone = r#"{"nights":[],"screen":300,"apps":[{"name":"Instagram","minutes":120}],"steps":800}"#;
+            let phone = format!(
+                r#"{{"nights":[],"screen":300,"apps":[{{"name":"Instagram","minutes":120}}],"steps":800,"busy":[{{"from_ms":{},"to_ms":{},"title":"Design review"}}]}}"#,
+                now + 3_600_000.0,
+                now + 5_400_000.0
+            );
+            let phone = phone.as_str();
             let whole_day = wasm.day_with(now, 330, phone).expect("d");
             assert!(whole_day.contains("At work until"), "work hours in the day: {whole_day}");
+            assert!(whole_day.contains("Design review"), "a named meeting: {whole_day}");
             same(
                 "the day from the whole phone",
                 whole_day,

@@ -3731,7 +3731,8 @@ struct FirstStepDto {
 ///
 /// **Built by `connect::day` and only there**: this shapes it and adds
 /// nothing. `phone_json` is what the phone read today, as the day takes it,
-/// so the copy is the day Today shows.
+/// so the copy is the day Today shows - with every meeting called Busy,
+/// whatever the reader allowed (ADR-0192, I-87).
 pub fn day_copy(
     session: &Session,
     now_ms: f64,

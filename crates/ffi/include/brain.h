@@ -1107,9 +1107,10 @@ char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_
 char *brain_signals(BrainHandle *handle);
 
 /* The day, and Ward, from everything the phone read today: `phone_json` is
- * {nights, screen, apps: [{name, minutes}], steps, busy: [{from_ms, to_ms}],
- * workouts: [{ended_ms, minutes, kind}]}, read and never kept; what the
- * reader did not allow is ignored (ADR-0141). Answers as brain_day and
+ * {nights, screen, apps: [{name, minutes}], steps, busy: [{from_ms, to_ms,
+ * title?}], workouts: [{ended_ms, minutes, kind}]}, read and never kept; what
+ * the reader did not allow is ignored (ADR-0141), and a busy time's title is
+ * shown only with meeting_titles allowed too (ADR-0192). Answers as brain_day and
  * brain_ward; the day also carries work_hours: [{from_ms, until_ms, said}]
  * (ADR-0192). */
 char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,

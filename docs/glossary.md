@@ -987,7 +987,10 @@ the day was sized for.
 **Busy** *(ADR-0146, ADR-0192)*
 A time the phone's calendar says is taken, read as a start and an end, with
 the reader's `SignalAllowed { calendar }`. Never kept. Since ADR-0192 it may
-carry the event's title, only with **meeting names** allowed too.
+carry the event's title (`day::BusyTime`), only with **meeting names** allowed
+too. Times with no name merge into one Busy block, as they always did; a time
+with a name is its own block, covered only by a class or the gym. Either way
+the busy replies see one stretch for times that touch.
 
 **Meeting names** *(ADR-0192)*
 `SignalAllowed { meeting_titles }`: the reader's yes to the core reading each
@@ -995,8 +998,11 @@ calendar event's title beside its times. Off until turned on, it means nothing
 without the calendar's yes (the wire's `signals()` says `calendar &&
 meeting_titles`), and it stays on the device. A title is display-only: never
 in the log, never parsed, never sent to a model, the connector's copy, the
-widget, a busy window or a nudge. The switch is recorded since schema 37;
-nothing reads a title yet (ADR-0192's plan, step 4).
+widget, a busy window or a nudge (I-87). `Session::meetings` is the one
+place a title survives; `day::clean_title` makes it one line of at most 80
+characters with control, direction and zero-width characters dropped. The
+switch is recorded since schema 37; the phone does not read titles yet and
+Settings has no row for it (ADR-0192's plan, steps 5-6).
 
 **Work hours** *(ADR-0192)*
 When the reader works, the whole week: the slots of a `WorkHoursSet`, each a

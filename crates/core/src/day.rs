@@ -432,8 +432,60 @@ pub struct Signals {
     /// Their steps so far today, when they allowed them to be read.
     pub steps: Option<u32>,
     /// When the phone's calendar says they are busy, when they allowed it
-    /// to be read (ADR-0146): start and end, nothing else.
-    pub busy: Vec<(Timestamp, Timestamp)>,
+    /// to be read (ADR-0146): start and end, and the event's title only
+    /// when they allowed meeting names too (ADR-0192).
+    pub busy: Vec<BusyTime>,
+}
+
+/// One time the phone's calendar says is taken (ADR-0146), with the event's
+/// title when the reader allowed meeting names (ADR-0192). Read, used,
+/// dropped: never an op.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub struct BusyTime {
+    /// When it starts.
+    pub from: Timestamp,
+    /// When it ends.
+    pub to: Timestamp,
+    /// What the event is called, cleaned by [`clean_title`]. `None` for
+    /// times read without names, which plan exactly as they did before
+    /// names could be read.
+    pub title: Option<String>,
+}
+
+impl BusyTime {
+    /// A busy time with no name: what a calendar read without meeting names
+    /// gives, and what a reader's own weighing is.
+    pub fn untitled(from: Timestamp, to: Timestamp) -> BusyTime {
+        BusyTime { from, to, title: None }
+    }
+}
+
+/// The longest a meeting's title is kept, in characters (ADR-0192).
+pub const LONGEST_TITLE: usize = 80;
+
+/// A calendar event's title as the core keeps it for display (ADR-0192):
+/// one line, at most [`LONGEST_TITLE`] characters, with control characters
+/// and the characters that change text direction or hide in it dropped.
+/// Anyone can send an invite, so a title is text a stranger chose: it is
+/// shown, never parsed, never sent. `None` when nothing is left.
+pub fn clean_title(raw: &str) -> Option<String> {
+    let hidden = |c: char| {
+        c.is_control()
+            || matches!(
+                c,
+                '\u{200B}'..='\u{200F}'
+                    | '\u{202A}'..='\u{202E}'
+                    | '\u{2060}'..='\u{2069}'
+                    | '\u{061C}'
+                    | '\u{FEFF}'
+            )
+    };
+    // A newline or a tab is a space; anything else hidden goes.
+    let kept: String = raw.chars().filter(|c| c.is_whitespace() || !hidden(*c)).collect();
+    let line = kept.split_whitespace().collect::<Vec<_>>().join(" ");
+    let line: String = line.chars().take(LONGEST_TITLE).collect();
+    let line = line.trim_end().to_owned();
+    (!line.is_empty()).then_some(line)
 }
 
 /// One app's share of today's screen time (ADR-0141). Read, never kept.
@@ -600,30 +652,67 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             day.blocks.push(block.clone());
         }
     }
-    let mut busy: Vec<(i64, i64)> = signals
+    let mut busy: Vec<(i64, i64, Option<&String>)> = signals
         .busy
         .iter()
-        .map(|(from, to)| (from.as_millis().max(midnight), to.as_millis().min(tomorrow_starts)))
-        .filter(|(from, to)| to > from && *to > now_ms && *from < quiet_from)
+        .map(|b| {
+            (
+                b.from.as_millis().max(midnight),
+                b.to.as_millis().min(tomorrow_starts),
+                b.title.as_ref(),
+            )
+        })
+        .filter(|(from, to, _)| to > from && *to > now_ms && *from < quiet_from)
         .collect();
     busy.sort_unstable();
-    for (from, to) in busy {
+    // The same event found in two calendars - same start, end and name - is
+    // drawn once (ADR-0192).
+    busy.dedup();
+    // The untitled Busy blocks, by index: an untitled time merges only into
+    // one of these, never into a meeting with a name.
+    let mut untitled: Vec<usize> = Vec::new();
+    for (from, to, title) in busy {
+        // ---- a meeting with a name (ADR-0192): its own row ----
+        //
+        // Only a class or the gym covers it; back-to-back meetings stay two.
+        if let Some(title) = title {
+            let covered = day.blocks.iter().any(|b| {
+                matches!(b.kind, BlockKind::Class | BlockKind::Exercise)
+                    && b.starts.as_millis() <= from
+                    && b.ends().as_millis() >= to
+            });
+            if !covered {
+                day.blocks.push(Block {
+                    kind: BlockKind::Busy,
+                    starts: Timestamp::from_millis(from),
+                    minutes: minutes_between(from, to),
+                    title: title.clone(),
+                    why: "In your calendar".to_owned(),
+                    task: None,
+                    concept: None,
+                    chosen: false,
+                    skill: None,
+                    course: None,
+                });
+            }
+            continue;
+        }
+        // ---- a time with no name: exactly as before names could be read ----
         let covered = day.blocks.iter().any(|b| {
             b.is_fixed_life() && b.starts.as_millis() <= from && b.ends().as_millis() >= to
         });
-        let merged = day
-            .blocks
-            .iter_mut()
-            .rev()
-            .find(|b| b.kind == BlockKind::Busy && b.ends().as_millis() >= from);
+        let merged =
+            untitled.iter().rev().copied().find(|i| day.blocks[*i].ends().as_millis() >= from);
         if covered {
             continue;
         }
-        if let Some(last) = merged {
+        if let Some(i) = merged {
+            let last = &mut day.blocks[i];
             let end = to.max(last.ends().as_millis());
             last.minutes = minutes_between(last.starts.as_millis(), end);
             continue;
         }
+        untitled.push(day.blocks.len());
         day.blocks.push(Block {
             kind: BlockKind::Busy,
             starts: Timestamp::from_millis(from),
@@ -1076,7 +1165,13 @@ pub fn shown(plan: &Plan) -> Vec<Shown> {
         .filter(|block| block.kind != BlockKind::Break)
         .map(|block| Shown {
             key: key_of(block),
-            title: block.title.clone(),
+            // A surface keeps what it was shown: a meeting's name is never
+            // in it (ADR-0192, I-87).
+            title: if block.kind == BlockKind::Busy {
+                "Busy".to_owned()
+            } else {
+                block.title.clone()
+            },
             starts: block.starts,
             fixed: block.chosen || block.is_fixed_life(),
         })
@@ -1285,7 +1380,7 @@ fn span(block: &Block) -> (i64, i64) {
 
 /// `spans` with every overlap made one, in order: two meetings booked at the
 /// same hour take the hour once.
-fn merged(spans: &[(i64, i64)]) -> Vec<(i64, i64)> {
+pub(crate) fn merged(spans: &[(i64, i64)]) -> Vec<(i64, i64)> {
     let mut sorted = spans.to_vec();
     sorted.sort_unstable();
     let mut out: Vec<(i64, i64)> = Vec::new();
@@ -3047,5 +3142,132 @@ mod tests {
         let k = Known { fixed, ..known(None, &tasks) };
         let day = plan(&k, Signals::default(), now(WEDNESDAY, 19, 0), IST);
         assert!(day.can_wait.is_empty(), "{:?}", day.can_wait);
+    }
+
+    // ---- meetings with their names (ADR-0192) ----
+
+    fn meeting(from: (i64, i64), minutes: i64, title: Option<&str>) -> BusyTime {
+        let starts = local(WEDNESDAY, from.0, from.1);
+        BusyTime {
+            from: Timestamp::from_millis(starts),
+            to: Timestamp::from_millis(starts + minutes * MINUTE),
+            title: title.map(str::to_owned),
+        }
+    }
+
+    fn busy_rows(plan: &Plan) -> Vec<(i64, u32, &str)> {
+        plan.blocks
+            .iter()
+            .filter(|b| b.kind == BlockKind::Busy)
+            .map(|b| ((at(b) - local(WEDNESDAY, 0, 0)) / MINUTE, b.minutes, b.title.as_str()))
+            .collect()
+    }
+
+    fn with_busy(busy: Vec<BusyTime>) -> Signals {
+        Signals { busy, ..Signals::default() }
+    }
+
+    #[test]
+    fn back_to_back_meetings_are_separate_blocks() {
+        let busy = vec![
+            meeting((10, 0), 30, Some("Standup")),
+            meeting((10, 30), 60, Some("Design review")),
+        ];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(600, 30, "Standup"), (630, 60, "Design review")]);
+        assert!(day
+            .blocks
+            .iter()
+            .all(|b| b.kind != BlockKind::Busy || b.why == "In your calendar"));
+    }
+
+    #[test]
+    fn the_same_event_in_two_calendars_is_one_block() {
+        let busy =
+            vec![meeting((10, 0), 30, Some("Standup")), meeting((10, 0), 30, Some("Standup"))];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(600, 30, "Standup")]);
+    }
+
+    #[test]
+    fn a_meeting_inside_a_class_is_not_drawn_twice() {
+        let fixed = vec![fixed_block(BlockKind::Class, (9, 0), 120, "Physics")];
+        let busy = vec![
+            meeting((9, 30), 30, Some("Physics lecture")),
+            meeting((13, 0), 30, Some("Lunch with Riya")),
+        ];
+        let k = Known { fixed, ..known(None, &[]) };
+        let day = plan(&k, with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(780, 30, "Lunch with Riya")]);
+    }
+
+    #[test]
+    fn a_meeting_inside_work_hours_is_drawn() {
+        // Work hours are a stretch, not a block (ADR-0192): nothing hides in
+        // them.
+        let busy = vec![meeting((11, 0), 30, Some("Design review"))];
+        let k = Known { work_hours: nine_to_six(), ..known(None, &[]) };
+        let day = plan(&k, with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(660, 30, "Design review")]);
+    }
+
+    #[test]
+    fn untitled_busy_times_merge_as_before() {
+        let busy = vec![
+            meeting((10, 0), 30, None),
+            meeting((10, 30), 30, None),
+            meeting((10, 45), 60, None),
+        ];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(600, 105, "Busy")]);
+
+        // A time with no name never runs into one with a name, so the named
+        // one keeps its own length.
+        let busy =
+            vec![meeting((14, 0), 60, Some("Design review")), meeting((14, 30), 60, None)];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(840, 60, "Design review"), (870, 60, "Busy")]);
+    }
+
+    #[test]
+    fn a_meeting_shown_without_its_name_is_busy() {
+        let busy = vec![meeting((11, 0), 30, Some("Design review"))];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        let kept: Vec<Shown> = shown(&day).into_iter().filter(|b| b.key == "busy").collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].title, "Busy");
+    }
+
+    #[test]
+    fn now_and_next_names_the_meeting() {
+        let busy = vec![meeting((11, 0), 30, Some("Design review"))];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 10, 55), IST);
+        let said = now_and_next(&day.blocks, &[], now(WEDNESDAY, 10, 55), bed(), IST);
+        let lines: Vec<&str> = said.iter().map(|(_, s)| s.as_str()).collect();
+        assert!(lines.iter().any(|s| s.starts_with("Design review now")), "{lines:?}");
+        assert!(lines.iter().all(|s| !s.contains("Busy")), "{lines:?}");
+    }
+
+    #[test]
+    fn a_meetings_title_is_kept_as_one_short_line_of_what_can_be_seen() {
+        assert_eq!(clean_title("  Design \n review\t"), Some("Design review".to_owned()));
+        // Text direction and zero-width characters hide what a title says.
+        assert_eq!(
+            clean_title("Pay\u{202E}fdp.exe\u{200B}\u{FEFF}"),
+            Some("Payfdp.exe".to_owned())
+        );
+        assert_eq!(
+            clean_title("1:1\u{0007} with Sam\u{2066}"),
+            Some("1:1 with Sam".to_owned())
+        );
+        assert_eq!(clean_title("\u{200B}\u{2060} \n"), None);
+        assert_eq!(clean_title(""), None);
+        let long = "a".repeat(200);
+        assert_eq!(clean_title(&long).map(|t| t.chars().count()), Some(LONGEST_TITLE));
+        // Cut by characters, never inside one.
+        let hindi = "बैठक ".repeat(40);
+        let kept = clean_title(&hindi).expect("kept");
+        assert!(kept.chars().count() <= LONGEST_TITLE);
+        assert!(!kept.ends_with(' '));
     }
 }

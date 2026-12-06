@@ -147,8 +147,11 @@ pub struct Phone {
     /// Today's steps.
     pub steps: Option<u32>,
     /// When the phone's calendar says the reader is busy, this week: start
-    /// and end only (ADR-0146). Used only with `SignalAllowed { calendar }`.
-    pub busy: Vec<(Timestamp, Timestamp)>,
+    /// and end (ADR-0146), and the event's title when the phone read one
+    /// (ADR-0192). Used only with `SignalAllowed { calendar }`; a title only
+    /// with `SignalAllowed { meeting_titles }` too - see
+    /// [`Session::meetings`], the one place that decides.
+    pub busy: Vec<crate::day::BusyTime>,
     /// The workouts the health store recorded this week (ADR-0174). Used
     /// only with `SignalAllowed { workouts }`.
     pub workouts: Vec<crate::life::Workout>,
@@ -157,6 +160,21 @@ pub struct Phone {
     /// [`Session::what_if`] fills it, from words the reader typed, so it
     /// needs no grant. Never kept.
     pub weighing: Vec<(Timestamp, Timestamp)>,
+}
+
+impl Phone {
+    /// The same phone with every calendar title dropped (ADR-0192), for what
+    /// is kept or leaves: the connector's copy of the day, and the
+    /// home-screen widget's, which is kept on disk and seen without
+    /// choosing to. A reader with names on lends the same day, byte for
+    /// byte, as one with names off.
+    pub fn untitled(&self) -> Phone {
+        let mut phone = self.clone();
+        for busy in &mut phone.busy {
+            busy.title = None;
+        }
+        phone
+    }
 }
 
 /// A change the reader said, offered for one tap (ADR-0165). Nothing in the
@@ -2742,7 +2760,7 @@ impl Session {
                 Vec::new()
             },
             steps: phone.steps.filter(|_| shape.may_read(crate::op::Signal::Steps)),
-            busy: self.busy(phone),
+            busy: self.meetings(phone),
         };
         let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
         // Which tasks came from a note, so their blocks can say so (ADR-0157).
@@ -2942,7 +2960,9 @@ impl Session {
         utc_offset_minutes: i16,
         phone: &Phone,
     ) -> crate::calendar::Calendar {
-        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        // The widget's copy is kept on disk and seen without choosing to: it
+        // says Busy, whatever the reader allowed (ADR-0192, I-87).
+        let plan = self.planned_with(now, utc_offset_minutes, &phone.untitled());
         let open = self.tasks().open();
         let found: Vec<(String, Timestamp)> =
             crate::dates::coming(self.notes(), now, utc_offset_minutes, None)
@@ -2970,14 +2990,40 @@ impl Session {
     /// the calendar to be read (ADR-0146); nothing otherwise, whatever was
     /// sent (rule 4).
     pub fn busy(&self, phone: &Phone) -> Vec<(Timestamp, Timestamp)> {
-        let mut busy = if self.shape().may_read(crate::op::Signal::Calendar) {
-            phone.busy.clone()
+        self.meetings(phone).into_iter().map(|b| (b.from, b.to)).collect()
+    }
+
+    /// The calendar's busy times as the day plans them (ADR-0192): none
+    /// without `SignalAllowed { calendar }`, and each title kept - cleaned
+    /// by [`crate::day::clean_title`] - only with `SignalAllowed {
+    /// meeting_titles }` as well. Whatever the phone sent, this is the only
+    /// place a title gets past. Never written anywhere.
+    pub fn meetings(&self, phone: &Phone) -> Vec<crate::day::BusyTime> {
+        let shape = self.shape();
+        let names = shape.may_read(crate::op::Signal::MeetingTitles);
+        let mut busy: Vec<crate::day::BusyTime> = if shape.may_read(crate::op::Signal::Calendar)
+        {
+            phone
+                .busy
+                .iter()
+                .map(|b| crate::day::BusyTime {
+                    from: b.from,
+                    to: b.to,
+                    title: b
+                        .title
+                        .as_deref()
+                        .filter(|_| names)
+                        .and_then(crate::day::clean_title),
+                })
+                .collect()
         } else {
             Vec::new()
         };
         // What the reader is weighing is their own words, not a signal read
         // (ADR-0173): it takes no grant.
-        busy.extend(phone.weighing.iter().copied());
+        busy.extend(
+            phone.weighing.iter().map(|(from, to)| crate::day::BusyTime::untitled(*from, *to)),
+        );
         busy
     }
 

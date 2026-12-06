@@ -8,7 +8,7 @@
 //! Everything goes through the public session, as a surface would: ops in,
 //! answers out.
 
-use brain_core::day::BlockKind;
+use brain_core::day::{BlockKind, BusyTime};
 use brain_core::ids::{CourseId, ExamId, OpId, TaskId};
 use brain_core::life::Workout;
 use brain_core::op::{
@@ -397,8 +397,10 @@ fn a_class_pushes_the_session_to_after_it() {
 
 #[test]
 fn busy_times_count_only_with_the_readers_yes() {
-    let phone =
-        Phone { busy: vec![(at(MONDAY, 17, 0), at(MONDAY, 19, 0))], ..Phone::default() };
+    let phone = Phone {
+        busy: vec![BusyTime::untitled(at(MONDAY, 17, 0), at(MONDAY, 19, 0))],
+        ..Phone::default()
+    };
     let week = Week::new().on(at(MONDAY, 7, 0), plan(2, 60, (17, 0), (21, 30), false));
     assert_eq!(
         session_start(&week, now(MONDAY, 8, 0), &phone),
@@ -419,8 +421,10 @@ fn the_day_is_built_around_classes_and_busy_times() {
         .on(at(MONDAY, 7, 0), course("c1", "Physics", vec![slot(Weekday::Mon, 9, 0, 60)]))
         .on(at(MONDAY, 7, 1), task("t1", Some(at(MONDAY, 20, 0)), None, 60))
         .on(at(MONDAY, 7, 2), calendar(true));
-    let phone =
-        Phone { busy: vec![(at(MONDAY, 10, 0), at(MONDAY, 10, 30))], ..Phone::default() };
+    let phone = Phone {
+        busy: vec![BusyTime::untitled(at(MONDAY, 10, 0), at(MONDAY, 10, 30))],
+        ..Phone::default()
+    };
     let plan = week.session.day_with(now(MONDAY, 8, 30), IST, &phone);
 
     let class = plan.blocks.iter().find(|b| b.kind == BlockKind::Class).expect("class");

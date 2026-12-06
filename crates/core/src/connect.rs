@@ -306,8 +306,9 @@ pub struct Day {
 ///
 /// Every line is one Today already shows: the same planner, the same week,
 /// the same list. Never the exam's date (ADR-0089: a deadline an assistant
-/// recites becomes a countdown), and never a calendar event's name, which the
-/// core is not told.
+/// recites becomes a countdown), and never a calendar event's name: Today
+/// may show one the reader allowed, but the lent day is planned without it
+/// (ADR-0192, I-87).
 pub fn day(
     session: &Session,
     now: Now,
@@ -319,6 +320,9 @@ pub fn day(
     if !session.shape().may_connect(Connector::Day) {
         return None;
     }
+    // Never a calendar event's name, as the copy promises (ADR-0192, I-87):
+    // the lent day is the same with meeting names on or off.
+    let phone = &phone.untitled();
     let offset = utc_offset_minutes;
     let today = local_day(now.instant(), offset);
     let plan = session.planned_with(now, offset, phone);

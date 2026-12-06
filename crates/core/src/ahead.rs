@@ -96,7 +96,13 @@ pub fn read(
                 .collect();
             let due_today: Vec<String> =
                 due.iter().filter(|(d, _)| d == day).map(|(_, t)| t.clone()).collect();
-            let load = stretches.iter().map(|s| s.minutes).sum();
+            // Two meetings at the same hour fill the hour once (ADR-0192).
+            let spans: Vec<(i64, i64)> =
+                stretches.iter().map(|s| (s.start, s.start + i64::from(s.minutes))).collect();
+            let load = crate::day::merged(&spans)
+                .iter()
+                .map(|(from, to)| u32::try_from(to - from).unwrap_or(0))
+                .sum();
             let midnight =
                 crate::butler::local_instant(*day, 0, utc_offset_minutes).as_millis();
             let minute =
@@ -302,6 +308,23 @@ mod tests {
         assert_eq!(monday.load, 285);
         assert_eq!(ahead.days[1].line, "Nothing planned");
         assert_eq!(ahead.said, "Today is the fullest day; the rest of the week is lighter.");
+    }
+
+    #[test]
+    fn two_meetings_at_the_same_hour_fill_the_day_once() {
+        // Named meetings are drawn one row each (ADR-0192), so two can
+        // overlap; the day is no fuller for it.
+        let blocks = vec![
+            block(MONDAY, BlockKind::Busy, 600, 60),
+            block(MONDAY, BlockKind::Busy, 630, 60),
+            block(MONDAY, BlockKind::Class, 840, 60),
+        ];
+        let plans: Vec<(i64, Plan)> = (0..7)
+            .map(|d| (MONDAY + d, if d == 0 { plan(blocks.clone()) } else { Plan::default() }))
+            .collect();
+        let ahead = read(&plans, &[], MONDAY, 330);
+        assert_eq!(ahead.days[0].load, 90 + 60);
+        assert_eq!(ahead.days[0].stretches.len(), 3, "the strip still draws each one");
     }
 
     #[test]

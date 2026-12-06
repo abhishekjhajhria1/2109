@@ -1782,8 +1782,9 @@ pub enum Connector {
     Notes,
     /// The reader's day as Saekhi plans it (ADR-0175): today's blocks with
     /// their times, the week ahead a line a day, and what falls due in seven
-    /// days - **never** a calendar event's name (the core is never told
-    /// one) and never the exam's date, which ADR-0089 refuses as a countdown.
+    /// days - **never** a calendar event's name (Today may show one the
+    /// reader allowed; the lent day is planned without it, ADR-0192, I-87)
+    /// and never the exam's date, which ADR-0089 refuses as a countdown.
     Day,
 }
 

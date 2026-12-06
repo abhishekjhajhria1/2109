@@ -3,10 +3,11 @@
 //!
 //! Everything a phone reads arrives as one JSON object, `{nights, screen,
 //! apps, steps, busy, workouts}`, and goes into a query as an argument.
-//! Nothing in it is ever written to the log.
+//! Nothing in it is ever written to the log. `busy` is `[{from_ms, to_ms,
+//! title?}]`; a title counts only with meeting names allowed (ADR-0192).
 
 use super::{at, encode, encode_op, nights_from};
-use brain_core::day::AppUse;
+use brain_core::day::{AppUse, BusyTime, LONGEST_TITLE};
 use brain_core::life::Workout;
 use brain_core::op::{ExerciseKind, OpKind, Signal};
 use brain_core::session::{Phone, Session};
@@ -82,7 +83,13 @@ pub fn phone_from(json: &str) -> Result<Phone, String> {
             .into_iter()
             .filter(|b| b.to_ms > b.from_ms && b.to_ms - b.from_ms <= LONGEST_BUSY_MS)
             .take(MOST_BUSY)
-            .map(|b| (Timestamp::from_millis(b.from_ms), Timestamp::from_millis(b.to_ms)))
+            .map(|b| BusyTime {
+                from: Timestamp::from_millis(b.from_ms),
+                to: Timestamp::from_millis(b.to_ms),
+                // Bounded here; cleaned, and kept or dropped, by the core
+                // (`Session::meetings`, ADR-0192).
+                title: b.title.map(|t| t.chars().take(4 * LONGEST_TITLE).collect()),
+            })
             .collect(),
         workouts: raw
             .workouts
@@ -251,7 +258,8 @@ struct PhoneIn {
     apps: Option<Vec<AppIn>>,
     #[serde(default)]
     steps: Option<u32>,
-    /// Busy times from the calendar: start and end, nothing else (ADR-0146).
+    /// Busy times from the calendar: start and end (ADR-0146), and the
+    /// event's title when the phone read one (ADR-0192).
     #[serde(default)]
     busy: Option<Vec<BusyIn>>,
     /// Workouts from the health store: end, length, kind (ADR-0174).
@@ -271,6 +279,9 @@ struct WorkoutIn {
 struct BusyIn {
     from_ms: i64,
     to_ms: i64,
+    /// Missing on an older phone, or one that read no names.
+    #[serde(default)]
+    title: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -369,5 +380,57 @@ mod tests {
             serde_json::json!([{"start": 540, "minutes": 540}])
         );
         assert_eq!(week["days"][1]["work"], serde_json::json!([]), "Tuesday has none");
+    }
+
+    #[test]
+    fn a_meeting_is_drawn_by_name_and_an_older_phone_without_names_still_plans() {
+        let mut session = Session::new();
+        allow(&mut session, "op-1", Signal::Calendar, true);
+        allow(&mut session, "op-2", Signal::MeetingTitles, true);
+        // Monday 2 November 2026 in India, at a local minute.
+        let local = |minute: f64| (20_759.0 * 86_400_000.0) + (minute - 330.0) * 60_000.0;
+        let busy_of = |phone: &str| -> Vec<(String, String)> {
+            let day: Value =
+                serde_json::from_str(&day_with(&session, local(540.0), 330, phone).unwrap())
+                    .unwrap();
+            day["blocks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|b| b["kind"] == "busy")
+                .map(|b| {
+                    (
+                        b["title"].as_str().unwrap().to_owned(),
+                        b["why"].as_str().unwrap().to_owned(),
+                    )
+                })
+                .collect()
+        };
+        let named = format!(
+            r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":"Design review"}}]}}"#,
+            local(660.0),
+            local(690.0)
+        );
+        assert_eq!(
+            busy_of(&named),
+            vec![("Design review".to_owned(), "In your calendar".to_owned())]
+        );
+        let older =
+            format!(r#"{{"busy":[{{"from_ms":{},"to_ms":{}}}]}}"#, local(660.0), local(690.0));
+        assert_eq!(busy_of(&older), vec![("Busy".to_owned(), "In your calendar".to_owned())]);
+        let unnamed = format!(
+            r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":null}}]}}"#,
+            local(660.0),
+            local(690.0)
+        );
+        assert_eq!(busy_of(&unnamed), busy_of(&older));
+        // However long the phone sends it, a name is one short line.
+        let long = format!(
+            r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":"{}"}}]}}"#,
+            local(660.0),
+            local(690.0),
+            "x".repeat(5_000)
+        );
+        assert_eq!(busy_of(&long)[0].0.chars().count(), brain_core::day::LONGEST_TITLE);
     }
 }
