@@ -280,7 +280,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A low evening makes tomorrow lighter",
       "Study mode: a quiet phone for a block you planned",
       "Your week from a timetable photo, an iCal link or a WhatsApp group export",
-      "Plans around your calendar's busy hours, with your yes: start and end only",
+      "Plans around your calendar's busy hours, with your yes; meeting names need a second yes",
       "Your own rules, said once: \u201ckeep Sundays free\u201d",
       "What can wait, when the day won't fit, and never what's due today",
       "What if: a new commitment weighed against your week before you say yes",

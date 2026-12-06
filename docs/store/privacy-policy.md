@@ -1,7 +1,7 @@
 # Saekhi - privacy policy (DRAFT)
 
 > **Draft, written from the code on 18 Oct 2026 (checked against it again on
-> 4 Dec 2026) for the owner to read, correct and publish** (`docs/runbooks/ship-it.md`, stage 3). Nothing here is
+> 4 Dec 2026; meeting names added on 6 Dec 2026) for the owner to read, correct and publish** (`docs/runbooks/ship-it.md`, stage 3). Nothing here is
 > published until the owner puts it on the site. Every bracketed item is the
 > owner's to fill in. If the app changes what leaves the phone, this changes
 > in the same release.
@@ -104,14 +104,23 @@ with what each one sees.
   about is kept, on your phone, with the apps and minutes you set, and
   Android's backup carries them with your settings. Nothing is sent.
 - **Your calendar's busy times**, only if you turned on *Plan around your
-  calendar*: when each event starts and ends, never its name, place or who
-  is there. Read on your phone to plan around and not kept, except today's
+  calendar*: when each event starts and ends, never its place or who is
+  there, and its name only as the next item says. Read on your phone to plan
+  around and not kept, except today's
   still to come: they stay on your phone in the copy the home-screen widgets
   draw from, replaced as the day changes, and while *Messages while you're
   busy* is on they are also kept with its settings, so it knows when you are
   busy, and Android's backup carries them with those settings. An AI app
   connected to *Your day* sees each
   one as Busy, with its time and length.
+- **Your meetings' names**, only if you also turned on *Show meeting names*
+  (under *Plan around your calendar*, and off until you turn it on): each
+  event's name is read on your phone when Saekhi plans your day, and shown
+  only on your own screen - Today's rows and its sentence, and the answer
+  when you ask if you are free. It is never kept and never sent: the
+  home-screen widgets, *Messages while you're busy* and a connected AI app
+  see the event as Busy, and your other devices never see it. Turning off the
+  calendar turns the names off too.
 - **Sleep sensed by the phone**, only if you turned on *No watch? Let the
   phone tell*: Google's Sleep API tells Saekhi when the phone thinks you
   slept. Those times are kept on your phone for fourteen days and deleted

@@ -159,6 +159,30 @@ void main() {
       expect(shown.single['next_title'], '');
     });
 
+    test('a meeting\'s name never reaches the home screen', () async {
+      // **I-87, on the phone's side.** With *Show meeting names* on, Today's
+      // Busy row carries the event's name - and a busy hour has nothing to
+      // press, so the widget's copy, kept on the phone's disk, skips it and
+      // names the next thing that does.
+      final DateTime soon = DateTime.now().add(const Duration(minutes: 20));
+      final DateTime later = soon.add(const Duration(hours: 1));
+      await Glance.show(
+        _view(
+          day: DayView.parse(
+            '{"said":null,"blocks":['
+            '{"kind":"busy","starts_ms":${soon.millisecondsSinceEpoch},'
+            '"minutes":30,"title":"Design review","why":"In your calendar",'
+            '"task":null,"concept":null,"chosen":false},'
+            '{"kind":"task","starts_ms":${later.millisecondsSinceEpoch},'
+            '"minutes":30,"title":"Send the deck","why":"","task":"t-deck",'
+            '"concept":null,"chosen":false}]}',
+          ),
+        ),
+      );
+      expect(shown.single['next_title'], 'Send the deck');
+      expect(shown.single.values.join('|'), isNot(contains('Design review')));
+    });
+
     test('a rest day says so rather than sending nothing', () async {
       // **Not silence.** A widget that emptied itself on a quiet day would
       // read as broken, and the quiet day is the one the reader most needs to

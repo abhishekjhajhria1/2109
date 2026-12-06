@@ -51,6 +51,15 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     'This phone has no scanner. Choose Photo instead.',
   },
   'lib/shell/bar.dart': <String>{'Ask, or add anything'},
+  // The work-hours sheet (ADR-0192), as drawn and approved on 6 Dec 2026:
+  // the week's line on its Settings row is the core's.
+  'lib/sheets/work_hours.dart': <String>{
+    'Ends, next day',
+    'A second shift',
+    'Add a second shift',
+    'No fixed hours',
+    'A shift runs up to 16 hours.',
+  },
   'lib/shell/grow.dart': <String>{},
   'lib/design/paper/say.dart': <String>{},
   'lib/design/paper/kit.dart': <String>{},

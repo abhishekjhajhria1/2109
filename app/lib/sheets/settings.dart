@@ -43,6 +43,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/calendar.dart';
 import '../core/catching.dart';
+import '../core/life.dart' show WorkHours;
 import '../core/link.dart';
 import '../core/party.dart';
 import '../core/glance.dart';
@@ -75,6 +76,7 @@ import '../shell/frames.dart';
 import '../shell/prefs.dart';
 import '../shell/room.dart';
 import 'ward.dart';
+import 'work_hours.dart';
 
 /// Opens Settings: the index, or straight into [at] when a door names one.
 ///
@@ -392,6 +394,10 @@ class SettingsGroupBody extends StatelessWidget {
           // promises.
           DaysRow(days: view.start.days),
           const SizedBox(height: 16),
+          // **When the reader works** (ADR-0192): the core's line for the
+          // week, and the sheet that writes it whole.
+          WorkHoursRow(hours: view.life.workHours),
+          const SizedBox(height: 16),
           _Routine(routine: view.routine),
           // The promise, joined to the record - ADR-0035. Directly under the
           // control it measures, because a mirror somewhere else on the
@@ -473,11 +479,22 @@ class SettingsGroupBody extends StatelessWidget {
             label: 'Plan around your calendar',
             on: view.signals['calendar'] ?? false,
             note:
-                'Your day and your gym sessions go around the events in your '
-                'phone’s calendar. Only when each event starts and ends is '
-                'read - never its name, place or who is there - and nothing '
-                'is kept.',
+                'When each event starts and ends, so nothing is planned on '
+                'top of it. Never its place or who is there, and nothing is '
+                'kept.',
           ),
+          // **Meeting names, their own yes under the calendar's**
+          // (ADR-0192): off until turned on, and gone with the calendar.
+          if (view.signals['calendar'] ?? false)
+            _Signal(
+              signal: 'meeting_titles',
+              label: 'Show meeting names',
+              on: view.signals['meeting_titles'] ?? false,
+              note:
+                  'Each event’s name on Today, read on this phone and never '
+                  'kept. Never sent to a connected app, a widget or another '
+                  'device.',
+            ),
           const SizedBox(height: 16),
           const _Catching(),
           // **Messages while you're busy** (ADR-0182): reading before a tap,
@@ -1037,6 +1054,28 @@ class DaysRow extends StatelessWidget {
   );
 }
 
+/// When the reader works (ADR-0192): the core's line for the week - *Mon to
+/// Fri, 9 to 6*, *No fixed hours* - and a tap to the sheet that changes it.
+/// Never asked is said as that, not drawn as an empty row.
+class WorkHoursRow extends StatelessWidget {
+  const WorkHoursRow({super.key, required this.hours});
+
+  /// The core's record, or null when the reader was never asked.
+  final WorkHours? hours;
+
+  @override
+  Widget build(BuildContext context) => Ledger(
+    children: <Widget>[
+      AppRow(
+        flat: true,
+        title: 'Work hours',
+        subtitle: hours?.said ?? 'Not set',
+        onTap: () => showWorkHours(context, hours),
+      ),
+    ],
+  );
+}
+
 class _Field extends StatelessWidget {
   const _Field({required this.label, required this.child, this.note});
 
@@ -1156,7 +1195,7 @@ class _Routine extends StatelessWidget {
               for (int i = 0; i < _week.length; i++) ...[
                 if (i > 0) const SizedBox(width: 6),
                 Expanded(
-                  child: _DayChip(
+                  child: DayChip(
                     letter: _week[i].$2,
                     wire: _week[i].$1,
                     on: chosen.contains(_week[i].$1),
@@ -1550,9 +1589,11 @@ class _Composition extends StatelessWidget {
   }
 }
 
-/// One day of the week, on or off.
-class _DayChip extends StatelessWidget {
-  const _DayChip({
+/// One day of the week, on or off: the routine's days here, and the days of
+/// the work-hours sheet.
+class DayChip extends StatelessWidget {
+  const DayChip({
+    super.key,
     required this.letter,
     required this.wire,
     required this.on,
@@ -2822,8 +2863,8 @@ class _Signal extends StatelessWidget {
     required this.note,
   });
 
-  /// The core's word: `apps`, `steps`, `calendar`, `sleep`, `workouts` or
-  /// `sleep_sensed`.
+  /// The core's word: `apps`, `steps`, `calendar`, `meeting_titles`,
+  /// `sleep`, `workouts` or `sleep_sensed`.
   final String signal;
   final String label;
   final bool on;

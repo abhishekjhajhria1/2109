@@ -363,8 +363,8 @@ class _BeginState extends State<Begin> {
       BeginStep.rhythm => (
         'Let your phone fill in the rest?',
         'Saekhi can learn when you usually sleep from Health Connect, and '
-            'when you are busy from your calendar - the times only, never '
-            'what the events are. Each can be turned off in Settings.',
+            'when you are busy from your calendar - only when each event '
+            'starts and ends. Each can be turned off in Settings.',
       ),
     };
 
