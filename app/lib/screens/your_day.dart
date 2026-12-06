@@ -1,0 +1,1099 @@
+/// Today, in the new look (ADR-0191): the day as drawn and approved on
+/// 6 Dec 2026.
+///
+/// Top to bottom:
+///
+/// - **the date**, the core's;
+/// - **one sentence** in Bricolage - what is on now and what comes next -
+///   chosen by the clock from the core's `said_from`, and rewriting itself
+///   word by word when it changes ([SayLine]);
+/// - **Day | Week**, two words and one ink marker; a two-finger pinch also
+///   switches, in and out;
+/// - **the rows**: what today already held (four or more fold into one
+///   quiet line), then **now** - bigger, with *Start* when there is
+///   something to start - then **Needs you**, then **Later today**, with the
+///   core's *Free until 4:00* between rows where a stretch is free.
+///
+/// **Calm or Pastel** (Settings, Look): plain rows with a hairline between,
+/// or each row on the soft fill the core named for its kind. Colour is never
+/// the only signal - each filled row says its kind word to a screen reader,
+/// and a done row is struck (I-35).
+///
+/// **A tick writes the op the core named** (`tick`): `TaskDone`,
+/// `ClassMarked` or `ExerciseLogged`, after the pen has drawn it - and only
+/// a done task can be unticked, because only it has an inverse. A row that
+/// cannot be ticked has no tick.
+///
+/// **Once a day the day draws itself to now**: one ink rule grows down the
+/// margin to the now row and the rows arrive as it reaches them (700 ms).
+/// Any touch finishes it. Never under Reduce Motion, in a test or in the
+/// camera.
+///
+/// Every sentence on this screen is the core's except the interface words:
+/// *Day*, *Week*, *Now*, *Start*, *Needs you*, *Later today*, *Earlier*,
+/// *Did you go?* and the empty Needs-you line.
+library;
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+
+import '../core/answers.dart';
+import '../core/brain.dart';
+import '../core/messages.dart';
+import '../core/view.dart';
+import '../design/feel.dart';
+import '../design/motion.dart' show reduced;
+import '../design/paper/kit.dart';
+import '../design/paper/pict.dart';
+import '../design/paper/say.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../sheets/block.dart';
+import '../sheets/concept.dart';
+import '../sheets/practice.dart';
+import '../shell/prefs.dart';
+import 'first_steps.dart';
+import 'needs_you.dart';
+import 'your_week.dart';
+
+/// Writes a tick in place of the core, in a test: `task_done` with `task`
+/// and `done`, or a life op's kind and fields.
+typedef DayWrite = void Function(String kind, Map<String, Object?> fields);
+
+/// The destination.
+class YourDay extends StatefulWidget {
+  const YourDay({
+    super.key,
+    required this.view,
+    this.onReview,
+    this.clock,
+    this.write,
+    this.drawToNow = false,
+    this.messaging,
+  });
+
+  final CoreView view;
+
+  /// Review, pushed over everything from the app's root.
+  final VoidCallback? onReview;
+
+  /// Now; the phone's clock by default, a fixed instant in a test.
+  final DateTime Function()? clock;
+
+  /// The ops, in place of the core, in a test.
+  final DayWrite? write;
+
+  /// Whether the day may draw itself to now on the first open of a day:
+  /// the app says yes; a test and the camera do not.
+  final bool drawToNow;
+
+  /// The phone's messaging, for *While you were busy*'s count.
+  final Messaging? messaging;
+
+  @override
+  State<YourDay> createState() => _YourDayState();
+}
+
+class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
+  /// 0 is the day, 1 the week.
+  late final AnimationController _zoom = AnimationController.unbounded(
+    vsync: this,
+  );
+
+  /// The once-a-day drawing, 0 to 1 over [PaperMs.draw].
+  late final AnimationController _draw = AnimationController(
+    vsync: this,
+    duration: PaperMs.of(PaperMs.draw),
+    value: 1,
+  );
+
+  /// After the drawing: the rows past now fade in.
+  late final AnimationController _after = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+    value: 1,
+  );
+
+  bool _week = false;
+  bool _foldOpen = false;
+
+  /// Rows ticked whose op is waiting for the pen to land, by key.
+  final Map<String, bool> _ticking = <String, bool>{};
+
+  /// The pinch in progress: each finger's start and where it is now.
+  final Map<int, (Offset, Offset)> _fingers = <int, (Offset, Offset)>{};
+  bool _pinched = false;
+
+  /// The day's rows, measured once laid out, for the drawing's rule.
+  final GlobalKey _rows = GlobalKey();
+  final GlobalKey _nowRow = GlobalKey();
+  double _ruleTo = 0;
+
+  Timer? _minute;
+
+  DateTime get _now => widget.clock?.call() ?? DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    // Now moves on: the sentence and the now row follow it, each minute.
+    if (widget.clock == null) {
+      _minute = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeDraw());
+  }
+
+  @override
+  void didUpdateWidget(YourDay old) {
+    super.didUpdateWidget(old);
+    // The core has answered: what was ticked is in the day now.
+    if (!identical(old.view, widget.view)) _ticking.clear();
+  }
+
+  @override
+  void dispose() {
+    _minute?.cancel();
+    _zoom.dispose();
+    _draw.dispose();
+    _after.dispose();
+    super.dispose();
+  }
+
+  // ---- the once-a-day drawing ----
+
+  static String _dayKey(DateTime t) =>
+      '${t.year}-${t.month.toString().padLeft(2, '0')}-'
+      '${t.day.toString().padLeft(2, '0')}';
+
+  void _maybeDraw() {
+    if (!mounted || !widget.drawToNow || reduced(context)) return;
+    final Settings? s = SettingsHost.maybeOf(context);
+    final String today = _dayKey(_now);
+    if (s == null || s.drawnOn == today) return;
+    SettingsHost.set(context, s.copyWith(drawnOn: today));
+    final RenderObject? rows = _rows.currentContext?.findRenderObject();
+    final RenderObject? now = _nowRow.currentContext?.findRenderObject();
+    if (rows is! RenderBox || !rows.hasSize) return;
+    _ruleTo = now is RenderBox && now.hasSize
+        ? now.localToGlobal(Offset.zero, ancestor: rows).dy + 30
+        : rows.size.height;
+    setState(() {
+      _draw.value = 0;
+      _after.value = 0;
+    });
+    _draw.forward().whenComplete(() {
+      if (mounted) _after.forward();
+    });
+  }
+
+  /// Any touch finishes the drawing.
+  void _finishDrawing() {
+    if (_draw.value < 1 || _after.value < 1) {
+      _draw.value = 1;
+      _after.value = 1;
+    }
+  }
+
+  // ---- Day and Week ----
+
+  void _setWeek(bool week) {
+    if (week == _week) return;
+    setState(() => _week = week);
+    if (reduced(context)) {
+      _zoom.value = week ? 1 : 0;
+    } else {
+      springTo(_zoom, week ? 1 : 0, PaperSprings.zoom);
+    }
+  }
+
+  void _pointerDown(PointerDownEvent e) {
+    _finishDrawing();
+    _fingers[e.pointer] = (e.position, e.position);
+    if (_fingers.length == 2) _pinched = false;
+  }
+
+  void _pointerMove(PointerMoveEvent e) {
+    final (Offset, Offset)? f = _fingers[e.pointer];
+    if (f == null) return;
+    _fingers[e.pointer] = (f.$1, e.position);
+    if (_fingers.length != 2 || _pinched) return;
+    final List<(Offset, Offset)> two = _fingers.values.toList();
+    final double was = (two[0].$1 - two[1].$1).distance;
+    final double is_ = (two[0].$2 - two[1].$2).distance;
+    if (was < 1) return;
+    final double ratio = is_ / was;
+    // Pinched in: zoom out to the week. Spread: back to the day.
+    if (ratio < 0.8) {
+      _pinched = true;
+      _setWeek(true);
+    } else if (ratio > 1.25) {
+      _pinched = true;
+      _setWeek(false);
+    }
+  }
+
+  void _pointerUp(PointerEvent e) => _fingers.remove(e.pointer);
+
+  // ---- ticks ----
+
+  static String _key(DayBlock b) =>
+      b.task ?? '${b.kind}-${b.starts.millisecondsSinceEpoch}';
+
+  void _write(String kind, Map<String, Object?> fields) {
+    final DayWrite? given = widget.write;
+    if (given != null) {
+      given(kind, fields);
+      return;
+    }
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    try {
+      host.act((Brain b) {
+        if (kind == 'task_done') {
+          b.markTask(
+            fields['task']! as String,
+            fields['done'] == true,
+            DateTime.now(),
+          );
+        } else {
+          b.lifeOp(kind, fields);
+        }
+      });
+    } on BrainError {
+      return;
+    }
+  }
+
+  /// The op a tick on [b] writes, as the core named it.
+  (String, Map<String, Object?>)? _tickOp(DayBlock b, bool done) =>
+      switch (b.tick) {
+        'task_done' when b.task != null => (
+          'task_done',
+          <String, Object?>{'task': b.task, 'done': done},
+        ),
+        'class_marked' when b.course != null && done => (
+          'class_marked',
+          <String, Object?>{'course': b.course, 'attended': true},
+        ),
+        'exercise_logged' when done => (
+          'exercise_logged',
+          <String, Object?>{'minutes': b.minutes},
+        ),
+        _ => null,
+      };
+
+  void _tick(DayBlock b, bool done) {
+    final (String, Map<String, Object?>)? op = _tickOp(b, done);
+    if (op == null) return;
+    final String key = _key(b);
+    setState(() => _ticking[key] = done);
+    if (done) Feel.done();
+    // The day re-sorts once the stroke has landed.
+    void write() {
+      if (!mounted) return;
+      _write(op.$1, op.$2);
+    }
+
+    if (reduced(context) || widget.write != null) {
+      write();
+    } else {
+      Timer(const Duration(milliseconds: 300), write);
+    }
+  }
+
+  // ---- opening ----
+
+  void _open(BuildContext row, DayBlock b, Color? fill) => showBlock(
+    row,
+    b,
+    from: fill,
+    onReview: widget.onReview,
+    write: widget.write == null
+        ? null
+        : (String kind, Map<String, Object?> f) => widget.write!(kind, f),
+  );
+
+  void _start(DayBlock b) {
+    switch (b.kind) {
+      case 'review':
+        widget.onReview?.call();
+      case 'learn' when b.concept != null:
+        showConcept(context, b.concept!);
+      case 'practice' when b.skill != null:
+        showSkill(context, b.skill!);
+    }
+  }
+
+  // ---- drawing the page ----
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final MediaQueryData mq = MediaQuery.of(context);
+    final double gutter = PaperSpace.gutterFor(mq.size.width);
+    final DateTime now = _now;
+    // The day's sentence by the clock; when the rest of the day has nothing
+    // to say - day one, or after the last thing - the core's lead stands
+    // (*"Your day is clear."*), as it did on the old Today. Both are the
+    // core's words: this only chooses between them.
+    final String daySaid = widget.view.day.saidAt(now) ?? '';
+    final bool leadStands = !_week && daySaid.isEmpty;
+    final String said = _week
+        ? widget.view.ahead.said
+        : leadStands
+        ? widget.view.today.headline
+        : daySaid;
+
+    final Widget head = Padding(
+      padding: EdgeInsets.fromLTRB(gutter, mq.padding.top + 22, gutter, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 20),
+            child: Text(
+              widget.view.ward.date,
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (said.isNotEmpty) Semantics(header: true, child: SayLine(said)),
+          // After the last thing - after bed, most often - the planner places
+          // nothing, and cards still due would have no way in from Today; the
+          // old Today always had one. So when the lead stands and cards are
+          // due, *Start* stands under it.
+          if (leadStands &&
+              widget.view.today.dueCards > 0 &&
+              widget.onReview != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: InkButton(label: 'Start', onTap: widget.onReview),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Semantics(
+              label: _week ? 'Showing the week' : 'Showing the day',
+              child: MarkedWords(
+                words: const <String>['Day', 'Week'],
+                chosen: _week ? 1 : 0,
+                onChoose: (int i) => _setWeek(i == 1),
+                style: PaperType.body.copyWith(
+                  fontWeight: FontWeight.w500,
+                  fontVariations: const <FontVariation>[
+                    FontVariation('wght', 500),
+                  ],
+                ),
+                height: 44,
+                markerFromBottom: 6,
+                firstFlush: true,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Listener(
+      onPointerDown: _pointerDown,
+      onPointerMove: _pointerMove,
+      onPointerUp: _pointerUp,
+      onPointerCancel: _pointerUp,
+      child: ColoredBox(
+        color: p.ground,
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: <Widget>[
+            SliverToBoxAdapter(child: head),
+            SliverToBoxAdapter(
+              child: AnimatedBuilder(
+                animation: _zoom,
+                builder: (BuildContext context, Widget? _) {
+                  final double z = _zoom.value.clamp(0.0, 1.0);
+                  final bool showWeek = z >= 0.5;
+                  final double o = showWeek ? (z - 0.5) * 2 : 1 - z * 2;
+                  final double scale = showWeek
+                      ? 1.04 - 0.04 * (z - 0.5) * 2
+                      : 1 - 0.04 * z * 2;
+                  return Opacity(
+                    opacity: o.clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.topCenter,
+                      child: showWeek
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: YourWeek(
+                                ahead: widget.view.ahead,
+                                onToday: () => _setWeek(false),
+                              ),
+                            )
+                          : _dayBody(context, now, gutter),
+                    ),
+                  );
+                },
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: mq.padding.bottom + 32)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dayBody(BuildContext context, DateTime now, double gutter) {
+    final Paper p = Paper.of(context);
+    final DayView day = widget.view.day;
+    final bool pastel =
+        (SettingsHost.maybeOf(context)?.rows ?? RowColour.calm) ==
+        RowColour.pastel;
+
+    DateTime endOf(DayBlock b) =>
+        b.ends ?? b.starts.add(Duration(minutes: b.minutes));
+    final List<DayBlock> blocks = day.blocks;
+    final int fi = blocks.indexWhere((DayBlock b) => endOf(b).isAfter(now));
+    final bool live = fi >= 0 && !blocks[fi].starts.isAfter(now);
+
+    // What today already held, then any planned block whose time has gone.
+    final List<Earlier> held = <Earlier>[
+      ...day.earlier,
+      for (int i = 0; i < (fi < 0 ? blocks.length : fi); i++)
+        Earlier(block: blocks[i], mark: 'passed'),
+    ];
+    final List<Earlier> foldable = held
+        .where((Earlier e) => e.mark != 'asked')
+        .toList();
+    final bool fold = !_foldOpen && foldable.length >= 4;
+
+    final List<Widget> rows = <Widget>[];
+    int index = 0;
+    bool folded = false;
+    for (final Earlier e in held) {
+      if (fold && e.mark != 'asked') {
+        if (!folded) {
+          folded = true;
+          rows.add(
+            _reveal(
+              index++,
+              _Fold(
+                at: foldable.first.block.starts,
+                titles: <String>[
+                  for (final Earlier f in foldable) f.block.title,
+                ],
+                gutter: gutter,
+                onTap: () => setState(() => _foldOpen = true),
+              ),
+            ),
+          );
+        }
+        continue;
+      }
+      final String key = _key(e.block);
+      final bool done = _ticking[key] ?? e.mark == 'done';
+      rows.add(
+        _reveal(
+          index++,
+          _Row(
+            block: e.block,
+            pastel: pastel,
+            gutter: gutter,
+            past: true,
+            done: done,
+            asks: e.mark == 'asked' && !done,
+            onTick: _heldTick(e, done),
+            onOpen: (BuildContext c, Color? fill) => _open(c, e.block, fill),
+          ),
+        ),
+      );
+    }
+
+    if (fi >= 0) {
+      final DayBlock b = blocks[fi];
+      final String key = _key(b);
+      final bool done = _ticking[key] ?? false;
+      final bool starts =
+          !done &&
+          (b.kind == 'review' ||
+              (b.kind == 'learn' && b.concept != null) ||
+              (b.kind == 'practice' && b.skill != null));
+      for (final FreeStretch f in day.free) {
+        if (!f.until.isAfter(b.starts) && f.until.isAfter(now)) {
+          // A free stretch before now's row, already begun, still ahead.
+          if (!f.from.isAfter(now) || f.from.isBefore(b.starts)) {
+            rows.add(_reveal(index++, _Free(f: f, gutter: gutter)));
+          }
+        }
+      }
+      rows.add(
+        _reveal(
+          index++,
+          KeyedSubtree(
+            key: _nowRow,
+            child: _Row(
+              block: b,
+              pastel: pastel,
+              gutter: gutter,
+              focus: true,
+              live: live,
+              done: done,
+              onTick: b.tick == null ? null : () => _tick(b, !done),
+              onOpen: (BuildContext c, Color? fill) => _open(c, b, fill),
+              act: starts
+                  ? InkButton(label: 'Start', onTap: () => _start(b))
+                  : null,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final int upto = index;
+    rows.add(_later(upto, _NeedsYou(view: widget.view, gutter: gutter)));
+
+    final List<DayBlock> later = fi < 0
+        ? const <DayBlock>[]
+        : blocks.sublist(fi + 1);
+    if (later.isNotEmpty) {
+      rows.add(
+        _later(
+          upto,
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: PaperLabel('Later today', gutter: gutter),
+          ),
+        ),
+      );
+      DateTime from = blocks[fi].starts;
+      for (final DayBlock b in later) {
+        for (final FreeStretch f in day.free) {
+          if (f.from.isAfter(from) &&
+              !f.until.isAfter(b.starts) &&
+              f.from.isBefore(b.starts)) {
+            rows.add(_later(upto, _Free(f: f, gutter: gutter)));
+          }
+        }
+        from = b.starts;
+        final String key = _key(b);
+        final bool done = _ticking[key] ?? false;
+        rows.add(
+          _later(
+            upto,
+            _Row(
+              block: b,
+              pastel: pastel,
+              gutter: gutter,
+              done: done,
+              onTick: b.tick == null ? null : () => _tick(b, !done),
+              onOpen: (BuildContext c, Color? fill) => _open(c, b, fill),
+            ),
+          ),
+        );
+      }
+    }
+
+    final List<FirstStep> steps = widget.view.firstSteps;
+    return Stack(
+      children: <Widget>[
+        Column(
+          key: _rows,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            if (steps.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 8),
+                child: FirstSteps(steps: steps),
+              ),
+            const SizedBox(height: 6),
+            ...rows,
+          ],
+        ),
+        // The drawing's rule, down the margin to now.
+        AnimatedBuilder(
+          animation: _draw,
+          builder: (BuildContext context, Widget? _) {
+            final double t = _draw.value;
+            if (t >= 1 || _ruleTo <= 0) return const SizedBox.shrink();
+            final double eased = t * t * (3 - 2 * t);
+            return Positioned(
+              left: gutter / 2 - 1,
+              top: 0,
+              width: 2,
+              height: _ruleTo * eased,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: p.ink,
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// The tap on a held row's tick: an unmarked class or a passed row can be
+  /// ticked from here; a done task can be taken back; a mark or a logged
+  /// session stands, its tick drawn and still.
+  VoidCallback? _heldTick(Earlier e, bool done) {
+    if (e.block.tick == null) return null;
+    if (e.mark == 'asked' || e.mark == 'passed') {
+      return done ? null : () => _tick(e.block, true);
+    }
+    return e.untick ? () => _tick(e.block, !done) : null;
+  }
+
+  /// A row up to now, arriving as the drawing's rule reaches it.
+  Widget _reveal(int i, Widget child) => AnimatedBuilder(
+    animation: _draw,
+    builder: (BuildContext context, Widget? child) {
+      final double t = _draw.value;
+      if (t >= 1) return child!;
+      final double eased = t * t * (3 - 2 * t);
+      // Spread over the rule's run; each row takes its share to arrive.
+      final double at = (i + 0.5) / math.max(1, i + 2);
+      final double o = ((eased - at * 0.8) / 0.2).clamp(0.0, 1.0);
+      return Opacity(
+        opacity: o,
+        child: Transform.translate(
+          offset: Offset(0, 4 * (1 - o)),
+          child: child,
+        ),
+      );
+    },
+    child: child,
+  );
+
+  /// A row past now, fading in once the drawing is done.
+  Widget _later(int _, Widget child) => AnimatedBuilder(
+    animation: _after,
+    builder: (BuildContext context, Widget? child) => _after.value >= 1
+        ? child!
+        : Opacity(opacity: _after.value, child: child),
+    child: child,
+  );
+}
+
+/// `8:00`, `11:30`: the time column, as drawn - the day's order says the
+/// rest.
+String _column(DateTime t) {
+  final int h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  return '$h:${t.minute.toString().padLeft(2, '0')}';
+}
+
+/// The time column's width at this reader's size.
+double _columnWidth(BuildContext context) {
+  final bool narrow = MediaQuery.sizeOf(context).width <= PaperSpace.narrow;
+  return MediaQuery.textScalerOf(context).scale(PaperSize.small) *
+      (narrow ? PaperSpace.timeColumnNarrow : PaperSpace.timeColumn);
+}
+
+double _gap(BuildContext context) =>
+    MediaQuery.sizeOf(context).width <= PaperSpace.narrow
+    ? PaperSpace.columnGapNarrow
+    : PaperSpace.columnGap;
+
+/// One row of the day.
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.block,
+    required this.pastel,
+    required this.gutter,
+    required this.onOpen,
+    this.focus = false,
+    this.live = false,
+    this.past = false,
+    this.done = false,
+    this.asks = false,
+    this.onTick,
+    this.act,
+  });
+
+  final DayBlock block;
+  final bool pastel;
+  final double gutter;
+  final bool focus;
+  final bool live;
+  final bool past;
+  final bool done;
+
+  /// A class over and unmarked: *Did you go?*
+  final bool asks;
+  final VoidCallback? onTick;
+  final void Function(BuildContext row, Color? fill) onOpen;
+
+  /// *Start*, on the now row.
+  final Widget? act;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final Color? fill = p.fill(block.fill);
+    final bool onFill = pastel && fill != null;
+    final String time = focus && live ? 'Now' : _column(block.starts);
+    final String? sub = asks ? 'Did you go?' : (focus ? block.why : null);
+
+    final TextStyle title = focus
+        ? PaperType.focus.copyWith(color: p.ink)
+        : past
+        ? PaperType.body.copyWith(color: done ? p.inkFaint : p.inkSoft)
+        : PaperType.body.copyWith(
+            color: p.ink,
+            fontWeight: FontWeight.w500,
+            fontVariations: const <FontVariation>[FontVariation('wght', 500)],
+          );
+    final Color faint = onFill ? p.inkSoft : p.inkFaint;
+
+    // I-35: the kind word, the time, and whether it is done or now - never
+    // the fill alone.
+    final String label = <String>[
+      block.title,
+      if (focus && live) 'now' else _column(block.starts),
+      ?block.fillWord,
+      if (done) 'done',
+      if (sub != null && sub.isNotEmpty) sub,
+    ].join(', ');
+
+    return Builder(
+      builder: (BuildContext row) => Stack(
+        children: <Widget>[
+          // Pastel's fill, or Calm's hairline: one cross-fades into the
+          // other when the setting changes.
+          Positioned.fill(
+            left: PaperSpace.fillInset,
+            right: PaperSpace.fillInset,
+            top: PaperSpace.fillGap,
+            bottom: PaperSpace.fillGap,
+            child: AnimatedOpacity(
+              opacity: onFill ? 1 : 0,
+              duration: PaperMs.of(PaperMs.rows),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: fill ?? p.ground,
+                  borderRadius: BorderRadius.circular(PaperRadius.fill),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: gutter,
+            right: gutter,
+            bottom: 0,
+            height: 1,
+            child: AnimatedOpacity(
+              opacity: pastel ? 0 : 1,
+              duration: PaperMs.of(PaperMs.rows),
+              child: ColoredBox(color: p.hairline),
+            ),
+          ),
+          PaperPress(
+            fill: true,
+            onTap: () => onOpen(row, onFill ? fill : null),
+            label: label,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  gutter,
+                  focus ? 17 : 14,
+                  gutter - 11,
+                  focus ? 18 : 14,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    SizedBox(
+                      width: _columnWidth(context),
+                      child: ExcludeSemantics(
+                        child: Text(
+                          time,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: focus
+                              ? PaperType.time.copyWith(
+                                  color: p.ink,
+                                  fontWeight: FontWeight.w600,
+                                  fontVariations: const <FontVariation>[
+                                    FontVariation('wght', 600),
+                                  ],
+                                  height: 1.3,
+                                )
+                              : PaperType.time.copyWith(color: faint),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: _gap(context)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          // The row's label already says the title and
+                          // the line under it; only Start stays its own.
+                          ExcludeSemantics(
+                            child: block.tick != null
+                                ? StruckTitle(
+                                    text: block.title,
+                                    struck: done,
+                                    style: title,
+                                  )
+                                : Text(block.title, style: title),
+                          ),
+                          if (sub != null && sub.isNotEmpty)
+                            ExcludeSemantics(
+                              child: Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Text(
+                                  sub,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PaperType.small.copyWith(
+                                    color: asks ? p.ink : faint,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (act != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: act,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (block.tick != null)
+                      Transform.translate(
+                        offset: Offset(0, focus ? -9 : -10),
+                        child: PenTick(
+                          done: done,
+                          onTap: onTick,
+                          label: done
+                              ? '${block.title}, done'
+                              : asks
+                              ? '${block.title}, mark as attended'
+                              : '${block.title}, mark as done',
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 44),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Four or more rows already held, folded into one quiet line.
+class _Fold extends StatelessWidget {
+  const _Fold({
+    required this.at,
+    required this.titles,
+    required this.gutter,
+    required this.onTap,
+  });
+
+  final DateTime at;
+  final List<String> titles;
+  final double gutter;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final TextStyle faint = PaperType.small.copyWith(color: p.inkFaint);
+    return PaperPress(
+      fill: true,
+      onTap: onTap,
+      label: 'Earlier: ${titles.join(', ')}. Show them',
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(gutter, 12, gutter - 2, 12),
+        child: Row(
+          children: <Widget>[
+            SizedBox(
+              width: _columnWidth(context),
+              child: Text(
+                _column(at),
+                style: PaperType.time.copyWith(color: p.inkFaint),
+              ),
+            ),
+            SizedBox(width: _gap(context)),
+            Expanded(
+              child: Text.rich(
+                TextSpan(
+                  children: <InlineSpan>[
+                    TextSpan(
+                      text: 'Earlier  ',
+                      style: TextStyle(color: p.inkSoft),
+                    ),
+                    TextSpan(text: titles.join(', ')),
+                  ],
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: faint,
+              ),
+            ),
+            Transform.rotate(
+              angle: math.pi / 2,
+              child: PenView(PenMarks.chevron, color: p.inkFaint),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// *Free until 4:00*: a stretch with nothing planned, in the core's words.
+class _Free extends StatelessWidget {
+  const _Free({required this.f, required this.gutter});
+
+  final FreeStretch f;
+  final double gutter;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final TextStyle faint = PaperType.small.copyWith(color: p.inkFaint);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(gutter, 10, gutter, 10),
+      child: Row(
+        children: <Widget>[
+          SizedBox(
+            width: _columnWidth(context),
+            child: Text(
+              _column(f.from),
+              style: PaperType.time.copyWith(color: p.inkFaint),
+            ),
+          ),
+          SizedBox(width: _gap(context)),
+          Expanded(child: Text(f.said, style: faint)),
+        ],
+      ),
+    );
+  }
+}
+
+/// *Needs you*: up to four kinds of thing waiting on a tap, each opening the
+/// one sheet that holds them all (ADR-0184).
+class _NeedsYou extends StatelessWidget {
+  const _NeedsYou({required this.view, required this.gutter});
+
+  final CoreView view;
+  final double gutter;
+
+  static Pict _pictFor(String kind) => switch (kind) {
+    'While you were busy' => Picts.bubble,
+    "What's in the way" => Picts.flag,
+    'What can wait' => Picts.calendar,
+    _ => Picts.note,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final Messaging? m = CoreHost.maybeActOn(context)?.messaging;
+    if (m == null) return _build(context, 0);
+    return ListenableBuilder(
+      listenable: m,
+      builder: (BuildContext c, _) => _build(c, m.digest?.rows.length ?? 0),
+    );
+  }
+
+  Widget _build(BuildContext context, int busy) {
+    final Paper p = Paper.of(context);
+    final List<(String, int)> kinds = needsYou(
+      context,
+      view,
+      busy: busy,
+    ).take(4).toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Semantics(
+            header: true,
+            child: PaperLabel('Needs you', gutter: gutter),
+          ),
+          if (kinds.isEmpty)
+            Padding(
+              padding: EdgeInsets.fromLTRB(gutter, 16, gutter, 16),
+              child: Row(
+                children: <Widget>[
+                  SizedBox(
+                    width: _columnWidth(context),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: PictView(Picts.clear, size: 26, color: p.ink),
+                    ),
+                  ),
+                  SizedBox(width: _gap(context)),
+                  Expanded(
+                    child: Text(
+                      'Nothing waits on you. Anything new will be here.',
+                      style: PaperType.small.copyWith(color: p.inkFaint),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          for (final (String kind, int n) in kinds)
+            PaperPress(
+              fill: true,
+              onTap: () => showNeedsYou(context),
+              label: '$kind, $n',
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 13),
+                child: Row(
+                  children: <Widget>[
+                    SizedBox(
+                      width: _columnWidth(context),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: PictView(
+                          _pictFor(kind),
+                          size: PaperSpace.picture,
+                          color: p.ink,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: _gap(context)),
+                    Expanded(
+                      child: Text(
+                        kind,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: PaperType.body.copyWith(
+                          color: p.ink,
+                          fontWeight: FontWeight.w500,
+                          fontVariations: const <FontVariation>[
+                            FontVariation('wght', 500),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$n',
+                      style: PaperType.time.copyWith(color: p.inkSoft),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

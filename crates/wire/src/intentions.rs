@@ -154,6 +154,12 @@ pub(crate) struct IntentionDto {
     deadline: bool,
     /// Whether it opened with *remind me*, *remember to* and the like.
     marked: bool,
+    /// When it is, said under the title in Ask's reading (ADR-0191):
+    /// `Today, 6:00 pm`, `By Friday`. Null when no day or time was said.
+    /// Not `line`: a note's row flattens this beside its own `line`.
+    when: Option<String>,
+    /// The one button that keeps it: `Add to your list`.
+    go: &'static str,
 }
 
 impl IntentionDto {
@@ -166,6 +172,8 @@ impl IntentionDto {
             all_day: intention.day.is_some() && intention.minutes.is_none(),
             deadline: intention.deadline,
             marked: intention.marked,
+            when: intention.when_said(now),
+            go: "Add to your list",
         }
     }
 }

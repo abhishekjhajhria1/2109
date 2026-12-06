@@ -21,6 +21,7 @@ import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart'
@@ -52,7 +53,7 @@ void main() {
     );
     expect(
       barFor(chosen: true, arriving: false),
-      <Dest>[Dest.ask, Dest.today, Dest.path, Dest.you],
+      <Dest>[Dest.today, Dest.path, Dest.you],
       reason:
           'the Map arrives with the syllabus it draws, never by being '
           'earned: it used to wait for twenty lit concepts',
@@ -476,11 +477,12 @@ void main() {
   });
 
   testWidgets(
-    "Today's painting stands under the status bar, and the ground comes back as it scrolls away",
+    'on Today nothing sits under the clock: solid ground, scrolled or not (I-86)',
     (WidgetTester tester) async {
-      // ADR-0095: Today's hero is a sky painted up behind the clock, so the
-      // bar's ground stays off it; every other destination keeps its ground,
-      // and so does Today the moment a row would pass under the icons.
+      // ADR-0191 supersedes I-67: the new Today has no painting behind the
+      // clock, so the inset is the page's own ground, solid, with a short
+      // fade under it - at the top and while rows scroll under. Path and
+      // You keep their own band until they convert.
       await _shell(
         tester,
         build: (BuildContext context, Dest dest) => dest == Dest.today
@@ -492,19 +494,17 @@ void main() {
               )
             : _Marker(dest: dest),
       );
-      expect(_statusGround(), findsNothing, reason: 'the painting is there');
+      expect(_paperBand(), findsOneWidget, reason: 'at the top');
+      expect(_statusGround(), findsNothing);
 
       await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
-      expect(_statusGround(), findsOneWidget, reason: 'rows pass under it now');
-
-      await tester.drag(find.byType(ListView), const Offset(0, 1200));
-      await tester.pumpAndSettle();
-      expect(_statusGround(), findsNothing, reason: 'back at the top');
+      expect(_paperBand(), findsOneWidget, reason: 'rows pass under it');
 
       await tester.tap(find.text('Path'));
       await tester.pumpAndSettle();
-      expect(_statusGround(), findsOneWidget, reason: 'every other screen');
+      expect(_statusGround(), findsOneWidget, reason: 'Path keeps its band');
+      expect(_paperBand(), findsNothing);
     },
   );
   testWidgets(
@@ -543,6 +543,20 @@ Finder _statusGround() => find.byWidgetPredicate((Widget w) {
   return g is LinearGradient &&
       g.colors.length == 2 &&
       g.colors.first == Palette.light.ground.withValues(alpha: 0.72);
+});
+
+/// Today's ground under the status bar since ADR-0191: the page's own
+/// ground, solid for the whole inset, then gone.
+Finder _paperBand() => find.byWidgetPredicate((Widget w) {
+  if (w is! DecoratedBox) return false;
+  final Decoration d = w.decoration;
+  if (d is! BoxDecoration) return false;
+  final Gradient? g = d.gradient;
+  return g is LinearGradient &&
+      g.colors.length == 3 &&
+      g.colors[0] == Paper.light.ground &&
+      g.colors[1] == Paper.light.ground &&
+      g.colors[2].a == 0;
 });
 
 /// Every label in the semantics tree, in the order a screen reader walks them.

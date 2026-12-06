@@ -36,7 +36,7 @@ void main() {
 
       // In, with a clear day and first steps in their words: no timetable
       // (they named no course), and something to get better at, not learn.
-      expect(find.text('Your day is clear.'), findsOneWidget);
+      expect(find.bySemanticsLabel('Your day is clear.'), findsOneWidget);
       expect(find.text('Keep one thing'), findsOneWidget);
       expect(find.text('Pick something to get better at'), findsOneWidget);
       expect(find.text('Add your timetable'), findsNothing);

@@ -71,6 +71,17 @@ fn remind_me_to_is_read_into_a_title_and_a_time() {
 }
 
 #[test]
+fn the_reading_says_when_and_its_one_button_in_the_cores_words() {
+    // ADR-0191: Ask's reading draws these as given; the app builds no
+    // sentence of its own.
+    let call = read("remind me to call Mum tomorrow at 6 pm");
+    assert_eq!(call["when"], "Tomorrow, 6:00 pm");
+    assert_eq!(call["go"], "Add to your list");
+    assert_eq!(read("submit the form by Friday")["when"], "By Friday");
+    assert!(read("Call the bank")["when"].is_null(), "no day said, no when");
+}
+
+#[test]
 fn the_task_it_makes_is_one_the_phone_rings_for() {
     let mut session = Session::new();
     let op = brain_wire::intentions::intention_task_op(

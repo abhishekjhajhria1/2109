@@ -71,6 +71,7 @@ import 'compose.dart';
 import 'share.dart';
 import 'assistant.dart';
 import 'words.dart';
+import '../shell/frames.dart';
 import '../shell/prefs.dart';
 import '../shell/room.dart';
 import 'ward.dart';
@@ -222,6 +223,7 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('What you copy', SettingsGroup.signals, 'clipboard catching'),
       ('Adapting to you', SettingsGroup.learns, 'observing fit curve model'),
       ('Theme', SettingsGroup.look, 'dark light dusk night colour'),
+      ('Row colour', SettingsGroup.look, 'calm pastel fill rows day colour'),
       ('The sky', SettingsGroup.look, 'stars constellation stream'),
       ('How it speaks', SettingsGroup.look, 'tone plain warm roast voice'),
       ('What Today shows', SettingsGroup.look, 'bands compose today'),
@@ -496,6 +498,16 @@ class SettingsGroupBody extends StatelessWidget {
         // op, because it belongs in the log beside the sentences it changed.
         SettingsGroup.look => <Widget>[
           const _Field(label: 'Theme', child: ThemePicker()),
+          const SizedBox(height: 16),
+          // **Calm or Pastel** (ADR-0191): how the phone shows the day, so
+          // a setting and not an op.
+          const _Field(
+            label: 'Row colour',
+            note:
+                'Pastel puts each row of your day on a soft colour by kind, '
+                'with its word beside it.',
+            child: RowColourPicker(),
+          ),
           const SizedBox(height: 16),
           const _Field(
             label: 'Background',
@@ -2883,6 +2895,7 @@ class _Speed extends StatelessWidget {
     if (host == null) return const SizedBox.shrink();
     final List<CoreCost> costs = host.costs();
     if (costs.isEmpty) return const SizedBox.shrink();
+    final FrameMeter frames = FrameMeter.instance;
     CoreCost? open;
     final List<CoreCost> answers = <CoreCost>[];
     for (final CoreCost c in costs) {
@@ -2906,6 +2919,27 @@ class _Speed extends StatelessWidget {
                 flat: true,
                 title: 'Opening everything you have',
                 subtitle: _ms(open.totalUs),
+                chevron: false,
+              ),
+            // The redo is judged on this phone (ADR-0191): late frames and
+            // the last tap, counted by the engine, not guessed.
+            if (frames.frames > 0)
+              AppRow(
+                flat: true,
+                title: 'Frames that came late',
+                subtitle:
+                    '${frames.late} of ${frames.frames} over '
+                    '${_ms(frames.budgetUs)} · slowest ${_ms(frames.worstUs)}',
+                subtitleLines: 2,
+                chevron: false,
+              ),
+            if (frames.lastTapUs > 0)
+              AppRow(
+                flat: true,
+                title: 'Your last tap, to the screen',
+                subtitle:
+                    '${_ms(frames.lastTapUs)} · '
+                    'slowest ${_ms(frames.worstTapUs)}',
                 chevron: false,
               ),
             if (host.refreshes > 0)

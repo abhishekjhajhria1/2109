@@ -3356,6 +3356,9 @@ class DayView {
     this.canWait = const <Waiting>[],
     this.canWaitSaid,
     this.ruleSaid,
+    this.saidFrom = const <SaidFrom>[],
+    this.free = const <FreeStretch>[],
+    this.earlier = const <Earlier>[],
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3397,7 +3400,57 @@ class DayView {
       ],
       canWaitSaid: _maybe(m, 'can_wait_said'),
       ruleSaid: _maybe(m, 'rule_said'),
+      saidFrom: <SaidFrom>[
+        for (final Object? row
+            in (m['said_from'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _instant(row['from_ms']) != null &&
+              _str(row, 'said').isNotEmpty)
+            SaidFrom(from: _instant(row['from_ms'])!, said: _str(row, 'said')),
+      ],
+      free: <FreeStretch>[
+        for (final Object? row in (m['free'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _instant(row['from_ms']) != null &&
+              _instant(row['until_ms']) != null)
+            FreeStretch(
+              from: _instant(row['from_ms'])!,
+              until: _instant(row['until_ms'])!,
+              said: _str(row, 'said'),
+            ),
+      ],
+      earlier: <Earlier>[
+        for (final Object? row in (m['earlier'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            Earlier(
+              block: DayBlock.from(row),
+              mark: _str(row, 'mark'),
+              untick: row['untick'] == true,
+            ),
+      ],
     );
+  }
+
+  /// What is on now and what comes next, from each instant it changes
+  /// (ADR-0191), in time order.
+  final List<SaidFrom> saidFrom;
+
+  /// Stretches of 75 minutes or more with nothing planned, each in the
+  /// core's words: *Free until 4:00*.
+  final List<FreeStretch> free;
+
+  /// What today already held, in time order: done, marked, asked about or
+  /// passed.
+  final List<Earlier> earlier;
+
+  /// The sentence for [now], as the core says to choose it: the last whose
+  /// start has come; before any has, [said].
+  String? saidAt(DateTime now) {
+    String? out = said;
+    for (final SaidFrom s in saidFrom) {
+      if (!s.from.isAfter(now)) out = s.said;
+    }
+    return out;
   }
 
   /// What can wait (ADR-0169): tasks a full day has no room for, each with
@@ -3442,6 +3495,45 @@ class DayView {
   bool get isEmpty => blocks.isEmpty && said == null;
 }
 
+/// One sentence about the day, and when it starts to hold (ADR-0191).
+class SaidFrom {
+  const SaidFrom({required this.from, required this.said});
+
+  final DateTime from;
+
+  /// *Ratios review now, then Physics at 11.* The core's.
+  final String said;
+}
+
+/// A stretch with nothing planned, 75 minutes or more (ADR-0191).
+class FreeStretch {
+  const FreeStretch({
+    required this.from,
+    required this.until,
+    required this.said,
+  });
+
+  final DateTime from;
+  final DateTime until;
+
+  /// *Free until 4:00*, as the core words it.
+  final String said;
+}
+
+/// A row today already held (ADR-0191).
+class Earlier {
+  const Earlier({required this.block, required this.mark, this.untick = false});
+
+  final DayBlock block;
+
+  /// `done` (ticked), `marked` (a class marked either way), `asked` - a
+  /// class nobody marked, *Did you go?* - or `passed` (its time went by).
+  final String mark;
+
+  /// Whether a tick on it can be taken back: only a done task can.
+  final bool untick;
+}
+
 /// A task a full day has no room for (ADR-0169).
 class Waiting {
   const Waiting({
@@ -3477,6 +3569,10 @@ class DayBlock {
     this.focus = false,
     this.ends,
     this.from,
+    this.course,
+    this.fill,
+    this.fillWord,
+    this.tick,
   });
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
@@ -3492,7 +3588,26 @@ class DayBlock {
     focus: m['focus'] == true,
     ends: _instant(m['ends_ms']),
     from: m['from'] as String?,
+    course: _maybe(m, 'course'),
+    fill: _maybe(m, 'fill'),
+    fillWord: _maybe(m, 'fill_word'),
+    tick: _maybe(m, 'tick'),
   );
+
+  /// The course a `class` block marks, when its attendance is kept.
+  final String? course;
+
+  /// Its Pastel fill (ADR-0191): `class`, `study`, `exercise`, `personal`
+  /// or `deadline`; null for a rest or a break, which sit plain.
+  final String? fill;
+
+  /// The fill's word - *Class*, *Due today* - said with it, so colour is
+  /// never the only signal (I-35).
+  final String? fillWord;
+
+  /// What ticking it writes: `task_done`, `class_marked`,
+  /// `exercise_logged`, or null when it cannot be ticked.
+  final String? tick;
 
   /// The skill, for a `practice` block (ADR-0172): what its Start starts.
   final String? skill;
@@ -4150,10 +4265,19 @@ class IntentionRead {
     required this.allDay,
     required this.deadline,
     required this.marked,
+    this.when,
+    this.go = 'Add to your list',
   });
 
   /// The task's title: the words with the marker and the time taken out.
   final String title;
+
+  /// When it is, in the core's words for Ask's reading (ADR-0191):
+  /// *Today, 6:00 pm*, *By Friday*. Null when no day or time was said.
+  final String? when;
+
+  /// The one button that keeps it, in the core's words.
+  final String go;
 
   /// The words that said when, as written.
   final String? said;
@@ -4187,6 +4311,8 @@ class IntentionRead {
       allDay: m['all_day'] == true,
       deadline: m['deadline'] == true,
       marked: m['marked'] == true,
+      when: _maybe(m, 'when'),
+      go: _maybe(m, 'go') ?? 'Add to your list',
     );
   }
 

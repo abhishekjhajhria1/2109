@@ -50,8 +50,10 @@ void main() {
       await walk.tap('Not now');
 
       // **Today tells them nothing that is not theirs**: no exam was chosen,
-      // so nothing is due - the day is simply clear.
-      expect(find.text('Your day is clear.'), findsOneWidget);
+      // so nothing is due. The day's sentence (ADR-0191) names the skill
+      // they gave if the planner has placed it before bed, and is the clear
+      // day otherwise - which one depends on the hour the walk runs.
+      expect(walk.said, anyOf('Your day is clear.', contains('Guitar')));
       expect(find.textContaining('cards due'), findsNothing);
 
       // **And says where to start** (ADR-0176), from the real core: they
@@ -63,7 +65,8 @@ void main() {
       expect(find.text('Keep one thing'), findsOneWidget);
       expect(find.text('Practise Guitar once'), findsOneWidget);
 
-      // Ask does a job. Ask is a tab since ADR-0159.
+      // Ask does a job. Ask is a key since ADR-0191: the + Ask sheet grows
+      // out of it, and Go answers in a thread under the field.
       await walk.tap('Ask');
       await walk.ask("email my professor that I'll miss class tomorrow");
       expect(find.text('Your email'), findsOneWidget);
@@ -151,7 +154,9 @@ void main() {
       await walk.back();
 
       // **This month, in a letter** (ADR-0170): what was just practised and
-      // spent, in the core's sentences, from the same log.
+      // spent, in the core's sentences, from the same log. Going to a place
+      // closed the + Ask sheet into its key, so the key opens it again.
+      await walk.tap('Ask');
       await walk.ask('how is this month going');
       expect(
         find.textContaining('so far, from your own record.'),
@@ -163,15 +168,10 @@ void main() {
       );
       expect(find.text('Read the whole letter'), findsOneWidget);
 
-      await walk.tap('Today');
-      // The Ask tab stays built behind Today, so what counts is what can
-      // be touched: Today is in front again.
-      expect(
-        find.text('Your email').hitTestable(),
-        findsNothing,
-        reason: 'back to Today',
-      );
-      expect(find.text('Your day is clear.').hitTestable(), findsOneWidget);
+      // Back closes the sheet into the key, and Today is in front again.
+      await walk.back();
+      expect(find.text('Your email'), findsNothing, reason: 'back to Today');
+      expect(walk.said, anyOf('Your day is clear.', contains('Guitar')));
 
       // **The practice said in Ask ticked its step** (ADR-0176): the core
       // read it from the log the tap wrote. Then *Not now* takes the card

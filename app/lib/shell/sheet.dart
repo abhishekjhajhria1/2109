@@ -13,7 +13,7 @@
 /// - **The body pulls the sheet once it is scrolled to the top**, as a native
 ///   sheet does: reading upward, the body scrolls; at the top, the same finger
 ///   carries on and takes the whole sheet down, and back up again before the
-///   body moves. [_SheetBody] routes each part of one drag to whichever of the
+///   body moves. [SheetBody] routes each part of one drag to whichever of the
 ///   two it belongs to, so neither ever moves while the other should.
 /// - **Released, it goes where the flick was going** (`apple-feel` section 5):
 ///   the position is projected forward along the finger's velocity and the
@@ -123,7 +123,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   Lift? _lift;
 
   /// The body's scroll physics, holding the routing between body and sheet.
-  late final _SheetBody _body = _SheetBody(
+  late final SheetBody _body = SheetBody(
     lowered: () => _c.value < 0.999 || _overRaw > 0,
     pulling: () => _pulling,
     pull: _pullFromBody,
@@ -671,8 +671,8 @@ class _Handle extends StatelessWidget {
 ///
 /// Always scrollable, so a short body that does not scroll still carries the
 /// pull - otherwise only the handle could take a short sheet away.
-class _SheetBody extends BouncingScrollPhysics {
-  const _SheetBody({
+class SheetBody extends BouncingScrollPhysics {
+  const SheetBody({
     required this.lowered,
     required this.pulling,
     required this.pull,
@@ -693,7 +693,7 @@ class _SheetBody extends BouncingScrollPhysics {
   final void Function(double velocity) release;
 
   @override
-  _SheetBody applyTo(ScrollPhysics? ancestor) => _SheetBody(
+  SheetBody applyTo(ScrollPhysics? ancestor) => SheetBody(
     lowered: lowered,
     pulling: pulling,
     pull: pull,

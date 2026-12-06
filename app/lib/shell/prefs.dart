@@ -462,6 +462,23 @@ class SkyStylePicker extends StatelessWidget {
   }
 }
 
+/// The day's rows, Calm or Pastel (ADR-0191): one switch, Calm by default.
+class RowColourPicker extends StatelessWidget {
+  const RowColourPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Settings settings = SettingsHost.of(context);
+    return Segmented<RowColour>(
+      options: RowColour.values,
+      selected: settings.rows,
+      label: (RowColour r) => r.label,
+      onChanged: (RowColour r) =>
+          SettingsHost.set(context, settings.copyWith(rows: r)),
+    );
+  }
+}
+
 /// What stands behind the page: calm, a soft light, a moving light, or the
 /// earlier paper (ADR-0161).
 class BackdropPicker extends StatelessWidget {

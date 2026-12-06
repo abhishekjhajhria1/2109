@@ -71,7 +71,7 @@ Future<List<Dest>> _ask(WidgetTester tester, {List<String>? opened}) async {
 }
 
 void main() {
-  testWidgets('the bar holds the four destinations and nothing else', (
+  testWidgets('the bar holds the destinations and nothing else', (
     WidgetTester tester,
   ) async {
     await _ask(tester);

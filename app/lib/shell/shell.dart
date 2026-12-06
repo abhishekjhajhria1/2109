@@ -1,4 +1,4 @@
-/// The shell: four peers, a bar, and a stack of sheets.
+/// The shell: three peers, a bar with the + Ask key, and a stack of sheets.
 ///
 /// **There is no `Navigator`.** Destinations are a cross-fade between four
 /// equals, and sheets are a stack this widget owns. Two consequences have to be
@@ -31,7 +31,9 @@ import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
+import '../design/paper/tokens.dart';
 import '../design/zone.dart';
+import 'bar.dart';
 import 'navbar.dart';
 
 /// What a screen may ask the shell to do.
@@ -52,8 +54,14 @@ class ShellScope extends InheritedWidget {
     this.foot,
     this.holdSheet,
     this.removeSheet,
+    this.ask,
     required super.child,
   });
+
+  /// Opens Ask grown out of the + Ask key (ADR-0191), wherever the asking
+  /// came from - a row's *Ask about this*, a box on a screen. Null where
+  /// there is no key: day one, a test that builds a scope by hand.
+  final VoidCallback? ask;
 
   /// A sheet or room hands the shell its own way out (R0, 5 Dec 2026), so
   /// system back, [dismissTop] and a predictive back swipe close it **with
@@ -286,7 +294,12 @@ class Shell extends StatefulWidget {
     required this.destinations,
     required this.build,
     this.onGo,
+    this.onAsk,
   });
+
+  /// Opens Ask from the bar's + Ask key (ADR-0191), given the key's own
+  /// context to grow from. Null draws no key, as on day one.
+  final void Function(BuildContext key)? onAsk;
 
   /// Which peers exist yet. Nothing is ever drawn locked, so a destination that
   /// has not arrived is simply absent from this list.
@@ -317,6 +330,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// have thrown both away every time.
   late final Set<Dest> _visited = {_current};
 
+  /// The + Ask key, on the bar or the rail, whichever is drawn.
+  final GlobalKey _askKey = GlobalKey();
+
+  /// Ask, grown out of the key when it is on screen, out of the window
+  /// otherwise.
+  void _ask() {
+    final BuildContext? key = _askKey.currentContext;
+    widget.onAsk?.call(key ?? context);
+  }
+
   final List<_Held> _sheets = [];
 
   /// The first sheet's rise, which the page recedes by. See [Lift].
@@ -332,12 +355,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void _say(String said, {String? action, VoidCallback? onAction}) {
     setState(() => _said = _Said(said, action, onAction));
   }
-
-  /// How far Today has scrolled: its top is a painting (ADR-0095), and the
-  /// status bar's ground stays away until the painting has left it. A
-  /// notifier rather than state, so a scroll repaints the ground and not the
-  /// shell.
-  final ValueNotifier<double> _todayScrolled = ValueNotifier<double>(0);
 
   /// Each peer as it was last built while it was showing (R0, 5 Dec 2026).
   ///
@@ -478,7 +495,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _todayScrolled.dispose();
     _lift.dispose();
     _foot.dispose();
     super.dispose();
@@ -524,21 +540,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// Nothing catches that at build time: the screens draw perfectly and only
   /// the taps are dead. The sheets have always had this `Builder`; the peers
   /// did not.
-  Widget _peer(Dest d) {
-    final Widget screen = Builder(
-      builder: (BuildContext c) => widget.build(c, d),
-    );
-    if (d != Dest.today) return screen;
-    return NotificationListener<ScrollNotification>(
-      onNotification: (ScrollNotification n) {
-        if (n.depth == 0 && n.metrics.axis == Axis.vertical) {
-          _todayScrolled.value = n.metrics.pixels;
-        }
-        return false;
-      },
-      child: screen,
-    );
-  }
+  Widget _peer(Dest d) =>
+      Builder(builder: (BuildContext c) => widget.build(c, d));
 
   @override
   Widget build(BuildContext context) {
@@ -632,7 +635,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ? Size(mainWidth, mq.size.height)
             : mq.size,
         padding: mq.padding.copyWith(
-          bottom: mq.padding.bottom + (barred ? navBarHeight(context) : 0),
+          bottom: mq.padding.bottom + (barred ? paperBarHeight(context) : 0),
         ),
       ),
       child: peers,
@@ -649,6 +652,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       releaseBack: _release,
       holdSheet: _holdSheet,
       removeSheet: _removeSheet,
+      ask: widget.onAsk == null ? null : _ask,
       say: _say,
       lift: _lift,
       foot: _foot,
@@ -705,6 +709,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                           current: _current,
                                           onChanged: _go,
                                           destinations: dests,
+                                          onAsk: widget.onAsk,
+                                          askKey: _askKey,
                                         ),
                                       SizedBox(width: mainWidth, child: inset),
                                       // The seam itself: nothing is drawn on it.
@@ -733,62 +739,40 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           // translucent ground under system icons is still two things
                           // drawn in one place.
                           //
-                          // **Except over Today's painting** (ADR-0095): the hero is
-                          // a sky painted up behind the status bar, whose top is dark
-                          // at every hour and whose icons are light over it. The
-                          // ground comes back as the painting scrolls away, so the
-                          // clock never stands on a passing row.
+                          // **On Today, in the new look, solid ground under the
+                          // whole inset, then a 14pt fade** (ADR-0191, I-86):
+                          // content never sits under the clock. Path and You
+                          // keep their own band until they convert.
                           if (mq.padding.top > 0)
                             Positioned(
                               top: 0,
                               left: 0,
                               right: 0,
-                              height: mq.padding.top + 20,
+                              height:
+                                  mq.padding.top +
+                                  (_current == Dest.today ? 14 : 20),
                               child: IgnorePointer(
-                                child: ValueListenableBuilder<double>(
-                                  valueListenable: _todayScrolled,
-                                  builder:
-                                      (
-                                        BuildContext _,
-                                        double scrolled,
-                                        Widget? ground,
-                                      ) {
-                                        if (_current != Dest.today) {
-                                          return ground!;
-                                        }
-                                        // The painting's foot reaches the bar's ground
-                                        // at its own height less the fade.
-                                        final double gone =
-                                            SkyTuning.todayHero.height - 20;
-                                        final double shown =
-                                            ((scrolled - (gone - 28)) / 28)
-                                                .clamp(0.0, 1.0);
-                                        return shown == 0
-                                            ? const SizedBox.shrink()
-                                            : Opacity(
-                                                opacity: shown,
-                                                child: ground,
-                                              );
-                                      },
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        // One smooth fall, no flat
-                                        // stretch (ADR-0164): a band of
-                                        // ground held at 90% drew as a hard
-                                        // stripe across the lit backgrounds.
-                                        // The clock still stands on ground
-                                        // where rows pass under it.
-                                        colors: <Color>[
-                                          p.ground.withValues(alpha: 0.72),
-                                          p.ground.withValues(alpha: 0),
-                                        ],
+                                child: _current == Dest.today
+                                    ? _PaperBand(inset: mq.padding.top)
+                                    : DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            // One smooth fall, no flat
+                                            // stretch (ADR-0164): a band of
+                                            // ground held at 90% drew as a
+                                            // hard stripe across the lit
+                                            // backgrounds. The clock still
+                                            // stands on ground where rows
+                                            // pass under it.
+                                            colors: <Color>[
+                                              p.ground.withValues(alpha: 0.72),
+                                              p.ground.withValues(alpha: 0),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                ),
                               ),
                             ),
                           // The bar floats OVER the content and outside every scroll view.
@@ -800,10 +784,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                               left: 0,
                               right: pane == null ? 0 : width - mainWidth,
                               bottom: 0,
-                              child: GlassNav(
+                              child: PaperBar(
                                 current: _current,
                                 onChanged: _go,
                                 destinations: dests,
+                                onAsk: widget.onAsk,
+                                askKey: _askKey,
                               ),
                             ),
                         ],
@@ -855,7 +841,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                             ? mq.padding.bottom + 12
                             : math.max(
                                 mq.padding.bottom +
-                                    (barred ? navBarHeight(context) : 0) +
+                                    (barred ? paperBarHeight(context) : 0) +
                                     12,
                                 foot - 16,
                               ),
@@ -1165,6 +1151,8 @@ class _Rail extends StatelessWidget {
     required this.current,
     required this.onChanged,
     required this.destinations,
+    this.onAsk,
+    this.askKey,
   });
 
   /// How much of the window the rail takes.
@@ -1173,6 +1161,12 @@ class _Rail extends StatelessWidget {
   final Dest current;
   final ValueChanged<Dest> onChanged;
   final List<Dest> destinations;
+
+  /// The + Ask key, at the top of the rail where the bar has it at the end.
+  final void Function(BuildContext key)? onAsk;
+
+  /// The key's identity, so [ShellScope.ask] can grow Ask out of it.
+  final Key? askKey;
 
   @override
   Widget build(BuildContext context) {
@@ -1191,6 +1185,14 @@ class _Rail extends StatelessWidget {
       ),
       child: Column(
         children: [
+          if (onAsk != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Builder(
+                builder: (BuildContext key) =>
+                    AskKey(key: askKey, tight: true, onTap: () => onAsk!(key)),
+              ),
+            ),
           for (final Dest d in destinations)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
@@ -1312,6 +1314,30 @@ class _PaneAtRest extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Typo.label.copyWith(color: p.inkFaint),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The band behind the clock on a screen in the new look (I-86): the page's
+/// own ground, solid for the whole inset, then gone over 14pt.
+class _PaperBand extends StatelessWidget {
+  const _PaperBand({required this.inset});
+
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final double all = inset + 14;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: <double>[0, inset / all, 1],
+          colors: <Color>[p.ground, p.ground, p.ground.withValues(alpha: 0)],
         ),
       ),
     );

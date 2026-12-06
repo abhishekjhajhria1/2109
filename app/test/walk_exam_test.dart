@@ -34,22 +34,29 @@ void main() {
     // Whether the phone may fill in the rest is asked only sometimes.
     await walk.tapIfAsked('Not now');
 
-    // Today leads with the path, and the review is there to begin.
-    expect(find.text('GMAT Focus'), findsWidgets);
-    expect(find.text('Begin review'), findsOneWidget);
+    // Today says the day in the core's sentence (ADR-0191) and offers a
+    // start: the review or the first topic, whichever the planner put
+    // first, or - after bed - Start under the lead. Which one depends on
+    // the hour the walk runs, so review is opened the way that does not:
+    // from + Ask, by its name.
+    expect(walk.said, isNotEmpty);
+    expect(find.text('Start'), findsWidgets);
     expect(
       find.textContaining('· now'),
       findsNothing,
       reason: 'never "Next · now"',
     );
 
-    await walk.tap('Begin review');
+    await walk.tap('Ask');
+    await walk.write('review');
+    await walk.tap('Review');
     expect(find.text('01/10'), findsOneWidget);
     await walk.tap('Show answer');
     await walk.tap('Good');
     expect(find.text('02/10'), findsOneWidget, reason: 'the next card');
     await walk.back();
-    expect(find.text('Begin review'), findsOneWidget, reason: 'Today again');
+    expect(find.text('01/10'), findsNothing, reason: 'review closed');
+    expect(find.text('Start'), findsWidgets, reason: 'Today again');
   }, skip: !hostCore);
 
   if (!hostCore) {

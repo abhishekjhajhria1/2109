@@ -44,10 +44,9 @@ import 'design/tokens.dart';
 import 'design/type.dart';
 import 'screens/begin.dart';
 import 'screens/atlas_list.dart';
-import 'screens/chat.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
-import 'screens/today.dart';
+import 'screens/your_day.dart';
 import 'sheets/capture.dart';
 import 'sheets/caught.dart';
 import 'sheets/document.dart';
@@ -57,11 +56,13 @@ import 'sheets/listen.dart';
 import 'sheets/look_back.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
+import 'sheets/plus.dart' show showPlus;
 import 'sheets/shot.dart';
 import 'sheets/quarterly.dart';
 import 'sheets/speak.dart';
 import 'sheets/week.dart';
 import 'screens/you.dart';
+import 'shell/frames.dart';
 import 'shell/navbar.dart';
 import 'shell/power.dart';
 import 'shell/prefs.dart';
@@ -71,6 +72,8 @@ import 'shell/target.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Speed on this phone: dropped frames and the last tap (ADR-0191).
+  FrameMeter.instance.start();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   _lockOrientationForPhones();
   // A practice session left running by an earlier launch (ADR-0153).
@@ -251,8 +254,12 @@ class _ThemedState extends State<_Themed> {
                     chosen: view.start.started,
                     arriving: _arriving,
                   ),
+                  // + Ask, grown out of the key (ADR-0191): a key, not a
+                  // tab, so what it makes lands on the screen behind.
+                  onAsk: view.start.started && !_arriving
+                      ? (BuildContext key) => showPlus(key, doors: _doors)
+                      : null,
                   onGo: (Dest dest) => _visit(context, switch (dest) {
-                    Dest.ask => 'ask',
                     Dest.today => 'today',
                     Dest.path => 'path',
                     Dest.you => 'you',
@@ -800,34 +807,18 @@ Widget _screen(
     view: view,
     arrive: arrive,
   ),
-  Dest.today => Today(
+  // The new look's Today (ADR-0191). The old `Today` stays compiled for
+  // its tests until R3 converts the rest.
+  Dest.today => YourDay(
     view: view,
-    // Always tappable. The sky on Today is a picture *of* the map, so a tap
-    // that went nowhere was the strangest of the gates: the thing was already
-    // on screen (ADR-0071).
-    onOpenMap: () => _openAtlas(context),
-    // Review is a mode, not a destination: pushed over everything, full-bleed,
-    // with no navbar to slip out through mid-answer.
-    //
-    // Offered in a run this reader can hold, once the core knows it (ADR-0056)
-    // — a size, not a wall; the session offers to keep going.
+    drawToNow: true,
+    // Review is a mode, not a destination: pushed over everything,
+    // full-bleed, with no bar to slip out through mid-answer - in a run
+    // this reader can hold (ADR-0056).
     onReview: () => ShellScope.of(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
-    // Ask is a tab since ADR-0159; anything on Today that asks goes there,
-    // and the box is ready to type in when it arrives (R0): the tap on
-    // Today's box was the reader saying they want to type. After the frame,
-    // so a first visit has built the box to focus.
-    onAsk: () {
-      ShellScope.of(context).go(Dest.ask);
-      WidgetsBinding.instance.addPostFrameCallback(
-        (Duration _) => _askTyping.value += 1,
-      );
-    },
   ),
-  // Ask, the assistant, as a peer (ADR-0159): the job done or the answer
-  // given where you type, and any place in the app one word away.
-  Dest.ask => AskScreen(view: view, doors: _doors, focusWhen: _askTyping),
   Dest.path => PathScreen(
     view: view,
     onOpenAtlas: () => _openAtlas(context),
@@ -843,13 +834,9 @@ Widget _screen(
   ),
 };
 
-/// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
+/// The two doors + Ask cannot reach from a sheet (ADR-0155): the Atlas and
 /// Review, both built here at the root.
 const RootDoors _doors = RootDoors(atlas: _openAtlas, review: _review);
-
-/// Moved each time Today's Ask box sends the reader to Ask, so Ask's box
-/// takes focus there (R0). One per app, as the shell is.
-final ValueNotifier<int> _askTyping = ValueNotifier<int>(0);
 
 /// Review over everything, run from today's sitting - the same mode Today's
 /// row opens.
@@ -893,7 +880,6 @@ void _openAtlas(BuildContext context) {
 /// at screens with nothing on them yet. The shell draws no bar for a single
 /// destination, so this list is the whole rule.
 List<Dest> barFor({required bool chosen, required bool arriving}) => <Dest>[
-  if (chosen && !arriving) Dest.ask,
   Dest.today,
   if (chosen && !arriving) ...<Dest>[Dest.path, Dest.you],
 ];

@@ -9,6 +9,7 @@ import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 
 import 'package:constellation/main.dart';
+import 'package:constellation/design/paper/say.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,10 @@ class Walk {
     }
     if (find.text(text).evaluate().isNotEmpty) await tap(text);
   }
+
+  /// The screen's one sentence (ADR-0191), drawn word by word, so not one
+  /// `Text` a finder can match.
+  String get said => tester.widget<SayLine>(find.byType(SayLine)).text;
 
   /// The system's back.
   Future<void> back() async {

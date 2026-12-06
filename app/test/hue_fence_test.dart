@@ -21,7 +21,6 @@ const Set<String> _legacy = <String>{
   'lib/design/hue.dart',
   'lib/design/scene.dart',
   'lib/design/tokens.dart',
-  'lib/shell/navbar.dart',
 };
 
 Map<String, List<String>> _fencedLiterals() {

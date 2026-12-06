@@ -137,6 +137,35 @@ impl Intention {
         };
         (at > now.instant()).then_some(at)
     }
+
+    /// When it is, in the words Ask's reading says under the title
+    /// (ADR-0191): *Today, 6:00 pm*, *Tomorrow*, *By Friday, 5:00 pm*,
+    /// *Saturday 25 October*. None when no day or time was said: it goes on
+    /// the list with no time, and a reading says nothing it does not know.
+    pub fn when_said(&self, now: Now) -> Option<String> {
+        let day = self.day?;
+        let today = (now.instant().as_millis() + self.offset_ms).div_euclid(DAY_MS);
+        let named = match day - today {
+            0 => "Today".to_owned(),
+            1 => "Tomorrow".to_owned(),
+            2..=6 => {
+                crate::butler::date_words(day).split(' ').next().unwrap_or_default().to_owned()
+            }
+            _ => crate::butler::date_words(day),
+        };
+        let named = if self.deadline {
+            match day - today {
+                0 | 1 => format!("By {}", named.to_lowercase()),
+                _ => format!("By {named}"),
+            }
+        } else {
+            named
+        };
+        Some(match self.minutes {
+            Some(minutes) => format!("{named}, {}", crate::life::clock(i64::from(minutes))),
+            None => named,
+        })
+    }
 }
 
 /// Reads typed or spoken words as an intention, relative words against
@@ -464,6 +493,37 @@ mod tests {
 
     fn now() -> Now {
         Now::at(monday_ten())
+    }
+
+    #[test]
+    fn the_reading_says_when_in_a_few_plain_words() {
+        assert_eq!(
+            said("remind me to call Asha at 6").when_said(now()).as_deref(),
+            Some("Today, 6:00 pm")
+        );
+        assert_eq!(
+            said("remind me to call Mum tomorrow at 6 pm").when_said(now()).as_deref(),
+            Some("Tomorrow, 6:00 pm")
+        );
+        assert_eq!(
+            said("submit the essay by friday 5 pm").when_said(now()).as_deref(),
+            Some("By Friday, 5:00 pm")
+        );
+        assert_eq!(
+            said("submit the essay by tomorrow").when_said(now()).as_deref(),
+            Some("By tomorrow")
+        );
+        // Further than a week names the date, never a bare weekday that
+        // could be this week's.
+        assert_eq!(
+            said("dentist on 25 october").when_said(now()).as_deref(),
+            Some("Sunday 25 October")
+        );
+    }
+
+    #[test]
+    fn words_with_no_day_or_time_say_no_when() {
+        assert_eq!(said("remind me to buy milk").when_said(now()), None);
     }
 
     #[test]

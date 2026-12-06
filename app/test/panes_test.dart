@@ -13,6 +13,7 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/design/zone.dart';
+import 'package:constellation/shell/bar.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
@@ -151,7 +152,7 @@ void main() {
       find.byKey(const ValueKey<String>('main')),
     );
     expect(main.right, lessThanOrEqualTo(hinge.left));
-    final Rect bar = tester.getRect(find.byType(GlassNav));
+    final Rect bar = tester.getRect(find.byType(PaperBar));
     expect(
       bar.right,
       lessThanOrEqualTo(hinge.left),

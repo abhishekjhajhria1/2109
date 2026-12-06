@@ -52,6 +52,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/messages.dart';
 import '../core/calendar.dart';
+import '../core/asking.dart';
 import '../core/view.dart';
 import '../core/speech.dart';
 import '../core/understanding.dart';
@@ -75,90 +76,7 @@ import '../sheets/doors.dart';
 import '../sheets/tasks.dart' show intentionSaid;
 import 'desk.dart' show FoundList, KeptAnswer;
 
-/// What the core said to one thing the reader typed, read once when it was
-/// sent: an answer is about the moment it was asked.
-class Exchange {
-  const Exchange({
-    required this.said,
-    required this.at,
-    this.intention,
-    this.asked = Asked.none,
-    this.found = Found.none,
-    this.concepts = const <Touched>[],
-    this.job,
-    this.told,
-    this.deed,
-    this.readAs,
-    this.reading = false,
-  });
-
-  /// The same exchange, with what the phone's own model understood
-  /// (ADR-0180) in place of what the rules found nothing for.
-  Exchange understood(Understood? by) => Exchange(
-    said: said,
-    at: at,
-    intention: by?.intention ?? intention,
-    asked: by == null ? asked : Asked.none,
-    found: by == null ? found : Found.none,
-    concepts: concepts,
-    job: job,
-    told: by?.told ?? told,
-    deed: by?.deed ?? deed,
-    readAs: by?.readAs,
-  );
-
-  /// What the reader typed.
-  final String said;
-
-  /// When they sent it, so *at 6* means the six after this.
-  final DateTime at;
-
-  /// Something to put on the list, as the core read it, or null.
-  final IntentionRead? intention;
-
-  /// The answer from what was kept, when the core read a question.
-  final Asked asked;
-
-  /// What a search of the reader's own words found.
-  final Found found;
-
-  /// Concepts the words named.
-  final List<Touched> concepts;
-
-  /// A job the words gave, done as far as the phone can (ADR-0157), or null.
-  final Job? job;
-
-  /// An answer about the reader's own day (ADR-0163), or null.
-  final Told? told;
-
-  /// Something said to be done to the day, offered for a tap (ADR-0165).
-  final Deed? deed;
-
-  /// What the phone's own model read the words as (ADR-0180), when the
-  /// answer above came from its reading: *done with chem lab*.
-  final String? readAs;
-
-  /// Whether the phone's own model is reading the words now.
-  final bool reading;
-
-  /// Whether the rules found something to do or answer - the cases the
-  /// phone's model is never asked about.
-  bool get acted =>
-      job != null || told != null || deed != null || intention != null;
-
-  /// Whether the core had anything at all to say.
-  bool get answered =>
-      job != null ||
-      told != null ||
-      deed != null ||
-      intention != null ||
-      asked.asking ||
-      found.hits.isNotEmpty ||
-      concepts.isNotEmpty;
-}
-
-/// The core's answers to [said], or what a test hands in.
-typedef Answerer = Exchange Function(String said, DateTime at);
+export '../core/asking.dart' show Answerer, Exchange;
 
 /// The destination.
 class AskScreen extends StatefulWidget {
@@ -209,18 +127,19 @@ class AskScreen extends StatefulWidget {
   State<AskScreen> createState() => _AskScreenState();
 }
 
-class _AskScreenState extends State<AskScreen> {
+class _AskScreenState extends State<AskScreen> with AskingThread<AskScreen> {
   final TextEditingController _words = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
-  /// Everything asked since the app opened, oldest first.
-  final List<Exchange> _thread = <Exchange>[];
-
-  /// Which exchanges' lines are on the list now, by position in [_thread].
-  final Set<int> _added = <int>{};
-
-  /// Which exchanges' offered changes were made (ADR-0165), by position.
-  final Set<int> _did = <int>{};
+  @override
+  Answerer? get givenAnswer => widget.answer;
+  @override
+  String? Function(String said, DateTime at)? get givenAdd => widget.add;
+  @override
+  void Function(Deed deed)? get givenDeed => widget.doDeed;
+  @override
+  Future<Understood?> Function(String said)? get givenUnderstand =>
+      widget.understand;
 
   /// The microphone in the box (ADR-0186): hold, speak, let go, and what was
   /// said is asked. Ask writes nothing on its own - every answer is an offer
@@ -279,32 +198,8 @@ class _AskScreenState extends State<AskScreen> {
     if (mounted) setState(() {});
   }
 
-  /// The place an answer about the day points at (ADR-0163), as a door Ask
-  /// already knows how to open, with the words for its link. Null where
-  /// there are no doors (a test) or the core named none.
-  (String, Door)? _placeOf(Told? told) {
-    final RootDoors? doors = widget.doors;
-    if (told == null || doors == null) return null;
-    final (String name, String label)? to = switch (told.door) {
-      'today' => ('Today', 'Open Today'),
-      'week' => ('Today', 'See it on Today'),
-      'list' => ('Your list', 'Open your list'),
-      'courses' => ('Classes and gym', 'Open classes and attendance'),
-      'practice' => ('Path', 'Open your skills on Path'),
-      'review' => ('Review', 'Begin review'),
-      'money' => ('Money', 'Open your money'),
-      'letter' => ('Your letter', 'Read the whole letter'),
-      'health' => ('Food and water', 'Open food and water'),
-      _ => null,
-    };
-    if (to == null) return null;
-    for (final Folder f in allDoors(widget.view, doors)) {
-      for (final Door d in f.doors) {
-        if (d.name == to.$1) return (to.$2, d);
-      }
-    }
-    return null;
-  }
+  (String, Door)? _placeOf(Told? told) =>
+      placeOf(told, widget.view, widget.doors);
 
   /// Opens a place the words named, and leaves Ask ready for the next thing.
   void _go(Door door) {
@@ -322,72 +217,9 @@ class _AskScreenState extends State<AskScreen> {
     super.dispose();
   }
 
-  Exchange _answer(String said, DateTime at) {
-    final Answerer? given = widget.answer;
-    if (given != null) return given(said, at);
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    final Brain? brain = host?.brain;
-    if (host == null || brain == null) return Exchange(said: said, at: at);
-    // **A rule first** (ADR-0183): "never study after 11", "keep Sundays
-    // free". The reader is saying how every day should go, which no other
-    // reading would take; offered, and kept only on the tap.
-    final Deed? rule = host.rule(said);
-    if (rule != null) return Exchange(said: said, at: at, deed: rule);
-    // **Then a job** (ADR-0157): words that ask for something to be done -
-    // written, scheduled, planned - are that, not a line for the list.
-    final Job? job = host.job(said);
-    if (job != null) return Exchange(said: said, at: at, job: job);
-    // **Then something said to be done** (ADR-0165): "gym done", "I
-    // attended Physics". Before the day's questions, because "I attended
-    // Physics class" names a class and asks nothing. Offered, not written.
-    final Deed? deed = host.deed(said);
-    if (deed != null) return Exchange(said: said, at: at, deed: deed);
-    // **Then the day itself** (ADR-0163): "what's next?", "am I free at
-    // 5?" are answered from the plan, not looked for in what was kept.
-    final Told? told = host.about(said);
-    if (told != null) return Exchange(said: said, at: at, told: told);
-    final Asked asked = Asked.parse(brain.ask(said, at));
-    final IntentionRead? read = IntentionRead.parse(
-      brain.intentionRead(said, now: at),
-    );
-    return Exchange(
-      said: said,
-      at: at,
-      // **Offered when the words asked for it** - *remind me*, *remember
-      // to* - or say when and are not a question. "What is due today?" is
-      // timed, and it is a question, not a task called "what is due".
-      intention: read != null && (read.marked || (read.timed && !asked.asking))
-          ? read
-          : null,
-      asked: asked,
-      found: asked.asking ? Found.none : Found.parse(brain.search(said)),
-      concepts: Heard.parse(brain.heard(said, const <String>[])).named,
-    );
-  }
-
   void _send([String? typed]) {
-    final String said = (typed ?? _words.text).trim();
-    if (said.isEmpty) return;
-    final Exchange answered = _answer(said, DateTime.now());
-    final bool asking =
-        !answered.acted &&
-        (widget.understand != null || (_model?.ready ?? false));
-    setState(() {
-      _thread.add(
-        asking
-            ? Exchange(
-                said: answered.said,
-                at: answered.at,
-                asked: answered.asked,
-                found: answered.found,
-                concepts: answered.concepts,
-                reading: true,
-              )
-            : answered,
-      );
-      _words.clear();
-    });
-    if (asking) unawaited(_understand(_thread.length - 1, answered));
+    if (!ask((typed ?? _words.text).trim())) return;
+    setState(_words.clear);
     // The newest answer is where the eye is going: bring it up, after the
     // frame that laid it out.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -399,88 +231,6 @@ class _AskScreenState extends State<AskScreen> {
         _scroll.animateTo(end, duration: D.destination, curve: ease);
       }
     });
-  }
-
-  /// The phone's own model, when this screen runs under the core.
-  Understanding? get _model => CoreHost.maybeActOn(context)?.understanding;
-
-  /// Asks the phone's own model about words the rules found nothing in
-  /// (ADR-0180), and puts the core's answer to its reading in place. The
-  /// model only names; the core finds, words and builds - and nothing is
-  /// written until the reader taps. No reading, or one that names nothing
-  /// the log holds, leaves the rules' answer as it was.
-  Future<void> _understand(int index, Exchange answered) async {
-    final Future<Understood?> Function(String)? given = widget.understand;
-    final Understood? by = given != null
-        ? await given(answered.said)
-        : await _byModel(answered.said);
-    if (!mounted || index >= _thread.length) return;
-    setState(() => _thread[index] = answered.understood(by));
-  }
-
-  /// The phone's model reads [said] under the core's prompt, and the core
-  /// answers what it wrote.
-  Future<Understood?> _byModel(String said) async {
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    final String? prompt = host?.understoodPrompt(said);
-    if (host == null || prompt == null) return null;
-    final String? written = await host.understanding.read(prompt);
-    if (!mounted || written == null) return null;
-    return CoreHost.maybeActOn(context)?.understood(said, written);
-  }
-
-  /// The tap on an offered change (ADR-0165): the op is written now, and
-  /// only now.
-  void _do(int index) {
-    final Deed? deed = _thread[index].deed;
-    if (deed == null || _did.contains(index)) return;
-    final void Function(Deed)? given = widget.doDeed;
-    if (given != null) {
-      given(deed);
-    } else {
-      final CoreHostState? host = CoreHost.maybeActOn(context);
-      if (host == null) return;
-      try {
-        host.act((Brain brain) => brain.append(deed.op));
-      } on BrainError {
-        return;
-      }
-    }
-    Feel.done();
-    setState(() => _did.add(index));
-  }
-
-  void _add(int index) {
-    final Exchange e = _thread[index];
-    final DateTime now = DateTime.now();
-    String? made;
-    final String? Function(String, DateTime)? given = widget.add;
-    if (given != null) {
-      made = given(e.said, now);
-    } else {
-      final CoreHostState? host = CoreHost.maybeActOn(context);
-      if (host == null) return;
-      try {
-        host.act((Brain brain) => made = brain.addIntention(e.said, now));
-      } on BrainError {
-        return;
-      }
-    }
-    final String? task = made;
-    if (task == null) return;
-    Feel.captured();
-    setState(() => _added.add(index));
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    ShellScope.maybeOf(context)?.say?.call(
-      'On your list',
-      action: host == null ? null : 'Undo',
-      onAction: host == null
-          ? null
-          : () {
-              host.act((Brain b) => b.dropTask(task, DateTime.now()));
-              if (mounted) setState(() => _added.remove(index));
-            },
-    );
   }
 
   @override
@@ -530,15 +280,15 @@ class _AskScreenState extends State<AskScreen> {
                           'give it a job. Answered on this phone.',
                           style: Typo.body.copyWith(color: p.inkSoft),
                         ),
-                        if (_thread.isEmpty) _Tries(onTry: _send),
-                        for (int i = 0; i < _thread.length; i++)
-                          _Said(
-                            exchange: _thread[i],
-                            added: _added.contains(i),
-                            onAdd: () => _add(i),
-                            place: _placeOf(_thread[i].told),
-                            did: _did.contains(i),
-                            onDo: () => _do(i),
+                        if (thread.isEmpty) _Tries(onTry: _send),
+                        for (int i = 0; i < thread.length; i++)
+                          SaidCard(
+                            exchange: thread[i],
+                            added: added.contains(i),
+                            onAdd: () => addAt(i),
+                            place: _placeOf(thread[i].told),
+                            did: did.contains(i),
+                            onDo: () => doAt(i),
                           ),
                       ],
                     ),
@@ -582,6 +332,171 @@ class _AskScreenState extends State<AskScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The thread of things asked and answered, and the taps on its offers -
+/// Ask's, and the + Ask sheet's after Go (ADR-0191), so the two ask, add and
+/// do one way. Nothing is written but on a tap.
+mixin AskingThread<T extends StatefulWidget> on State<T> {
+  /// Everything asked here, oldest first. Lives as long as the screen or
+  /// the sheet does, and is written nowhere.
+  final List<Exchange> thread = <Exchange>[];
+
+  /// Which exchanges' lines are on the list now, by position in [thread].
+  final Set<int> added = <int>{};
+
+  /// Which exchanges' offered changes were made (ADR-0165), by position.
+  final Set<int> did = <int>{};
+
+  /// The core's answers by default; a test gives literal ones.
+  Answerer? get givenAnswer => null;
+
+  /// Puts a line on the list and answers the task's id; the core by default.
+  String? Function(String said, DateTime at)? get givenAdd => null;
+
+  /// Makes an offered change; the core by default.
+  void Function(Deed deed)? get givenDeed => null;
+
+  /// The phone's own model and the core's answer to its reading (ADR-0180);
+  /// both by default, when the model is on the phone.
+  Future<Understood?> Function(String said)? get givenUnderstand => null;
+
+  /// Asks [said] and puts the answer at the end of [thread]. False when
+  /// there was nothing to ask.
+  bool ask(String said) {
+    if (said.isEmpty) return false;
+    final DateTime at = DateTime.now();
+    final Answerer? given = givenAnswer;
+    final Exchange answered = given != null
+        ? given(said, at)
+        : answerSaid(context, said, at);
+    final bool asking =
+        !answered.acted &&
+        (givenUnderstand != null || (_model?.ready ?? false));
+    setState(() {
+      thread.add(
+        asking
+            ? Exchange(
+                said: answered.said,
+                at: answered.at,
+                asked: answered.asked,
+                found: answered.found,
+                concepts: answered.concepts,
+                reading: true,
+              )
+            : answered,
+      );
+    });
+    if (asking) unawaited(_understand(thread.length - 1, answered));
+    return true;
+  }
+
+  /// The phone's own model, when this runs under the core.
+  Understanding? get _model => CoreHost.maybeActOn(context)?.understanding;
+
+  /// Asks the phone's own model about words the rules found nothing in
+  /// (ADR-0180), and puts the core's answer to its reading in place. The
+  /// model only names; the core finds, words and builds - and nothing is
+  /// written until the reader taps. No reading, or one that names nothing
+  /// the log holds, leaves the rules' answer as it was.
+  Future<void> _understand(int index, Exchange answered) async {
+    final Future<Understood?> Function(String)? given = givenUnderstand;
+    final Understood? by = given != null
+        ? await given(answered.said)
+        : await _byModel(answered.said);
+    if (!mounted || index >= thread.length) return;
+    setState(() => thread[index] = answered.understood(by));
+  }
+
+  /// The phone's model reads [said] under the core's prompt, and the core
+  /// answers what it wrote.
+  Future<Understood?> _byModel(String said) async {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    final String? prompt = host?.understoodPrompt(said);
+    if (host == null || prompt == null) return null;
+    final String? written = await host.understanding.read(prompt);
+    if (!mounted || written == null) return null;
+    return CoreHost.maybeActOn(context)?.understood(said, written);
+  }
+
+  /// The tap on an offered change (ADR-0165): the op is written now, and
+  /// only now.
+  void doAt(int index) {
+    final Deed? deed = thread[index].deed;
+    if (deed == null || did.contains(index)) return;
+    if (!writeDeed(deed)) return;
+    setState(() => did.add(index));
+  }
+
+  /// Appends [deed]'s op - the one way an offer is written. False if it was
+  /// not.
+  bool writeDeed(Deed deed) {
+    final void Function(Deed)? given = givenDeed;
+    if (given != null) {
+      given(deed);
+    } else {
+      final CoreHostState? host = CoreHost.maybeActOn(context);
+      if (host == null) return false;
+      try {
+        host.act((Brain brain) => brain.append(deed.op));
+      } on BrainError {
+        return false;
+      }
+    }
+    Feel.done();
+    return true;
+  }
+
+  void addAt(int index) {
+    final String? task = addSaid(thread[index].said);
+    if (task == null) return;
+    setState(() => added.add(index));
+    sayingAdded(
+      task,
+      undone: () {
+        if (mounted) setState(() => added.remove(index));
+      },
+    )();
+  }
+
+  /// Puts what was said on the list, as the core reads it - the one way a
+  /// line is added from Ask. Answers the task's id, or null.
+  String? addSaid(String said) {
+    final DateTime now = DateTime.now();
+    String? made;
+    final String? Function(String, DateTime)? given = givenAdd;
+    if (given != null) {
+      made = given(said, now);
+    } else {
+      final CoreHostState? host = CoreHost.maybeActOn(context);
+      if (host == null) return null;
+      try {
+        host.act((Brain brain) => made = brain.addIntention(said, now));
+      } on BrainError {
+        return null;
+      }
+    }
+    if (made != null) Feel.captured();
+    return made;
+  }
+
+  /// *On your list*, with Undo that drops the task again - the shell and
+  /// the core found now, said when the returned function runs, which may be
+  /// after a sheet holding this has closed.
+  VoidCallback sayingAdded(String task, {VoidCallback? undone}) {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    return () => shell?.say?.call(
+      'On your list',
+      action: host == null ? null : 'Undo',
+      onAction: host == null
+          ? null
+          : () {
+              host.act((Brain b) => b.dropTask(task, DateTime.now()));
+              undone?.call();
+            },
     );
   }
 }
@@ -658,13 +573,44 @@ class _TryRow extends StatelessWidget {
   }
 }
 
-/// One thing asked, and everything the core said to it.
-class _Said extends StatelessWidget {
-  const _Said({
+/// The place an answer about the day points at (ADR-0163), as a door
+/// already known how to open, with the words for its link. Null where there
+/// are no doors (a test) or the core named none. Ask and the + Ask sheet
+/// (ADR-0191) both link an answer this way.
+(String, Door)? placeOf(Told? told, CoreView? view, RootDoors? doors) {
+  if (told == null || view == null || doors == null) return null;
+  final (String name, String label)? to = switch (told.door) {
+    'today' => ('Today', 'Open Today'),
+    'week' => ('Today', 'See it on Today'),
+    'list' => ('Your list', 'Open your list'),
+    'courses' => ('Classes and gym', 'Open classes and attendance'),
+    'practice' => ('Path', 'Open your skills on Path'),
+    'review' => ('Review', 'Begin review'),
+    'money' => ('Money', 'Open your money'),
+    'letter' => ('Your letter', 'Read the whole letter'),
+    'health' => ('Food and water', 'Open food and water'),
+    _ => null,
+  };
+  if (to == null) return null;
+  for (final Folder f in allDoors(view, doors)) {
+    for (final Door d in f.doors) {
+      if (d.name == to.$1) return (to.$2, d);
+    }
+  }
+  return null;
+}
+
+/// One thing asked, and everything the core said to it. Public since
+/// ADR-0191: the + Ask sheet's thread after Go shows the same card, in the
+/// old look until R3 redraws it.
+class SaidCard extends StatelessWidget {
+  const SaidCard({
+    super.key,
     required this.exchange,
     required this.added,
     required this.onAdd,
     this.place,
+    this.onPlace,
     this.did = false,
     this.onDo,
   });
@@ -676,6 +622,10 @@ class _Said extends StatelessWidget {
   /// Where an answer about the day can be seen whole: the link's words and
   /// the door it opens.
   final (String, Door)? place;
+
+  /// Opens [place]'s door in place of opening it from this card - the + Ask
+  /// sheet closes into its key first, then opens it from there.
+  final void Function(Door door)? onPlace;
 
   /// Whether the offered change was made, and the tap that makes it.
   final bool did;
@@ -720,7 +670,11 @@ class _Said extends StatelessWidget {
             ToldAnswer(
               told: e.told!,
               link: place?.$1,
-              onOpen: place == null ? null : () => place!.$2.open(context),
+              onOpen: place == null
+                  ? null
+                  : () => onPlace != null
+                        ? onPlace!(place!.$2)
+                        : place!.$2.open(context),
             ),
           if (read != null) ...<Widget>[
             const SizedBox(height: 18),

@@ -39,7 +39,9 @@ import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
 import 'package:constellation/screens/begin.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/core/asking.dart' show Reading;
 import 'package:constellation/screens/chat.dart';
+import 'package:constellation/sheets/plus.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/today.dart';
@@ -54,6 +56,9 @@ import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/sheets/tasks.dart';
+import 'package:constellation/design/paper/tokens.dart';
+import 'package:constellation/shell/bar.dart' show AskFace;
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/sheet.dart';
@@ -1393,32 +1398,53 @@ void main() {
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView two = _twoPaths(base, world, weekIn);
 
-    // **Ask, in the Atlas's place in the bar** (ADR-0150): a first visit with
-    // its three tries, and a conversation the core answered - something for
-    // the list, an answer from what was kept, a concept, and a line the phone
-    // has nothing for. The answers are literal core answers, as in
-    // `chat_test.dart`.
+    // **+ Ask** (ADR-0191): the sheet grown out of the key - at rest with
+    // its example and the ways in; a reading as the words pause; the thread
+    // after Go; questions about the day; a place the words name. The
+    // answers are literal core answers, as in `chat_test.dart`.
     for (final (Phone phone, bool dark, double scale)
         in <(Phone, bool, double)>[
           (phones.first, false, 1.0),
           (phones.first, true, 1.0),
           (phones.last, true, 2.0),
         ]) {
+      Future<void> openAsk(WidgetTester t) async {
+        await t.tap(find.bySemanticsLabel('Ask, or add anything'));
+        await t.pump(const Duration(milliseconds: 1200));
+      }
+
+      Future<void> goWith(WidgetTester t, List<String> said) async {
+        await openAsk(t);
+        for (final String words in said) {
+          await t.enterText(find.byType(EditableText), words);
+          await t.testTextInput.receiveAction(TextInputAction.go);
+          await t.pump(const Duration(milliseconds: 400));
+        }
+      }
+
       await _shoot(
         tester,
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(view: base, answer: _chatAnswers)
-              : const SizedBox.shrink(),
-        ),
-        // Reached as a thumb reaches it: the bar's first tab.
+        name: 'plus',
+        child: _plusShell(base),
+        drive: openAsk,
+      );
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'plus-reading',
+        child: _plusShell(base),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
+          await openAsk(t);
+          await t.enterText(
+            find.byType(EditableText),
+            'Remind me to call Asha at 6',
+          );
+          await t.pump(const Duration(milliseconds: 200));
           await t.pump(const Duration(milliseconds: 400));
         },
       );
@@ -1427,77 +1453,39 @@ void main() {
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat-asked',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(view: base, answer: _chatAnswers)
-              : const SizedBox.shrink(),
-        ),
-        drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
-          await t.pump(const Duration(milliseconds: 400));
-          for (final String said in <String>[
-            'Remind me to call Asha at 6 pm',
-            'What did I keep about interviews?',
-            'Explain ratios',
-          ]) {
-            await t.enterText(find.byType(EditableText), said);
-            await t.testTextInput.receiveAction(TextInputAction.send);
-            await t.pump(const Duration(milliseconds: 400));
-          }
-        },
+        name: 'plus-asked',
+        child: _plusShell(base),
+        drive: (WidgetTester t) => goWith(t, <String>[
+          'Explain ratios',
+          'What did I keep about interviews?',
+        ]),
       );
-      // **About the day** (ADR-0163): three questions about the reader's
-      // own day, each answered in the core's sentence.
+      // **About the day** (ADR-0163), answered in the core's sentence.
       await _shoot(
         tester,
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat-day',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(view: base, answer: _chatAnswers)
-              : const SizedBox.shrink(),
-        ),
-        drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
-          await t.pump(const Duration(milliseconds: 400));
-          for (final String said in <String>[
-            "What's next?",
-            'Can I miss Physics?',
-            'Gym done',
-          ]) {
-            await t.enterText(find.byType(EditableText), said);
-            await t.testTextInput.receiveAction(TextInputAction.send);
-            await t.pump(const Duration(milliseconds: 400));
-          }
-        },
+        name: 'plus-day',
+        child: _plusShell(base),
+        drive: (WidgetTester t) =>
+            goWith(t, <String>['Can I miss Physics?', "What's next?"]),
       );
-      // **Go to** (ADR-0155): a place named in Ask, offered above the box.
+      // **Go to** (ADR-0155): a place the words name, under the reading.
       await _shoot(
         tester,
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat-go-to',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(
-                  view: base,
-                  answer: _chatAnswers,
-                  doors: RootDoors(atlas: (_) {}, review: (_) {}),
-                )
-              : const SizedBox.shrink(),
+        name: 'plus-go-to',
+        child: _plusShell(
+          base,
+          doors: RootDoors(atlas: (_) {}, review: (_) {}),
         ),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
-          await t.pump(const Duration(milliseconds: 400));
+          await openAsk(t);
           await t.enterText(find.byType(EditableText), 'week');
-          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
         },
       );
     }
@@ -2072,4 +2060,36 @@ Exchange _chatAnswers(String said, DateTime at) => switch (said) {
     concepts: const <Touched>[Touched(concept: 'ratios', title: 'Ratios')],
   ),
   _ => Exchange(said: said, at: at),
+};
+
+/// A shell whose + Ask key opens the sheet on literal answers, over an empty
+/// Today: the camera's way into + Ask.
+Widget _plusShell(CoreView base, {RootDoors? doors}) => Shell(
+  destinations: barFor(chosen: true, arriving: false),
+  onAsk: (BuildContext key) => showGrown(
+    key,
+    title: 'Ask',
+    inked: true,
+    radius: PaperRadius.action,
+    face: AskFace(color: Paper.of(key).onInk),
+    body: (BuildContext _) => PlusSheet(
+      origin: key,
+      doors: doors,
+      answer: _chatAnswers,
+      read: _plusReading,
+      autofocus: false,
+    ),
+  ),
+  build: (BuildContext context, Dest dest) => const SizedBox.shrink(),
+);
+
+/// What the core reads the camera's words as, while they are typed.
+Reading? _plusReading(String said, DateTime at) => switch (said) {
+  'Remind me to call Asha at 6' => const Reading(
+    title: 'Call Asha',
+    line: 'Today, 6:00 pm',
+    go: 'Add to your list',
+  ),
+  'week' => null,
+  _ => null,
 };
