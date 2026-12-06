@@ -885,10 +885,15 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         } else if studies {
             (Some(study_from), study_around)
         } else {
+            // The earliest: `fixed` is in the order things were added - a
+            // chosen task, the week's classes, then the calendar - not by
+            // time.
             (
                 fixed
-                    .first()
-                    .map(|(at, _)| at - i64::from(REST_MINUTES) * MINUTE)
+                    .iter()
+                    .map(|(at, _)| *at)
+                    .min()
+                    .map(|at| at - i64::from(REST_MINUTES) * MINUTE)
                     .filter(|at| *at >= starts),
                 fixed.as_slice(),
             )
@@ -3253,6 +3258,21 @@ mod tests {
             vec![meeting((10, 0), 30, Some("Standup")), meeting((10, 0), 30, Some("Standup"))];
         let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
         assert_eq!(busy_rows(&day), vec![(600, 30, "Standup")]);
+    }
+
+    #[test]
+    fn the_rest_goes_before_the_earliest_thing_not_the_first_added() {
+        // A class at 3 is in the week; a meeting at 10 comes from the
+        // calendar after it. With nothing owed and nothing to study, a long
+        // morning on the screen rests before the meeting.
+        let fixed = vec![fixed_block(BlockKind::Class, (15, 0), 60, "Physics")];
+        let idle = Known { fixed, due_cards: 0, next: None, ..known(None, &[]) };
+        let signals = Signals {
+            screen: Some(LONG_SCREEN_DAY + 60),
+            ..with_busy(vec![meeting((10, 0), 30, Some("Design review"))])
+        };
+        let day = plan(&idle, signals, now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(starts_of(&day, BlockKind::Rest), vec![10 * 60 - i64::from(REST_MINUTES)]);
     }
 
     #[test]
