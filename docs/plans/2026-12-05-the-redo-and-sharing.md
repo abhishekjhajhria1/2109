@@ -203,7 +203,24 @@ Splits, phone-to-phone files and the laptop all need the same missing piece.
   - friends without the app;
   - it lives in your day: spending, reminders, Ask, the Sunday week.
 
-## Part 7: The Saekhi laptop app (week 11 on)
+## Part 6b: One group, three uses: the flat, the class, the team (weeks 11-14, added 6 Dec)
+The owner, 6 Dec: "add this one but ask users first what they do for other people like managers corporate employees...let these other guys share docs and meeting things for better management". Recorded as `dec-groups-three-uses`.
+
+- **Built once.** The group from Part 6 (its own signed, append-only ledger outside the personal log, joined by code on one hotspot, copies merged whenever members meet) carries more kinds of entry than money. Each kind is a schema step and an ADR.
+- **Ask first what it is for.** Saekhi already knows what fills the person's days (ADR-0185: studying, working, both, something else). Making a group starts from that and asks once: *a class, a team, a flat or friends?* What the group shows follows the answer.
+- **The class** (students): one person, usually the class rep, brings in the semester - the timetable photo, exam dates, the Moodle link - and classmates get the same week. A change ("Lab moved to 2") reaches each classmate when they next catch up, which a class does every weekday. Papers and notes they already have are filed by subject and shared. Nothing from anyone's own record enters the class.
+- **The team** (managers, corporate employees, anyone at work): shared documents, and meetings - when, the agenda, the notes - where each action item ("Riya: send the deck by Friday") lands as a task on that person's own Today, and only after they accept it.
+- **The flat or friends**: the splits of Part 6.
+- **Honest limits:** office Wi-Fi often stops phones seeing each other, and a team is rarely in one room, so a team will mostly need the party host switched on (sealed end to end, ADR-0096; `q-hosts-live`); a hotspot works in a meeting room. Saekhi does not read work email (Gmail's restricted scopes, `dec-connectors`). A company may forbid work documents in a personal app; that is the person's call, and the share sheet says what leaves the phone.
+- **Small things that come with the class:** marks per subject and the end-sem mark needed for a target, worked out on the phone; a doubt saved under a subject comes back five minutes before that class.
+
+## Part 6c: What a working day catches (alongside R3, added 6 Dec)
+Asked what Saekhi should catch first in a work day - meetings, people owed a reply, or deadlines - the owner said: "Everything...that an ai Buttler must do anyhow" (`q-work-day-catch`). All three, in this order, because each builds on the one before:
+1. **Meetings and work hours**: the work hours of the person's own week, and meetings from the phone's calendar as blocks on Today (busy times since ADR-0146; a meeting's title only behind its own switch, off until turned on - `q-meeting-titles`).
+2. **Deadlines**: already found in what is shared in (ADR-0151) and said in Ask; a meeting's action items join them (Part 6b).
+3. **People owed a reply**: a new op and an ADR. From *While you were busy* (ADR-0182), from a message shared in with *Reply later*, and from Ask ("remind me to reply to Aman"). Reading every message notification outside the busy stretches is not part of this: that would break rule 4 as ADR-0182 drew it and would need its own ADR said out loud.
+
+## Part 7: The Saekhi laptop app (week 15 on)
 - **The same Flutter app, built for desktop**, with its own full core that syncs your record with the phone over the hinge.
 - **Windows first** (your machine), Linux built in CI, Mac later (needs a Mac and Apple's $99 a year).
 - **v1:** pairs with your phone; notes, your things and Today in a wide window; send and receive files.
@@ -222,7 +239,9 @@ Splits, phone-to-phone files and the laptop all need the same missing piece.
 | 3-6 | R3 convert screen by screen | An APK every two screens | Use them |
 | 5-6 | Smart files | A classmate's timetable PDF becomes your week | A test with a friend's phone |
 | 7-10 | Group splits (core first, then screens) | Balances and the plan pass the order and fewest-transfer tests; then a real split at the canteen | A test with your group |
-| 11+ | Laptop app on Windows | An unsigned zip that shows the same notes as your phone | Install on your laptop |
+| alongside R3 | What a working day catches: work hours and meetings, then people owed a reply | A meeting on Today; "Reply to Aman" from Ask | Use it on a work day |
+| 11-14 | One group, three uses: the class, then the team | A semester brought in once and on a classmate's phone; a meeting's action item on a teammate's Today | A test with your class, and with two people at work |
+| 15+ | Laptop app on Windows | An unsigned zip that shows the same notes as your phone | Install on your laptop |
 
 **Step 0, ten minutes, no AI work:** keep a private backup of the trained model file on a GitHub release of this repo, so it isn't lost while AI waits.
 
