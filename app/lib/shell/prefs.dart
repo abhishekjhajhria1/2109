@@ -37,6 +37,7 @@ import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/sky.dart';
+import '../design/paper/tokens.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 
@@ -108,6 +109,27 @@ enum Backdrop {
   bool get lit => this == Backdrop.soft || this == Backdrop.moving;
 }
 
+/// The day's rows: plain, or each on a soft fill by kind (ADR-0191). The
+/// owner chose both - *"2,3"* - behind one switch, Calm by default.
+enum RowColour {
+  /// Ink and greys only.
+  calm('Calm'),
+
+  /// Each row of the day and of Needs you on a soft fill by kind, its word
+  /// always beside it (I-35).
+  pastel('Pastel');
+
+  const RowColour(this.label);
+
+  /// What the control calls it.
+  final String label;
+
+  static RowColour parse(String? wire) =>
+      wire == 'pastel' ? RowColour.pastel : RowColour.calm;
+
+  String get wire => name;
+}
+
 /// Every surface preference, as one immutable value.
 @immutable
 class Settings {
@@ -115,6 +137,8 @@ class Settings {
     this.theme = ThemeChoice.system,
     this.skyStyle = SkyStyle.constellation,
     this.backdrop = Backdrop.calm,
+    this.rows = RowColour.calm,
+    this.drawnOn = '',
   });
 
   factory Settings.fromJson(String json) {
@@ -128,6 +152,8 @@ class Settings {
       // The old `moving` switch (ADR-0159) is not read: everyone starts on
       // Calm, and whoever wants the light back chooses it.
       backdrop: Backdrop.parse(parsed['look'] as String?),
+      rows: RowColour.parse(parsed['rows'] as String?),
+      drawnOn: parsed['drawn'] is String ? parsed['drawn'] as String : '',
     );
   }
 
@@ -142,20 +168,34 @@ class Settings {
   /// still whatever this says.
   bool get movingLight => backdrop == Backdrop.moving;
 
+  /// The day's rows, Calm or Pastel (ADR-0191). How the phone shows the
+  /// record, not what happened, so a setting and not an op.
+  final RowColour rows;
+
+  /// The local day Today last drew itself down to now (`2026-12-06`), so it
+  /// does so once a day; empty before the first time.
+  final String drawnOn;
+
   Settings copyWith({
     ThemeChoice? theme,
     SkyStyle? skyStyle,
     Backdrop? backdrop,
+    RowColour? rows,
+    String? drawnOn,
   }) => Settings(
     theme: theme ?? this.theme,
     skyStyle: skyStyle ?? this.skyStyle,
     backdrop: backdrop ?? this.backdrop,
+    rows: rows ?? this.rows,
+    drawnOn: drawnOn ?? this.drawnOn,
   );
 
   String toJson() => jsonEncode(<String, Object>{
     'theme': theme.wire,
     'sky': skyStyle == SkyStyle.stream ? 'stream' : 'constellation',
     'look': backdrop.wire,
+    'rows': rows.wire,
+    'drawn': drawnOn,
   });
 
   /// The palette to draw, given what the phone says.
@@ -167,15 +207,26 @@ class Settings {
       platform == Brightness.dark ? Palette.dark : Palette.light,
   };
 
+  /// The redo's paper for the same choice (ADR-0191): Light is paper light,
+  /// Dusk and Dark are paper dark, Automatic follows the phone.
+  Paper paperFor(Brightness platform) => switch (theme) {
+    ThemeChoice.light => Paper.light,
+    ThemeChoice.dusk || ThemeChoice.dark => Paper.dark,
+    ThemeChoice.system =>
+      platform == Brightness.dark ? Paper.dark : Paper.light,
+  };
+
   @override
   bool operator ==(Object other) =>
       other is Settings &&
       other.theme == theme &&
       other.skyStyle == skyStyle &&
-      other.backdrop == backdrop;
+      other.backdrop == backdrop &&
+      other.rows == rows &&
+      other.drawnOn == drawnOn;
 
   @override
-  int get hashCode => Object.hash(theme, skyStyle, backdrop);
+  int get hashCode => Object.hash(theme, skyStyle, backdrop, rows, drawnOn);
 }
 
 /// Where settings are kept between launches.

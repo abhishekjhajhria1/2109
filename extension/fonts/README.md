@@ -16,10 +16,11 @@ change, copy them again rather than editing these.
 until now. A file inside the extension's own package is not the web, and
 `@font-face` in `popup.css` reads it with a relative url.
 
-**Owed before a store listing:** the OFL asks that its text travel with the
-fonts. Neither this folder nor `app/fonts/` carries `OFL.txt` yet; add the
-licence file for each family (from each font's own repository) before either
-package is published.
+**The licences travel with the faces.** `OFL-IBMPlexSans.txt` sits here
+since 6 Dec 2026 (ADR-0191), from google/fonts' `ofl/ibmplexsans/`, and
+`app/fonts/` carries an `OFL-*.txt` for each of its families. Fraunces and
+IBM Plex Mono here still owe theirs before a store listing: add each from the
+font's own repository.
 
 Only extension pages use these. The content script's UI on other people's pages
 keeps the system face: injecting fonts into every site a reader visits would

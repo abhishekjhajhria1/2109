@@ -36,6 +36,7 @@ import 'design/chrome.dart';
 import 'design/instrument.dart' show Ledger;
 import 'design/kit.dart' show AppRow;
 import 'design/metrics.dart';
+import 'design/paper/tokens.dart';
 import 'design/scene.dart' show Ambient, paintScenePng;
 import 'design/sky.dart' show paintSkyPng;
 import 'design/skin.dart';
@@ -107,7 +108,7 @@ class ConstellationApp extends StatelessWidget {
       // No `home`, no `routes`, no `onGenerateRoute` — which is what keeps
       // `WidgetsApp` from installing a Navigator. Sheets are a stack the shell
       // owns; there are no routes in this app.
-      color: Palette.light.ground,
+      color: Paper.light.ground,
       debugShowCheckedModeBanner: false,
       // **The settings host is above the theme**, because the theme is one of
       // the settings. It is also above the core, so a re-read never resets which
@@ -208,9 +209,12 @@ class _ThemedState extends State<_Themed> {
     // The reader's choice wins; `Automatic` defers to the phone, which is the
     // default and the right one — somebody who set their phone to dark at night
     // has already told us.
-    final Palette palette = SettingsHost.of(
-      context,
-    ).paletteFor(MediaQuery.platformBrightnessOf(context));
+    final Settings settings = SettingsHost.of(context);
+    final Brightness platform = MediaQuery.platformBrightnessOf(context);
+    final Palette palette = settings.paletteFor(platform);
+    // The redo's paper (ADR-0191), beside the old palette until every
+    // screen converts: the new screens read it, the old ones read `Skin`.
+    final Paper paper = settings.paperFor(platform);
     final bool dark = palette.isDark;
 
     SystemChrome.setSystemUIOverlayStyle(
@@ -231,40 +235,43 @@ class _ThemedState extends State<_Themed> {
     // 420ms rather than swapped in one frame.
     return AnimatedChrome(
       palette: palette,
-      child: MapTarget(
-        target: _mapTarget,
-        child: DeskTarget(
-          target: _deskTarget,
-          child: CoreHost(
-            loading: ColoredBox(color: palette.ground),
-            failed: (BuildContext context, String reason) => _Failed(reason),
-            child: (BuildContext context, CoreView view) => _SkyGlance(
-              view: view,
-              child: Shell(
-                destinations: barFor(
-                  chosen: view.start.started,
-                  arriving: _arriving,
-                ),
-                onGo: (Dest dest) => _visit(context, switch (dest) {
-                  Dest.ask => 'ask',
-                  Dest.today => 'today',
-                  Dest.path => 'path',
-                  Dest.you => 'you',
-                }),
-                build: (BuildContext context, Dest dest) => _Unkept(
-                  child: _Shared(
-                    child: _Opened(
-                      child: _Copied(
-                        child: _screen(
-                          context,
-                          dest,
-                          view,
-                          arriving: _arriving,
-                          arrive: (bool still) {
-                            if (still != _arriving) {
-                              setState(() => _arriving = still);
-                            }
-                          },
+      child: AnimatedPaper(
+        paper: paper,
+        child: MapTarget(
+          target: _mapTarget,
+          child: DeskTarget(
+            target: _deskTarget,
+            child: CoreHost(
+              loading: ColoredBox(color: paper.ground),
+              failed: (BuildContext context, String reason) => _Failed(reason),
+              child: (BuildContext context, CoreView view) => _SkyGlance(
+                view: view,
+                child: Shell(
+                  destinations: barFor(
+                    chosen: view.start.started,
+                    arriving: _arriving,
+                  ),
+                  onGo: (Dest dest) => _visit(context, switch (dest) {
+                    Dest.ask => 'ask',
+                    Dest.today => 'today',
+                    Dest.path => 'path',
+                    Dest.you => 'you',
+                  }),
+                  build: (BuildContext context, Dest dest) => _Unkept(
+                    child: _Shared(
+                      child: _Opened(
+                        child: _Copied(
+                          child: _screen(
+                            context,
+                            dest,
+                            view,
+                            arriving: _arriving,
+                            arrive: (bool still) {
+                              if (still != _arriving) {
+                                setState(() => _arriving = still);
+                              }
+                            },
+                          ),
                         ),
                       ),
                     ),

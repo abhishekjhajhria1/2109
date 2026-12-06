@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="glance_faint">#9B9DA4</color>
-    <!-- The dark palette's `ground` in tokens.dart (R0). -->
-    <color name="launch_ground">#0A0C18</color>
+    <!-- The redo's dark `ground` in paper.rs (ADR-0191). -->
+    <color name="launch_ground">#1A1917</color>
 </resources>
