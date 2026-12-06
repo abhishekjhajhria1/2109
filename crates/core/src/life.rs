@@ -326,13 +326,19 @@ pub fn work_said(slots: &[WorkSlot]) -> String {
 }
 
 /// One stretch of work in words, as the drawing says it (ADR-0192): *"9 to
-/// 6"* for a shift that starts in the morning and ends that afternoon or
-/// evening, which nobody reads any other way; with its halves otherwise -
-/// *"10 pm to 6 am"*, *"9 am to 12 pm"* - where a bare *"10 to 6"* could be
-/// either.
+/// 6"* for an office day - begun between 7 and 10 in the morning, over by 7
+/// in the evening, and ending on a smaller hour than it began - which
+/// nobody reads any other way. Every other shift keeps its halves: *"10 pm
+/// to 6 am"*, *"8 am to 8 pm"* (a bare *"8 to 8"* reads as nothing),
+/// *"11 am to 7 pm"* (a bare *"11 to 7"* is also a night shift), *"9 am to
+/// 12 pm"*.
 pub fn shift_said(start: u16, minutes: u16) -> String {
     let (from, to) = (i64::from(start), i64::from(start) + i64::from(minutes));
-    if from < 12 * 60 && to > 12 * 60 && to < 24 * 60 {
+    if (7 * 60..=10 * 60).contains(&from)
+        && to > 12 * 60
+        && to <= 19 * 60
+        && to - 12 * 60 < from
+    {
         let bare = |minute: i64| {
             let (h, m) = ((minute / 60 + 11) % 12 + 1, minute % 60);
             if m == 0 {
@@ -1280,10 +1286,17 @@ mod tests {
             work_said(&[slot(D::Mon, 540, 540), slot(D::Wed, 540, 540)]),
             "Mon, 9 to 6; Wed, 9 to 6"
         );
-        // Only a morning-to-afternoon shift goes bare: these could be read
-        // two ways without their halves.
+        // Only an office day goes bare: these could be read two ways, or
+        // as nothing, without their halves.
         assert_eq!(work_said(&[slot(D::Sun, 360, 300)]), "Sun, 6 am to 11 am");
         assert_eq!(work_said(&[slot(D::Sun, 780, 300)]), "Sun, 1 pm to 6 pm");
         assert_eq!(work_said(&[slot(D::Sun, 540, 900)]), "Sun, 9 am to 12 am");
+        assert_eq!(work_said(&[slot(D::Mon, 480, 720)]), "Mon, 8 am to 8 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 420, 960)]), "Mon, 7 am to 11 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 360, 780)]), "Mon, 6 am to 7 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 420, 720)]), "Mon, 7 am to 7 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 660, 480)]), "Mon, 11 am to 7 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 480, 540)]), "Mon, 8 to 5");
+        assert_eq!(work_said(&[slot(D::Mon, 600, 540)]), "Mon, 10 to 7");
     }
 }

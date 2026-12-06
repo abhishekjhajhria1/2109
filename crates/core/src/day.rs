@@ -668,6 +668,11 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     // The same event found in two calendars - same start, end and name - is
     // drawn once (ADR-0192).
     busy.dedup();
+    // Meetings with names first, so a time with no name inside one - the
+    // same event in a calendar shared as free and busy only - is covered by
+    // it, whichever sorts first. The sort is stable: each kind keeps its
+    // order, and with names off nothing moves.
+    busy.sort_by_key(|(_, _, title)| title.is_none());
     // The untitled Busy blocks, by index: an untitled time merges only into
     // one of these, never into a meeting with a name.
     let mut untitled: Vec<usize> = Vec::new();
@@ -841,10 +846,31 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         work.iter().map(|(_, to)| *to).filter(|to| *to > starts && *to <= quiet_from).max();
     let study_from = routine_at.unwrap_or_else(|| after_work.unwrap_or(starts));
     // A routine hour the reader set inside work hours is a lunchtime they
-    // chose, and stands (ADR-0192).
-    let lunchtime =
-        routine_at.is_some_and(|at| work.iter().any(|(from, to)| *from <= at && at < *to));
-    let study_around: &[(i64, i64)] = if lunchtime { &fixed } else { &around_work };
+    // chose, and stands (ADR-0192) - for the routine's own minutes. What
+    // does not fit there waits for the end of work, as it would without the
+    // hour: the window opens work for study, never the rest of the day.
+    let lunch: Option<(i64, i64)> = routine_today
+        .zip(routine_at)
+        .map(|(routine, at)| (at, at + i64::from(routine.minutes) * MINUTE))
+        .filter(|(at, _)| work.iter().any(|(from, to)| from <= at && at < to));
+    let lunch_around: Vec<(i64, i64)> = match lunch {
+        None => Vec::new(),
+        Some((open, close)) => {
+            let mut around = fixed.clone();
+            for (from, to) in &work {
+                if *from < open {
+                    around.push((*from, (*to).min(open)));
+                }
+                if *to > close {
+                    around.push(((*from).max(close), *to));
+                }
+            }
+            around.sort_unstable();
+            around
+        }
+    };
+    let study_around: &[(i64, i64)] =
+        if lunch.is_some() { &lunch_around } else { &around_work };
 
     // ---- a rest from the screen, or a walk, before the first thing ----
     let rest = match (long_screen, few_steps) {
@@ -3064,6 +3090,46 @@ mod tests {
         let working = Known { work_hours: nine_to_six(), ..known(Some(&lunch), &[]) };
         let day = plan(&working, Signals::default(), now(WEDNESDAY, 8, 0), IST);
         assert_eq!(starts_of(&day, BlockKind::Review), vec![13 * 60], "the hour they chose");
+        // The hour opens work for its own minutes, never the rest of the
+        // day: whatever study does not fit waits until work ends.
+        for b in &day.blocks {
+            if matches!(b.kind, BlockKind::Review | BlockKind::Learn | BlockKind::Task) {
+                let from = local_minute(at(b), i64::from(IST) * MINUTE);
+                let to = from + i64::from(b.minutes);
+                assert!(
+                    to <= 13 * 60 + 30 || from >= 18 * 60,
+                    "{} at {from}-{to} runs into work",
+                    b.title
+                );
+            }
+        }
+        // An exam close sizes study past the window the reader kept, and a
+        // rest from the screen takes its first minutes: what does not fit
+        // waits until work ends.
+        let short = Routine { days: vec![Weekday::Wed], hour: 13, minutes: 30 };
+        let close = Known {
+            work_hours: nine_to_six(),
+            days_to_exam: Some(3),
+            review_minutes: 15,
+            ..known(Some(&short), &[])
+        };
+        // And a long morning on the screen puts a rest first in the window.
+        let screen = Signals { screen: Some(LONG_SCREEN_DAY + 60), ..Signals::default() };
+        let day = plan(&close, screen, now(WEDNESDAY, 8, 0), IST);
+        let study: Vec<(i64, i64)> = day
+            .blocks
+            .iter()
+            .filter(|b| matches!(b.kind, BlockKind::Review | BlockKind::Learn))
+            .map(|b| {
+                let from = local_minute(at(b), i64::from(IST) * MINUTE);
+                (from, from + i64::from(b.minutes))
+            })
+            .collect();
+        assert_eq!(study.len(), 2, "the review and the topic: {study:?}");
+        assert!(
+            study.iter().all(|(from, to)| *to <= 13 * 60 + 30 || *from >= 18 * 60),
+            "{study:?}"
+        );
         // An evening routine is not moved: it is after work already.
         let evening = evenings();
         let working = Known { work_hours: nine_to_six(), ..known(Some(&evening), &[]) };
@@ -3187,6 +3253,21 @@ mod tests {
             vec![meeting((10, 0), 30, Some("Standup")), meeting((10, 0), 30, Some("Standup"))];
         let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
         assert_eq!(busy_rows(&day), vec![(600, 30, "Standup")]);
+    }
+
+    #[test]
+    fn a_named_meeting_and_a_nameless_copy_of_it_are_one_row() {
+        // One event, in the reader's calendar by name and in a calendar
+        // shared as free and busy only without one.
+        let busy =
+            vec![meeting((11, 0), 30, None), meeting((11, 0), 30, Some("Design review"))];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(660, 30, "Design review")]);
+        // A nameless time inside a named one, sorting before it, too.
+        let busy =
+            vec![meeting((11, 0), 15, None), meeting((11, 0), 30, Some("Design review"))];
+        let day = plan(&known(None, &[]), with_busy(busy), now(WEDNESDAY, 8, 0), IST);
+        assert_eq!(busy_rows(&day), vec![(660, 30, "Design review")]);
     }
 
     #[test]

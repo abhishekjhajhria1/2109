@@ -169,6 +169,12 @@ impl Projection for Shape {
             // it is no grant at all.
             OpKind::SignalAllowed { signal, allowed } => {
                 self.signals.insert(*signal, *allowed);
+                // Turning the calendar off takes meeting names with it
+                // (ADR-0192): turned on again, the calendar reads times only
+                // until the reader says yes to names a second time.
+                if *signal == crate::op::Signal::Calendar && !*allowed {
+                    self.signals.insert(crate::op::Signal::MeetingTitles, false);
+                }
             }
             OpKind::ActingAllowed { act, allowed } => {
                 self.acts.insert(*act, *allowed);

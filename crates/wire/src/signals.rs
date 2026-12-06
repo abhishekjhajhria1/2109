@@ -338,13 +338,17 @@ mod tests {
         );
         allow(&mut session, "op-2", Signal::Calendar, true);
         assert_eq!(names(&session), true);
-        // Turning the calendar off takes the names with it.
+        // Turning the calendar off takes the names with it, and they stay
+        // gone when the calendar comes back, until a second yes.
         allow(&mut session, "op-3", Signal::Calendar, false);
         assert_eq!(names(&session), false);
         allow(&mut session, "op-4", Signal::Calendar, true);
-        allow(&mut session, "op-5", Signal::MeetingTitles, false);
+        assert_eq!(names(&session), false, "times only, until names are asked for again");
+        allow(&mut session, "op-5", Signal::MeetingTitles, true);
+        assert_eq!(names(&session), true);
+        allow(&mut session, "op-6", Signal::MeetingTitles, false);
         assert_eq!(names(&session), false);
-        assert!(signal_allowed_op("op-6", 1.0, "meeting_titles", true).is_ok());
+        assert!(signal_allowed_op("op-7", 1.0, "meeting_titles", true).is_ok());
     }
 
     #[test]

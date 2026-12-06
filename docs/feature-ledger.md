@@ -298,6 +298,19 @@ same list as the first eight groups, in a reader's words.
   tapping a row grows its sheet with buttons by kind; Row colour Calm or
   Pastel; *Speed on this phone* counts late frames and the last tap. The
   colours come from the core and stay out of the purple band by test.
+- **A working day** (6 Dec 2026, ADR-0192, walked with the real core and
+  shot by the camera, not yet on a phone): **work hours** - set in
+  Settings > Your rhythm or from a first step for a reader who works (days,
+  start and end, a second shift, a night shift that ends the next day, *No
+  fixed hours*) - and the planner puts study, practice and the gym after
+  work, lets a task due today go inside it, and keeps a time the reader
+  chose; Today says *At work until 6:00* where work begins and the week
+  says *Work 9 to 6*. **Meetings**: each event in the phone's calendar is
+  its own row; its **name** shows only after a second yes, *Show meeting
+  names* (off), and never reaches the log, a connected AI app, the
+  home-screen widget, another device or a busy reply (I-87) - with names
+  off nothing changes. The week counts meetings without naming one.
+  Hidden calendars no longer count as busy
   Path and You are in the old look until the owner says yes on the phone
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
@@ -336,7 +349,8 @@ same list as the first eight groups, in a reader's words.
   something else - one tap, the only required answer - so a working person
   with nothing to study gets in; *What are you studying?* only for those who
   study; first steps and Path in a working person's words; changeable in
-  Settings > Your rhythm. Work hours and meetings are not here yet
+  Settings > Your rhythm. Work hours and meetings came on 6 Dec 2026
+  (ADR-0192, *A working day* below)
 - **Needs you** (18 Nov 2026, ADR-0184, not yet on a device): Today shows
   the day; everything that waits on a tap - while you were busy, what you
   watch, the go-ahead list, a class at risk, what's in the way, Saekhi's
@@ -472,6 +486,10 @@ number says where it sits in the plan.
 11a. Jobs done inside Gmail, Slack or Drive rather than handed to the
     reader's apps (ADR-0157 §7) - waits on the Gmail decision and a model;
     building small apps on the phone - left out by the owner
+11b. The rest of a working day (plan Part 6c): days off and holidays (work
+    hours still apply on a day off, since all-day events are skipped),
+    *"I work 9 to 6"* told to + Ask, opening a meeting in the calendar,
+    deadlines from meetings, and people owed a reply
 
 **Doing your best and improving**
 12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -

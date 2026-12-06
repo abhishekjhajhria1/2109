@@ -2065,7 +2065,8 @@ impl Session {
             }
         }
         due.sort();
-        crate::ahead::read(&plans, &due, today, utc_offset_minutes)
+        let work = self.life().work_hours().unwrap_or_default();
+        crate::ahead::read(&plans, &due, today, utc_offset_minutes, work)
     }
 
     /// A letter from Saekhi about a month of the reader's own record
