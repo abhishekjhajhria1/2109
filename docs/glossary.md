@@ -1006,8 +1006,17 @@ shift). The whole answer replaces the last; an empty list is *no fixed hours*,
 and no `WorkHoursSet` at all means never asked. It syncs. Not a weekly
 Course - a course cannot cross midnight and is placed as a block - and never
 a block, nor a busy stretch messages are read in (ADR-0182). Not **work** in
-`day.rs`, which means the minutes a day was sized for. The planner does not
-read it yet (ADR-0192's plan, step 3).
+`day.rs`, which means the minutes a day was sized for. Settings words it
+*"Mon to Fri, 9 to 6"*: bare for a morning-to-evening shift, with am and pm
+where it could be read two ways.
+
+**Work stretch** (`WorkStretch`) *(ADR-0192)*
+One stretch of work hours that falls in a planned day, on `Plan.work_hours`:
+today's hours, or a night shift begun yesterday, with its real start and end
+and the line Today draws, *"At work until 6:00"*. A stretch, never a block:
+meetings inside it stay rows, it keeps out only what Saekhi picks the time
+of, and it is never a busy stretch messages are read in. See
+`docs/known-traps.md`.
 
 **Part of the day** *(ADR-0146)*
 Morning (until noon), midday (noon to five) or evening. What moved in the plan

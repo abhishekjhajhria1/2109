@@ -1971,10 +1971,11 @@ impl Session {
             .map(|t| t.task.clone())
             .collect();
         if let (false, Some(quiet)) = (plan.quiet, plan.quiet_from) {
+            let work = &plan.work_hours;
             plan.said_from =
-                crate::day::now_and_next(&plan.blocks, now, quiet, utc_offset_minutes);
+                crate::day::now_and_next(&plan.blocks, work, now, quiet, utc_offset_minutes);
             plan.free =
-                crate::day::free_stretches(&plan.blocks, now, quiet, utc_offset_minutes);
+                crate::day::free_stretches(&plan.blocks, work, now, quiet, utc_offset_minutes);
         }
     }
 
@@ -2299,11 +2300,12 @@ impl Session {
                         let with = Phone { weighing: vec![span], ..as_is.clone() };
                         read_plan(
                             &self.planned_with(morning, offset, &with),
+                            day,
                             offset,
                             session_on(&gym_after, day),
                         )
                     }
-                    None => read_plan(&before, offset, session_on(&gym_before, day)),
+                    None => read_plan(&before, day, offset, session_on(&gym_before, day)),
                 };
                 if let Some((from, to)) = taken {
                     for (course, slot) in crate::life::classes_on(life, day) {
@@ -2316,7 +2318,7 @@ impl Session {
                 }
                 Day {
                     day,
-                    before: read_plan(&before, offset, session_on(&gym_before, day)),
+                    before: read_plan(&before, day, offset, session_on(&gym_before, day)),
                     after,
                     runs: taken.is_some(),
                 }
@@ -2726,6 +2728,7 @@ impl Session {
             sleep: self.sleep_hours(&phone.nights, utc_offset_minutes),
             practice: crate::practice::due_today(self.life(), now, utc_offset_minutes),
             limits: crate::day::Limits::of(self.life().rules().map(|(_, _, rule)| rule)),
+            work_hours: crate::life::work_stretches(self.life(), today, utc_offset_minutes),
         };
         let shape = self.shape();
         let watching = companion.may_watch();

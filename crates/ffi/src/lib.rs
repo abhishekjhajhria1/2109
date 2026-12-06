@@ -6377,11 +6377,31 @@ mod tests {
             );
             wasm.append(&names_on).expect("appends");
             take(brain_append(ffi, c(&names_on).as_ptr())).expect("appends");
+            // Work hours (ADR-0192): built once, recorded on both, so the day
+            // from the whole phone below carries its stretch and its words.
+            let hours = r#"{"slots":[{"day":"mon","start":540,"end":1080},{"day":"tue","start":540,"end":1080},{"day":"wed","start":540,"end":1080},{"day":"thu","start":540,"end":1080},{"day":"fri","start":540,"end":1080},{"day":"sat","start":1320,"end":360},{"day":"sun","start":1320,"end":360}]}"#;
+            let work =
+                brain_wire::life::life_op("op-work", now, "work_hours", hours).expect("work");
+            same(
+                "work hours built",
+                work.clone(),
+                take(brain_life_op(
+                    ffi,
+                    c("op-work").as_ptr(),
+                    now,
+                    c("work_hours").as_ptr(),
+                    c(hours).as_ptr(),
+                )),
+            );
+            wasm.append(&work).expect("appends");
+            take(brain_append(ffi, c(&work).as_ptr())).expect("appends");
             same("the signals allowed", wasm.signals().expect("s"), take(brain_signals(ffi)));
             let phone = r#"{"nights":[],"screen":300,"apps":[{"name":"Instagram","minutes":120}],"steps":800}"#;
+            let whole_day = wasm.day_with(now, 330, phone).expect("d");
+            assert!(whole_day.contains("At work until"), "work hours in the day: {whole_day}");
             same(
                 "the day from the whole phone",
-                wasm.day_with(now, 330, phone).expect("d"),
+                whole_day,
                 take(brain_day_with(ffi, now, 330, c(phone).as_ptr())),
             );
             same(

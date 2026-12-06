@@ -24,6 +24,16 @@ pub struct Stretch {
     pub minutes: u32,
 }
 
+/// A stretch of work hours on a day ahead, for its strip (ADR-0192): cut
+/// to the day, so a night shift shows on both days it touches.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct AtWork {
+    /// Local minutes past midnight it starts on this day.
+    pub start: i64,
+    /// How long it runs this day, in minutes.
+    pub minutes: u32,
+}
+
 /// One day of the week ahead.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct DayAhead {
@@ -39,8 +49,12 @@ pub struct DayAhead {
     pub stretches: Vec<Stretch>,
     /// What falls due that day, by name.
     pub due: Vec<String>,
-    /// One line for the day: "2 classes · study · the gym".
+    /// One line for the day: "2 classes · study · the gym", and first
+    /// "Work 9 to 6" on a day work starts (ADR-0192).
     pub line: String,
+    /// Its work hours, cut to the day (ADR-0192). Never in its load: the
+    /// load is what the plan placed.
+    pub work: Vec<AtWork>,
     /// The minutes the day holds, rests and breaks left out.
     pub load: u32,
 }
@@ -83,15 +97,42 @@ pub fn read(
             let due_today: Vec<String> =
                 due.iter().filter(|(d, _)| d == day).map(|(_, t)| t.clone()).collect();
             let load = stretches.iter().map(|s| s.minutes).sum();
+            let midnight =
+                crate::butler::local_instant(*day, 0, utc_offset_minutes).as_millis();
+            let minute =
+                |at: crate::time::Timestamp| (at.as_millis() - midnight).div_euclid(60_000);
+            let work: Vec<AtWork> = plan
+                .work_hours
+                .iter()
+                .map(|w| (minute(w.starts).max(0), minute(w.ends).min(24 * 60)))
+                .filter(|(from, to)| to > from)
+                .map(|(from, to)| AtWork { start: from, minutes: (to - from) as u32 })
+                .collect();
+            // Said on the day the shift starts: a night shift is Monday's
+            // work, though it runs into Tuesday.
+            let shifts: Vec<String> = plan
+                .work_hours
+                .iter()
+                .filter(|w| w.starts.as_millis() >= midnight)
+                .map(|w| {
+                    let start = minute(w.starts);
+                    let length = minute(w.ends) - start;
+                    crate::life::shift_said(
+                        u16::try_from(start).unwrap_or(0),
+                        u16::try_from(length).unwrap_or(0),
+                    )
+                })
+                .collect();
             DayAhead {
                 day: *day,
                 weekday: crate::butler::weekday_of(*day),
                 date: crate::dates::civil_of(*day).2,
                 today: *day == today,
-                line: line(&stretches, &due_today),
+                line: line(&shifts, &stretches, &due_today),
                 stretches,
                 due: due_today,
                 load,
+                work,
             }
         })
         .collect();
@@ -99,10 +140,13 @@ pub fn read(
 }
 
 /// One line for a day: what it holds, in the order a reader plans around -
-/// classes, then what is due, then study, the gym and the rest.
-fn line(stretches: &[Stretch], due: &[String]) -> String {
+/// work, classes, then what is due, then study, the gym and the rest.
+fn line(shifts: &[String], stretches: &[Stretch], due: &[String]) -> String {
     let count = |kind: BlockKind| stretches.iter().filter(|s| s.kind == kind).count();
     let mut parts: Vec<String> = Vec::new();
+    if !shifts.is_empty() {
+        parts.push(format!("work {}", shifts.join(" and ")));
+    }
     match count(BlockKind::Class) {
         0 => {}
         1 => parts.push("a class".to_owned()),

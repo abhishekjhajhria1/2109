@@ -3235,3 +3235,25 @@ is where a done task is taken back.
 **If you change it:** `your_day_test.dart`'s *a row that stands writes
 nothing again* fails.
 **See:** `app/lib/sheets/block.dart` (`mark`, `_stands`).
+
+### Work hours are not a block, and not a busy stretch, on purpose
+**Looks like:** a missing kind. Classes, the gym and calendar times are all
+blocks of the day, and work - the biggest thing in a working day - is not
+one. `Plan.work_hours` is a list of stretches beside the blocks, Today draws
+it as a line, and `busy::windows` never sees it.
+**Actually:** a `Work` block would break three things at once. The `covered`
+check in `day::plan` would drop every meeting inside it; the now row would
+show *Work* over the meeting actually on; and `busy::windows` would make
+nine hours a day a stretch in which message notifications are read, which
+ADR-0182 does not allow without its own ADR. As a stretch, work keeps out
+only what Saekhi picks the time of - review, learn, an early task,
+practice, the gym - and never what is owed today or a time the reader chose
+(a chosen task, a routine hour inside work, a lunchtime gym window). Study
+with no hour of its own waits for the end of the day's last stretch; a
+night shift running past bed has no "after" today, so study goes around it.
+**If you change it:** `day.rs::study_waits_until_work_ends`,
+`::a_task_due_today_may_be_placed_inside_work_hours`,
+`::a_routine_hour_inside_work_hours_is_kept_for_lunchtime_study` and
+`tests/work_day.rs::work_hours_are_not_a_busy_stretch_for_messages` fail.
+**See:** ADR-0192, `crates/core/src/day.rs` (`WorkStretch`, `plan`),
+`crates/core/src/life.rs` (`work_stretches`, `work_around_gym`).

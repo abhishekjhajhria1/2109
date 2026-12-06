@@ -547,7 +547,11 @@ pub struct DayRead {
 /// day's own exercise block is left out: a future day planned alone
 /// believes nothing was done earlier in its week, so every day of it would
 /// hold a session.
-pub fn read_plan(plan: &Plan, offset: i16, gym: Option<(i64, i64)>) -> DayRead {
+///
+/// Work hours are taken too (ADR-0192): `day` is the local day the plan is
+/// for, so a night shift begun the evening before is counted on the morning
+/// it ends.
+pub fn read_plan(plan: &Plan, day: i64, offset: i16, gym: Option<(i64, i64)>) -> DayRead {
     let wake = plan.wake;
     let bed = plan.quiet_from.map_or(plan.bed, |at| {
         let minute = local_minute_of(at, offset);
@@ -567,6 +571,11 @@ pub fn read_plan(plan: &Plan, offset: i16, gym: Option<(i64, i64)>) -> DayRead {
             (start, start + i64::from(b.minutes))
         })
         .chain(gym)
+        .chain(plan.work_hours.iter().map(|w| {
+            let midnight = crate::butler::local_instant(day, 0, offset).as_millis();
+            let minute = |at: Timestamp| (at.as_millis() - midnight).div_euclid(60_000);
+            (minute(w.starts), minute(w.ends))
+        }))
         .map(|(from, to)| (from.max(wake), to.min(bed)))
         .filter(|(from, to)| to > from)
         .collect();
@@ -1132,5 +1141,25 @@ mod tests {
         assert_eq!(days_words(&[5, 6]), "weekends");
         assert_eq!(days_words(&[1]), "Tuesdays");
         assert_eq!(days_words(&[0, 2, 4]), "Mon, Wed and Fri");
+    }
+
+    #[test]
+    fn what_if_counts_work_hours_as_taken() {
+        let day = 20_000;
+        let hour = 3_600_000;
+        let midnight = day * 86_400_000;
+        let stretch = |from: i64, to: i64| crate::day::WorkStretch {
+            starts: Timestamp::from_millis(midnight + from * hour),
+            ends: Timestamp::from_millis(midnight + to * hour),
+            said: String::new(),
+        };
+        let free = Plan { wake: 7 * 60, bed: 23 * 60, ..Plan::default() };
+        assert_eq!(read_plan(&free, day, 0, None).spare, 16 * 60);
+        let nine_to_six = Plan { work_hours: vec![stretch(9, 18)], ..free.clone() };
+        assert_eq!(read_plan(&nine_to_six, day, 0, None).spare, 7 * 60);
+        // A night shift begun at ten the evening before takes only what it
+        // still runs after waking: seven to eight.
+        let night = Plan { work_hours: vec![stretch(-2, 8)], ..free };
+        assert_eq!(read_plan(&night, day, 0, None).spare, 15 * 60);
     }
 }

@@ -315,6 +315,16 @@ fn day_dto(plan: &Plan, now: Now) -> DayDto {
                 said: f.said.clone(),
             })
             .collect(),
+        // The same shape as a free stretch: a line with a span (ADR-0192).
+        work_hours: plan
+            .work_hours
+            .iter()
+            .map(|w| FreeDto {
+                from_ms: w.starts.as_millis(),
+                until_ms: w.ends.as_millis(),
+                said: w.said.clone(),
+            })
+            .collect(),
         earlier: plan
             .earlier
             .iter()
@@ -440,6 +450,11 @@ struct DayDto {
     /// Stretches of 75 minutes or more with nothing planned (ADR-0191):
     /// `[{from_ms, until_ms, said}]`, said *"Free until 4:00"*.
     free: Vec<FreeDto>,
+    /// The reader's work hours that fall in the day (ADR-0192), in time
+    /// order: `[{from_ms, until_ms, said}]`, said *"At work until 6:00"*. A
+    /// line, never a row; a night shift begun yesterday starts before
+    /// midnight.
+    work_hours: Vec<FreeDto>,
     /// What today already held, in time order (ADR-0191): each a block with
     /// `mark` (`done`, `marked`, `asked` - *"Did you go?"* - or `passed`) and
     /// `untick`, whether a tick on it can be taken back.

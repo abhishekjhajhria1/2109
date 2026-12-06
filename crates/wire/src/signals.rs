@@ -145,7 +145,9 @@ pub fn day_with(
 
 /// The week ahead (ADR-0159): today and the six days after it, each planned
 /// by the same planner as Today, with a strip of what each holds, what falls
-/// due, a line a day and a sentence for the week.
+/// due, a line a day and a sentence for the week. Each day also carries its
+/// work hours as `work: [{start, minutes}]` (ADR-0192), and its line starts
+/// *"Work 9 to 6"* on a day work starts.
 pub fn week_ahead(
     session: &Session,
     now_ms: f64,
@@ -175,6 +177,11 @@ pub fn week_ahead(
                         minutes: s.minutes,
                     })
                     .collect(),
+                work: d
+                    .work
+                    .into_iter()
+                    .map(|w| WorkDto { start: w.start, minutes: w.minutes })
+                    .collect(),
             })
             .collect(),
     })
@@ -195,6 +202,15 @@ struct DayAheadDto {
     due: Vec<String>,
     load: u32,
     stretches: Vec<StretchDto>,
+    /// Its work hours, cut to the day (ADR-0192): `[{start, minutes}]` in
+    /// local minutes. Never in `load`.
+    work: Vec<WorkDto>,
+}
+
+#[derive(Serialize)]
+struct WorkDto {
+    start: i64,
+    minutes: u32,
 }
 
 #[derive(Serialize)]
@@ -318,5 +334,40 @@ mod tests {
         allow(&mut session, "op-5", Signal::MeetingTitles, false);
         assert_eq!(names(&session), false);
         assert!(signal_allowed_op("op-6", 1.0, "meeting_titles", true).is_ok());
+    }
+
+    #[test]
+    fn the_day_and_the_week_carry_work_hours_with_the_cores_words() {
+        let mut session = Session::new();
+        let json = crate::life::life_op(
+            "op-w",
+            1_000.0,
+            "work_hours",
+            r#"{"slots":[{"day":"mon","start":540,"end":1080}]}"#,
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        // Monday 2 November 2026, 10:00 in India.
+        let monday_ten = (20_759.0 * 86_400_000.0) + (10.0 * 60.0 - 330.0) * 60_000.0;
+        let day: Value =
+            serde_json::from_str(&day_with(&session, monday_ten, 330, "{}").unwrap()).unwrap();
+        let work = day["work_hours"].as_array().expect("a list");
+        assert_eq!(work.len(), 1);
+        assert_eq!(work[0]["said"], "At work until 6:00");
+        assert_eq!(
+            work[0]["until_ms"].as_f64().unwrap() - work[0]["from_ms"].as_f64().unwrap(),
+            9.0 * 3_600_000.0
+        );
+        assert_eq!(day["said_from"][0]["said"], "At work until 6:00.");
+        assert_eq!(day["free"], serde_json::json!([]), "never free at work");
+        let week: Value =
+            serde_json::from_str(&week_ahead(&session, monday_ten, 330, "{}").unwrap())
+                .unwrap();
+        assert_eq!(week["days"][0]["line"], "Work 9 to 6");
+        assert_eq!(
+            week["days"][0]["work"],
+            serde_json::json!([{"start": 540, "minutes": 540}])
+        );
+        assert_eq!(week["days"][1]["work"], serde_json::json!([]), "Tuesday has none");
     }
 }

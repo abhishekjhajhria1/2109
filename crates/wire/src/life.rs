@@ -1082,7 +1082,7 @@ mod tests {
         .unwrap();
         session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
         let v = life(&session);
-        assert_eq!(v["work_hours"]["said"], "Mon, 9 am to 6 pm; Sat, 10 pm to 6 am");
+        assert_eq!(v["work_hours"]["said"], "Mon, 9 to 6; Sat, 10 pm to 6 am");
         assert_eq!(
             v["work_hours"]["slots"],
             serde_json::json!([

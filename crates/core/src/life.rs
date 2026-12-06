@@ -245,7 +245,11 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
     let courses: Vec<Standing> = life.courses().map(standing).collect();
     Today {
         exercise: life.exercise().map(|plan| {
-            let busy = taken(life, inputs.busy, now, offset);
+            // Classes, the calendar, and work hours: the gym goes after work
+            // (ADR-0192).
+            let mut busy = taken(life, inputs.busy, now, offset);
+            busy.extend(work_around_gym(life, plan, now, offset));
+            busy.sort_unstable();
             // The reader's own bedtime (ADR-0156), half an hour earlier
             // after a short night: a hard session ends an hour before it.
             let quiet =
@@ -313,17 +317,99 @@ pub fn work_said(slots: &[WorkSlot]) -> String {
             1 => format!("{} and {}", WEEKDAY_SHORT[day], WEEKDAY_SHORT[last]),
             _ => format!("{} to {}", WEEKDAY_SHORT[day], WEEKDAY_SHORT[last]),
         };
-        let shifts: Vec<String> = these
-            .iter()
-            .map(|(start, minutes)| {
-                let (from, to) = (i64::from(*start), i64::from(*start) + i64::from(*minutes));
-                format!("{} to {}", crate::ready::said_time(from), crate::ready::said_time(to))
-            })
-            .collect();
+        let shifts: Vec<String> =
+            these.iter().map(|(start, minutes)| shift_said(*start, *minutes)).collect();
         runs.push(format!("{days}, {}", shifts.join(" and ")));
         day = last + 1;
     }
     runs.join("; ")
+}
+
+/// One stretch of work in words, as the drawing says it (ADR-0192): *"9 to
+/// 6"* for a shift that starts in the morning and ends that afternoon or
+/// evening, which nobody reads any other way; with its halves otherwise -
+/// *"10 pm to 6 am"*, *"9 am to 12 pm"* - where a bare *"10 to 6"* could be
+/// either.
+pub fn shift_said(start: u16, minutes: u16) -> String {
+    let (from, to) = (i64::from(start), i64::from(start) + i64::from(minutes));
+    if from < 12 * 60 && to > 12 * 60 && to < 24 * 60 {
+        let bare = |minute: i64| {
+            let (h, m) = ((minute / 60 + 11) % 12 + 1, minute % 60);
+            if m == 0 {
+                format!("{h}")
+            } else {
+                format!("{h}:{m:02}")
+            }
+        };
+        format!("{} to {}", bare(from), bare(to))
+    } else {
+        format!("{} to {}", crate::ready::said_time(from), crate::ready::said_time(to))
+    }
+}
+
+/// The stretches of the reader's work hours that fall in local day `day`
+/// (ADR-0192): yesterday's slots that run past midnight, and today's. Each
+/// keeps its real start and end, so a night shift begun yesterday still
+/// reads *"At work until 6:00"* at two in the morning. Stretches that touch
+/// are one. Empty when the reader has no fixed hours, or was never asked.
+pub fn work_stretches(life: &Life, day: i64, offset: i16) -> Vec<crate::day::WorkStretch> {
+    let Some(slots) = life.work_hours() else {
+        return Vec::new();
+    };
+    let midnight = local_instant(day, 0, offset).as_millis();
+    let next = local_instant(day + 1, 0, offset).as_millis();
+    let mut spans: Vec<(i64, i64)> = (day - 1..=day)
+        .flat_map(|d| {
+            let weekday = weekday_of(d);
+            slots.iter().filter(move |s| s.day as usize == weekday).map(move |s| {
+                let start = local_instant(d, i64::from(s.start), offset).as_millis();
+                (start, start + i64::from(s.minutes) * MINUTE)
+            })
+        })
+        .filter(|(from, to)| *to > midnight && *from < next)
+        .collect();
+    spans.sort_unstable();
+    let mut joined: Vec<(i64, i64)> = Vec::new();
+    for (from, to) in spans {
+        match joined.last_mut() {
+            Some(last) if from <= last.1 => last.1 = last.1.max(to),
+            _ => joined.push((from, to)),
+        }
+    }
+    joined
+        .into_iter()
+        .map(|(from, to)| crate::day::WorkStretch {
+            starts: Timestamp::from_millis(from),
+            ends: Timestamp::from_millis(to),
+            said: format!("At work until {}", crate::day::free_clock_at(to, offset)),
+        })
+        .collect()
+}
+
+/// The work hours a gym session must clear, from a week back to a week
+/// ahead (ADR-0192): every stretch of work, except on a day whose exercise
+/// window lies inside one. That window is a lunchtime the reader chose, and
+/// it stands.
+fn work_around_gym(
+    life: &Life,
+    plan: &ExercisePlan,
+    now: Now,
+    offset: i16,
+) -> Vec<(Timestamp, Timestamp)> {
+    let today = local_day(now.instant(), offset);
+    let mut out: Vec<(Timestamp, Timestamp)> = Vec::new();
+    for day in today - 7..=today + 7 {
+        let stretches = work_stretches(life, day, offset);
+        let window = (
+            local_instant(day, i64::from(plan.from), offset),
+            local_instant(day, i64::from(plan.until), offset),
+        );
+        let chosen = stretches.iter().any(|w| w.starts <= window.0 && window.1 <= w.ends);
+        if !chosen {
+            out.extend(stretches.iter().map(|w| (w.starts, w.ends)));
+        }
+    }
+    out
 }
 
 /// Today's size in minutes, from the routine and the record (ADR-0145).
@@ -1173,11 +1259,12 @@ mod tests {
             .into_iter()
             .map(|d| slot(d, 540, 540))
             .collect();
-        assert_eq!(work_said(&weekdays), "Mon to Fri, 9 am to 6 pm");
+        assert_eq!(work_said(&weekdays), "Mon to Fri, 9 to 6");
         assert_eq!(
             work_said(&[slot(D::Sat, 600, 240), slot(D::Sun, 600, 240)]),
-            "Sat and Sun, 10 am to 2 pm"
+            "Sat and Sun, 10 to 2"
         );
+        assert_eq!(work_said(&[slot(D::Mon, 570, 480)]), "Mon, 9:30 to 5:30");
         // A split shift is two stretches on one day.
         assert_eq!(
             work_said(&[slot(D::Tue, 840, 240), slot(D::Tue, 540, 180)]),
@@ -1188,10 +1275,15 @@ mod tests {
         // A short Friday breaks the run, and a gap in the week breaks it too.
         let mut short_friday = weekdays.clone();
         short_friday[4] = slot(D::Fri, 540, 300);
-        assert_eq!(work_said(&short_friday), "Mon to Thu, 9 am to 6 pm; Fri, 9 am to 2 pm");
+        assert_eq!(work_said(&short_friday), "Mon to Thu, 9 to 6; Fri, 9 to 2");
         assert_eq!(
             work_said(&[slot(D::Mon, 540, 540), slot(D::Wed, 540, 540)]),
-            "Mon, 9 am to 6 pm; Wed, 9 am to 6 pm"
+            "Mon, 9 to 6; Wed, 9 to 6"
         );
+        // Only a morning-to-afternoon shift goes bare: these could be read
+        // two ways without their halves.
+        assert_eq!(work_said(&[slot(D::Sun, 360, 300)]), "Sun, 6 am to 11 am");
+        assert_eq!(work_said(&[slot(D::Sun, 780, 300)]), "Sun, 1 pm to 6 pm");
+        assert_eq!(work_said(&[slot(D::Sun, 540, 900)]), "Sun, 9 am to 12 am");
     }
 }

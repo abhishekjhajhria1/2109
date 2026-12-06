@@ -429,6 +429,15 @@ fn line_of(block: &Block, offset: i16) -> String {
     format!("{} · {} · {}", clock(start), called(block), span(u64::from(block.minutes)))
 }
 
+/// The reader's work hours today, in local minutes past today's midnight
+/// (ADR-0192): a night shift begun yesterday starts below zero.
+fn work_of(plan: &Plan, now: Now, offset: i16) -> Vec<(i64, i64)> {
+    let today = crate::butler::local_day(now.instant(), offset);
+    let midnight = crate::butler::local_instant(today, 0, offset).as_millis();
+    let minute = |at: Timestamp| (at.as_millis() - midnight).div_euclid(60_000);
+    plan.work_hours.iter().map(|w| (minute(w.starts), minute(w.ends))).collect()
+}
+
 /// What is happening now and what comes next.
 pub fn next(plan: &Plan, now: Now, offset: i16) -> Told {
     let at = now.instant();
@@ -438,6 +447,31 @@ pub fn next(plan: &Plan, now: Now, offset: i16) -> Told {
     let current = plan.blocks.iter().find(|b| counts(b) && b.starts <= at && at < ends(b));
     let ahead: Vec<&Block> =
         plan.blocks.iter().filter(|b| counts(b) && b.starts > at).collect();
+    let now_minute = local_minute_of(at, offset);
+    // At work with nothing on (ADR-0192): said first, with the next thing
+    // after work, or the next meeting inside it.
+    let at_work = work_of(plan, now, offset)
+        .into_iter()
+        .find(|(start, end)| *start <= now_minute && now_minute < *end);
+    if let (None, Some((_, end))) = (current, at_work) {
+        let said = match ahead.first() {
+            Some(then) if span_of(then, offset).0 < end => format!(
+                "At work until {}. Next is {} at {}.",
+                clock(end),
+                called(then),
+                clock(span_of(then, offset).0),
+            ),
+            Some(then) => format!(
+                "At work until {}, then {} at {}.",
+                clock(end),
+                called(then),
+                clock(span_of(then, offset).0),
+            ),
+            None => format!("At work until {}. Nothing after that today.", clock(end)),
+        };
+        let lines = ahead.iter().take(MOST_LINES).map(|b| line_of(b, offset)).collect();
+        return Told { topic: Topic::Next, said, lines };
+    }
     let said = match (current, ahead.first()) {
         (Some(now_block), Some(then)) => format!(
             "{} until {}, then {} at {}.",
@@ -598,6 +632,12 @@ pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> T
         })
         .collect();
     busy.sort_by_key(|b| b.0);
+    // Work hours are never free (ADR-0192). A meeting inside them is still
+    // what is said when asked about its time.
+    let work = work_of(plan, now, offset);
+    let mut taken = busy.clone();
+    taken.extend(work.iter().map(|(start, end)| (*start, *end, "Work".to_owned())));
+    taken.sort_by_key(|b| b.0);
 
     if let Some((minute, said_half)) = asked {
         // "at 5" with no half said: the next five o'clock still ahead in
@@ -612,11 +652,14 @@ pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> T
                 evening
             }
         };
-        let said = match busy.iter().find(|(start, end, _)| *start <= minute && minute < *end) {
-            Some((_, end, title)) => {
+        let on = busy.iter().find(|(start, end, _)| *start <= minute && minute < *end);
+        let at_work = work.iter().find(|(start, end)| *start <= minute && minute < *end);
+        let said = match (on, at_work) {
+            (Some((_, end, title)), _) => {
                 format!("No. {title} runs until {}.", clock(*end))
             }
-            None => match busy.iter().find(|(start, _, _)| *start > minute) {
+            (None, Some((_, end))) => format!("No, you're at work until {}.", clock(*end)),
+            (None, None) => match taken.iter().find(|(start, _, _)| *start > minute) {
                 Some((start, _, title)) => format!(
                     "Yes, {} is free. {title} starts at {}.",
                     clock(minute),
@@ -633,7 +676,7 @@ pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> T
     // The gaps between now (or waking, before it) and bed.
     let mut gaps: Vec<(i64, i64)> = Vec::new();
     let mut from = now_minute.max(wake);
-    for (start, end, _) in &busy {
+    for (start, end, _) in &taken {
         if *end <= from {
             continue;
         }
@@ -1108,6 +1151,7 @@ mod tests {
             free: Vec::new(),
             earlier: Vec::new(),
             due_today: Vec::new(),
+            work_hours: Vec::new(),
         }
     }
 
@@ -1233,5 +1277,33 @@ mod tests {
         let mut with = a_day();
         with.blocks[2].why = "10 cards due".to_owned();
         assert_eq!(review(&with).said, "10 cards due. About 5 min.");
+    }
+
+    #[test]
+    fn asked_if_free_during_work_says_at_work() {
+        let mut day = a_day();
+        day.work_hours = vec![crate::day::WorkStretch {
+            starts: at(9 * 60),
+            ends: at(13 * 60),
+            said: String::new(),
+        }];
+        let now = Now::at(at(8 * 60));
+        // A class inside work is still what is said about its time.
+        let asked = |minute: i64| free(&day, now, 0, Some((minute, true))).said;
+        assert_eq!(asked(10 * 60 + 30), "No. Physics runs until 11:00 am.");
+        assert_eq!(asked(12 * 60), "No, you're at work until 1:00 pm.");
+        assert_eq!(asked(8 * 60 + 30), "Yes, 8:30 am is free. Work starts at 9:00 am.");
+        // No gap is ever offered inside work.
+        let told = free(&day, now, 0, None);
+        assert_eq!(told.said, "You're free now until 9:00 am: 1 h.");
+        assert_eq!(told.lines[0], "1:00 pm to 2:00 pm · 1 h");
+        assert_eq!(
+            next(&day, Now::at(at(12 * 60)), 0).said,
+            "At work until 1:00 pm, then Chemistry at 2:00 pm."
+        );
+        assert_eq!(
+            next(&day, Now::at(at(9 * 60 + 30)), 0).said,
+            "At work until 1:00 pm. Next is Physics at 10:00 am."
+        );
     }
 }

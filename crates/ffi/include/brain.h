@@ -1107,9 +1107,11 @@ char *brain_signal_allowed_op(BrainHandle *handle, const char *op_id, double at_
 char *brain_signals(BrainHandle *handle);
 
 /* The day, and Ward, from everything the phone read today: `phone_json` is
- * {nights, screen, apps: [{name, minutes}], steps}, read and never kept; what
- * the reader did not allow is ignored (ADR-0141). Answers as brain_day and
- * brain_ward. */
+ * {nights, screen, apps: [{name, minutes}], steps, busy: [{from_ms, to_ms}],
+ * workouts: [{ended_ms, minutes, kind}]}, read and never kept; what the
+ * reader did not allow is ignored (ADR-0141). Answers as brain_day and
+ * brain_ward; the day also carries work_hours: [{from_ms, until_ms, said}]
+ * (ADR-0192). */
 char *brain_day_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                      const char *phone_json);
 char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
@@ -1117,8 +1119,9 @@ char *brain_ward_with(BrainHandle *handle, double now_ms, int16_t utc_offset_min
 
 /* The week ahead (ADR-0159): today and the six days after it, each planned
    by the same planner as brain_day_with - {said, days: [{weekday, date,
-   today, line, due, load, stretches: [{kind, start, minutes}]}]}, start in
-   local minutes past midnight. phone_json as brain_day_with reads it. */
+   today, line, due, load, stretches: [{kind, start, minutes}], work: [{start,
+   minutes}]}]}, start in local minutes past midnight; work is the day's work
+   hours, cut to it (ADR-0192). phone_json as brain_day_with reads it. */
 char *brain_week_ahead(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json);
 
