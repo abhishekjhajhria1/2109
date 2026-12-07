@@ -19,17 +19,25 @@ import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
-import '../shell/sheet.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act, Choice;
+import 'life.dart' show Act;
 import 'practice.dart' show Record, spanOf;
 
-/// Opens the sheet that sets a goal, or changes [editing].
-void showGoalForm(BuildContext context, {GoalRow? editing}) {
-  showSheet(context, (BuildContext c) => GoalForm(editing: editing));
+/// Opens the sheet that sets a goal, or changes [editing], grown out of
+/// [origin].
+void showGoalForm(BuildContext origin, {GoalRow? editing}) {
+  showFormSheet(
+    origin,
+    title: editing == null ? 'Set a goal' : 'Change the goal',
+    form: (BuildContext c) => GoalForm(editing: editing),
+  );
 }
 
 /// Writes a goal whole (`WeeklyGoalSet`): what setting, changing, resizing
@@ -323,27 +331,35 @@ class _GoalFormState extends State<GoalForm> {
     super.dispose();
   }
 
+  void _typed() => setState(() {});
+
+  @override
+  void initState() {
+    super.initState();
+    _title.addListener(_typed);
+  }
+
+  /// The skill a goal counted by skill is counted by: the one picked, or
+  /// the first there is.
+  String? _skillOf(List<SkillStanding> skills) => _by == _By.skill
+      ? (_skill ?? (skills.isEmpty ? null : skills.first.skill))
+      : null;
+
+  /// A name, and a skill when it is counted by one.
+  bool _ready(List<SkillStanding> skills) =>
+      _title.text.trim().isNotEmpty &&
+      (_by != _By.skill || _skillOf(skills) != null);
+
   void _save(List<SkillStanding> skills, {bool drop = false}) {
+    if (!drop && !_ready(skills)) return;
     final String title = _title.text.trim();
-    final ShellScope? shell = ShellScope.maybeOf(context);
-    if (title.isEmpty) {
-      shell?.say?.call('Give the goal a name first');
-      return;
-    }
-    final String? skill = _by == _By.skill
-        ? (_skill ?? (skills.isEmpty ? null : skills.first.skill))
-        : null;
-    if (_by == _By.skill && skill == null) {
-      shell?.say?.call('Add a skill on Path first, then count a goal by it');
-      return;
-    }
     final Map<String, Object?> fields = goalFields(
       goal:
           widget.editing?.goal ??
           DateTime.now().microsecondsSinceEpoch.toRadixString(36),
       title: title,
       toward: _by.toward,
-      skill: skill,
+      skill: _skillOf(skills),
       perWeek: _size,
       by: widget.editing?.by,
       dropped: drop,
@@ -351,108 +367,99 @@ class _GoalFormState extends State<GoalForm> {
     final Record? record = widget.record;
     if (record != null) {
       record('weekly_goal', fields, DateTime.now());
-    } else {
-      CoreHost.actOn(
-        context,
-      ).act((Brain brain) => brain.lifeOp('weekly_goal', fields));
+    } else if (!sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain brain) => brain.lifeOp('weekly_goal', fields),
+    )) {
+      return;
     }
-    Feel.done();
-    shell?.say?.call(
+    sheetDone(
+      context,
       drop
           ? '$title stopped - what you did stays in your history'
           : widget.editing == null
           ? '$title set - counted each week'
           : 'Goal changed',
     );
-    shell?.dismissTop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final List<SkillStanding> skills =
         CoreHost.maybeOf(context)?.practice.skills ?? const <SkillStanding>[];
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Text(text, style: Typo.sub.copyWith(color: p.inkSoft)),
+    final Widget soft = Text(
+      'Each Sunday the size is checked against what you really did, and '
+      'a better one is offered if it fits. Nothing breaks if a week is '
+      'quiet.',
+      style: PaperType.small.copyWith(color: p.inkSoft),
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return FormSheet(
+      foot: FormFoot(
+        save: widget.editing == null ? 'Set the goal' : 'Save',
+        onSave: _ready(skills) ? () => _save(skills) : null,
+        also: widget.editing == null
+            ? null
+            : QuietButton(
+                label: 'Stop this goal',
+                onTap: () => _save(skills, drop: true),
+              ),
+      ),
       children: <Widget>[
-        Heading(widget.editing == null ? 'Set a goal' : 'Change the goal'),
-        Writing(
+        PaperField(
           controller: _title,
-          hint: 'Your goal, e.g. Read 20 pages',
+          label: 'Your goal',
+          hint: 'e.g. Read 20 pages',
           autofocus: widget.editing == null,
         ),
-        label('Counted by'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final _By by in _By.values)
-              Choice(
-                label: by.label,
-                on: _by == by,
-                onTap: () => setState(() {
-                  _by = by;
-                  _size = by.usual;
-                }),
-              ),
+        PaperChoice<_By>(
+          label: 'Counted by',
+          options: <(_By, String)>[
+            for (final _By by in _By.values) (by, by.label),
           ],
+          chosen: _by,
+          onChoose: (_By by) => setState(() {
+            _by = by;
+            _size = by.usual;
+          }),
         ),
-        if (_by == _By.skill) ...<Widget>[
-          label('Which skill'),
+        if (_by == _By.skill)
           if (skills.isEmpty)
-            Text(
-              'No skill yet. Add one on Path, and its practice counts here.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const PaperLabel('Which skill', gutter: 0),
+                Text(
+                  'No skill yet. Add one on Path, and its practice counts '
+                  'here.',
+                  style: PaperType.small.copyWith(color: p.inkSoft),
+                ),
+              ],
             )
           else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                for (final SkillStanding s in skills)
-                  Choice(
-                    label: s.name,
-                    on: (_skill ?? skills.first.skill) == s.skill,
-                    onTap: () => setState(() => _skill = s.skill),
-                  ),
+            PaperChoice<String>(
+              label: 'Which skill',
+              options: <(String, String)>[
+                for (final SkillStanding s in skills) (s.skill, s.name),
               ],
+              chosen: _skill ?? skills.first.skill,
+              onChoose: (String skill) => setState(() => _skill = skill),
             ),
-        ],
-        label('A week'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            for (final int n in _by.sizes)
-              Choice(
-                label: _by.sizeLabel(n),
-                on: _size == n,
-                onTap: () => setState(() => _size = n),
-              ),
+            PaperChoice<int>(
+              label: 'A week',
+              options: <(int, String)>[
+                for (final int n in _by.sizes) (n, _by.sizeLabel(n)),
+              ],
+              chosen: _size,
+              onChoose: (int n) => setState(() => _size = n),
+            ),
+            const SizedBox(height: PaperSpace.s3),
+            soft,
           ],
         ),
-        const SizedBox(height: 10),
-        Text(
-          'Each Sunday the size is checked against what you really did, and '
-          'a better one is offered if it fits. Nothing breaks if a week is '
-          'quiet.',
-          style: Typo.sub.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 22),
-        Act(
-          label: widget.editing == null ? 'Set the goal' : 'Save',
-          main: true,
-          onTap: () => _save(skills),
-        ),
-        if (widget.editing != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Act(label: 'Stop this goal', onTap: () => _save(skills, drop: true)),
-        ],
       ],
     );
   }

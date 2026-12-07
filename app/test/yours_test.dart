@@ -14,6 +14,7 @@ import 'package:constellation/core/ai.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/kit.dart';
+import 'package:constellation/design/paper/kit.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/card.dart';
@@ -147,18 +148,20 @@ void main() {
         child: CardSheet(concept: 'prob/bayes', view: _view()),
       ),
     );
+    bool ready() =>
+        tester.widget<InkButton>(find.byType(InkButton)).onTap != null;
     expect(find.text('Keep this card'), findsOneWidget);
-    expect(find.text('Needs a question'), findsOneWidget);
+    expect(ready(), isFalse, reason: 'no question yet');
     // Opened from a concept, there is nothing to choose, so no chooser.
     expect(find.text('A topic of your own'), findsNothing);
     expect(find.text("Bayes' theorem"), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText).at(0), 'Why a prior?');
     await tester.pump();
-    expect(find.text('Needs an answer'), findsOneWidget);
+    expect(ready(), isFalse, reason: 'no answer yet');
     await tester.enterText(find.byType(EditableText).at(1), 'Because.');
     await tester.pump();
-    expect(find.text('Written to your own log'), findsOneWidget);
+    expect(ready(), isTrue);
   });
 
   testWidgets('a tap anywhere in a tall field takes the keyboard', (
@@ -205,8 +208,17 @@ void main() {
     expect(find.text("Bayes' theorem"), findsOneWidget);
     expect(find.text('Named in this note'), findsOneWidget);
     expect(find.text('Your own topic'), findsOneWidget);
-    // The first named concept is chosen, said in a word and not a colour.
-    expect(find.text('Chosen'), findsOneWidget);
+    // The first named concept is chosen, ticked and not only coloured.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text("Bayes' theorem"),
+          matching: find.byType(PaperRow),
+        ),
+        matching: find.byType(PenTick),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('A topic of your own'));
     await tester.pump();

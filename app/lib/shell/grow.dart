@@ -67,22 +67,26 @@ import 'shell.dart';
 /// [rise] when nothing on screen was tapped: [origin] is then only somewhere
 /// under the shell, and the sheet rises from the window's foot and goes back
 /// down into it. [foot] is drawn under the scroll, above the keyboard - a
-/// form's *Save*, which must not scroll out of reach. [around] wraps the
-/// whole sheet, body and foot together: what both read, as a form's typed
-/// words, lives there, and lives as long as the sheet does.
+/// form's *Save*, which must not scroll out of reach.
+///
+/// [page] in place of [body] and [foot] builds everything under the title
+/// itself - a [SheetScroll] and a [SheetFoot] in a column - so one widget's
+/// state can hold what both show: a form, whose *Save* reads what was typed
+/// in its fields.
 void showGrown(
   BuildContext origin, {
   required String title,
-  required WidgetBuilder body,
+  WidgetBuilder? body,
   WidgetBuilder? foot,
+  WidgetBuilder? page,
   bool inked = false,
   bool rise = false,
   Widget? face,
   Color? from,
   double radius = PaperRadius.fill,
   VoidCallback? onClosed,
-  Widget Function(Widget sheet)? around,
 }) {
+  assert((body == null) != (page == null));
   ShellScope.of(origin).pushSheet(
     (BuildContext _) => Grown(
       origin: origin,
@@ -95,7 +99,7 @@ void showGrown(
       onClosed: onClosed,
       body: body,
       foot: foot,
-      around: around,
+      page: page,
     ),
   );
 }
@@ -120,32 +124,30 @@ class Grown extends StatefulWidget {
     super.key,
     required this.origin,
     required this.title,
-    required this.body,
+    this.body,
     this.foot,
+    this.page,
     this.inked = false,
     this.rise = false,
     this.face,
     this.from,
     this.radius = PaperRadius.fill,
     this.onClosed,
-    this.around,
   });
 
   final BuildContext origin;
   final String title;
-  final WidgetBuilder body;
+  final WidgetBuilder? body;
   final WidgetBuilder? foot;
+
+  /// Everything under the title, in place of [body] and [foot].
+  final WidgetBuilder? page;
   final bool inked;
   final bool rise;
   final Widget? face;
   final Color? from;
   final double radius;
   final VoidCallback? onClosed;
-
-  /// Around the whole sheet, as a sheet or as a pane: the one place, above
-  /// both, that the body and the foot share. Kept at the top of the build
-  /// so a window crossing into two panes keeps what it holds.
-  final Widget Function(Widget sheet)? around;
 
   /// Closes the grown sheet [context] is inside, then runs [then] - after
   /// the sheet has gone home, so what it changed lands in view.
@@ -394,14 +396,27 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   static double _between(double t, double from, double to) =>
       ((t - from) / (to - from)).clamp(0.0, 1.0);
 
-  @override
-  Widget build(BuildContext context) {
-    final Widget Function(Widget sheet)? around = widget.around;
-    final Widget sheet = Builder(builder: _sheet);
-    return around == null ? sheet : around(sheet);
+  /// What is under the title: the [page], or the [body] scrolling with the
+  /// [foot] under it.
+  Widget _page(BuildContext context) {
+    final WidgetBuilder? page = widget.page;
+    if (page != null) return page(context);
+    final WidgetBuilder? foot = widget.foot;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        SheetScroll(
+          footed: foot != null,
+          child: Builder(builder: widget.body!),
+        ),
+        if (foot != null) SheetFoot(child: Builder(builder: foot)),
+      ],
+    );
   }
 
-  Widget _sheet(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
     final Rect? pane = _pane;
     if (pane != null) return _asPane(context, p, pane);
@@ -409,7 +424,6 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     final MediaQueryData mq = MediaQuery.of(context);
     final double keyboard = mq.viewInsets.bottom;
     final double safe = keyboard > 0 ? 0 : mq.padding.bottom;
-    final WidgetBuilder? foot = widget.foot;
     final double maxH = mq.size.height - keyboard - mq.padding.top - 12;
     final double gutter = PaperSpace.gutterFor(mq.size.width);
 
@@ -436,19 +450,14 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                     onRelease: _release,
                   ),
                   Flexible(
-                    child: SingleChildScrollView(
+                    child: _GrownLayout(
+                      gutter: gutter,
+                      bottom: safe,
                       physics: _body,
-                      padding: EdgeInsets.fromLTRB(
-                        gutter,
-                        4,
-                        gutter,
-                        foot == null ? 28 + safe : PaperSpace.s3,
-                      ),
-                      child: Builder(builder: widget.body),
+                      pane: false,
+                      child: Builder(builder: _page),
                     ),
                   ),
-                  if (foot != null)
-                    _Foot(gutter: gutter, bottom: safe, child: foot),
                 ],
               ),
             ),
@@ -569,7 +578,6 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     final double keyboard = mq.viewInsets.bottom;
     final double safe = keyboard > 0 ? 0 : mq.padding.bottom;
     final double gutter = PaperSpace.gutterFor(pane.width);
-    final WidgetBuilder? foot = widget.foot;
     return Stack(
       children: <Widget>[
         Positioned.fromRect(
@@ -604,19 +612,14 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                             onClose: _close,
                           ),
                           Expanded(
-                            child: SingleChildScrollView(
+                            child: _GrownLayout(
+                              gutter: gutter,
+                              bottom: safe,
                               physics: const BouncingScrollPhysics(),
-                              padding: EdgeInsets.fromLTRB(
-                                gutter,
-                                4,
-                                gutter,
-                                foot == null ? 28 + safe : PaperSpace.s3,
-                              ),
-                              child: Builder(builder: widget.body),
+                              pane: true,
+                              child: Builder(builder: _page),
                             ),
                           ),
-                          if (foot != null)
-                            _Foot(gutter: gutter, bottom: safe, child: foot),
                         ],
                       ),
                     ),
@@ -792,21 +795,92 @@ class _Head extends StatelessWidget {
   }
 }
 
-/// What must stay in reach under the scroll - a form's *Save* - above the
-/// keyboard, with the gesture bar's room under it when the keyboard is down.
-class _Foot extends StatelessWidget {
-  const _Foot({
+/// How a grown sheet lays out what is under its title, for [SheetScroll]
+/// and [SheetFoot]: its margins, the room under the last line, the scroll's
+/// physics, and whether it is the pane.
+class _GrownLayout extends InheritedWidget {
+  const _GrownLayout({
     required this.gutter,
     required this.bottom,
-    required this.child,
+    required this.physics,
+    required this.pane,
+    required super.child,
   });
 
   final double gutter;
+
+  /// The gesture bar's room, when the keyboard is down.
   final double bottom;
-  final WidgetBuilder child;
+
+  /// The body handing a drag down to the sheet at its top, as a sheet; a
+  /// plain bounce as the pane.
+  final ScrollPhysics physics;
+
+  /// The window's height to fill, with the foot at its bottom.
+  final bool pane;
+
+  static _GrownLayout? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_GrownLayout>();
+
+  @override
+  bool updateShouldNotify(_GrownLayout old) =>
+      old.gutter != gutter ||
+      old.bottom != bottom ||
+      old.physics != physics ||
+      old.pane != pane;
+}
+
+/// What scrolls under a grown sheet's title, in its margins. A child of the
+/// page's column: as a sheet it is as tall as what it holds, up to the room
+/// there is; as the pane it fills the window's height.
+///
+/// Standing alone - a test, the camera - it is only its child.
+class SheetScroll extends StatelessWidget {
+  const SheetScroll({super.key, required this.child, this.footed = false});
+
+  final Widget child;
+
+  /// A [SheetFoot] follows, so the last line needs no room for the gesture
+  /// bar: the foot keeps it.
+  final bool footed;
 
   @override
   Widget build(BuildContext context) {
+    final _GrownLayout? layout = _GrownLayout.of(context);
+    if (layout == null) return child;
+    return Flexible(
+      fit: layout.pane ? FlexFit.tight : FlexFit.loose,
+      child: SingleChildScrollView(
+        physics: layout.physics,
+        padding: EdgeInsets.fromLTRB(
+          layout.gutter,
+          4,
+          layout.gutter,
+          footed ? PaperSpace.s3 : 28 + layout.bottom,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// What must stay in reach under the scroll - a form's *Save* - above the
+/// keyboard, with a hairline between. Standing alone it follows what is
+/// above it.
+class SheetFoot extends StatelessWidget {
+  const SheetFoot({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final _GrownLayout? layout = _GrownLayout.of(context);
+    if (layout == null) {
+      return Padding(
+        padding: const EdgeInsets.only(top: PaperSpace.s5),
+        child: child,
+      );
+    }
     final Paper p = Paper.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -814,12 +888,12 @@ class _Foot extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(
-          gutter,
+          layout.gutter,
           PaperSpace.s3,
-          gutter,
-          PaperSpace.s4 + bottom,
+          layout.gutter,
+          PaperSpace.s4 + layout.bottom,
         ),
-        child: Builder(builder: child),
+        child: child,
       ),
     );
   }

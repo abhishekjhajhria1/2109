@@ -3396,15 +3396,22 @@ seemed about to open. A real lift still fades.
 goes out when a scroll takes it* fails on the fade's length.
 **See:** ADR-0198, `design/paper/kit.dart` (`PaperPress._move`).
 
-### A form's working state is not in the form's widget
-**Looks like:** a form sheet keeps its text controllers in a `ChangeNotifier`
-made by `showFormSheet`, where a `StatefulWidget` would do.
-**Actually:** the form's *Save* is in the grown sheet's foot, outside the
-body's subtree, and both must read what was typed. The state is made in a
-holder `showGrown` wraps around the whole sheet (`around`), at the top of
-its build so a window crossing into two panes keeps it, and disposed when
-the sheet goes however it goes - `onClosed` runs only on the animated close,
-not when a pane is replaced.
-**If you change it:** `paper_kit_test.dart`'s form test checks the foot hears
-the fields and the state is disposed on close.
-**See:** ADR-0198 §1, `design/paper/sheets.dart`.
+### A form builds the whole page under the title, not a body
+**Looks like:** a form opens with `showGrown(page:)` rather than `body:` and
+`foot:`, and `FormSheet` lays out its own scroll (`SheetScroll`) and foot
+(`SheetFoot`) - where a body and a foot builder would read more simply.
+**Actually:** *Save* is in the foot, outside the scroll, and has to read
+what was typed in the fields. With two builders they are two subtrees, so
+the typed words would have to live above both - in a holder outside the
+form, as step 2 of M3 first built it (`around` and a `ChangeNotifier`).
+That broke every form's own test, which mounts the form on its own. As one
+widget building both, the form's own `State` holds the words, `setState`
+redraws both, and the state goes when the sheet does. `SheetScroll` and
+`SheetFoot` read the grown sheet's margins and physics from an inherited
+widget; standing alone - a test, the camera - they are only their child
+and a gap, so the same form draws in a plain scroll view.
+**If you change it:** `FormSheet` is a page, never a body: inside `body:`
+its `SheetScroll` would be a `Flexible` inside a scroll view, and throw.
+`paper_kit_test.dart`'s form test checks the foot hears the fields, stays
+above the keyboard, and the state is disposed on close.
+**See:** ADR-0198 §1, `design/paper/sheets.dart`, `shell/grow.dart`.

@@ -172,20 +172,12 @@ void main() {
 
   testWidgets('a form keeps Save above the keyboard, and its state goes '
       'with the sheet', (WidgetTester tester) async {
-    late _Form made;
+    final List<_FormState> made = <_FormState>[];
     await _inShell(tester, keyboard: 320, (BuildContext row) {
-      showFormSheet<_Form>(
+      showFormSheet(
         row,
         title: 'A form',
-        make: () => made = _Form(),
-        fields: (BuildContext c, _Form f) => FormSheet(
-          children: <Widget>[
-            PaperField(controller: f.words, hint: 'Name'),
-            const SizedBox(height: 900),
-          ],
-        ),
-        foot: (BuildContext c, _Form f) =>
-            FormFoot(save: 'Save', onSave: f.words.text.isEmpty ? null : () {}),
+        form: (_) => _Form(made: made.add),
       );
     });
     expect(
@@ -201,7 +193,7 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(find.text('Save'), findsNothing);
-    expect(made.disposed, isTrue);
+    expect(made.single.disposed, isTrue);
   });
 
   testWidgets('a picker writes once, closes, and says what it did', (
@@ -260,13 +252,27 @@ void main() {
   });
 }
 
-class _Form extends ChangeNotifier {
-  _Form() {
-    words.addListener(notifyListeners);
-  }
+/// A form as the nine are: one widget whose state holds the typed words,
+/// read by its fields and its *Save*.
+class _Form extends StatefulWidget {
+  const _Form({required this.made});
 
+  final ValueChanged<_FormState> made;
+
+  @override
+  State<_Form> createState() => _FormState();
+}
+
+class _FormState extends State<_Form> {
   final TextEditingController words = TextEditingController();
   bool disposed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.made(this);
+    words.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -274,6 +280,15 @@ class _Form extends ChangeNotifier {
     words.dispose();
     super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => FormSheet(
+    foot: FormFoot(save: 'Save', onSave: words.text.isEmpty ? null : () {}),
+    children: <Widget>[
+      PaperField(controller: words, hint: 'Name'),
+      const SizedBox(height: 900),
+    ],
+  );
 }
 
 /// The press tint of the row titled [title].

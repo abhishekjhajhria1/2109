@@ -24,14 +24,12 @@ import 'package:flutter/widgets.dart';
 import '../core/brain.dart';
 import '../core/life.dart';
 import '../core/view.dart';
-import '../design/kit.dart';
+import '../design/kit.dart' show drawScale;
 import '../design/metrics.dart';
 import '../design/paper/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import 'settings.dart' show DayChip;
 
 /// Writes the stretches in place of the core, in a test: the `slots` list
@@ -40,8 +38,12 @@ typedef WorkWrite = void Function(List<Map<String, Object?>> slots);
 
 /// Opens the sheet on [current], the core's record, or on a nine-to-six
 /// weekday when nothing is recorded yet.
-void showWorkHours(BuildContext context, WorkHours? current) {
-  showSheet(context, (BuildContext c) => WorkHoursSheet(current: current));
+void showWorkHours(BuildContext origin, WorkHours? current) {
+  showFormSheet(
+    origin,
+    title: 'Work hours',
+    form: (BuildContext c) => WorkHoursSheet(current: current),
+  );
 }
 
 /// The days, the hours, the second shift, and the two answers.
@@ -135,13 +137,15 @@ class _WorkHoursSheetState extends State<WorkHoursSheet> {
     final WorkWrite? write = widget.write;
     if (write != null) {
       write(slots);
-    } else {
-      CoreHost.actOn(context).act(
-        (Brain brain) =>
-            brain.lifeOp('work_hours', <String, Object?>{'slots': slots}),
-      );
+    } else if (!sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain brain) =>
+          brain.lifeOp('work_hours', <String, Object?>{'slots': slots}),
+    )) {
+      return;
     }
-    ShellScope.maybeOf(context)?.dismissTop();
+    // The row in Settings says the core's line for it at once.
+    sheetDone(context, null);
   }
 
   void _save() => _answer(<Map<String, Object?>>[
@@ -217,52 +221,68 @@ class _WorkHoursSheetState extends State<WorkHoursSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    final Paper p = Paper.of(context);
+    return FormSheet(
+      foot: FormFoot(
+        save: 'Save',
+        onSave: _valid ? _save : null,
+        also: QuietButton(
+          label: 'No fixed hours',
+          onTap: () => _answer(const <Map<String, Object?>>[]),
+        ),
+      ),
       children: <Widget>[
-        Text('Work hours', style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 20),
-        _Label('Days'),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            for (int i = 0; i < _week.length; i++) ...<Widget>[
-              if (i > 0) const SizedBox(width: 6),
-              Expanded(
-                child: DayChip(
-                  letter: _week[i].$2,
-                  wire: _week[i].$1,
-                  on: _days.contains(_week[i].$1),
+            const PaperLabel('Days', gutter: 0),
+            Row(
+              children: <Widget>[
+                for (int i = 0; i < _week.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: DayChip(
+                      letter: _week[i].$2,
+                      wire: _week[i].$1,
+                      on: _days.contains(_week[i].$1),
+                      onTap: () => setState(() {
+                        if (!_days.remove(_week[i].$1)) _days.add(_week[i].$1);
+                      }),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const PaperLabel('Hours', gutter: 0),
+            _pair(_Box.start, _Box.end),
+          ],
+        ),
+        if (_second)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              PaperLabel(
+                'A second shift',
+                gutter: 0,
+                trailing: WordButton(
+                  label: 'Remove',
                   onTap: () => setState(() {
-                    if (!_days.remove(_week[i].$1)) _days.add(_week[i].$1);
+                    _second = false;
+                    if (_turning == _Box.start2 || _turning == _Box.end2) {
+                      _turning = null;
+                    }
                   }),
                 ),
               ),
+              _pair(_Box.start2, _Box.end2),
             ],
-          ],
-        ),
-        const SizedBox(height: 20),
-        _Label('Hours'),
-        _pair(_Box.start, _Box.end),
-        const SizedBox(height: 20),
-        if (_second) ...<Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(child: _Label('A second shift')),
-              WordButton(
-                label: 'Remove',
-                onTap: () => setState(() {
-                  _second = false;
-                  if (_turning == _Box.start2 || _turning == _Box.end2) {
-                    _turning = null;
-                  }
-                }),
-              ),
-            ],
-          ),
-          _pair(_Box.start2, _Box.end2),
-        ] else
+          )
+        else
           Align(
             alignment: Alignment.centerLeft,
             child: WordButton(
@@ -271,41 +291,13 @@ class _WorkHoursSheetState extends State<WorkHoursSheet> {
             ),
           ),
         if (_overlong)
-          Padding(
-            padding: const EdgeInsets.only(top: 12, left: 4),
-            child: Text(
-              'A shift runs up to 16 hours.',
-              style: Typo.caption.copyWith(color: p.inkSoft),
-            ),
+          Text(
+            'A shift runs up to 16 hours.',
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
-        const SizedBox(height: 24),
-        InkButton(label: 'Save', wide: true, onTap: _valid ? _save : null),
-        const SizedBox(height: 10),
-        Center(
-          child: QuietButton(
-            label: 'No fixed hours',
-            onTap: () => _answer(const <Map<String, Object?>>[]),
-          ),
-        ),
       ],
     );
   }
-}
-
-/// A field's name, above it.
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: 4, bottom: 7 * drawScale(context)),
-    child: Text(
-      text,
-      style: Typo.section.copyWith(color: Skin.of(context).inkSoft),
-    ),
-  );
 }
 
 /// `9:00 am`, `10:30 pm`: the minutes always shown, so the two boxes of a
@@ -339,7 +331,7 @@ class _TimeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double k = drawScale(context);
     return Semantics(
       button: true,
@@ -351,41 +343,39 @@ class _TimeBox extends StatelessWidget {
       onIncrease: () => onStep(_step),
       onDecrease: () => onStep(-_step),
       excludeSemantics: true,
-      child: Pressable(
+      child: PaperPress(
         onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) => Pressed(
-          down: down,
-          follow: follow,
-          child: Container(
-            constraints: BoxConstraints(minHeight: M.touch * k),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            // **A ring, never a fill** (ADR-0058), as the day chips above:
-            // the box being turned is an ink ring, the other a hairline.
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(R.field),
-              border: Border.all(
-                color: turning ? p.ink : p.rule,
-                width: turning ? 1.5 : M.hair * 2,
+        squish: true,
+        button: false,
+        child: Container(
+          constraints: BoxConstraints(minHeight: M.touch * k),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          // **A ring, never a fill** (ADR-0058), as the day chips above:
+          // the box being turned is an ink ring, the other a hairline.
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(PaperRadius.field),
+            border: Border.all(
+              color: turning ? p.ink : p.rule,
+              width: turning ? 1.5 : M.hair * 2,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: PaperType.small.copyWith(color: p.inkFaint),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Typo.caption.copyWith(color: p.inkFaint),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _time(minutes),
-                  maxLines: 1,
-                  style: weighted(Typo.body, 600).copyWith(color: p.ink),
-                ),
-              ],
-            ),
+              const SizedBox(height: 2),
+              Text(
+                _time(minutes),
+                maxLines: 1,
+                style: PaperType.focus.copyWith(color: p.ink),
+              ),
+            ],
           ),
         ),
       ),
@@ -431,7 +421,7 @@ class _WheelState extends State<_Wheel> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double row = 40 * drawScale(context);
     return ExcludeSemantics(
       child: SizedBox(
@@ -462,7 +452,7 @@ class _WheelState extends State<_Wheel> {
                       child: Text(
                         _time(i * _step),
                         maxLines: 1,
-                        style: Typo.body.copyWith(color: p.ink),
+                        style: PaperType.body.copyWith(color: p.ink),
                       ),
                     ),
                 ],

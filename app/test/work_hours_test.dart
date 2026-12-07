@@ -16,6 +16,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/sheets/settings.dart';
 import 'package:constellation/sheets/work_hours.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
@@ -55,11 +56,52 @@ CoreView _view({
   life: LifeView.parse(life),
 );
 
-Future<void> _pump(
-  WidgetTester tester,
-  Widget child, {
-  VoidCallback? onDismiss,
-}) async {
+/// A real shell whose page is one row; a tap on it grows [form] out of it
+/// as the sheet it is in the app (ADR-0198).
+Future<void> _grown(WidgetTester tester, WidgetBuilder form) async {
+  await tester.binding.setSurfaceSize(const Size(412, 915));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(
+        size: Size(412, 915),
+        devicePixelRatio: 1,
+        padding: EdgeInsets.only(top: 24, bottom: 16),
+        viewPadding: EdgeInsets.only(top: 24, bottom: 16),
+      ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SettingsHost(
+          child: Chrome(
+            palette: Palette.light,
+            child: Shell(
+              destinations: const <Dest>[Dest.today, Dest.path],
+              build: (BuildContext context, Dest dest) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const SizedBox(height: 80),
+                  Builder(
+                    builder: (BuildContext row) => GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () =>
+                          showGrown(row, title: 'Work hours', page: form),
+                      child: const SizedBox(height: 56, child: Text('open')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _pump(WidgetTester tester, Widget child) async {
   tester.view
     ..physicalSize = const Size(412, 1400)
     ..devicePixelRatio = 1.0;
@@ -75,10 +117,7 @@ Future<void> _pump(
             child: ShellScope(
               go: (Dest _) {},
               pushSheet: (WidgetBuilder _) {},
-              dismissTop: () {
-                onDismiss?.call();
-                return true;
-              },
+              dismissTop: () => true,
               claimBack: (bool Function() _) {},
               releaseBack: (bool Function() _) {},
               child: SingleChildScrollView(child: child),
@@ -107,21 +146,23 @@ void main() {
     ) async {
       final List<List<Map<String, Object?>>> written =
           <List<Map<String, Object?>>>[];
-      int closed = 0;
-      await _pump(
+      await _grown(
         tester,
-        WorkHoursSheet(current: null, write: written.add),
-        onDismiss: () => closed++,
+        (_) => WorkHoursSheet(current: null, write: written.add),
       );
       expect(find.text('9:00 am'), findsOneWidget);
       expect(find.text('6:00 pm'), findsOneWidget);
       await tester.tap(find.text('Save'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(written.single, <Map<String, Object?>>[
         for (final String d in <String>['mon', 'tue', 'wed', 'thu', 'fri'])
           <String, Object?>{'day': d, 'start': 540, 'end': 1080},
       ]);
-      expect(closed, 1, reason: 'answered, the sheet goes');
+      expect(
+        find.text('Work hours'),
+        findsNothing,
+        reason: 'answered, the sheet goes',
+      );
     });
 
     testWidgets('a night shift reads as ending the next day, and is kept', (

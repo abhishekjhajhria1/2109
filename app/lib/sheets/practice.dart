@@ -34,15 +34,11 @@ import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'life.dart' show Act, Choice;
+import 'skill_form.dart' show showSkillForm;
 
 /// Opens a skill's own sheet.
 void showSkill(BuildContext context, String skill) {
   showSheet(context, (BuildContext c) => SkillSheet(skill: skill));
-}
-
-/// Opens the sheet that adds a skill, or changes [editing].
-void showSkillForm(BuildContext context, {SkillStanding? editing}) {
-  showSheet(context, (BuildContext c) => SkillForm(editing: editing));
 }
 
 /// Writes one of ADR-0153's ops: its kind, its fields, and when.
@@ -406,9 +402,17 @@ class SkillSheet extends StatelessWidget {
         const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerLeft,
-          child: Act(
-            label: 'Change the plan',
-            onTap: () => showSkillForm(context, editing: s),
+          child: Builder(
+            builder: (BuildContext button) => Act(
+              label: 'Change the plan',
+              onTap: () => showSkillForm(
+                button,
+                editing: s,
+                // Stopped from its own sheet, that sheet has nothing left
+                // to show: it goes too, once the form has.
+                onRemoved: () => ShellScope.maybeOf(context)?.dismissTop(),
+              ),
+            ),
           ),
         ),
       ],
@@ -1019,151 +1023,6 @@ class _HeatPainter extends CustomPainter {
       if (a[i] != b[i]) return false;
     }
     return true;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Adding or changing a skill
-
-/// What the skill is, the goal in hours, and how often - or, for a skill
-/// already on the list, the same three to change, and the way to stop.
-class SkillForm extends StatefulWidget {
-  const SkillForm({super.key, this.editing, this.record});
-
-  final SkillStanding? editing;
-
-  /// Where the skill is written, for a test with no core.
-  final Record? record;
-
-  @override
-  State<SkillForm> createState() => _SkillFormState();
-}
-
-class _SkillFormState extends State<SkillForm> {
-  late final TextEditingController _name = TextEditingController(
-    text: widget.editing?.name ?? '',
-  );
-  late int _goal = widget.editing?.targetHours ?? 10000;
-  late int _days = widget.editing?.perWeek ?? 3;
-  late int _minutes = widget.editing?.sessionMinutes ?? 30;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  void _save({bool drop = false}) {
-    final String name = _name.text.trim();
-    if (name.isEmpty) {
-      ShellScope.maybeOf(context)?.say?.call('Give the skill a name first');
-      return;
-    }
-    final String skill =
-        widget.editing?.skill ??
-        DateTime.now().microsecondsSinceEpoch.toRadixString(36);
-    final Map<String, Object?> fields = <String, Object?>{
-      'skill': skill,
-      'name': name,
-      'target_hours': _goal,
-      'per_week': _days,
-      'minutes': _minutes,
-      'dropped': drop,
-    };
-    final Record? record = widget.record;
-    if (record != null) {
-      record('skill', fields, DateTime.now());
-    } else {
-      CoreHost.actOn(
-        context,
-      ).act((Brain brain) => brain.lifeOp('skill', fields));
-    }
-    if (drop && PracticeClock.running.value?.skill == skill) {
-      PracticeClock.clear();
-    }
-    Feel.done();
-    final ShellScope? shell = ShellScope.maybeOf(context);
-    shell?.say?.call(
-      drop
-          ? '$name is off your skills - its hours stay in your history'
-          : widget.editing == null
-          ? '$name added'
-          : 'Plan changed',
-    );
-    shell?.dismissTop();
-    // Dropped from its own sheet: that sheet has nothing left to show.
-    if (drop) shell?.dismissTop();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final bool editing = widget.editing != null;
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Text(text, style: Typo.sub.copyWith(color: p.inkSoft)),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Heading(editing ? 'Change the plan' : 'Add a skill'),
-        Writing(
-          controller: _name,
-          hint: 'What you practise, e.g. Guitar',
-          autofocus: !editing,
-        ),
-        label('Your goal'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final int h in <int>[100, 1000, 10000])
-              Choice(
-                label: '${thousands(h)} hours',
-                on: _goal == h,
-                onTap: () => setState(() => _goal = h),
-              ),
-          ],
-        ),
-        label('Days a week'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final int n in <int>[1, 2, 3, 4, 5, 6, 7])
-              Choice(
-                label: '$n',
-                on: _days == n,
-                onTap: () => setState(() => _days = n),
-              ),
-          ],
-        ),
-        label('A session'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final int n in <int>[15, 30, 45, 60, 90, 120])
-              Choice(
-                label: spanOf(n),
-                on: _minutes == n,
-                onTap: () => setState(() => _minutes = n),
-              ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Act(
-          label: editing ? 'Save' : 'Add the skill',
-          main: true,
-          onTap: _save,
-        ),
-        if (editing) ...<Widget>[
-          const SizedBox(height: 8),
-          Act(label: 'Stop tracking it', onTap: () => _save(drop: true)),
-        ],
-      ],
-    );
   }
 }
 

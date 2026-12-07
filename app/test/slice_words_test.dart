@@ -122,7 +122,133 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     '“…” has moved … times. No judgement: the fix depends on why.',
     'Got it. The plan changes to fit.',
   },
-  'lib/sheets/skill_form.dart': <String>{'Count as practice'},
+  'lib/sheets/skill_form.dart': <String>{
+    'Count as practice',
+    'Add a skill',
+    'Change the plan',
+    '… is off your skills - its hours stay in your history',
+    'Add the skill',
+    'Stop tracking it',
+    'What you practise',
+    'Days a week',
+  },
+  // The forms (ADR-0198 §7): their lines as they stood when they moved to
+  // the form template, frozen, with the rows and lists still to move in
+  // the same file. The list may only shrink.
+  'lib/sheets/money.dart': <String>{
+    'A weekly budget',
+    'Money this week',
+    'Log what you spend, by tap or by saying it',
+    'Nothing logged yet.',
+    'Over the budget',
+    '… percent of the budget',
+    'Set a weekly budget',
+    'Change the budget',
+    'Where it went',
+    'Only what you log is counted. Nothing is read from messages, '
+        'notifications or your bank. You can also say it in Ask: "spent 120 on '
+        'lunch".',
+    'Take back … on …',
+    'Type an amount, like 120 or 45.50',
+    'Read from the words',
+    'Type a weekly amount, like 2000',
+    'Budget set for each week',
+    'Weeks run Monday to Sunday. Saekhi says what is left and what a day '
+        'can hold to stay inside it - nothing more.',
+    'Set the budget',
+    'How much a week',
+  },
+  'lib/sheets/goals.dart': <String>{
+    'Set a goal',
+    'Change the goal',
+    'Set how much a week - practice, the gym, study days, or anything of '
+        'your own - and each week is counted for you, with the size checked '
+        'against your real weeks.',
+    'Counted toward this week',
+    'New size from next week',
+    'Done for the week',
+    '… percent of this week',
+    'Use … a week',
+    '+  Set a goal',
+    '… stopped - what you did stays in your history',
+    '… set - counted each week',
+    'Each Sunday the size is checked against what you really did, and a '
+        'better one is offered if it fits. Nothing breaks if a week is quiet.',
+    'Set the goal',
+    'Stop this goal',
+    'e.g. Read 20 pages',
+    'No skill yet. Add one on Path, and its practice counts here.',
+  },
+  'lib/sheets/health.dart': <String>{
+    'Food and water',
+    'Nothing logged yet today.',
+    'A glass of water, a meal - one tap each',
+    'Glass of water today',
+    'Glasses of water today',
+    'A glass of water logged',
+    'Take one back',
+    'Glasses a day, if you want a goal',
+    '… glasses a day',
+    'Only what you log is kept, on this phone. Saekhi sets no goal of its '
+        'own. You can also say it in Ask: "had 2 glasses of water", "skipped '
+        'breakfast".',
+  },
+  'lib/sheets/words.dart': <String>{
+    'Words to listen for',
+    'Found in what you record and keep — whole words, any case. Commas '
+        'between them; a short phrase is one.',
+    'Keep these words',
+    'exam, assignment, due date',
+    'Where they are',
+    'None of them is in anything you have kept yet.',
+  },
+  'lib/sheets/card.dart': <String>{
+    'A card of your own',
+    'Kept · write another, or close',
+    '… kept · write another, or close',
+    'It joins your reviews, ahead of anything new from the syllabus.',
+    'Keep this card',
+    'What you want to be able to say back',
+    'Asking your AI…',
+    'Draft some with your AI',
+    'Drafts · tap one to edit it',
+    'Written by your AI, not by the syllabus. Nothing is kept until you '
+        'keep it.',
+    'Your own topic',
+    'Named in this note',
+    'A topic of your own',
+    'For something no syllabus here holds',
+    'What to call it',
+    'e.g. Organic reactions',
+    'Needs a key of your own · one tap to add it',
+    'Up to four, from this note · one call on your key',
+    'Up to four, from the syllabus · one call on your key',
+  },
+  'lib/sheets/assistant.dart': <String>{
+    'Your own AI',
+    'The core is not open yet.',
+    'Until this app has a model of its own, it asks yours. The key stays '
+        'on this phone — the app only adds it to the call.',
+    'Saekhi’s own AI, free while we test: up to 30 answers a day. A short '
+        'brief goes out, never your notes, and nothing you ask is kept.',
+    'Get a key at …',
+    'Paste the key',
+    'Saekhi’s own AI',
+    'Free while we test, up to 30 answers a day',
+    'A short brief goes out for each answer, never your notes. Saekhi '
+        'keeps nothing you ask, only a count of answers per day.',
+    'The key is held in this phone’s keystore, and never in your log.',
+    'The key is held in a file on this device, and never in your log. '
+        'Nothing here can encrypt it.',
+    'Use another AI',
+    'Replace the key',
+    'A key of your own instead',
+    'Or choose somewhere else to ask',
+    'Turn Horizon off',
+    'And forget what it answered on this phone',
+    'The key and everything it answered',
+    'Paste a key first.',
+  },
 };
 
 /// The string literals in [src], adjacent ones joined as Dart joins them,

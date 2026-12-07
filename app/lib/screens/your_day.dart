@@ -74,6 +74,7 @@ import '../sheets/note.dart' show showNote;
 import '../sheets/week.dart' show showWeek;
 import '../sheets/get_back.dart';
 import '../sheets/practice.dart';
+import '../sheets/skill_form.dart' show showSkillForm;
 import '../shell/prefs.dart';
 import 'day_tiles.dart';
 import 'desk.dart' show openResurfaced;

@@ -318,13 +318,14 @@ void main() {
       ),
       said: said,
     );
-    // No name, nothing written.
+    // No name, nothing to add.
     await tester.tap(find.text('Add the skill'));
     await tester.pump();
     expect(written, isEmpty);
-    expect(said.last, 'Give the skill a name first');
+    expect(said, isEmpty);
 
     await tester.enterText(find.byType(EditableText), 'Guitar');
+    await tester.pump();
     await tester.tap(find.text('1,000 hours'));
     await tester.tap(find.text('5'));
     await tester.tap(find.text('1 h'));
@@ -348,20 +349,23 @@ void main() {
     final List<_Written> written = <_Written>[];
     final List<String> said = <String>[];
     final SkillStanding guitar = PracticeView.parse(_answer).skills.single;
+    int removed = 0;
     await _pump(
       tester,
       SkillForm(
         editing: guitar,
         record: (String k, Map<String, Object?> f, DateTime at) =>
             written.add((k, f, at)),
+        onRemoved: () => removed++,
       ),
       said: said,
     );
-    expect(find.text('Change the plan'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget, reason: 'its name kept');
     await tester.tap(find.text('Stop tracking it'));
     await tester.pump();
     expect(written.single.$2['skill'], 'guitar');
     expect(written.single.$2['dropped'], true);
     expect(said.last, contains('its hours stay'));
+    expect(removed, 1, reason: 'its own sheet is told, once');
   });
 }

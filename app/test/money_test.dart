@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/paper/kit.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/sheets/money.dart';
 import 'package:constellation/shell/navbar.dart';
@@ -172,12 +173,20 @@ void main() {
       ),
       said: said,
     );
+    expect(
+      tester.widget<InkButton>(find.byType(InkButton)).onTap,
+      isNull,
+      reason: 'nothing to log until an amount is typed',
+    );
+
+    final Finder fields = find.byType(EditableText);
+    await tester.enterText(fields.first, '12.345');
+    await tester.pump();
     await tester.tap(find.text('Log it'));
     await tester.pump();
     expect(wrote, isEmpty);
     expect(said.last, contains('Type an amount'));
 
-    final Finder fields = find.byType(EditableText);
     await tester.enterText(fields.first, '120.50');
     await tester.enterText(fields.last, 'Lunch');
     await tester.tap(find.text('Log it'));
@@ -204,6 +213,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(EditableText).first, '300');
+    await tester.pump();
     await tester.tap(find.text('Fun'));
     await tester.pump();
     await tester.tap(find.text('Log it'));
@@ -219,6 +229,7 @@ void main() {
       ),
     );
     await tester.enterText(find.byType(EditableText).first, '2000');
+    await tester.pump();
     await tester.tap(find.text('Set the budget'));
     await tester.pump();
     expect(wrote.single.$1, 'spend_budget');

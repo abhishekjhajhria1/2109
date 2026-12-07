@@ -7,9 +7,9 @@
 /// - **List** ([ListSheet]): an optional lead line from the core, sections
 ///   of rows under their labels, an empty line, buttons at the end.
 /// - **Form** ([showFormSheet], [FormSheet], [FormFoot]): fields and
-///   choices in the body, *Save* in the sheet's foot - under the scroll,
-///   above the keyboard. Its working state is made when the sheet opens,
-///   shared by the fields and the foot, and disposed when the sheet goes.
+///   choices scrolling, *Save* in the sheet's foot - under the scroll,
+///   above the keyboard. The form is one widget that builds both, so its
+///   own state holds what was typed and *Save* reads it.
 /// - **Picker** ([PickerSheet]): the options as rows; a tap is the choice.
 ///   It writes, closes, and says what happened, with *Undo* where the core
 ///   can undo.
@@ -46,6 +46,34 @@ bool sheetWrite(CoreHostState? host, void Function(Brain) op) {
     return false;
   }
   return true;
+}
+
+/// A write landed: felt as *done* (ADR-0197), the sheet goes home, and
+/// the shell says [said] once it has - with [action] when the write can be
+/// taken back - and then runs [then]. Null [said] says nothing: what
+/// changed is in plain view. Standing alone - a test, the camera - there is
+/// no sheet to close, and both happen at once.
+void sheetDone(
+  BuildContext context,
+  String? said, {
+  String? action,
+  VoidCallback? onAction,
+  VoidCallback? then,
+}) {
+  final ShellScope? shell = ShellScope.maybeOf(context);
+  Feel.done();
+  void after() {
+    if (said != null) {
+      shell?.say?.call(said, action: action, onAction: onAction);
+    }
+    then?.call();
+  }
+
+  if (GrownScope.maybeOf(context) == null) {
+    after();
+  } else {
+    Grown.close(context, then: after);
+  }
 }
 
 /// The lead line at the top of a sheet: the core's one sentence about what
@@ -154,88 +182,61 @@ class ListSheet extends StatelessWidget {
   }
 }
 
-/// Opens a form (ADR-0198) out of [origin]: [make] its working state when
-/// the sheet opens; [fields] in the body and [foot] in the sheet's foot,
-/// both built again whenever the state notifies; the state disposed when
-/// the sheet goes, however it goes.
-///
-/// [make] is called without a context: read what the form starts from
-/// before opening it.
-void showFormSheet<F extends ChangeNotifier>(
+/// Opens a form (ADR-0198) out of [origin]. [form] builds the whole page
+/// under the title - a [FormSheet], usually inside the form's own state -
+/// so its fields and its *Save* read the same typed words.
+void showFormSheet(
   BuildContext origin, {
   required String title,
-  required F Function() make,
-  required Widget Function(BuildContext context, F form) fields,
-  required Widget Function(BuildContext context, F form) foot,
+  required WidgetBuilder form,
   bool rise = false,
 }) {
-  showGrown(
-    origin,
-    title: title,
-    rise: rise,
-    around: (Widget sheet) => _FormHost<F>(make: make, child: sheet),
-    body: (BuildContext c) => fields(c, _FormScope.of<F>(c)),
-    foot: (BuildContext c) => foot(c, _FormScope.of<F>(c)),
-  );
+  showGrown(origin, title: title, rise: rise, page: form);
 }
 
-/// Holds a form's working state for as long as its sheet is up.
-class _FormHost<F extends ChangeNotifier> extends StatefulWidget {
-  const _FormHost({required this.make, required this.child});
-
-  final F Function() make;
-  final Widget child;
-
-  @override
-  State<_FormHost<F>> createState() => _FormHostState<F>();
-}
-
-class _FormHostState<F extends ChangeNotifier> extends State<_FormHost<F>> {
-  late final F _form = widget.make();
-
-  @override
-  void dispose() {
-    _form.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) =>
-      _FormScope<F>(notifier: _form, child: widget.child);
-}
-
-class _FormScope<F extends ChangeNotifier> extends InheritedNotifier<F> {
-  const _FormScope({required F super.notifier, required super.child});
-
-  static F of<F extends ChangeNotifier>(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_FormScope<F>>()!.notifier!;
-}
-
-/// The form template's body: a lead line, then the fields and choices with
-/// room between them.
+/// The form template's page: a lead line and the fields and choices, with
+/// room between them, scrolling; [foot] under them, in reach above the
+/// keyboard. Open it with [showFormSheet]: it lays itself out as the whole
+/// page under the title, not as a body.
+///
+/// Standing alone - a test, the camera - the foot follows the fields.
 class FormSheet extends StatelessWidget {
-  const FormSheet({super.key, required this.children, this.lead});
+  const FormSheet({super.key, required this.children, this.foot, this.lead});
 
   /// `PaperField`s, `PaperChoice`s under their labels, `PaperBox`es.
   final List<Widget> children;
+
+  /// A [FormFoot], usually.
+  final Widget? foot;
 
   final String? lead;
 
   @override
   Widget build(BuildContext context) {
     final String? said = lead;
+    final Widget? end = foot;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        if (said != null && said.isNotEmpty) ...<Widget>[
-          SheetLead(said),
-          const SizedBox(height: PaperSpace.s4),
-        ],
-        for (int i = 0; i < children.length; i++) ...<Widget>[
-          if (i > 0) const SizedBox(height: PaperSpace.s5),
-          children[i],
-        ],
+        SheetScroll(
+          footed: end != null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (said != null && said.isNotEmpty) ...<Widget>[
+                SheetLead(said),
+                const SizedBox(height: PaperSpace.s4),
+              ],
+              for (int i = 0; i < children.length; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: PaperSpace.s5),
+                children[i],
+              ],
+            ],
+          ),
+        ),
+        if (end != null) SheetFoot(child: end),
       ],
     );
   }
@@ -332,23 +333,16 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
 
   void _pick(T value) {
     if (_picked) return;
-    final ShellScope? shell = ShellScope.maybeOf(context);
     final Pick? did = widget.onPick(value);
     if (did == null) return;
     _picked = true;
-    Feel.done();
     final VoidCallback? undo = did.undo;
-    void say() => shell?.say?.call(
+    sheetDone(
+      context,
       did.said,
       action: undo == null ? null : 'Undo',
       onAction: undo,
     );
-    // Standing alone - a test, the camera - there is no sheet to close.
-    if (GrownScope.maybeOf(context) == null) {
-      say();
-    } else {
-      Grown.close(context, then: say);
-    }
   }
 
   @override

@@ -34,6 +34,7 @@ import 'money.dart';
 import 'life.dart';
 import 'party.dart';
 import 'practice.dart';
+import 'skill_form.dart' show showSkillForm;
 import 'roadmaps.dart';
 import 'settings.dart';
 import 'tasks.dart';
