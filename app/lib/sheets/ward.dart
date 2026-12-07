@@ -199,6 +199,7 @@ class _WardSettingsState extends State<WardSettings> {
         else ...<Widget>[
           _Label('Speaks first'),
           Segmented<bool>(
+            isSwitch: true,
             options: const <bool>[true, false],
             selected: s.speaks,
             label: (bool on) => on ? 'At these times' : 'Never',
@@ -230,6 +231,7 @@ class _WardSettingsState extends State<WardSettings> {
         const SizedBox(height: 22),
         _Label('Look back at your week'),
         Segmented<bool>(
+          isSwitch: true,
           options: const <bool>[true, false],
           selected: widget.view.week.on,
           label: (bool on) => on ? 'On ${widget.view.week.day}s' : 'Off',

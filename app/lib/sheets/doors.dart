@@ -178,20 +178,23 @@ List<Door> allDoors(CoreView? view, RootDoors doors) {
 /// Settings' rooms and rows as doors into Settings (ADR-0197): each room
 /// whose title the words name, then each row of Settings' own index they
 /// find, opening the room that holds it.
-List<Door> settingsDoors(String query) {
+List<Door> settingsDoors(String query, [CoreView? view]) {
   final String q = query.toLowerCase();
+  // A room by the title it shows: the assistant's room is the name the
+  // reader gave it, and is still found as *your assistant*.
+  String room(SettingsGroup g) => view == null ? g.heading : g.title(view);
   return <Door>[
     for (final SettingsGroup g in SettingsGroup.values)
-      if (Door(name: g.heading, open: (_) {}).matches(q))
+      if (Door(name: room(g), also: g.heading, open: (_) {}).matches(q))
         Door(
-          name: g.heading,
+          name: room(g),
           room: 'Settings',
           open: (BuildContext c) => showSettings(c, at: g),
         ),
     for (final (String name, SettingsGroup g, String _) in settingsFound(q))
       Door(
         name: name,
-        room: g.heading,
+        room: room(g),
         open: (BuildContext c) => showSettings(c, at: g),
       ),
   ];
@@ -233,7 +236,7 @@ List<Door> doorsFound(
   return <Door>[
     for (final Door d in allDoors(view, doors))
       if (d.matches(q) && seen.add(d.name)) d,
-    for (final Door d in settingsDoors(q))
+    for (final Door d in settingsDoors(q, view))
       if (seen.add(d.name)) d,
   ].take(limit).toList();
 }

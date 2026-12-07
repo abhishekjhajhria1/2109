@@ -429,12 +429,18 @@ class Segmented<T> extends StatelessWidget {
     required this.selected,
     required this.label,
     required this.onChanged,
+    this.isSwitch = false,
   });
 
   final List<T> options;
   final T selected;
   final String Function(T) label;
   final ValueChanged<T> onChanged;
+
+  /// An on/off choice, felt as a switch (`Feel.toggle`); any other choice
+  /// is felt as a step (ADR-0197). Said by the caller: a choice of two
+  /// names is a picker even when it is held as a bool.
+  final bool isSwitch;
 
   @override
   Widget build(BuildContext context) {
@@ -469,7 +475,7 @@ class Segmented<T> extends StatelessWidget {
                 // On the change, never on a tap that changes nothing: an
                 // on/off choice is a switch, any other a step (ADR-0197).
                 if (option != selected) {
-                  if (option is bool) {
+                  if (isSwitch && option is bool) {
                     Feel.toggle(option);
                   } else {
                     Feel.step();
@@ -562,6 +568,7 @@ class VibrationPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
     return Segmented<bool>(
+      isSwitch: true,
       options: const <bool>[true, false],
       selected: settings.feel,
       label: (bool on) => on ? 'On' : 'Off',

@@ -20,7 +20,8 @@ import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CoreView _view() => CoreView(
+CoreView _view({WardView ward = WardView.none}) => CoreView(
+  ward: ward,
   today: TodayView.parse('{"due_cards":0}'),
   exams: const <ExamStanding>[],
   nodes: const <MapNode>[],
@@ -221,5 +222,23 @@ void main() {
     expect(roadmaps.first.name, 'Roadmaps');
     expect(roadmaps.first.room, isNull);
     expect(roadmaps.where((Door d) => d.name == 'Roadmaps'), hasLength(1));
+  });
+
+  test('the evening look-back, no longer a door, is still a search away', () {
+    // *Look back* is the week now (ADR-0197); the evening one is its
+    // Settings row.
+    for (final String q in <String>['evening', 'mood', 'look back']) {
+      expect(_names(q), contains('Evening look-back'), reason: q);
+    }
+    expect(_names('look back').first, 'Look back');
+  });
+
+  test("the assistant's room is offered by the name the reader gave it", () {
+    final CoreView named = _view(ward: WardView.parse('{"name":"Jarvis"}'));
+    List<Door> found(String q) => doorsFound(named, _none, q);
+    expect(found('jarvis').first.name, 'Jarvis');
+    expect(found('jarvis').first.room, 'Settings');
+    expect(found('your assistant').first.name, 'Jarvis');
+    expect(found('morning brief').first.room, 'Jarvis');
   });
 }

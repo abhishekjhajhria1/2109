@@ -119,8 +119,8 @@ enum SettingsGroup {
   /// The group's name.
   final String heading;
 
-  /// The group's tile, the same here and in Ask's *Go to* (ADR-0155): a door
-  /// keeps one colour wherever it is drawn.
+  /// The group's tile on Settings' first page. Ask's *Go to* drew it too
+  /// until ADR-0197, which shows a place's name alone.
   GlyphSpec get glyph => switch (this) {
     butler => Glyphs.ask,
     path => Glyphs.path,
@@ -665,6 +665,7 @@ class SettingsGroupBody extends StatelessWidget {
                 'answer from only the passages it cites - sent to the '
                 'provider you chose, on your tap, and nowhere else.',
             child: Segmented<bool>(
+              isSwitch: true,
               options: const <bool>[true, false],
               selected: view.lendToAsk,
               label: (bool v) => v ? 'On' : 'Off',
@@ -964,6 +965,7 @@ class _Learning extends StatelessWidget {
               'The pause before you check an answer, where you stop, what you '
               'open. Kept on this phone.',
           child: Segmented<bool>(
+            isSwitch: true,
             options: const <bool>[true, false],
             selected: usage.observing,
             label: (bool on) => on ? 'On' : 'Off',
@@ -1024,6 +1026,7 @@ class _Learning extends StatelessWidget {
               'Off gives the plain plan — the same one anybody starting today '
               'would get.',
           child: Segmented<bool>(
+            isSwitch: true,
             options: const <bool>[true, false],
             selected: usage.adapting,
             label: (bool on) => on ? 'On' : 'Off',
@@ -1492,6 +1495,7 @@ class _CatchingState extends State<_Catching> {
                 'When you screenshot anything, this offers to keep it. '
                 'Nothing is read until you say yes.',
             child: Segmented<bool>(
+              isSwitch: true,
               options: const <bool>[true, false],
               selected: allowed.screenshot,
               label: (bool on) => on ? 'On' : 'Off',
@@ -1518,6 +1522,7 @@ class _CatchingState extends State<_Catching> {
                 'Read when you open this app, and at no other time. Neither '
                 'phone allows more than that.',
             child: Segmented<bool>(
+              isSwitch: true,
               options: const <bool>[true, false],
               selected: allowed.clipboard,
               label: (bool on) => on ? 'On' : 'Off',
@@ -2106,6 +2111,7 @@ class _BusyMessagesState extends State<_BusyMessages>
                       'tells you afterwards. Kept on this phone for a day, '
                       'never sent anywhere; login codes are hidden by Android.',
                   child: Segmented<bool>(
+                    isSwitch: true,
                     options: const <bool>[true, false],
                     selected: reading,
                     label: (bool v) => v ? 'On' : 'Off',
@@ -2143,6 +2149,7 @@ class _BusyMessagesState extends State<_BusyMessages>
                       'with the time you are free; never where you are, and '
                       'never anything from their message.',
                   child: Segmented<bool>(
+                    isSwitch: true,
                     options: const <bool>[true, false],
                     selected: replying,
                     label: (bool v) => v ? 'On' : 'Off',
@@ -2210,6 +2217,7 @@ class _BusyMessagesState extends State<_BusyMessages>
                           'or Messages, for you to send.',
                 child: m.assistant
                     ? Segmented<bool>(
+                        isSwitch: true,
                         options: const <bool>[true, false],
                         selected: texting && m.smsReady,
                         label: (bool v) => v ? 'On' : 'Off',
@@ -2806,6 +2814,7 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
             label: 'Screen time',
             note: note,
             child: Segmented<bool>(
+              isSwitch: true,
               options: const <bool>[true, false],
               selected: widget.watching,
               label: (bool on) => on ? 'On' : 'Off',
@@ -2928,6 +2937,7 @@ class _Signal extends StatelessWidget {
       label: label,
       note: note,
       child: Segmented<bool>(
+        isSwitch: true,
         options: const <bool>[true, false],
         selected: on,
         label: (bool v) => v ? 'On' : 'Off',

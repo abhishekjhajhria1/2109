@@ -994,8 +994,6 @@ class MainActivity : FlutterActivity() {
         val timer = PracticeTimer(this)
         practising.setMethodCallHandler(guarded("practice") { call, result -> timer.handle(call, result) })
 
-        // Battery saver (ADR-0162): asked, never watched. The moving light
-        // holds still while it is on.
         // The two haptics Flutter has no name for (ADR-0197): Feel.kt holds
         // the call and nothing else.
         MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/feel")
@@ -1008,6 +1006,8 @@ class MainActivity : FlutterActivity() {
                 }
             })
 
+        // Battery saver (ADR-0162): asked, never watched. The moving light
+        // holds still while it is on.
         MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/power")
             .setMethodCallHandler(guarded("power") { call, result ->
                 when (call.method) {

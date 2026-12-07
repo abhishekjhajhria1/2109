@@ -10,10 +10,12 @@ import 'package:flutter/services.dart';
 ///
 /// 1. **On the state change, never on touch-down.** The buzz confirms that
 ///    something happened, not that the glass was touched.
-/// 2. **Never on scroll, on open or on arrival.** A list is not an event,
-///    and a feature arriving is the system's decision: buzzing a pocket to
-///    announce it is the app taking credit for something the reader did
-///    not do.
+/// 2. **Never on scroll, on a tap that only opens, or on arrival.** A list
+///    is not an event, and a feature arriving is the system's decision:
+///    buzzing a pocket to announce it is the app taking credit for
+///    something the reader did not do. A hold is felt when it lands (a
+///    `step`), as Android's own long press is, because a hold has no other
+///    sign that it was long enough.
 /// 3. **Never for something the person did not cause.**
 ///
 /// The phone's own touch-feedback setting still wins: every one of these

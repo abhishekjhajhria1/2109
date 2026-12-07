@@ -251,7 +251,16 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Attendance
     } else if has("free") && (words.len() <= 2 || any(&["am", "when", "time", "is", "are"])) {
         Topic::Free
-    } else if any(&["class", "classes", "lecture", "lectures", "timetable"]) {
+    } else if has("timetable") {
+        // The timetable holds the gym, shifts and coaching as well as
+        // classes (ADR-0197), so a day it names is that day whole, and the
+        // timetable alone is the week.
+        match which {
+            Some(Which::Today) => Topic::Today,
+            Some(_) => Topic::Day,
+            None => Topic::Week,
+        }
+    } else if any(&["class", "classes", "lecture", "lectures"]) {
         Topic::Classes
     } else if any(&["due", "deadline", "deadlines"]) {
         Topic::Due
@@ -294,8 +303,9 @@ pub fn read(question: &str) -> Option<Asked> {
         || says("your list")
         || says("to do list")
         || says("my to do")
-        || says("in to do")
-        || says("on to do")
+        // At the end only: "work on to do well" is not about the list.
+        || text.ends_with(" in to do")
+        || text.ends_with(" on to do")
         || text == "to do"
         || says("todo")
         || has("tasks")
@@ -1066,9 +1076,12 @@ mod tests {
             ("how many classes can I miss in physics", Topic::Attendance),
             ("can I bunk chemistry", Topic::Attendance),
             ("What's on my list?", Topic::List),
-            ("what's on my timetable tomorrow", Topic::Classes),
-            ("timetable", Topic::Classes),
+            ("what's on my timetable tomorrow", Topic::Day),
+            ("what's on my timetable today", Topic::Today),
+            ("timetable", Topic::Week),
             ("what's in to do", Topic::List),
+            ("whats on to do?", Topic::List),
+            ("what should I work on to do well tomorrow", Topic::Day),
             ("to do", Topic::List),
             ("what is on your list", Topic::List),
             ("what do I have to do today", Topic::Today),

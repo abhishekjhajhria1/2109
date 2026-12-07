@@ -329,12 +329,15 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
     if (op == null) return;
     final String key = _key(b);
     setState(() => _ticking[key] = done);
-    if (done) Feel.done();
     // The day re-sorts once the stroke has landed.
     void write() {
       if (!mounted) return;
       _written.add(key);
-      if (!_write(op.$1, op.$2) && mounted) {
+      if (_write(op.$1, op.$2)) {
+        // Felt as the ink lands and the core has it, so a refused tick is
+        // felt once, as a refusal, and never as a success first.
+        if (done) Feel.done();
+      } else if (mounted) {
         // Refused: the row goes back to what the core says it is.
         setState(() {
           _ticking.remove(key);
@@ -355,12 +358,12 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
   /// next read, because a done task is no longer due.
   void _tickDue(String task, bool done) {
     setState(() => _ticking[task] = done);
-    if (done) Feel.done();
     void write() {
       if (!mounted) return;
       _written.add(task);
-      if (!_write('task_done', <String, Object?>{'task': task, 'done': done}) &&
-          mounted) {
+      if (_write('task_done', <String, Object?>{'task': task, 'done': done})) {
+        if (done) Feel.done();
+      } else if (mounted) {
         setState(() {
           _ticking.remove(task);
           _written.remove(task);
