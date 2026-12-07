@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 /// Haptics: six moments, each one Android's own kind (ADR-0197), and a
 /// switch that silences all six. Nothing else in the app calls
-/// `HapticFeedback` (`test/feel_test.dart` fails the build if it does).
+/// `HapticFeedback` (`test/haptics_test.dart` fails the build if it does).
 ///
 /// Three rules, and the third is the one that gets broken.
 ///
