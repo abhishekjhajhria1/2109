@@ -110,7 +110,7 @@ class EditTodaySheet extends StatelessWidget {
           Text(view.said, style: PaperType.small.copyWith(color: p.inkSoft)),
         const SizedBox(height: 14),
         PaperChoice<String>(
-          label: 'Setups',
+          heard: 'Setups',
           options: <(String, String)>[
             for (final SetupChoice s in view.setups) (s.key, s.name),
           ],

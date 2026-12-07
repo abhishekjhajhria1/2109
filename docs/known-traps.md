@@ -3415,3 +3415,16 @@ its `SheetScroll` would be a `Flexible` inside a scroll view, and throw.
 `paper_kit_test.dart`'s form test checks the foot hears the fields, stays
 above the keyboard, and the state is disposed on close.
 **See:** ADR-0198 §1, `design/paper/sheets.dart`, `shell/grow.dart`.
+
+### A choice's `label` is drawn; `heard` is not
+**Looks like:** `PaperChoice` takes both `label` and `heard`, two names
+for the same group.
+**Actually:** `label` is drawn above the pills (`FieldLabel`) and is also
+what a screen reader says. `heard` is said and never drawn - for a choice
+that already sits under a heading of its own (Edit Today's *Setups* under
+the sheet's title). Until 7 Dec 2026 `label` was only heard, so every
+form's choice - *Counted by*, *Kind*, *Days a week* - showed pills with no name.
+**If you change it:** pass `label` when nothing above names the choice,
+`heard` when something does; never both, or it is said twice.
+`paper_kit_test.dart` checks the name is drawn above the first pill.
+**See:** `design/paper/kit.dart` (`PaperChoice`, `FieldLabel`).

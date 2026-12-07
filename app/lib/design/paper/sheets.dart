@@ -244,6 +244,11 @@ class FormSheet extends StatelessWidget {
 
 /// A form's foot: *Save* full width in ink, and a quieter second beside it
 /// - *Remove* - when there is one. No [onSave] draws *Save* not yet ready.
+///
+/// When the two words do not fit side by side at the reader's text size,
+/// *Save* takes the line and the second goes under it: measured on the
+/// words, not the column, so *Save* is never squeezed to an empty pill at
+/// 200% on a small phone.
 class FormFoot extends StatelessWidget {
   const FormFoot({
     super.key,
@@ -256,20 +261,62 @@ class FormFoot extends StatelessWidget {
   final String save;
   final VoidCallback? onSave;
 
-  /// A `QuietButton` before it.
-  final Widget? also;
+  /// The quieter second, before *Save*.
+  final QuietButton? also;
+
+  /// Both pills' sides, and a quiet pill's border.
+  static const double _pad = 22 * 2 + 3;
 
   @override
   Widget build(BuildContext context) {
     final Widget ink = InkButton(label: save, onTap: onSave, wide: true);
-    final Widget? second = also;
+    final QuietButton? second = also;
     if (second == null) return ink;
-    return Row(
-      children: <Widget>[
-        second,
-        const SizedBox(width: PaperSpace.s3),
-        Expanded(child: ink),
-      ],
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    double width(String word, TextStyle style) {
+      final TextPainter measure = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textScaler: scaler,
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+      final double w = measure.width + _pad;
+      measure.dispose();
+      return w;
+    }
+
+    const FontWeight bold = FontWeight.w600;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double need =
+            width(second.label, PaperType.control.copyWith(fontWeight: bold)) +
+            PaperSpace.s3 +
+            width(
+              save,
+              PaperType.label.copyWith(
+                fontSize: PaperSize.body,
+                fontWeight: bold,
+              ),
+            );
+        if (need > box.maxWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ink,
+              const SizedBox(height: PaperSpace.s2),
+              second,
+            ],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            second,
+            const SizedBox(width: PaperSpace.s3),
+            Expanded(child: ink),
+          ],
+        );
+      },
     );
   }
 }

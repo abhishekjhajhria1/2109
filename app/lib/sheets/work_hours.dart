@@ -235,7 +235,7 @@ class _WorkHoursSheetState extends State<WorkHoursSheet> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const PaperLabel('Days', gutter: 0),
+            const FieldLabel('Days'),
             Row(
               children: <Widget>[
                 for (int i = 0; i < _week.length; i++) ...<Widget>[
@@ -258,7 +258,7 @@ class _WorkHoursSheetState extends State<WorkHoursSheet> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            const PaperLabel('Hours', gutter: 0),
+            const FieldLabel('Hours'),
             _pair(_Box.start, _Box.end),
           ],
         ),
@@ -266,9 +266,8 @@ class _WorkHoursSheetState extends State<WorkHoursSheet> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              PaperLabel(
+              FieldLabel(
                 'A second shift',
-                gutter: 0,
                 trailing: WordButton(
                   label: 'Remove',
                   onTap: () => setState(() {

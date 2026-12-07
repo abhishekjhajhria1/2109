@@ -98,7 +98,7 @@ void main() {
     expect(text.focusNode.hasFocus, isTrue);
   });
 
-  testWidgets('a choice steps, and only on a change', (
+  testWidgets('a choice says its name, and steps only on a change', (
     WidgetTester tester,
   ) async {
     int? chose;
@@ -107,11 +107,17 @@ void main() {
       Padding(
         padding: const EdgeInsets.all(24),
         child: PaperChoice<int>(
+          label: 'How many',
           options: const <(int, String)>[(10, 'Ten'), (20, 'Twenty')],
           chosen: 10,
           onChoose: (int v) => chose = v,
         ),
       ),
+    );
+    // Its name is drawn above it, as a field's is - not only heard.
+    expect(
+      tester.getBottomLeft(find.text('How many')).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Ten')).dy),
     );
     expect(
       tester.getTopLeft(find.text('Ten')).dy,
@@ -168,6 +174,39 @@ void main() {
       find.text('Somewhat longer still'),
     );
     expect(words.didExceedMaxLines, isFalse, reason: 'not cut');
+  });
+
+  testWidgets("a form's foot shares a line until the words do not fit, then "
+      'Save takes it', (WidgetTester tester) async {
+    Widget foot() => Padding(
+      padding: const EdgeInsets.all(20),
+      child: FormFoot(
+        save: 'Save',
+        onSave: () {},
+        also: QuietButton(label: 'No fixed hours', onTap: () {}),
+      ),
+    );
+    await _bare(tester, foot());
+    expect(
+      tester.getCenter(find.text('Save')).dy,
+      moreOrLessEquals(
+        tester.getCenter(find.text('No fixed hours')).dy,
+        epsilon: 1,
+      ),
+      reason: 'one line at 100%',
+    );
+
+    await _bare(tester, foot(), size: const Size(360, 800), scale: 2);
+    final Rect save = tester.getRect(find.text('Save'));
+    final Rect also = tester.getRect(find.text('No fixed hours'));
+    expect(also.top, greaterThan(save.bottom), reason: 'Save above it');
+    for (final String word in <String>['Save', 'No fixed hours']) {
+      expect(
+        tester.renderObject<RenderParagraph>(find.text(word)).didExceedMaxLines,
+        isFalse,
+        reason: '$word whole',
+      );
+    }
   });
 
   testWidgets('a form keeps Save above the keyboard, and its state goes '

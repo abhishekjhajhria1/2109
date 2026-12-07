@@ -428,7 +428,7 @@ class _GoalFormState extends State<GoalForm> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const PaperLabel('Which skill', gutter: 0),
+                const FieldLabel('Which skill'),
                 Text(
                   'No skill yet. Add one on Path, and its practice counts '
                   'here.',

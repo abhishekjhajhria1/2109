@@ -1194,13 +1194,38 @@ class _PaperFieldState extends State<PaperField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        ExcludeSemantics(
-          child: Text(above, style: PaperType.small.copyWith(color: p.inkSoft)),
-        ),
-        const SizedBox(height: 6),
-        box,
-      ],
+      children: <Widget>[FieldLabel(above), box],
+    );
+  }
+}
+
+/// A field's or a choice's name, small and soft, just above it - no rule,
+/// as a control's name is part of the control. A screen reader hears the
+/// control called by it instead. [trailing] sits at its far end: *Remove*.
+class FieldLabel extends StatelessWidget {
+  const FieldLabel(this.text, {super.key, this.trailing});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final Widget words = ExcludeSemantics(
+      child: Text(text, style: PaperType.small.copyWith(color: p.inkSoft)),
+    );
+    final Widget? end = trailing;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: end == null
+          ? words
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(child: words),
+                end,
+              ],
+            ),
     );
   }
 }
@@ -1220,6 +1245,7 @@ class PaperChoice<T> extends StatelessWidget {
     required this.chosen,
     required this.onChoose,
     this.label,
+    this.heard,
     this.again = false,
     this.feels = true,
   });
@@ -1229,8 +1255,13 @@ class PaperChoice<T> extends StatelessWidget {
   final T? chosen;
   final ValueChanged<T> onChoose;
 
-  /// What a screen reader calls the group.
+  /// The group's name, drawn above it as a field's is, and what a screen
+  /// reader calls it.
   final String? label;
+
+  /// What a screen reader calls the group when nothing is drawn above it -
+  /// Edit Today's setups, which the sheet's own line introduces.
+  final String? heard;
 
   /// The chosen pill takes a tap too: Edit Today's setup, which puts back
   /// what was moved since it was chosen.
@@ -1253,9 +1284,10 @@ class PaperChoice<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
     final TextScaler scaler = MediaQuery.textScalerOf(context);
-    return Semantics(
+    final String? above = label;
+    final Widget group = Semantics(
       container: true,
-      label: label,
+      label: above ?? heard,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints box) {
           bool stack = false;
@@ -1294,6 +1326,12 @@ class PaperChoice<T> extends StatelessWidget {
           return Wrap(spacing: PaperSpace.s2, children: pills);
         },
       ),
+    );
+    if (above == null) return group;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[FieldLabel(above), group],
     );
   }
 }
