@@ -116,13 +116,11 @@ void main() {
           ),
         ),
       );
-      expect(find.text('While you were busy'), findsOneWidget);
-      expect(
-        find.text(
-          "2 people wrote while you were busy. Mom was told you'd reply later.",
-        ),
-        findsOneWidget,
-      );
+      // The section's name is the sheet's (*Needs you*); the rows start with
+      // the core's sentence.
+      const String said =
+          "2 people wrote while you were busy. Mom was told you'd reply later.";
+      expect(find.text(said), findsOneWidget);
       expect(find.text("Told you'd reply later."), findsOneWidget);
       expect(
         calls.where((MethodCall c) => c.method == 'reply'),
@@ -143,7 +141,7 @@ void main() {
       await tester.tap(find.text('Done'));
       await tester.pump();
       expect(calls.any((MethodCall c) => c.method == 'clear'), isTrue);
-      expect(find.text('While you were busy'), findsNothing);
+      expect(find.text(said), findsNothing);
     },
   );
 

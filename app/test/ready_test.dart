@@ -99,7 +99,6 @@ void main() {
         tester,
         ReadyList(offers: Offer.parseAll(_offers), asks: const <AskLine>[]),
       );
-      expect(find.text('Ready for your go-ahead'), findsOneWidget);
       expect(find.text('Planner'), findsOneWidget);
       expect(find.text('Keeper'), findsOneWidget);
       expect(find.text('I was there'), findsOneWidget);
@@ -116,7 +115,7 @@ void main() {
         tester,
         const ReadyList(offers: <Offer>[], asks: <AskLine>[]),
       );
-      expect(find.text('Ready for your go-ahead'), findsNothing);
+      expect(find.text('Not now'), findsNothing);
     });
 
     testWidgets('the week leaves out what the go-ahead list already asks', (
@@ -125,10 +124,12 @@ void main() {
       final LifeView life = LifeView.parse(
         '{"ask":[{"task":"t-1","title":"Essay","laters":3}]}',
       );
+      const String moved = '“Essay” has moved 3 times.';
       await _show(tester, TodayLife(life: life));
-      expect(find.text("What's in the way?"), findsOneWidget);
+      expect(find.text(moved), findsOneWidget);
+      expect(find.text('Tell Saekhi'), findsOneWidget);
       await _show(tester, TodayLife(life: life, ready: const <String>{'t-1'}));
-      expect(find.text("What's in the way?"), findsNothing);
+      expect(find.text(moved), findsNothing);
     });
   });
 

@@ -21,14 +21,14 @@ import '../core/messages.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/feel.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../sheets/life.dart' show Act;
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../shell/shell.dart';
 
-/// The card, or nothing when nothing was caught.
+/// The section's rows - the core's sentence, each message with its replies,
+/// and *Done* - or nothing when nothing was caught.
 class WhileBusy extends StatelessWidget {
   const WhileBusy({super.key, this.messaging, this.open});
 
@@ -49,36 +49,31 @@ class WhileBusy extends StatelessWidget {
       builder: (BuildContext context, _) {
         final BusyDigest? d = m.digest;
         if (d == null || d.rows.isEmpty) return const SizedBox.shrink();
-        final Palette p = Skin.of(context);
-        return Padding(
-          padding: const EdgeInsets.only(top: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const Heading('While you were busy'),
-              Text(d.said, style: Typo.body.copyWith(color: p.ink)),
-              const SizedBox(height: 12),
-              Panel(
-                children: <Widget>[
-                  for (final BusyRow row in d.rows)
-                    _Row(row: row, messaging: m, open: tasks),
-                ],
+        final Paper p = Paper.of(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const SizedBox(height: PaperSpace.s3),
+            Text(d.said, style: PaperType.body.copyWith(color: p.ink)),
+            for (final BusyRow row in d.rows)
+              _Row(row: row, messaging: m, open: tasks),
+            const SizedBox(height: PaperSpace.s3),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: QuietButton(
+                label: 'Done',
+                onTap: () => unawaited(m.clear()),
               ),
-              const SizedBox(height: 8),
-              Row(
-                children: <Widget>[
-                  Act(label: 'Done', onTap: () => unawaited(m.clear())),
-                ],
-              ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
   }
 }
 
-class _Row extends StatefulWidget {
+class _Row extends StatelessWidget {
   const _Row({required this.row, required this.messaging, required this.open});
 
   final BusyRow row;
@@ -87,20 +82,12 @@ class _Row extends StatefulWidget {
   /// The open tasks the core answered with.
   final List<TaskRow> open;
 
-  @override
-  State<_Row> createState() => _RowState();
-}
-
-class _RowState extends State<_Row> {
-  BusyRow get row => widget.row;
-  Messaging get messaging => widget.messaging;
-
   /// Whether this person is already on Today's *Get back to*: an open task
   /// the core recorded with their name and app. Read from the core's answer,
   /// not kept here, so it still holds when the card is built again - a flag
   /// in this state was lost on the way back to *Needs you*, and a second tap
   /// put them on Today twice.
-  bool get _waiting => widget.open.any(
+  bool get _waiting => open.any(
     (TaskRow t) =>
         t.reply?.person == row.who && (t.reply?.app ?? '') == row.app,
   );
@@ -110,22 +97,19 @@ class _RowState extends State<_Row> {
   /// deleted with the rest, after a day or on *Done*.
   void _later(BuildContext context) {
     final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
     String? made;
-    try {
-      host.act(
-        (Brain b) => made = b.setTask(
-          reply: TaskReply(
-            person: row.who,
-            app: row.app,
-            wrote: row.at,
-            via: row.done == 'replied' ? 'told' : 'busy',
-          ),
-          at: DateTime.now(),
+    if (!sheetWrite(
+      host,
+      (Brain b) => made = b.setTask(
+        reply: TaskReply(
+          person: row.who,
+          app: row.app,
+          wrote: row.at,
+          via: row.done == 'replied' ? 'told' : 'busy',
         ),
-      );
-    } on BrainError {
-      Feel.refused();
+        at: DateTime.now(),
+      ),
+    )) {
       return;
     }
     final String? id = made;
@@ -134,7 +118,8 @@ class _RowState extends State<_Row> {
     ShellScope.maybeOf(context)?.say?.call(
       'On Today, to get back to',
       action: 'Undo',
-      onAction: () => host.act((Brain b) => b.dropTask(id, DateTime.now())),
+      onAction: () =>
+          sheetWrite(host, (Brain b) => b.dropTask(id, DateTime.now())),
     );
   }
 
@@ -158,14 +143,10 @@ class _RowState extends State<_Row> {
   }
 
   void _list(BuildContext context, String task) {
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
-    try {
-      host.act(
-        (Brain b) => b.addIntention('remember to $task', DateTime.now()),
-      );
-    } on BrainError {
-      Feel.refused();
+    if (!sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain b) => b.addIntention('remember to $task', DateTime.now()),
+    )) {
       return;
     }
     Feel.done();
@@ -174,50 +155,40 @@ class _RowState extends State<_Row> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String? task = row.task;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
+    return PaperEntry(
+      lines: <Widget>[
+        Text(
+          '${row.who} · ${row.app} · ${clockSaid(row.at)}',
+          style: PaperType.small.copyWith(color: p.inkSoft),
+        ),
+        const SizedBox(height: PaperSpace.s1),
+        Text(
+          row.said,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: PaperType.body.copyWith(color: p.ink),
+        ),
+        if (row.done == 'replied') ...<Widget>[
+          const SizedBox(height: PaperSpace.s1),
           Text(
-            '${row.who} · ${row.app} · ${clockSaid(row.at)}',
-            style: Typo.sub.copyWith(color: p.inkSoft),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            row.said,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: Typo.body.copyWith(color: p.ink),
-          ),
-          if (row.done == 'replied') ...<Widget>[
-            const SizedBox(height: 4),
-            Text(
-              'Told you\'d reply later.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final String words in row.replies)
-                Act(
-                  label: words,
-                  soft: true,
-                  onTap: () => unawaited(_send(context, words)),
-                ),
-              if (task != null)
-                Act(label: 'Add to To do', onTap: () => _list(context, task)),
-              if (!_waiting)
-                Act(label: 'Reply later', onTap: () => _later(context)),
-            ],
+            'Told you\'d reply later.',
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
         ],
-      ),
+      ],
+      actions: <Widget>[
+        for (final String words in row.replies)
+          QuietButton(
+            label: words,
+            onTap: () => unawaited(_send(context, words)),
+          ),
+        if (task != null)
+          QuietButton(label: 'Add to To do', onTap: () => _list(context, task)),
+        if (!_waiting)
+          QuietButton(label: 'Reply later', onTap: () => _later(context)),
+      ],
     );
   }
 }

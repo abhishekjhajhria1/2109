@@ -3,8 +3,8 @@
 ///
 /// Each watch rule is the reader's words, searched in what they kept and
 /// wrote, as Ask searches; the three best are shown under the core's
-/// sentence for the rule. **Absent when nothing matches**, as every card on
-/// Today is when it has nothing to say.
+/// sentence for the rule. **Absent when nothing matches**, as every part of
+/// *Needs you* is when it has nothing to say.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -12,23 +12,20 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import 'desk.dart' show FoundRow;
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import 'desk.dart' show foundSaid, openFound;
 
-/// The card, or nothing.
-class Watching extends StatelessWidget {
-  const Watching({super.key});
-
-  /// The most each rule brings: Today is a glance, Ask is for the rest.
+/// What each watch rule found, and the sections *Needs you* draws of it.
+abstract final class Watching {
+  /// The most each rule brings: *Needs you* is a glance, Ask is for the
+  /// rest.
   static const int most = 3;
 
   /// Each watch rule with what it found, the rules that found nothing left
-  /// out. *Needs you* counts these (ADR-0184), so the row and the card read
-  /// one answer.
+  /// out. *Needs you* counts these (ADR-0184), so the row and the sheet
+  /// read one answer.
   static List<(RuleSaid, Found)> found(BuildContext context) {
     // Depends on the view, so a rule made, or something kept, redraws it.
     if (CoreHost.maybeOf(context) == null) return const <(RuleSaid, Found)>[];
@@ -45,30 +42,28 @@ class Watching extends StatelessWidget {
     ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final List<(RuleSaid, Found)> found = Watching.found(context);
-    if (found.isEmpty) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (final (RuleSaid rule, Found f) in found) ...<Widget>[
-            Heading(rule.words ?? ''),
-            Text(rule.plain, style: Typo.sub.copyWith(color: p.inkSoft)),
-            const SizedBox(height: 8),
-            Ledger(
-              children: <Widget>[
-                for (final FoundHit hit in f.hits.take(most))
-                  FoundRow(hit: hit),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
-        ],
-      ),
-    );
-  }
+  /// One section for each rule in [found]: the reader's own words as its
+  /// label, the core's sentence for the rule, then what it found. A row
+  /// opens its note or page on top, so the list is there after.
+  static List<SheetSection> sections(List<(RuleSaid, Found)> found) =>
+      <SheetSection>[
+        for (final (RuleSaid rule, Found f) in found)
+          SheetSection(
+            label: rule.words,
+            rows: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(top: PaperSpace.s3),
+                child: SheetLead(rule.plain),
+              ),
+              for (final FoundHit hit in f.hits.take(most))
+                PaperRow(
+                  title: hit.title.isEmpty ? 'Untitled' : hit.title,
+                  sub: foundSaid(hit),
+                  subLines: 2,
+                  chevron: true,
+                  onTap: (BuildContext row) => openFound(row, hit),
+                ),
+            ],
+          ),
+      ];
 }

@@ -48,6 +48,7 @@ import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/health.dart';
 import '../sheets/letter.dart';
+import '../sheets/life.dart' show showLife;
 import '../sheets/money.dart';
 import '../sheets/devices.dart';
 import '../sheets/note.dart' show showNote;
@@ -58,7 +59,6 @@ import '../sheets/settings.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'desk.dart';
-import 'today_life.dart' show WeekRow;
 
 /// The fourth destination. Present from the first chosen path (ADR-0071).
 class You extends StatelessWidget {
@@ -463,6 +463,31 @@ class MoneyRow extends StatelessWidget {
           : spending.said,
       subtitleLines: 2,
       onTap: () => showMoney(context),
+    ),
+  );
+}
+
+/// The door to *Timetable* - exercise, classes and marks - as a row: an
+/// invitation until something is set up, the way back in after. Drawn on
+/// You; it moved here from Today's old file when Needs you went to Paper.
+class WeekRow extends StatelessWidget {
+  const WeekRow({super.key, required this.started});
+
+  /// Whether a gym plan or a course has been set up.
+  final bool started;
+
+  @override
+  Widget build(BuildContext context) => Frost(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    child: AppRow(
+      flat: true,
+      leading: HueTile(hue: Hue.teal, glyph: Glyphs.calendar),
+      title: started ? 'Timetable' : 'Set up your timetable',
+      subtitle: started
+          ? 'Exercise, classes and marks'
+          : 'Your gym plan and courses: the sessions placed, attendance kept',
+      subtitleLines: 2,
+      onTap: () => showLife(context),
     ),
   );
 }

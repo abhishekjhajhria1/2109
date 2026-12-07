@@ -29,11 +29,6 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     'Did you go?',
     // Needs you, empty.
     'Nothing waits on you. Anything new will be here.',
-    // Needs you's kinds, as `needsYou()` names them: matched to choose a
-    // picture, not said by this screen.
-    'What can wait',
-    'While you were busy',
-    "What's in the way",
     // The Day | Week control, for a screen reader.
     'Showing the day',
     'Showing the week',
@@ -316,6 +311,43 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     'Take it off To do',
     'Not doing it. Nothing is counted against you.',
     'Off To do',
+  },
+  // Needs you and its cards, one list on the list template (ADR-0198 §7).
+  'lib/screens/needs_you.dart': <String>{
+    'While you were busy',
+    'Ready for your go-ahead',
+    "What's in the way",
+    'What you watch',
+    'What can wait',
+    'Nothing waits on you. Anything new will be here.',
+    'Back to this · …',
+    'A brief each morning, a look back each evening',
+    '… says nothing until you choose when',
+    'A quiet look back at your week',
+    'Each …: what you kept, did and practised, by name. Tap to turn it on',
+    'It stays in Settings if you want it later',
+    'Look back at your week',
+    'Look back at today',
+    'The last five went unopened. Start it again in Settings',
+    'Look back at your week is on.',
+  },
+  'lib/screens/while_busy.dart': <String>{
+    'On Today, to get back to',
+    'Copied - paste it to … in …',
+    'Added to To do',
+    "Told you'd reply later.",
+    'Add to To do',
+  },
+  'lib/screens/ready.dart': <String>{
+    'Added to To do.',
+    'Your hours are kept. Change them in Settings.',
+  },
+  'lib/screens/today_life.dart': <String>{'“…” has moved … times.'},
+  'lib/screens/watching.dart': <String>{},
+  'lib/screens/can_wait.dart': <String>{
+    'Back today at …',
+    'Moved out of today so the rest fits. Nothing due today is here.',
+    'Bring … back to today',
   },
 };
 

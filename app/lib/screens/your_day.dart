@@ -1577,9 +1577,9 @@ class _NeedsYou extends StatelessWidget {
   String _said(String kind) => kind == view.ward.name ? 'From $kind' : kind;
 
   static Pict _pictFor(String kind) => switch (kind) {
-    'While you were busy' => Picts.bubble,
-    "What's in the way" => Picts.flag,
-    'What can wait' => Picts.calendar,
+    NeedsKind.busy => Picts.bubble,
+    NeedsKind.way => Picts.flag,
+    NeedsKind.wait => Picts.calendar,
     _ => Picts.note,
   };
 
@@ -1631,46 +1631,49 @@ class _NeedsYou extends StatelessWidget {
                 ],
               ),
             ),
+          // Each row opens the one sheet, grown out of the row tapped.
           for (final (String kind, int n) in kinds)
-            PaperPress(
-              fill: true,
-              onTap: () => showNeedsYou(context),
-              label: '${_said(kind)}, $n',
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 13),
-                child: Row(
-                  children: <Widget>[
-                    SizedBox(
-                      width: _columnWidth(context),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: PictView(
-                          _pictFor(kind),
-                          size: PaperSpace.picture,
-                          color: p.ink,
+            Builder(
+              builder: (BuildContext row) => PaperPress(
+                fill: true,
+                onTap: () => showNeedsYou(row),
+                label: '${_said(kind)}, $n',
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 13),
+                  child: Row(
+                    children: <Widget>[
+                      SizedBox(
+                        width: _columnWidth(context),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: PictView(
+                            _pictFor(kind),
+                            size: PaperSpace.picture,
+                            color: p.ink,
+                          ),
                         ),
                       ),
-                    ),
-                    SizedBox(width: _gap(context)),
-                    Expanded(
-                      child: Text(
-                        _said(kind),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: PaperType.body.copyWith(
-                          color: p.ink,
-                          fontWeight: FontWeight.w500,
-                          fontVariations: const <FontVariation>[
-                            FontVariation('wght', 500),
-                          ],
+                      SizedBox(width: _gap(context)),
+                      Expanded(
+                        child: Text(
+                          _said(kind),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: PaperType.body.copyWith(
+                            color: p.ink,
+                            fontWeight: FontWeight.w500,
+                            fontVariations: const <FontVariation>[
+                              FontVariation('wght', 500),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      '$n',
-                      style: PaperType.time.copyWith(color: p.inkSoft),
-                    ),
-                  ],
+                      Text(
+                        '$n',
+                        style: PaperType.time.copyWith(color: p.inkSoft),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

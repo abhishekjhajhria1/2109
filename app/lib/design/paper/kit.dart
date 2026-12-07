@@ -831,6 +831,7 @@ class PaperRow extends StatelessWidget {
   const PaperRow({
     super.key,
     required this.title,
+    this.titleLines = 1,
     this.sub,
     this.subLines = 1,
     this.mark,
@@ -843,8 +844,12 @@ class PaperRow extends StatelessWidget {
     this.rule = true,
   });
 
-  /// One line, then ellipsis.
+  /// One line, then ellipsis, unless [titleLines] says otherwise.
   final String title;
+
+  /// More than one only where the title is a sentence the reader answers -
+  /// an offer from the assistant - rather than the name of a thing.
+  final int titleLines;
 
   /// Under the title, soft; one line unless [subLines] says otherwise.
   final String? sub;
@@ -907,7 +912,7 @@ class PaperRow extends StatelessWidget {
       children: <Widget>[
         Text(
           title,
-          maxLines: 1,
+          maxLines: titleLines,
           overflow: TextOverflow.ellipsis,
           style: PaperType.body.copyWith(
             color: p.ink,
@@ -990,6 +995,59 @@ class PaperRow extends StatelessWidget {
         onTap: () => tap(at),
         label: label,
         child: row,
+      ),
+    );
+  }
+}
+
+/// A row that holds more than a line: who wrote and what, with the replies
+/// under it; an offer and its answers. Padded and ruled as a [PaperRow] is,
+/// and never a button itself - the buttons in it are, so a tap on its words
+/// does nothing a reader did not choose.
+class PaperEntry extends StatelessWidget {
+  const PaperEntry({
+    super.key,
+    required this.lines,
+    this.actions = const <Widget>[],
+    this.rule = true,
+  });
+
+  /// The words, top to bottom.
+  final List<Widget> lines;
+
+  /// Buttons under the words, side by side while they fit.
+  final List<Widget> actions;
+
+  final bool rule;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final PaperRows m = rowsOf(context);
+    return Semantics(
+      container: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          border: rule ? Border(bottom: BorderSide(color: p.hairline)) : null,
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: m.pad + PaperSpace.s1),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ...lines,
+              if (actions.isNotEmpty) ...<Widget>[
+                const SizedBox(height: PaperSpace.s3),
+                Wrap(
+                  spacing: PaperSpace.s2,
+                  runSpacing: PaperSpace.s2,
+                  children: actions,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -760,40 +760,44 @@ class FoundRow extends StatelessWidget {
   final FoundHit hit;
 
   @override
-  Widget build(BuildContext context) {
-    final String what = switch (hit.kind) {
-      FoundKind.note => 'Note',
-      FoundKind.highlight => 'Marked passage',
-      FoundKind.capture when hit.inPage => 'In a kept page',
-      FoundKind.capture => 'Kept page',
-    };
-    final String said = <String>[
-      hit.guessed ? '$what, near what you typed' : what,
-      if (hit.excerpt.isNotEmpty) hit.excerpt,
-    ].join(' · ');
-    return AppRow(
-      flat: true,
-      title: hit.title.isEmpty ? 'Untitled' : hit.title,
-      subtitle: said,
-      subtitleLines: 2,
-      onTap: () => _open(context),
-    );
-  }
+  Widget build(BuildContext context) => AppRow(
+    flat: true,
+    title: hit.title.isEmpty ? 'Untitled' : hit.title,
+    subtitle: foundSaid(hit),
+    subtitleLines: 2,
+    onTap: () => openFound(context, hit),
+  );
+}
 
-  void _open(BuildContext context) {
-    final String? note = hit.note;
-    final String? capture = hit.capture;
-    if (hit.kind == FoundKind.note && note != null) {
-      showNote(context, note);
-    } else if (capture != null) {
-      showKeptPage(
-        context,
-        capture: capture,
-        title: hit.title,
-        url: hit.url,
-        passage: hit.excerpt,
-      );
-    }
+/// What a found thing is, and the words that matched: the line under its
+/// title wherever it is listed.
+String foundSaid(FoundHit hit) {
+  final String what = switch (hit.kind) {
+    FoundKind.note => 'Note',
+    FoundKind.highlight => 'Marked passage',
+    FoundKind.capture when hit.inPage => 'In a kept page',
+    FoundKind.capture => 'Kept page',
+  };
+  return <String>[
+    hit.guessed ? '$what, near what you typed' : what,
+    if (hit.excerpt.isNotEmpty) hit.excerpt,
+  ].join(' · ');
+}
+
+/// Opens what was found: its note, or the kept page it is in.
+void openFound(BuildContext context, FoundHit hit) {
+  final String? note = hit.note;
+  final String? capture = hit.capture;
+  if (hit.kind == FoundKind.note && note != null) {
+    showNote(context, note);
+  } else if (capture != null) {
+    showKeptPage(
+      context,
+      capture: capture,
+      title: hit.title,
+      url: hit.url,
+      passage: hit.excerpt,
+    );
   }
 }
 
