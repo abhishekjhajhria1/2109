@@ -10,6 +10,11 @@
 /// holds them to that list, so a sentence built in Dart fails here instead
 /// of reaching a phone. A line that truly belongs to the interface is added
 /// to [_interface] in the same change, where a reviewer sees it.
+///
+/// **The sheets moved to the templates in M3 (ADR-0198 §7) are different:**
+/// they still build sentences in Dart, so each joins with the lines it had
+/// when it moved, frozen. Its list may only shrink, as the core takes the
+/// sentences over.
 library;
 
 import 'dart:io';
@@ -89,6 +94,35 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
   'lib/shell/grow.dart': <String>{},
   'lib/design/paper/say.dart': <String>{},
   'lib/design/paper/kit.dart': <String>{},
+  'lib/design/paper/sheets.dart': <String>{},
+  // The pickers (ADR-0198 §7): their lines as they stood when they moved to
+  // the picker template, frozen. The list may only shrink.
+  'lib/sheets/come_back.dart': <String>{
+    'Come back to this',
+    'It goes into your day at that time, and the phone tells you when it '
+        'comes.',
+  },
+  'lib/sheets/exam_day.dart': <String>{
+    'When do you sit …?',
+    'It is only used to say what will have faded by then. Nothing counts '
+        'down.',
+  },
+  'lib/sheets/remind.dart': <String>{
+    'What happens to it',
+    'What is this about?',
+    'Done with it',
+    'Archive it. Done with is a real answer.',
+    'Stop asking about it',
+  },
+  'lib/sheets/in_the_way.dart': <String>{
+    "What's in the way?",
+    'It feels too big',
+    "I'm too tired",
+    "I don't know where to start",
+    '“…” has moved … times. No judgement: the fix depends on why.',
+    'Got it. The plan changes to fit.',
+  },
+  'lib/sheets/skill_form.dart': <String>{'Count as practice'},
 };
 
 /// The string literals in [src], adjacent ones joined as Dart joins them,

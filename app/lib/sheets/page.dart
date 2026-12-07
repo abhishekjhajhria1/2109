@@ -24,7 +24,7 @@ import '../design/type.dart';
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'note.dart';
-import 'practice.dart' show showCountAsPractice;
+import 'skill_form.dart' show showCountAsPractice;
 import 'remind.dart';
 
 /// Opens a kept page. [passage] is the words a search matched, when it was a

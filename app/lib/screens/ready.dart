@@ -33,7 +33,8 @@ import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
-import '../sheets/life.dart' show Act, showWhatsInTheWay;
+import '../sheets/in_the_way.dart';
+import '../sheets/life.dart' show Act;
 import '../shell/shell.dart';
 
 /// The list, or nothing when nothing is ready - which is most of the day.

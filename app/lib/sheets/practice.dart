@@ -26,14 +26,12 @@ import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
-import '../design/instrument.dart' show Ledger;
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../shell/sheet.dart';
-import '../shell/prefs.dart' show Segmented;
 import '../shell/shell.dart';
 import 'life.dart' show Act, Choice;
 
@@ -1235,108 +1233,6 @@ class _Journal extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-/// Counts a saved lesson - a video, a Reel, a page - as practice towards a
-/// skill (ADR-0159, from Goated): the reader picks the skill and how long,
-/// and the session is written with the lesson beside it, so the skill's
-/// journal says what it was spent on.
-void showCountAsPractice(
-  BuildContext context, {
-  required String capture,
-  required String title,
-}) {
-  showSheet(
-    context,
-    (BuildContext _) => CountAsPractice(capture: capture, title: title),
-  );
-}
-
-/// The chooser behind [showCountAsPractice].
-class CountAsPractice extends StatefulWidget {
-  const CountAsPractice({
-    super.key,
-    required this.capture,
-    required this.title,
-    this.practice,
-    this.record,
-  });
-
-  final String capture;
-  final String title;
-
-  /// For a test with no core.
-  final PracticeView? practice;
-  final Record? record;
-
-  @override
-  State<CountAsPractice> createState() => _CountAsPracticeState();
-}
-
-class _CountAsPracticeState extends State<CountAsPractice> {
-  static const List<int> _lengths = <int>[10, 15, 30, 45];
-  int _minutes = 15;
-
-  void _count(SkillStanding s) {
-    final DateTime at = DateTime.now();
-    final Map<String, Object?> fields = <String, Object?>{
-      'skill': s.skill,
-      'minutes': _minutes,
-      'lesson': widget.capture,
-      if (widget.title.trim().isNotEmpty) 'focus': widget.title.trim(),
-    };
-    final Record? record = widget.record;
-    if (record != null) {
-      record('practised', fields, at);
-    } else {
-      CoreHost.actOn(
-        context,
-      ).act((Brain brain) => brain.lifeOp('practised', fields, at: at));
-    }
-    Feel.done();
-    final ShellScope? shell = ShellScope.maybeOf(context);
-    shell?.dismissTop();
-    shell?.say?.call('Counted ${spanOf(_minutes)} of ${s.name}.');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final PracticeView practice =
-        widget.practice ?? CoreHost.of(context).practice;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Count as practice'),
-        Text(
-          widget.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: weighted(Typo.body, 600).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 14),
-        Segmented<int>(
-          options: _lengths,
-          selected: _minutes,
-          label: (int m) => '$m min',
-          onChanged: (int m) => setState(() => _minutes = m),
-        ),
-        const SizedBox(height: 14),
-        Ledger(
-          children: <Widget>[
-            for (final SkillStanding s in practice.skills)
-              AppRow(
-                flat: true,
-                title: s.name,
-                subtitle: '${s.level} · ${spanOf(s.minutes)} so far',
-                onTap: () => _count(s),
-              ),
-          ],
-        ),
-      ],
     );
   }
 }

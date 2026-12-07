@@ -18,6 +18,7 @@ import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
+import '../sheets/in_the_way.dart';
 import '../sheets/life.dart';
 
 /// Which of [TodayLife]'s parts to draw (ADR-0184): Today keeps what is

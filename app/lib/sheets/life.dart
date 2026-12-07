@@ -29,11 +29,6 @@ void showLife(BuildContext context) {
   showSheet(context, (BuildContext c) => const LifeSheet());
 }
 
-/// Asks what is in the way of a task that keeps moving.
-void showWhatsInTheWay(BuildContext context, AskLine ask) {
-  showSheet(context, (BuildContext c) => _InTheWay(ask: ask));
-}
-
 /// Records one of ADR-0145's ops and says so.
 void lifeTap(
   BuildContext context,
@@ -1087,53 +1082,6 @@ class _LightDay extends StatelessWidget {
               }, said: '$word is your light day.'),
             ),
         ]),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// What's in the way?
-
-class _InTheWay extends StatelessWidget {
-  const _InTheWay({required this.ask});
-
-  final AskLine ask;
-
-  static const List<(String, String)> answers = <(String, String)>[
-    ('too_big', 'It feels too big'),
-    ('too_tired', "I'm too tired"),
-    ('no_start', "I don't know where to start"),
-    ('other', 'Something else'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading("What's in the way?"),
-        Text(
-          '“${ask.title}” has moved ${ask.laters} times. No judgement: '
-          'the fix depends on why.',
-          style: Typo.body.copyWith(color: p.ink, height: 1.5),
-        ),
-        const SizedBox(height: 16),
-        for (final (String wire, String word) in answers) ...<Widget>[
-          Act(
-            label: word,
-            onTap: () {
-              lifeTap(context, 'obstacle', <String, Object?>{
-                'task': ask.task,
-                'obstacle': wire,
-              }, said: 'Got it. The plan changes to fit.');
-              ShellScope.of(context).dismissTop();
-            },
-          ),
-          const SizedBox(height: 8),
-        ],
       ],
     );
   }

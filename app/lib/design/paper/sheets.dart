@@ -338,14 +338,17 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
     _picked = true;
     Feel.done();
     final VoidCallback? undo = did.undo;
-    Grown.close(
-      context,
-      then: () => shell?.say?.call(
-        did.said,
-        action: undo == null ? null : 'Undo',
-        onAction: undo,
-      ),
+    void say() => shell?.say?.call(
+      did.said,
+      action: undo == null ? null : 'Undo',
+      onAction: undo,
     );
+    // Standing alone - a test, the camera - there is no sheet to close.
+    if (GrownScope.maybeOf(context) == null) {
+      say();
+    } else {
+      Grown.close(context, then: say);
+    }
   }
 
   @override

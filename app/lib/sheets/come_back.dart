@@ -7,6 +7,8 @@
 /// at that time with the note and the line as where it came from. The day plan
 /// places it, and the plan's nudge is the reminder. There is no second kind of
 /// reminder for a line: a reminder at a time is a thing to do at a time.
+///
+/// A picker (ADR-0198): the times are rows, and a tap is the choice.
 library;
 
 import 'dart:async';
@@ -16,25 +18,23 @@ import 'package:flutter/widgets.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
-import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 
-/// Opens the choice for [line] from [note].
+/// Opens the choice for [line] from [note], growing out of [origin].
 void showComeBack(
-  BuildContext context, {
+  BuildContext origin, {
   required String note,
   required String line,
   List<String> words = const <String>[],
 }) {
-  showSheet(
-    context,
-    (BuildContext c) => ComeBackSheet(note: note, line: line, words: words),
+  showGrown(
+    origin,
+    title: 'Come back to this',
+    body: (BuildContext c) =>
+        ComeBackSheet(note: note, line: line, words: words),
   );
 }
 
@@ -44,6 +44,7 @@ class ComeBackSheet extends StatelessWidget {
     required this.note,
     required this.line,
     this.words = const <String>[],
+    this.write,
   });
 
   /// The note the line is in.
@@ -55,60 +56,58 @@ class ComeBackSheet extends StatelessWidget {
   /// Which of the reader's words it holds, said under it.
   final List<String> words;
 
+  /// The time, in place of the core, in a test.
+  final ValueChanged<DateTime>? write;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final DateTime now = DateTime.now();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Come back to this'),
-        Text('“$line”', style: Typo.body.copyWith(color: p.ink, height: 1.5)),
-        if (words.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 4),
-          Text(words.join(' · '), style: Typo.sub.copyWith(color: p.inkFaint)),
+    final Paper p = Paper.of(context);
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    return PickerSheet<DateTime>(
+      lead: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            '“$line”',
+            style: PaperType.body.copyWith(color: p.ink, height: 1.5),
+          ),
+          if (words.isNotEmpty)
+            Text(
+              words.join(' · '),
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
         ],
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            for (final WhenChoice choice in comeBackChoices(now))
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: choice.label,
-                subtitle: choice.says,
-                onTap: () => _plan(context, choice.when),
-              ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'It goes into your day at that time, and the phone tells you when it '
-          'comes.',
-          style: Typo.sub.copyWith(color: p.inkFaint),
-        ),
-      ],
-    );
-  }
-
-  void _plan(BuildContext context, DateTime when) {
-    final CoreHostState core = CoreHost.actOn(context);
-    core.act(
-      (Brain brain) => brain.setTask(
-        planned: when,
-        note: note,
-        line: line,
-        at: DateTime.now(),
       ),
+      options: <PickerOption<DateTime>>[
+        for (final WhenChoice choice in comeBackChoices(DateTime.now()))
+          PickerOption<DateTime>(choice.when, choice.label, sub: choice.says),
+      ],
+      note:
+          'It goes into your day at that time, and the phone tells you when '
+          'it comes.',
+      onPick: (DateTime when) {
+        final ValueChanged<DateTime>? given = write;
+        if (given != null) {
+          given(when);
+        } else {
+          if (!sheetWrite(
+            host,
+            (Brain brain) => brain.setTask(
+              planned: when,
+              note: note,
+              line: line,
+              at: DateTime.now(),
+            ),
+          )) {
+            return null;
+          }
+          // **Asked now, at the moment of value** — the reader just chose to
+          // be reminded — and never at launch.
+          unawaited(host!.nudges.ask());
+        }
+        return Pick('Back ${daySaid(when, DateTime.now())}');
+      },
     );
-    Feel.done();
-    // **Asked now, at the moment of value** — the reader just chose to be
-    // reminded — and never at launch.
-    unawaited(core.nudges.ask());
-    final ShellScope shell = ShellScope.of(context);
-    shell.dismissTop();
-    shell.say?.call('Back ${daySaid(when, DateTime.now())}');
   }
 }

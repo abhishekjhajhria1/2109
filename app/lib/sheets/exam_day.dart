@@ -25,33 +25,42 @@
 /// - **No year picker.** Arrows page a month at a time and go as far as anybody
 ///   wants; a year control would be a third dimension on a sheet that has one
 ///   decision on it.
+///
+/// A picker (ADR-0198): a tap on a day writes it, closes and says the day.
+/// The grid is drawn in the Paper look - the chosen day in ink, the past in
+/// faint ink and untappable.
 library;
+
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/pict.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 
-/// Opens the day picker for [examId], named [examName] on screen.
+/// Opens the day picker for [examId], named [examName] on screen, growing
+/// out of [origin].
 ///
 /// [current] is the day already set, if there is one, so the sheet opens on
 /// that month with it marked rather than on today with nothing.
 void showExamDay(
-  BuildContext context,
+  BuildContext origin,
   String examId,
   String examName, {
   DateTime? current,
 }) {
-  showSheet(
-    context,
-    (BuildContext c) =>
+  showGrown(
+    origin,
+    title: 'When do you sit $examName?',
+    body: (BuildContext c) =>
         ExamDaySheet(examId: examId, examName: examName, current: current),
   );
 }
@@ -63,17 +72,21 @@ class ExamDaySheet extends StatefulWidget {
     required this.examId,
     required this.examName,
     required this.current,
+    this.write,
   });
 
   /// The exam the date belongs to. An op names an exam, because a reader with
   /// two syllabuses has two sittings and one of them is not the other.
   final String examId;
 
-  /// What that exam is called, for the sentence at the top.
+  /// What that exam is called, for what is said once the day is set.
   final String examName;
 
   /// The day already named, if any.
   final DateTime? current;
+
+  /// The day, in place of the core, in a test.
+  final ValueChanged<DateTime>? write;
 
   @override
   State<ExamDaySheet> createState() => _ExamDaySheetState();
@@ -84,6 +97,10 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
   /// off either end of a year is arithmetic rather than a special case:
   /// `DateTime(y, 13)` is January of the next year and Dart already knows it.
   late DateTime _month;
+
+  /// A day was tapped: a second tap while the sheet goes home writes
+  /// nothing more.
+  bool _picked = false;
 
   @override
   void initState() {
@@ -116,23 +133,38 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
       setState(() => _month = DateTime(_month.year, _month.month + months));
 
   void _pick(DateTime day) {
-    Feel.step();
-    CoreHost.actOn(context).act(
-      (brain) => brain.setGoal(
+    if (_picked) return;
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    final ValueChanged<DateTime>? given = widget.write;
+    if (given != null) {
+      given(day);
+    } else if (!sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain brain) => brain.setGoal(
         exam: widget.examId,
         sittingOn: day,
         at: DateTime.now(),
       ),
-    );
+    )) {
+      return;
+    }
+    _picked = true;
+    Feel.done();
     // The sheet has one decision on it, so it is finished the moment that
     // decision is made. Leaving it open would ask the reader to dismiss a
     // question they have already answered.
-    ShellScope.of(context).dismissTop();
+    final String said =
+        '${widget.examName}: ${day.day} ${monthNames[day.month - 1]}';
+    if (GrownScope.maybeOf(context) == null) {
+      shell?.say?.call(said);
+    } else {
+      Grown.close(context, then: () => shell?.say?.call(said));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final DateTime today = _today;
     final DateTime? chosen = widget.current;
 
@@ -144,63 +176,59 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'When do you sit ${widget.examName}?',
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          // Says what the date is *for*, because a date the app does nothing
-          // with is a form field, and this one changes a number on Today.
+      children: <Widget>[
+        // Says what the date is *for*, because a date the app does nothing
+        // with is a form field, and this one changes a number on Today.
+        const SheetLead(
           'It is only used to say what will have faded by then. Nothing '
           'counts down.',
-          style: Typo.body.copyWith(color: p.inkSoft, height: 1.45),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: PaperSpace.s5),
         _MonthBar(
           month: _month,
           canGoBack: _canGoBack,
           onBack: () => _page(-1),
           onForward: () => _page(1),
         ),
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            for (final String letter in const [
-              'M',
-              'T',
-              'W',
-              'T',
-              'F',
-              'S',
-              'S',
-            ])
-              Expanded(
-                child: Text(
-                  letter,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  style: Typo.caption.copyWith(color: p.inkFaint),
+        const SizedBox(height: PaperSpace.s3),
+        ExcludeSemantics(
+          child: Row(
+            children: <Widget>[
+              for (final String letter in const <String>[
+                'M',
+                'T',
+                'W',
+                'T',
+                'F',
+                'S',
+                'S',
+              ])
+                Expanded(
+                  child: Text(
+                    letter,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: PaperType.small.copyWith(color: p.inkFaint),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: PaperSpace.s1),
         // Six rows always, so the grid does not change height as the months are
         // paged and the sheet does not jump under the finger doing the paging.
         for (int week = 0; week < 6; week++)
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: PaperSpace.s1),
             child: Row(
-              children: [
+              children: <Widget>[
                 for (int slot = 0; slot < 7; slot++)
                   Expanded(
                     child: Builder(
                       builder: (BuildContext context) {
                         final int number = week * 7 + slot - lead + 1;
                         if (number < 1 || number > days) {
-                          return const SizedBox(height: 40);
+                          return const SizedBox(height: 44);
                         }
                         final DateTime day = DateTime(
                           _month.year,
@@ -209,6 +237,7 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
                         );
                         return _Day(
                           number: number,
+                          month: _month.month,
                           // Comparing the whole date rather than the day
                           // number: the sheet can be paged, and October 12
                           // must not light up in November.
@@ -247,9 +276,9 @@ class _MonthBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Row(
-      children: [
+      children: <Widget>[
         _Arrow(
           back: true,
           // **Absent, not greyed.** Nothing in this app is drawn locked, and an
@@ -261,7 +290,11 @@ class _MonthBar extends StatelessWidget {
             '${monthNames[month.month - 1]} ${month.year}',
             textAlign: TextAlign.center,
             maxLines: 1,
-            style: Typo.label.copyWith(color: p.ink),
+            style: PaperType.control.copyWith(
+              color: p.ink,
+              fontWeight: FontWeight.w600,
+              fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+            ),
           ),
         ),
         _Arrow(back: false, onTap: onForward),
@@ -270,7 +303,7 @@ class _MonthBar extends StatelessWidget {
   }
 }
 
-/// One paging arrow, drawn rather than typed — there is no icon font here.
+/// One paging arrow: the pen's chevron, turned to point back.
 class _Arrow extends StatelessWidget {
   const _Arrow({required this.back, required this.onTap});
 
@@ -279,27 +312,18 @@ class _Arrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double side = M.touch * drawScale(context);
-    if (onTap == null) return SizedBox(width: side, height: side);
-
-    return Semantics(
-      button: true,
+    final Paper p = Paper.of(context);
+    if (onTap == null) return const SizedBox(width: 44, height: 44);
+    return PaperPress(
+      onTap: onTap,
       label: back ? 'Previous month' : 'Next month',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: SizedBox(
-          width: side,
-          height: side,
-          child: Center(
+      child: SizedBox.square(
+        dimension: 44,
+        child: Center(
+          child: ExcludeSemantics(
             child: Transform.rotate(
-              angle: back ? 0 : 3.14159,
-              child: CustomPaint(
-                size: const Size(10, 16),
-                painter: _Chevron(colour: p.inkSoft),
-              ),
+              angle: back ? math.pi : 0,
+              child: PenView(PenMarks.chevron, size: 20, color: p.inkSoft),
             ),
           ),
         ),
@@ -308,42 +332,18 @@ class _Arrow extends StatelessWidget {
   }
 }
 
-class _Chevron extends CustomPainter {
-  const _Chevron({required this.colour});
-
-  final Color colour;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Paint stroke = Paint()
-      ..color = colour
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = M.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(
-      Path()
-        ..moveTo(size.width, 0)
-        ..lineTo(0, size.height / 2)
-        ..lineTo(size.width, size.height),
-      stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Chevron old) => old.colour != colour;
-}
-
-/// One day in the grid.
+/// One day in the grid: a round mark in ink when it is the day set.
 class _Day extends StatelessWidget {
   const _Day({
     required this.number,
+    required this.month,
     required this.chosen,
     required this.past,
     required this.onTap,
   });
 
   final int number;
+  final int month;
   final bool chosen;
 
   /// A day already gone. Drawn, so the month reads as a month, but not tappable
@@ -354,29 +354,45 @@ class _Day extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final Widget face = Container(
-      height: 40,
-      alignment: Alignment.center,
-      decoration: chosen
-          ? BoxDecoration(
-              color: p.surfaceSunk,
-              borderRadius: BorderRadius.circular(R.chip),
-              border: Border.all(color: p.inkFaint, width: M.hair * 2),
-            )
-          : null,
-      child: Text(
-        '$number',
-        maxLines: 1,
-        style: Typo.body.copyWith(color: past ? p.inkFaint : p.ink),
+    final Paper p = Paper.of(context);
+    final Widget face = SizedBox(
+      height: 44,
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          alignment: Alignment.center,
+          decoration: chosen
+              ? BoxDecoration(color: p.ink, shape: BoxShape.circle)
+              : null,
+          child: Text(
+            '$number',
+            maxLines: 1,
+            style: PaperType.body.copyWith(
+              color: chosen
+                  ? p.onInk
+                  : past
+                  ? p.inkFaint
+                  : p.ink,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
       ),
     );
-
-    if (past) return face;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: face,
+    final String label = '$number ${monthNames[month - 1]}';
+    if (past) {
+      return Semantics(label: label, excludeSemantics: true, child: face);
+    }
+    return Semantics(
+      selected: chosen,
+      child: PaperPress(
+        onTap: onTap,
+        fill: true,
+        radius: PaperRadius.press,
+        fillAt: const EdgeInsets.symmetric(horizontal: 2),
+        label: label,
+        child: ExcludeSemantics(child: face),
+      ),
     );
   }
 }
