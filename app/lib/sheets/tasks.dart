@@ -172,7 +172,7 @@ class _TasksSheetState extends State<TasksSheet> {
     unawaited(core.nudges.ask());
     setState(() {});
     ShellScope.maybeOf(context)?.say?.call(
-      'On your list',
+      'Added to To do',
       action: 'Undo',
       onAction: () => core.act((Brain b) => b.dropTask(task, DateTime.now())),
     );
@@ -236,7 +236,7 @@ class _TasksSheetState extends State<TasksSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Things to do'),
+        const Heading('To do'),
         Text(
           'Anything you mean to do, with a date or without. The ones with a '
           'date are planned into your day.',
@@ -408,7 +408,7 @@ class TaskSheet extends StatelessWidget {
     // Dropped on another device while this was open: nothing left to decide.
     if (t == null) {
       return Text(
-        'This is no longer on your list.',
+        'This is no longer in To do.',
         style: Typo.body.copyWith(color: p.inkSoft),
       );
     }
@@ -457,7 +457,7 @@ class TaskSheet extends StatelessWidget {
                 flat: true,
                 chevron: false,
                 title: 'Not done after all',
-                subtitle: 'Back on the list',
+                subtitle: 'Back in To do',
                 onTap: () => _answer(
                   context,
                   (Brain b) => b.markTask(t.task, false, DateTime.now()),
@@ -502,12 +502,12 @@ class TaskSheet extends StatelessWidget {
             AppRow(
               flat: true,
               chevron: false,
-              title: 'Take it off the list',
+              title: 'Take it off To do',
               subtitle: 'Not doing it. Nothing is counted against you.',
               onTap: () => _answer(
                 context,
                 (Brain b) => b.dropTask(t.task, DateTime.now()),
-                said: 'Off the list',
+                said: 'Off To do',
                 // **Written again, whole**, rather than an "undrop" op that
                 // does not exist: a `TaskSet` after a `TaskDropped` is the
                 // task back, and the log keeps both.

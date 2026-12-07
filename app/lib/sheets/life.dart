@@ -1,4 +1,4 @@
-/// Your week: exercise, classes and marks (ADR-0145).
+/// Timetable: exercise, classes and marks (ADR-0145; the name is ADR-0197).
 ///
 /// The one sentence: **what does my week around studying look like, and
 /// what do I tap?** The exercise plan with this week's sessions placed by the
@@ -24,7 +24,7 @@ import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'quarterly.dart';
 
-/// Opens Your week.
+/// Opens Timetable.
 void showLife(BuildContext context) {
   showSheet(context, (BuildContext c) => const LifeSheet());
 }
@@ -56,7 +56,7 @@ class LifeSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Your week'),
+        const Heading('Timetable'),
         _Exercise(week: life.exercise),
         const SizedBox(height: 28),
         _Courses(courses: life.courses, sgpa: life.sgpa),
@@ -509,7 +509,7 @@ class _CoursesState extends State<_Courses> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         SectionLabel(
-          'Your timetable',
+          'Every week',
           trailing: widget.sgpa == null ? null : 'SGPA ${widget.sgpa}',
         ),
         if (widget.courses.isEmpty && !_adding)

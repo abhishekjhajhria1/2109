@@ -216,7 +216,7 @@ void goAhead(
     case 'note':
     case 'practise':
       shell.say?.call(
-        'On your list.',
+        'Added to To do.',
         action: 'Undo',
         onAction: () =>
             host?.act((Brain brain) => brain.dropTask('t-$id', DateTime.now())),

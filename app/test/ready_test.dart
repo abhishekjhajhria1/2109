@@ -37,7 +37,7 @@ const String _offers = '''[
    "said":"Ended at 10 am. Did you make it?","go":"I was there",
    "other":"Missed it","kind":"class","task":null,"course":"phy"},
   {"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",
-   "said":"From a note: Lab partners","go":"Add to my list",
+   "said":"From a note: Lab partners","go":"Add to To do",
    "other":null,"kind":"note","task":null,"course":null}
 ]''';
 
@@ -104,7 +104,7 @@ void main() {
       expect(find.text('Keeper'), findsOneWidget);
       expect(find.text('I was there'), findsOneWidget);
       expect(find.text('Missed it'), findsOneWidget);
-      expect(find.text('Add to my list'), findsOneWidget);
+      expect(find.text('Add to To do'), findsOneWidget);
       // One *Not now* each: it is how an offer is put away for good.
       expect(find.text('Not now'), findsNWidgets(2));
     });
@@ -393,7 +393,7 @@ void main() {
       expect(find.text('Reply'), findsOneWidget);
       expect(find.text('On it.'), findsOneWidget);
       expect(find.text("I'll have it done by Friday."), findsOneWidget);
-      expect(find.text('Add to my list'), findsOneWidget);
+      expect(find.text('Add to To do'), findsOneWidget);
       expect(find.text('Send the lab report'), findsOneWidget);
       // Keeping it is still there, and still the reader's choice.
       expect(find.text('Keep it'), findsOneWidget);

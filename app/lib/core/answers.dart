@@ -3882,7 +3882,7 @@ class DueSoon {
   /// Its sheet's first line: *Due Friday, by the end of the day*.
   final String long;
 
-  /// Where it came from: *Your list*, *From a note*; null for the exam.
+  /// Where it came from: *To do*, *From a note*; null for the exam.
   final String? from;
 
   /// When the phone will ring for it (ADR-0193): *Reminders tonight at
@@ -4033,8 +4033,8 @@ class DayBlock {
   /// The skill, for a `practice` block (ADR-0172): what its Start starts.
   final String? skill;
 
-  /// Where it came from, in a few words (ADR-0157): `Your timetable`,
-  /// `Your gym plan`, `From a note`. The core's words.
+  /// Where it came from, in a few words (ADR-0157, named in ADR-0197):
+  /// `Timetable`, `To do`, `From a note`. The core's words.
   final String? from;
 
   /// Whether Study mode may be offered for it (ADR-0128): allowed, and a
@@ -4722,7 +4722,7 @@ class IntentionRead {
     required this.deadline,
     required this.marked,
     this.when,
-    this.go = 'Add to your list',
+    this.go = 'Add to To do',
     this.offered = false,
   });
 
@@ -4774,7 +4774,7 @@ class IntentionRead {
       deadline: m['deadline'] == true,
       marked: m['marked'] == true,
       when: _maybe(m, 'when'),
-      go: _maybe(m, 'go') ?? 'Add to your list',
+      go: _maybe(m, 'go') ?? 'Add to To do',
       offered: m['offered'] == true,
     );
   }

@@ -177,7 +177,7 @@ class _CaptureSheetState extends State<CaptureSheet> {
             AppRow(
               flat: true,
               chevron: false,
-              title: 'Something to do',
+              title: 'To do',
               subtitle: 'With a date or without · planned into your day',
               onTap: () => _go(showTasks),
             ),

@@ -25,7 +25,7 @@ import 'package:flutter_test/flutter_test.dart';
 final IntentionRead _remind = IntentionRead.parse(
   '{"title":"Call Asha","said":"at 6","due_ms":null,'
   '"planned_ms":1793023200000,"all_day":false,"deadline":false,'
-  '"marked":true,"when":"Today, 6:00 pm","go":"Add to your list",'
+  '"marked":true,"when":"Today, 6:00 pm","go":"Add to To do",'
   '"offered":true}',
 )!;
 
@@ -155,15 +155,15 @@ void main() {
     await _type(tester, 'remind me to call Asha at 6');
     expect(find.text('Call Asha'), findsOneWidget);
     expect(find.text('Today, 6:00 pm'), findsOneWidget);
-    expect(find.text('Add to your list'), findsOneWidget);
+    expect(find.text('Add to To do'), findsOneWidget);
     expect(find.text('Nothing changes until you tap.'), findsOneWidget);
     expect(log.added, isEmpty, reason: 'reading writes nothing');
 
-    await tester.tap(find.text('Add to your list'));
+    await tester.tap(find.text('Add to To do'));
     await tester.pumpAndSettle();
     expect(log.added, <String>['remind me to call Asha at 6']);
     expect(find.text('Add anything or ask'), findsNothing, reason: 'closed');
-    expect(find.text('On your list'), findsOneWidget);
+    expect(find.text('Added to To do'), findsOneWidget);
   });
 
   testWidgets('Add keeps the words its reading showed, typed on or not', (
@@ -179,7 +179,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Today, 6:00 pm'), findsOneWidget, reason: 'still shown');
-    await tester.tap(find.text('Add to your list'));
+    await tester.tap(find.text('Add to To do'));
     await tester.pumpAndSettle();
     expect(log.added, <String>['remind me to call Asha at 6']);
   });

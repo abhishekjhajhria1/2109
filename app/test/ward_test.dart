@@ -156,7 +156,7 @@ void main() {
     WidgetTester tester,
   ) async {
     await _pump(tester, WeekSheet(view: WeekView.parse(_week)));
-    expect(find.text('Your week'), findsOneWidget);
+    expect(find.text('Look back'), findsOneWidget);
     expect(find.text('Mock plan'), findsOneWidget);
     expect(find.text('Pay the fee'), findsOneWidget);
     expect(find.text('And others'), findsOneWidget, reason: 'done_more');
@@ -194,7 +194,7 @@ void main() {
     'the week is a switch in the butler settings, off until turned on',
     (WidgetTester tester) async {
       await _pump(tester, WardSettings(view: _view(_evening)));
-      expect(find.text('Your week'), findsOneWidget);
+      expect(find.text('Look back at your week'), findsOneWidget);
       expect(find.text('On Sundays'), findsOneWidget);
       expect(find.text('Off'), findsWidgets);
     },

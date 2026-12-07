@@ -64,7 +64,7 @@ List<Map<String, Object?>> dueSoonAnswer() => <Map<String, Object?>>[
     'fill': 'deadline',
     'fill_word': 'Deadline',
     'long': 'Was due yesterday',
-    'from': 'Your list',
+    'from': 'To do',
     'reminds': null,
   },
   <String, Object?>{
@@ -103,7 +103,7 @@ List<Map<String, Object?>> dueSoonAnswer() => <Map<String, Object?>>[
     'fill': 'deadline',
     'fill_word': 'Deadline',
     'long': 'Due Monday at 10:00 am',
-    'from': 'Your list',
+    'from': 'To do',
     'reminds': 'Reminders Sunday at 8:00 pm and Monday at 9:00 am',
   },
 ];

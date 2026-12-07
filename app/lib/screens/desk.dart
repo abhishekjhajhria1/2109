@@ -290,7 +290,7 @@ class _DeskState extends State<Desk> {
           // The week, on its day (ADR-0131).
           if (view.week.due) ...<Widget>[
             const SizedBox(height: 22),
-            const Heading('Your week'),
+            const Heading('Look back'),
             Ledger(
               children: <Widget>[
                 AppRow(
@@ -379,8 +379,8 @@ class _DeskState extends State<Desk> {
                       ),
                     AppRow(
                       flat: true,
-                      title: 'Things to do',
-                      subtitle: 'Your list, and what your notes say to do',
+                      title: 'To do',
+                      subtitle: 'Your tasks, and what your notes say to do',
                       onTap: () => showTasks(context),
                     ),
                   ],

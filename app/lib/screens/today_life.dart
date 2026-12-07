@@ -3,7 +3,7 @@
 /// Drawn under the lead, before the bands, so the things that matter most
 /// are the first a reader sees: the stop sign when the day ran long, what
 /// cannot be missed this week, today's exercise, a class at risk, a task that
-/// keeps moving, a crunch week ahead, and the door to Your week. Each part is
+/// keeps moving, a crunch week ahead, and the door to Timetable. Each part is
 /// absent when it has nothing to say; every sentence is the core's.
 library;
 
@@ -392,7 +392,7 @@ class _Line extends StatelessWidget {
   }
 }
 
-/// The door to Your week: an invitation until something is set up, a plain
+/// The door to Timetable: an invitation until something is set up, a plain
 /// row after.
 class _Door extends StatelessWidget {
   const _Door({required this.started});
@@ -406,7 +406,7 @@ class _Door extends StatelessWidget {
   Widget build(BuildContext context) => WeekRow(started: started);
 }
 
-/// The door to *Your week* - exercise, classes and marks - as a row: an
+/// The door to *Timetable* - exercise, classes and marks - as a row: an
 /// invitation until something is set up, the way back in after. Today and
 /// You both draw it.
 class WeekRow extends StatelessWidget {
@@ -421,7 +421,7 @@ class WeekRow extends StatelessWidget {
     child: AppRow(
       flat: true,
       leading: HueTile(hue: Hue.teal, glyph: Glyphs.calendar),
-      title: started ? 'Your week' : 'Set up your week',
+      title: started ? 'Timetable' : 'Set up your timetable',
       subtitle: started
           ? 'Exercise, classes and marks'
           : 'Your gym plan and courses: the sessions placed, attendance kept',

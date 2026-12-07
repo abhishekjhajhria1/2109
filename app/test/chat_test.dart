@@ -377,14 +377,14 @@ void main() {
     );
     await tester.tap(find.bySemanticsLabel('Send'));
     await tester.pumpAndSettle();
-    expect(find.text('For your list'), findsOneWidget);
+    expect(find.text('For To do'), findsOneWidget);
     expect(find.text('Call Asha'), findsOneWidget);
     expect(added, isEmpty, reason: 'nothing is recorded without a tap');
-    await tester.tap(find.bySemanticsLabel('Add to your list'));
+    await tester.tap(find.bySemanticsLabel('Add to To do'));
     await tester.pumpAndSettle();
     expect(added, <String>['Remind me to call Asha at 6 pm']);
-    expect(find.text('On your list'), findsOneWidget);
-    expect(find.bySemanticsLabel('Add to your list'), findsNothing);
+    expect(find.text('In To do'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add to To do'), findsNothing);
   });
 
   testWidgets('a concept named opens, and nothing answered says so', (

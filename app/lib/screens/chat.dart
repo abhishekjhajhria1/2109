@@ -11,7 +11,7 @@
 /// what the core said and leaves out what it did not:
 ///
 /// - **Something to do** - *remind me to call Asha at 6* - is read by the
-///   core (`intentionRead`, ADR-0116) and offered as a line for the list,
+///   core (`intentionRead`, ADR-0116) and offered as a line for To do,
 ///   written only on *Add* (rule 4: nothing recorded without a tap).
 /// - **A question** is answered from what the reader kept (`ask`, ADR-0129),
 ///   cited, with *Word this with your AI* when they allowed it (ADR-0143).
@@ -198,8 +198,8 @@ class _AskScreenState extends State<AskScreen> with AskingThread<AskScreen> {
     if (mounted) setState(() {});
   }
 
-  (String, Door)? _placeOf(Told? told) =>
-      placeOf(told, widget.view, widget.doors);
+  (String, void Function(BuildContext))? _placeOf(Told? told) =>
+      placeOf(told, widget.doors);
 
   /// Opens a place the words named, and leaves Ask ready for the next thing.
   void _go(Door door) {
@@ -276,7 +276,7 @@ class _AskScreenState extends State<AskScreen> with AskingThread<AskScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'About your day, your list and what you kept - or '
+                          'About your day, To do and what you kept - or '
                           'give it a job. Answered on this phone.',
                           style: Typo.body.copyWith(color: p.inkSoft),
                         ),
@@ -482,14 +482,14 @@ mixin AskingThread<T extends StatefulWidget> on State<T> {
     return made;
   }
 
-  /// *On your list*, with Undo that drops the task again - the shell and
+  /// *Added to To do*, with Undo that drops the task again - the shell and
   /// the core found now, said when the returned function runs, which may be
   /// after a sheet holding this has closed.
   VoidCallback sayingAdded(String task, {VoidCallback? undone}) {
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final ShellScope? shell = ShellScope.maybeOf(context);
     return () => shell?.say?.call(
-      'On your list',
+      'Added to To do',
       action: host == null ? null : 'Undo',
       onAction: host == null
           ? null
@@ -573,32 +573,12 @@ class _TryRow extends StatelessWidget {
   }
 }
 
-/// The place an answer about the day points at (ADR-0163), as a door
-/// already known how to open, with the words for its link. Null where there
-/// are no doors (a test) or the core named none. Ask and the + Ask sheet
-/// (ADR-0191) both link an answer this way.
-(String, Door)? placeOf(Told? told, CoreView? view, RootDoors? doors) {
-  if (told == null || view == null || doors == null) return null;
-  final (String name, String label)? to = switch (told.door) {
-    'today' => ('Today', 'Open Today'),
-    'week' => ('Today', 'See it on Today'),
-    'list' => ('Your list', 'Open your list'),
-    'courses' => ('Classes and gym', 'Open classes and attendance'),
-    'practice' => ('Path', 'Open your skills on Path'),
-    'review' => ('Review', 'Begin review'),
-    'money' => ('Money', 'Open your money'),
-    'letter' => ('Your letter', 'Read the whole letter'),
-    'health' => ('Food and water', 'Open food and water'),
-    _ => null,
-  };
-  if (to == null) return null;
-  for (final Folder f in allDoors(view, doors)) {
-    for (final Door d in f.doors) {
-      if (d.name == to.$1) return (to.$2, d);
-    }
-  }
-  return null;
-}
+/// The place an answer about the day points at (ADR-0163): the words for
+/// its link and what it opens, from the core's place word (`placeFor`,
+/// ADR-0197). Null where there are no doors (a test) or the core named
+/// none. The + Ask sheet (ADR-0191) links an answer this way.
+(String, void Function(BuildContext))? placeOf(Told? told, RootDoors? doors) =>
+    told == null || doors == null ? null : placeFor(told.door, doors);
 
 /// One thing asked, and everything the core said to it. Public since
 /// ADR-0191: the + Ask sheet's thread after Go shows the same card, in the
@@ -620,12 +600,12 @@ class SaidCard extends StatelessWidget {
   final VoidCallback onAdd;
 
   /// Where an answer about the day can be seen whole: the link's words and
-  /// the door it opens.
-  final (String, Door)? place;
+  /// what it opens.
+  final (String, void Function(BuildContext))? place;
 
-  /// Opens [place]'s door in place of opening it from this card - the + Ask
-  /// sheet closes into its key first, then opens it from there.
-  final void Function(Door door)? onPlace;
+  /// Opens [place] in place of opening it from this card - the + Ask sheet
+  /// closes into its key first, then opens it from there.
+  final void Function(void Function(BuildContext) open)? onPlace;
 
   /// Whether the offered change was made, and the tap that makes it.
   final bool did;
@@ -674,18 +654,18 @@ class SaidCard extends StatelessWidget {
                   ? null
                   : () => onPlace != null
                         ? onPlace!(place!.$2)
-                        : place!.$2.open(context),
+                        : place!.$2(context),
             ),
           if (read != null) ...<Widget>[
             const SizedBox(height: 18),
-            const Heading('For your list'),
+            const Heading('For To do'),
             Ledger(
               children: <Widget>[
                 AppRow(
                   flat: true,
                   title: read.title,
                   subtitle: added
-                      ? 'On your list'
+                      ? 'In To do'
                       : read.timed
                       ? intentionSaid(read, e.at)
                       : 'No time said',
@@ -727,7 +707,7 @@ class SaidCard extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               'Nothing on this phone answers that yet. Ask about your day, '
-              'your list, something you kept, or a topic in your roadmaps.',
+              'To do, something you kept, or a topic in your roadmaps.',
               style: Typo.body.copyWith(color: p.inkSoft),
             ),
             const _ModelOffer(),
@@ -1241,7 +1221,7 @@ class _AddButton extends StatelessWidget {
     final Palette p = Skin.of(context);
     return Semantics(
       button: true,
-      label: 'Add to your list',
+      label: 'Add to To do',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,

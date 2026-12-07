@@ -150,7 +150,7 @@ class You extends StatelessWidget {
                       const SizedBox(height: 24),
                       Desk(view: view),
                       const SizedBox(height: M.sectionGap),
-                      // **Your week** (ADR-0145): exercise, classes and marks,
+                      // **Timetable** (ADR-0145, ADR-0197): exercise, classes and marks,
                       // one tap from You as well as from Today.
                       WeekRow(started: view.life.started),
                       const SizedBox(height: 10),

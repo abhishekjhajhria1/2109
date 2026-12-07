@@ -26,7 +26,7 @@
 /// not to keep. So above *Keep it* the core offers two or three replies that
 /// fit it - *Tomorrow at 4 works for me.* - and a tap copies one and opens
 /// the share sheet to send it back where it came from. A message that asks
-/// for something also offers *Add to my list*, and one that asks to meet at
+/// for something also offers *Add to To do*, and one that asks to meet at
 /// a time *Add to calendar*. Saekhi sends nothing itself; the message is
 /// read to offer these and kept only on *Keep it*.
 ///
@@ -337,7 +337,7 @@ class _RepliesState extends State<_Replies> {
                 AppRow(
                   flat: true,
                   chevron: false,
-                  title: 'Add to my list',
+                  title: 'Add to To do',
                   subtitle: replies.due == null
                       ? task
                       : '$task · by ${dayNamed(replies.due!, DateTime.now())}',
@@ -392,7 +392,7 @@ class _RepliesState extends State<_Replies> {
     if (id == null) return;
     Feel.captured();
     ShellScope.maybeOf(context)?.say?.call(
-      'On your list',
+      'Added to To do',
       action: 'Undo',
       onAction: () =>
           host.act((Brain brain) => brain.dropTask(id, DateTime.now())),

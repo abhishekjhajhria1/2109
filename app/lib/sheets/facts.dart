@@ -217,7 +217,7 @@ class _DateChoices extends StatelessWidget {
             AppRow(
               flat: true,
               chevron: false,
-              title: first == null ? 'Put it on your list' : 'Remind me',
+              title: first == null ? 'Add to To do' : 'Remind me',
               subtitle: first?.label ?? 'With its date',
               onTap: () => _remind(context, first?.at),
             ),
@@ -274,7 +274,7 @@ class _DateChoices extends StatelessWidget {
     shell.dismissTop();
     final CoreHostState? host = CoreHost.maybeActOn(context);
     shell.say?.call(
-      'On your list',
+      'Added to To do',
       action: host == null ? null : 'Undo',
       onAction: host == null
           ? null

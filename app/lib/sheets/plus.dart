@@ -292,12 +292,8 @@ class _PlusSheetState extends State<PlusSheet> with AskingThread<PlusSheet> {
               added: added.contains(i),
               onAdd: () => addAt(i),
               // An answer about the day links to where it is seen whole.
-              place: placeOf(
-                thread[i].told,
-                CoreHost.maybeOf(context),
-                widget.doors,
-              ),
-              onPlace: (Door d) => _thenOpen((BuildContext o) => d.open(o)),
+              place: placeOf(thread[i].told, widget.doors),
+              onPlace: _thenOpen,
               did: did.contains(i),
               onDo: () => doAt(i),
             ),

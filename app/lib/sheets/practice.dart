@@ -367,7 +367,7 @@ class SkillSheet extends StatelessWidget {
       // Dropped from another device, or not yet read: say so rather than
       // drawing a skill with no name.
       return Text(
-        'This skill is no longer on your list.',
+        'This skill is no longer here.',
         style: Typo.body.copyWith(color: p.inkSoft),
       );
     }
@@ -1087,7 +1087,7 @@ class _SkillFormState extends State<SkillForm> {
     final ShellScope? shell = ShellScope.maybeOf(context);
     shell?.say?.call(
       drop
-          ? '$name is off your list - its hours stay in your history'
+          ? '$name is off your skills - its hours stay in your history'
           : widget.editing == null
           ? '$name added'
           : 'Plan changed',

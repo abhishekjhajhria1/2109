@@ -2281,7 +2281,7 @@ Reading? _plusReading(String said, DateTime at) => switch (said) {
   'Remind me to call Asha at 6' => const Reading(
     title: 'Call Asha',
     line: 'Today, 6:00 pm',
-    go: 'Add to your list',
+    go: 'Add to To do',
   ),
   'week' => null,
   _ => null,

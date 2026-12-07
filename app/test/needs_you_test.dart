@@ -17,7 +17,7 @@ const String _offers = '''[
    "said":"Ended at 10 am. Did you make it?","go":"I was there",
    "other":"Missed it","kind":"class","task":null,"course":"phy"},
   {"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",
-   "said":"From a note: Lab partners","go":"Add to my list",
+   "said":"From a note: Lab partners","go":"Add to To do",
    "other":null,"kind":"note","task":null,"course":null}
 ]''';
 

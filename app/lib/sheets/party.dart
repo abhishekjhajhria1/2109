@@ -489,7 +489,7 @@ class _PartySheetState extends State<PartySheet> {
             flat: true,
             chevron: false,
             title: 'Sign out',
-            subtitle: 'The people you study with stay in your list',
+            subtitle: 'The people you study with stay here',
             onTap: _busy
                 ? null
                 : () => _run((Party p, PartyCore core) async {

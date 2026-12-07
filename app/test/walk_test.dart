@@ -80,7 +80,7 @@ void main() {
       // rather than searching what was kept.
       await walk.ask('when is my next class?');
       expect(find.textContaining('No classes are set up yet.'), findsOneWidget);
-      expect(find.text('Open classes and attendance'), findsOneWidget);
+      expect(find.text('Open your timetable'), findsOneWidget);
       expect(find.textContaining('Nothing on this phone'), findsNothing);
 
       // **And acts on what is said** (ADR-0165): the skill named on day one

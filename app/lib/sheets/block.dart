@@ -7,7 +7,7 @@
 /// - **review, learn, practice** - *Start*;
 /// - **a class** whose attendance is kept - *I was there* and *Missed it*,
 ///   each a `ClassMarked`;
-/// - **a task** - *Done* (`TaskDone`) and *Open your list*. There is no
+/// - **a task** - *Done* (`TaskDone`) and *Open To do*. There is no
 ///   *Not today* yet: the core has no op that moves a task off today, and
 ///   choosing tomorrow's time here would be a scheduling rule in Dart;
 /// - **exercise** - *Done* (`ExerciseLogged`, the block's minutes) and
@@ -224,7 +224,7 @@ class BlockSheet extends StatelessWidget {
             const SizedBox(height: PaperSpace.s2),
           ],
           QuietButton(
-            label: 'Open your list',
+            label: 'Open To do',
             onTap: () => _thenOpen(context, showTasks),
           ),
         ];

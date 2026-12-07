@@ -327,5 +327,5 @@ void _answerWeek(BuildContext context, bool on) {
         ? brain.enableFeature('weekly_review', now)
         : brain.dismissFeature('weekly_review', now),
   );
-  if (on) ShellScope.of(context).say?.call('Your week is on.');
+  if (on) ShellScope.of(context).say?.call('Look back at your week is on.');
 }

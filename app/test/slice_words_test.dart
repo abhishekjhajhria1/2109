@@ -59,7 +59,7 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
   // Today's tiles (ADR-0195 §6): every word on a tile is the core's.
   'lib/screens/day_tiles.dart': <String>{},
   'lib/screens/your_week.dart': <String>{},
-  'lib/sheets/block.dart': <String>{'I was there', 'Open your list'},
+  'lib/sheets/block.dart': <String>{'I was there', 'Open To do'},
   // A deadline's sheet (feat-deadlines): every line on it is the core's.
   'lib/sheets/due.dart': <String>{},
   // Someone to get back to (ADR-0194): every line on it is the core's.

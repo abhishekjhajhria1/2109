@@ -234,7 +234,7 @@ class _SpeakSheetState extends State<SpeakSheet> {
     final ShellScope shell = ShellScope.of(context);
     shell.dismissTop();
     shell.say?.call(
-      read.timed ? intentionSaid(read, now) : 'On your list: ${read.title}',
+      read.timed ? intentionSaid(read, now) : 'Added to To do: ${read.title}',
     );
   }
 

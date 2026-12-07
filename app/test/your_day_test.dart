@@ -524,7 +524,7 @@ void main() {
       await tester.tap(find.text('Call the bank'));
       await tester.pumpAndSettle();
       expect(find.text('Done'), findsNothing);
-      expect(find.text('Open your list'), findsOne);
+      expect(find.text('Open To do'), findsOne);
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       expect(written, isEmpty);

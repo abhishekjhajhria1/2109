@@ -55,7 +55,7 @@ class WeekSheet extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Your week'),
+        const Heading('Look back'),
         Text(week.said, style: Typo.body.copyWith(color: p.ink, height: 1.5)),
         // **The weekly check-in** (ADR-0167): each goal's week, and the size
         // the weeks behind it suggest - the look back is where it is asked.

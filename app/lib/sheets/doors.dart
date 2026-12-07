@@ -101,7 +101,7 @@ class Folder {
 
 /// Goes to a destination, closing any sheet first: a destination is not
 /// opened over anything.
-void Function(BuildContext) _go(Dest d) => (BuildContext context) {
+void Function(BuildContext) goTo(Dest d) => (BuildContext context) {
   final ShellScope shell = ShellScope.of(context);
   while (shell.dismissTop()) {}
   shell.go(d);
@@ -120,7 +120,7 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         glyph: Glyphs.today,
         hue: Hue.blue,
         also: 'plan now next home',
-        open: _go(Dest.today),
+        open: goTo(Dest.today),
       ),
       Door(
         name: 'Your list',
@@ -213,7 +213,7 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         glyph: Glyphs.inbox,
         hue: Hue.orange,
         also: 'desk notes saved library read inbox',
-        open: _go(Dest.you),
+        open: goTo(Dest.you),
       ),
       Door(
         name: 'Words to watch',
@@ -243,7 +243,7 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
         glyph: Glyphs.path,
         hue: Hue.green,
         also: 'grow roadmap syllabus progress skills goals courses',
-        open: _go(Dest.path),
+        open: goTo(Dest.path),
       ),
       Door(
         name: 'Atlas',
@@ -369,6 +369,27 @@ List<Folder> allDoors(CoreView? view, RootDoors doors) {
     ]),
   ];
 }
+
+/// Where an answer about the day can be seen whole (ADR-0163), keyed by the
+/// place word the core names in it (`Told.door`): the words for the link and
+/// what it opens. Keyed by that word and not by a door's name (ADR-0197), so
+/// cutting or renaming a door cannot drop Ask's link. Null for a word the
+/// app has no place for.
+(String, void Function(BuildContext))? placeFor(
+  String? word,
+  RootDoors doors,
+) => switch (word) {
+  'today' => ('Open Today', goTo(Dest.today)),
+  'week' => ('See it on Today', goTo(Dest.today)),
+  'list' => ('Open To do', showTasks),
+  'courses' => ('Open your timetable', showLife),
+  'practice' => ('Open your skills on Path', goTo(Dest.path)),
+  'review' => ('Begin review', doors.review),
+  'money' => ('Open your money', showMoney),
+  'letter' => ('Read the whole letter', showLetter),
+  'health' => ('Open food and water', showHealth),
+  _ => null,
+};
 
 /// The doors the words find, each once, at most [limit]. Nothing for
 /// fewer than two letters: one letter matches half the app.

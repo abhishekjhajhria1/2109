@@ -2185,7 +2185,7 @@ class _BusyMessagesState extends State<_BusyMessages>
               _Field(
                 label: 'Send texts for me',
                 note: m.assistant
-                    ? 'When you ask Saekhi to message someone on your list '
+                    ? 'When you ask Saekhi to message someone you added, '
                           'with a number, it sends the text itself - with a '
                           'few seconds to undo. Android asks for SMS once.'
                     : 'Saekhi can send a text you ask for only while it is '
@@ -3133,7 +3133,7 @@ class _Arrived extends StatelessWidget {
     'subject_filters' => 'Subject filters',
     'free_recall' => 'Free recall',
     'overlap_view' => 'Overlap view',
-    'weekly_review' => 'Your week',
+    'weekly_review' => 'Look back at your week',
     _ => id,
   };
 }

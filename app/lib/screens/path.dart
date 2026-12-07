@@ -188,7 +188,7 @@ class _PathScreenState extends State<PathScreen> {
                             // **The reader's courses** (ADR-0158): day one
                             // says they can be changed "later, in Grow", and
                             // until now Grow did not show them. Each opens
-                            // Your week, where they are kept.
+                            // Timetable, where they are kept.
                             _Courses(courses: view.life.courses),
                             // Practice towards a skill (ADR-0153): beside
                             // the syllabus, since the hours are a path too.
@@ -295,7 +295,7 @@ class _PathScreenState extends State<PathScreen> {
 }
 
 /// The reader's courses on Grow (ADR-0158): each with the core's sentence
-/// about its attendance, and Your week behind every row. Absent with none.
+/// about its attendance, and Timetable behind every row. Absent with none.
 class _Courses extends StatelessWidget {
   const _Courses({required this.courses});
 

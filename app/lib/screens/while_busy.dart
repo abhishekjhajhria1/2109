@@ -167,7 +167,7 @@ class _RowState extends State<_Row> {
       return;
     }
     Feel.captured();
-    ShellScope.maybeOf(context)?.say?.call('On your list');
+    ShellScope.maybeOf(context)?.say?.call('Added to To do');
   }
 
   @override
@@ -209,7 +209,7 @@ class _RowState extends State<_Row> {
                   onTap: () => unawaited(_send(context, words)),
                 ),
               if (task != null)
-                Act(label: 'Add to my list', onTap: () => _list(context, task)),
+                Act(label: 'Add to To do', onTap: () => _list(context, task)),
               if (!_waiting)
                 Act(label: 'Reply later', onTap: () => _later(context)),
             ],

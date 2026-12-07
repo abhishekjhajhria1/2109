@@ -52,7 +52,7 @@ const Map<String, String> kindSaid = <String, String>{
   'evening': 'The evening look-back',
   'study': 'The start of your study',
   'fading': 'What is fading',
-  'week': 'Your week',
+  'week': 'Look back at your week',
 };
 
 class WardSettings extends StatefulWidget {
@@ -228,7 +228,7 @@ class _WardSettingsState extends State<WardSettings> {
           ),
         ],
         const SizedBox(height: 22),
-        _Label('Your week'),
+        _Label('Look back at your week'),
         Segmented<bool>(
           options: const <bool>[true, false],
           selected: widget.view.week.on,

@@ -221,7 +221,7 @@ class _NoteSheetState extends State<NoteSheet> {
     _read();
     if (mounted) setState(() {});
     ShellScope.maybeOf(context)?.say?.call(
-      'On your list',
+      'Added to To do',
       action: 'Undo',
       onAction: () {
         host.act((Brain b) => b.dropTask(task, DateTime.now()));
@@ -647,7 +647,7 @@ class _IntentionRow extends StatelessWidget {
       title: found.read.title,
       subtitle: <String>[
         if (found.read.timed) intentionSaid(found.read, now),
-        if (task != null) 'On your list',
+        if (task != null) 'In To do',
         if (task == null && !found.read.timed) 'No date',
       ].join(' · '),
       trailing: task == null
