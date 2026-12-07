@@ -50,7 +50,7 @@ class CanWait extends StatelessWidget {
         if (op != 'null') brain.append(op);
       });
     }
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call('Back today at ${clockSaid(back)}');
   }
 

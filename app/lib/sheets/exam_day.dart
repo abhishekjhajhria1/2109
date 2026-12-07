@@ -116,7 +116,7 @@ class _ExamDaySheetState extends State<ExamDaySheet> {
       setState(() => _month = DateTime(_month.year, _month.month + months));
 
   void _pick(DateTime day) {
-    Feel.star();
+    Feel.step();
     CoreHost.actOn(context).act(
       (brain) => brain.setGoal(
         exam: widget.examId,

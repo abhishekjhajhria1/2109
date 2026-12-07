@@ -114,6 +114,7 @@ class BlockSheet extends StatelessWidget {
     try {
       host.act(op);
     } on BrainError {
+      Feel.refused();
       return false;
     }
     return true;

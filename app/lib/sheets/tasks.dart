@@ -167,7 +167,7 @@ class _TasksSheetState extends State<TasksSheet> {
     );
     final String? task = made;
     if (task == null) return;
-    Feel.captured();
+    Feel.done();
     // **Asked now, at the moment of value**, and never at launch.
     unawaited(core.nudges.ask());
     setState(() {});
@@ -206,10 +206,11 @@ class _TasksSheetState extends State<TasksSheet> {
         );
       }
     } on BrainError catch (refused) {
+      Feel.refused();
       setState(() => _refused = refused.message);
       return;
     }
-    Feel.captured();
+    Feel.done();
     // **Cleared only once it is in the log**, so a refusal leaves what was
     // typed where it was (nothing typed is lost).
     _title.clear();

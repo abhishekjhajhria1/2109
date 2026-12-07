@@ -122,7 +122,7 @@ class LookBackSheet extends StatelessWidget {
 
   void _note(BuildContext context, String mood) {
     CoreHost.actOn(context).act((Brain brain) => brain.noteMood(mood));
-    Feel.captured();
+    Feel.done();
     final ShellScope shell = ShellScope.of(context);
     shell.dismissTop();
     shell.say?.call('Noted. Good night.');
@@ -223,7 +223,7 @@ class _Tomorrow extends StatelessWidget {
         at: now,
       ),
     );
-    Feel.captured();
+    Feel.done();
     ShellScope.of(context).say?.call('$title moves to tomorrow');
   }
 }

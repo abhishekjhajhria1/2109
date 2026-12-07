@@ -375,7 +375,7 @@ class _ListenSheetState extends State<ListenSheet> {
       made = note;
     });
 
-    Feel.captured();
+    Feel.done();
     ShellScope.of(context).dismissTop();
     final String? id = made;
     if (id != null) showNote(context, id);

@@ -996,6 +996,18 @@ class MainActivity : FlutterActivity() {
 
         // Battery saver (ADR-0162): asked, never watched. The moving light
         // holds still while it is on.
+        // The two haptics Flutter has no name for (ADR-0197): Feel.kt holds
+        // the call and nothing else.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/feel")
+            .setMethodCallHandler(guarded("feel") { call, result ->
+                when (call.method) {
+                    "play" -> result.success(
+                        Feel.play(window.decorView, call.arguments as? String ?: ""),
+                    )
+                    else -> result.notImplemented()
+                }
+            })
+
         MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/power")
             .setMethodCallHandler(guarded("power") { call, result ->
                 when (call.method) {

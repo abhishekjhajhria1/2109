@@ -232,7 +232,7 @@ class FoundDateSheet extends StatelessWidget {
         at: DateTime.now(),
       ),
     );
-    Feel.captured();
+    Feel.done();
     // **Asked now, at the moment of value** - the reader just chose to be
     // reminded - and never at launch.
     unawaited(core.nudges.ask());

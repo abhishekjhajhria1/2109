@@ -42,7 +42,7 @@ void lifeTap(
   String? said,
 }) {
   CoreHost.actOn(context).act((Brain brain) => brain.lifeOp(kind, fields));
-  Feel.captured();
+  Feel.done();
   if (said != null) ShellScope.of(context).say?.call(said);
 }
 

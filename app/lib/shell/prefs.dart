@@ -30,8 +30,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'package:flutter/services.dart' show HapticFeedback;
-
+import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
@@ -160,6 +159,7 @@ class Settings {
     this.rows = RowColour.calm,
     this.spacing = RowSpacing.roomy,
     this.drawnOn = '',
+    this.feel = true,
   });
 
   factory Settings.fromJson(String json) {
@@ -176,6 +176,8 @@ class Settings {
       rows: RowColour.parse(parsed['rows'] as String?),
       spacing: RowSpacing.parse(parsed['spacing'] as String?),
       drawnOn: parsed['drawn'] is String ? parsed['drawn'] as String : '',
+      // Absent in every file written before ADR-0197: on.
+      feel: parsed['feel'] != false,
     );
   }
 
@@ -201,6 +203,12 @@ class Settings {
   /// does so once a day; empty before the first time.
   final String drawnOn;
 
+  /// Whether the phone vibrates for the six moments `Feel` names
+  /// (ADR-0197). A preference of this phone, like the theme, not an op. On
+  /// until the reader turns it off; the phone's own touch-feedback setting
+  /// still wins.
+  final bool feel;
+
   Settings copyWith({
     ThemeChoice? theme,
     SkyStyle? skyStyle,
@@ -208,6 +216,7 @@ class Settings {
     RowColour? rows,
     RowSpacing? spacing,
     String? drawnOn,
+    bool? feel,
   }) => Settings(
     theme: theme ?? this.theme,
     skyStyle: skyStyle ?? this.skyStyle,
@@ -215,6 +224,7 @@ class Settings {
     rows: rows ?? this.rows,
     spacing: spacing ?? this.spacing,
     drawnOn: drawnOn ?? this.drawnOn,
+    feel: feel ?? this.feel,
   );
 
   String toJson() => jsonEncode(<String, Object>{
@@ -224,6 +234,7 @@ class Settings {
     'rows': rows.wire,
     'spacing': spacing.wire,
     'drawn': drawnOn,
+    'feel': feel,
   });
 
   /// The palette to draw, given what the phone says.
@@ -252,11 +263,12 @@ class Settings {
       other.backdrop == backdrop &&
       other.rows == rows &&
       other.spacing == spacing &&
-      other.drawnOn == drawnOn;
+      other.drawnOn == drawnOn &&
+      other.feel == feel;
 
   @override
   int get hashCode =>
-      Object.hash(theme, skyStyle, backdrop, rows, spacing, drawnOn);
+      Object.hash(theme, skyStyle, backdrop, rows, spacing, drawnOn, feel);
 }
 
 /// Where settings are kept between launches.
@@ -355,6 +367,7 @@ class _SettingsHostState extends State<SettingsHost> {
   @override
   void initState() {
     super.initState();
+    Feel.on = _settings.feel;
     _load();
   }
 
@@ -366,6 +379,7 @@ class _SettingsHostState extends State<SettingsHost> {
   Future<void> _load() async {
     final Settings? stored = await widget.store?.read();
     if (stored == null || !mounted) return;
+    Feel.on = stored.feel;
     setState(() => _settings = stored);
   }
 
@@ -375,6 +389,8 @@ class _SettingsHostState extends State<SettingsHost> {
       settings: _settings,
       set: (Settings next) {
         if (next == _settings) return;
+        // `Feel` is read outside the tree, so it hears the switch here.
+        Feel.on = next.feel;
         setState(() => _settings = next);
         widget.store?.write(next);
       },
@@ -449,7 +465,18 @@ class Segmented<T> extends StatelessWidget {
             _Segment(
               label: label(option),
               selected: option == selected,
-              onTap: () => onChanged(option),
+              onTap: () {
+                // On the change, never on a tap that changes nothing: an
+                // on/off choice is a switch, any other a step (ADR-0197).
+                if (option != selected) {
+                  if (option is bool) {
+                    Feel.toggle(option);
+                  } else {
+                    Feel.step();
+                  }
+                }
+                onChanged(option);
+              },
               stacked: !fits,
             ),
         ];
@@ -523,6 +550,30 @@ class RowSpacingPicker extends StatelessWidget {
       label: (RowSpacing r) => r.label,
       onChanged: (RowSpacing r) =>
           SettingsHost.set(context, settings.copyWith(spacing: r)),
+    );
+  }
+}
+
+/// Vibration, On or Off (ADR-0197): the six haptics, or none.
+class VibrationPicker extends StatelessWidget {
+  const VibrationPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Settings settings = SettingsHost.of(context);
+    return Segmented<bool>(
+      options: const <bool>[true, false],
+      selected: settings.feel,
+      label: (bool on) => on ? 'On' : 'Off',
+      onChanged: (bool on) {
+        // The switch buzzes before the new value lands, so Off is felt
+        // once, as any switch is, and On would be silent: it is played here.
+        if (on) {
+          Feel.on = true;
+          Feel.toggle(true);
+        }
+        SettingsHost.set(context, settings.copyWith(feel: on));
+      },
     );
   }
 }
@@ -690,7 +741,7 @@ class Swatches<T> extends StatelessWidget {
                 selected: o == selected,
                 onTap: () {
                   if (o == selected) return;
-                  HapticFeedback.selectionClick();
+                  Feel.step();
                   onChanged(o);
                 },
                 child: preview(o),

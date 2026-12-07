@@ -267,7 +267,7 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
           _done = true;
           _watch.stop();
           // The one heavier note in the app, and it is earned.
-          Feel.queueDone();
+          Feel.finished();
         } else if (_pauseAt case final int at when _index >= at) {
           _paused = true;
           _watch.stop();

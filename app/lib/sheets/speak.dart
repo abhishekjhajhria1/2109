@@ -197,6 +197,7 @@ class _SpeakSheetState extends State<SpeakSheet> {
     try {
       host.act((Brain brain) => brain.append(deed.op));
     } on BrainError {
+      Feel.refused();
       return;
     }
     Feel.done();
@@ -227,9 +228,10 @@ class _SpeakSheetState extends State<SpeakSheet> {
     try {
       host.act((Brain brain) => brain.addIntention(text, now));
     } on BrainError {
+      Feel.refused();
       return;
     }
-    Feel.captured();
+    Feel.done();
     unawaited(host.nudges.ask());
     final ShellScope shell = ShellScope.of(context);
     shell.dismissTop();

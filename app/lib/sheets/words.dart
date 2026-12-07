@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
+import '../design/feel.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
@@ -71,6 +72,7 @@ class _WordsSheetState extends State<WordsSheet> {
     try {
       core.act((Brain brain) => brain.setKeywords(_typed, DateTime.now()));
     } on BrainError catch (refused) {
+      Feel.refused();
       setState(() => _refused = refused.message);
       return;
     }

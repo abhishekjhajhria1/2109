@@ -208,7 +208,7 @@ void goAhead(
   }
   final CoreHostState? host = CoreHost.maybeActOn(context);
   final String? id = host?.goAhead(offer.key, other: other);
-  Feel.captured();
+  Feel.done();
   final ShellScope? shell = ShellScope.maybeOf(context);
   if (id == null || shell == null) return;
   switch (offer.kind) {

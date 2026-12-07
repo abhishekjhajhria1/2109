@@ -263,7 +263,7 @@ class _SpendLine extends StatelessWidget {
             _write(context, record, 'spend_dropped', <String, Object?>{
               'spent': spend.id,
             });
-            Feel.captured();
+            Feel.done();
             ShellScope.maybeOf(context)?.say?.call('Taken back');
           },
           child: ConstrainedBox(
@@ -322,7 +322,7 @@ class _SpendFormState extends State<SpendForm> {
       'on': _on.text.trim(),
       'kind': ?_kind,
     });
-    Feel.captured();
+    Feel.done();
     shell?.say?.call('Logged');
     shell?.dismissTop();
   }
@@ -401,7 +401,7 @@ class _BudgetFormState extends State<BudgetForm> {
       'minor': minor,
       'currency': currency,
     });
-    Feel.captured();
+    Feel.done();
     shell?.say?.call(clear ? 'Budget cleared' : 'Budget set for each week');
     shell?.dismissTop();
   }

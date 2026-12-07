@@ -198,7 +198,7 @@ class DayTileCard extends StatelessWidget {
         onLongPressHint: 'Edit Today',
         child: GestureDetector(
           onLongPress: () {
-            Feel.star();
+            Feel.step();
             onHold(c);
           },
           child: PaperPress(

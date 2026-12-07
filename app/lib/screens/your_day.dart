@@ -236,6 +236,7 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
 
   void _setWeek(bool week) {
     if (week == _week) return;
+    Feel.step();
     setState(() => _week = week);
     if (reduced(context)) {
       _zoom.value = week ? 1 : 0;
@@ -299,6 +300,7 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
         }
       });
     } on BrainError {
+      Feel.refused();
       return false;
     }
     return true;
@@ -1694,7 +1696,7 @@ class _SectionName extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onLongPress: () {
-          Feel.star();
+          Feel.step();
           onHold(c);
         },
         child: PaperLabel(name, gutter: gutter),

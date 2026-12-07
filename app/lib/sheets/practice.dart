@@ -224,7 +224,7 @@ class _SkillPane extends StatelessWidget {
                             label: 'Start',
                             onTap: () {
                               PracticeClock.start(s.skill, s.name);
-                              Feel.captured();
+                              Feel.done();
                               ShellScope.maybeOf(
                                 context,
                               )?.say?.call('${s.name} - the clock is running');
@@ -567,7 +567,7 @@ class _ClockState extends State<_Clock> {
   }
 
   void _start() {
-    if (PracticeClock.start(s.skill, s.name)) Feel.captured();
+    if (PracticeClock.start(s.skill, s.name)) Feel.done();
   }
 
   void _stop() {
@@ -1083,7 +1083,7 @@ class _SkillFormState extends State<SkillForm> {
     if (drop && PracticeClock.running.value?.skill == skill) {
       PracticeClock.clear();
     }
-    Feel.captured();
+    Feel.done();
     final ShellScope? shell = ShellScope.maybeOf(context);
     shell?.say?.call(
       drop

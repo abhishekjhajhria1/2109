@@ -164,6 +164,7 @@ mixin AskingThread<T extends StatefulWidget> on State<T> {
       try {
         host.act((Brain brain) => brain.append(deed.op));
       } on BrainError {
+        Feel.refused();
         return false;
       }
     }
@@ -197,10 +198,11 @@ mixin AskingThread<T extends StatefulWidget> on State<T> {
       try {
         host.act((Brain brain) => made = brain.addIntention(said, now));
       } on BrainError {
+        Feel.refused();
         return null;
       }
     }
-    if (made != null) Feel.captured();
+    if (made != null) Feel.done();
     return made;
   }
 
@@ -852,7 +854,7 @@ void _textWithUndo(BuildContext context, Picked person, String words) {
       shell?.say?.call(
         sent ? 'Sent to ${person.name}' : 'The text did not go.',
       );
-      if (sent) Feel.captured();
+      if (sent) Feel.done();
     }),
   );
 }

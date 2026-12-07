@@ -125,11 +125,12 @@ class _RowState extends State<_Row> {
         ),
       );
     } on BrainError {
+      Feel.refused();
       return;
     }
     final String? id = made;
     if (id == null) return;
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call(
       'On Today, to get back to',
       action: 'Undo',
@@ -143,7 +144,7 @@ class _RowState extends State<_Row> {
     final ShellScope? shell = ShellScope.maybeOf(context);
     final CoreHostState? host = CoreHost.maybeActOn(context);
     if (await messaging.reply(row.who, words)) {
-      Feel.captured();
+      Feel.done();
       shell?.say?.call('Sent to ${row.who}');
       return;
     }
@@ -164,9 +165,10 @@ class _RowState extends State<_Row> {
         (Brain b) => b.addIntention('remember to $task', DateTime.now()),
       );
     } on BrainError {
+      Feel.refused();
       return;
     }
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call('Added to To do');
   }
 

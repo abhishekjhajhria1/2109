@@ -216,7 +216,7 @@ class _NoteSheetState extends State<NoteSheet> {
     );
     final String? task = made;
     if (task == null) return;
-    Feel.captured();
+    Feel.done();
     unawaited(host.nudges.ask());
     _read();
     if (mounted) setState(() {});

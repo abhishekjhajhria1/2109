@@ -250,7 +250,7 @@ class _PlusSheetState extends State<PlusSheet> with AskingThread<PlusSheet> {
     }
 
     write(1);
-    Feel.captured();
+    Feel.done();
     final ShellScope? shell = ShellScope.maybeOf(context);
     final void Function(String, Map<String, Object?>)? given = widget.record;
     final CoreHostState? host = CoreHost.maybeActOn(context);

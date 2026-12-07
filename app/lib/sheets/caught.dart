@@ -251,6 +251,7 @@ class _RepliesState extends State<_Replies> {
         ),
       );
     } on BrainError catch (refused) {
+      Feel.refused();
       // Kept nowhere, so say why: a name pasted past the core's length
       // would otherwise do nothing at all.
       setState(() => _refused = refused.message);
@@ -258,7 +259,7 @@ class _RepliesState extends State<_Replies> {
     }
     final String? id = made;
     if (id == null) return;
-    Feel.captured();
+    Feel.done();
     final ShellScope? shell = ShellScope.maybeOf(context);
     shell?.dismissTop();
     shell?.say?.call(
@@ -390,7 +391,7 @@ class _RepliesState extends State<_Replies> {
     );
     final String? id = made;
     if (id == null) return;
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call(
       'Added to To do',
       action: 'Undo',

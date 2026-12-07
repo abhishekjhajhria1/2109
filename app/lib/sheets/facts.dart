@@ -147,7 +147,7 @@ Future<void> _act(BuildContext context, Fact fact) async {
 Future<void> _copy(BuildContext context, String value) async {
   await Clipboard.setData(ClipboardData(text: value));
   if (!context.mounted) return;
-  Feel.captured();
+  Feel.done();
   ShellScope.maybeOf(context)?.say?.call('Copied');
 }
 
@@ -263,6 +263,7 @@ class _DateChoices extends StatelessWidget {
           ),
         );
       } on BrainError {
+        Feel.refused();
         return;
       }
       // **Asked now, at the moment of value**, and never at launch.
@@ -270,7 +271,7 @@ class _DateChoices extends StatelessWidget {
     }
     final String? task = made;
     if (task == null) return;
-    Feel.captured();
+    Feel.done();
     shell.dismissTop();
     final CoreHostState? host = CoreHost.maybeActOn(context);
     shell.say?.call(

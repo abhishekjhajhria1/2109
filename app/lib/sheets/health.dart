@@ -110,7 +110,7 @@ class HealthSheet extends StatelessWidget {
                 main: true,
                 onTap: () {
                   _write(context, 'water', <String, Object?>{'glasses': 1});
-                  Feel.captured();
+                  Feel.done();
                   shell?.say?.call('A glass of water logged');
                 },
               ),
@@ -155,7 +155,7 @@ class HealthSheet extends StatelessWidget {
                             'meal': word,
                             'ate': true,
                           });
-                          Feel.captured();
+                          Feel.done();
                         },
                       ),
                       const SizedBox(width: 8),
@@ -167,7 +167,7 @@ class HealthSheet extends StatelessWidget {
                             'meal': word,
                             'ate': false,
                           });
-                          Feel.captured();
+                          Feel.done();
                         },
                       ),
                     ],

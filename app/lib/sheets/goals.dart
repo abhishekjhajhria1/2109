@@ -124,7 +124,7 @@ class _GoalPane extends StatelessWidget {
         by: goal.by,
       ),
     );
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call('New size from next week');
   }
 
@@ -356,7 +356,7 @@ class _GoalFormState extends State<GoalForm> {
         context,
       ).act((Brain brain) => brain.lifeOp('weekly_goal', fields));
     }
-    Feel.captured();
+    Feel.done();
     shell?.say?.call(
       drop
           ? '$title stopped - what you did stays in your history'

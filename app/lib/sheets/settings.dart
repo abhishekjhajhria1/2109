@@ -238,6 +238,7 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ),
       ('The sky', SettingsGroup.look, 'stars constellation stream'),
       ('How it speaks', SettingsGroup.look, 'tone plain warm roast voice'),
+      ('Vibration', SettingsGroup.look, 'haptics vibrate buzz touch feel'),
       (
         'Edit Today',
         SettingsGroup.look,
@@ -568,6 +569,16 @@ class SettingsGroupBody extends StatelessWidget {
             label: 'How it speaks',
             note: 'Only ever changes the wording, never what gets said.',
             child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
+          ),
+          const SizedBox(height: 16),
+          // **Six moments, or none** (ADR-0197): a preference of this phone,
+          // in `settings.json`, like the theme.
+          const _Field(
+            label: 'Vibration',
+            note:
+                'A light touch when you tick, keep, switch or finish. Your '
+                "phone's own touch setting still wins.",
+            child: VibrationPicker(),
           ),
           const SizedBox(height: 16),
           // **What Today shows, chosen by the reader** (ADR-0195). On Today

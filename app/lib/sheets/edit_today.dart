@@ -71,7 +71,7 @@ class EditTodaySheet extends StatelessWidget {
     try {
       host.act((Brain b) => b.setToday(setup, sections, tiles, DateTime.now()));
     } on BrainError {
-      return;
+      Feel.refused();
     }
   }
 
@@ -119,7 +119,7 @@ class EditTodaySheet extends StatelessWidget {
                           label: s.name,
                           onTap: view.changed
                               ? () {
-                                  Feel.done();
+                                  Feel.step();
                                   _write(context, s.key, s.sections, s.tiles);
                                 }
                               : null,
@@ -127,7 +127,7 @@ class EditTodaySheet extends StatelessWidget {
                       : QuietButton(
                           label: s.name,
                           onTap: () {
-                            Feel.done();
+                            Feel.step();
                             _write(context, s.key, s.sections, s.tiles);
                           },
                         ),
@@ -144,7 +144,7 @@ class EditTodaySheet extends StatelessWidget {
               child: WordButton(
                 label: 'Back to the setup',
                 onTap: () {
-                  Feel.done();
+                  Feel.step();
                   _write(
                     context,
                     current!.key,
@@ -181,12 +181,12 @@ class EditTodaySheet extends StatelessWidget {
             itemCount: on.length,
             proxyDecorator: (Widget child, int index, Animation<double> lift) =>
                 _Lifted(lift: lift, child: child),
-            onReorderStart: (int _) => Feel.star(),
+            onReorderStart: (int _) => Feel.step(),
             onReorderItem: (int from, int to) {
               final List<String> moved = List<String>.of(order);
               final String key = moved.removeAt(from);
               moved.insert(to, key);
-              Feel.done();
+              Feel.step();
               _write(context, view.setup, moved, tiles);
             },
             itemBuilder: (BuildContext c, int i) => _SectionRow(
@@ -194,7 +194,7 @@ class EditTodaySheet extends StatelessWidget {
               choice: on[i],
               index: i,
               onTick: () {
-                Feel.done();
+                Feel.toggle(false);
                 _write(
                   context,
                   view.setup,
@@ -211,7 +211,7 @@ class EditTodaySheet extends StatelessWidget {
               // A tile or rows: the same list, the one section's look
               // turned over.
               onLook: () {
-                Feel.done();
+                Feel.step();
                 final String key = on[i].key;
                 _write(context, view.setup, order, <String>[
                   for (final String k in order)
@@ -229,7 +229,7 @@ class EditTodaySheet extends StatelessWidget {
               choice: s,
               // It joins in the look the core gives it.
               onTick: () {
-                Feel.done();
+                Feel.toggle(true);
                 _write(
                   context,
                   view.setup,

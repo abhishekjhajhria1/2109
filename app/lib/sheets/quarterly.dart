@@ -240,7 +240,7 @@ class _QuarterlySheetState extends State<QuarterlySheet> {
         dates += 1;
       }
     });
-    Feel.captured();
+    Feel.done();
     final List<String> parts = <String>[
       if (weekly > 0) '$weekly weekly ${weekly == 1 ? 'thing' : 'things'}',
       if (dates > 0) '$dates ${dates == 1 ? 'date' : 'dates'}',
