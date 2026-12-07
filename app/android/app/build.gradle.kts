@@ -114,6 +114,16 @@ android {
         }
     }
 
+    // **The test APK leaves the notification listener out** (7 Dec 2026).
+    // Play Protect in India refuses a sideloaded app whose manifest declares
+    // notification access, before the app can ask for anything; see
+    // `src/sideload/AndroidManifest.xml`. `tools/build-apk.cjs
+    // --no-message-watch` sets this; every other build, CI's included, is
+    // the whole app. Not a flavor, so `flutter build apk` needs no `--flavor`.
+    if (System.getenv("SAEKHI_NO_MESSAGE_WATCH") == "1") {
+        sourceSets.getByName("release").manifest.srcFile("src/sideload/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             // The upload key when there is one; the debug key otherwise, which

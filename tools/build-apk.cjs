@@ -10,6 +10,17 @@
 //   node tools/build-apk.cjs            # arm64, for phones
 //   node tools/build-apk.cjs --emulator # x86_64, for the emulator
 //   node tools/build-apk.cjs --bundle   # the .aab for Play, both ABIs
+//   node tools/build-apk.cjs --no-message-watch
+//                                       # the test APK handed over by hand,
+//                                       # without the notification listener
+//
+// **Why a test APK leaves the listener out** (7 Dec 2026): Play Protect in
+// India refuses an app installed from a browser, a chat app or a file
+// manager when its manifest declares notification access, and offers no
+// way to install anyway. It reads the manifest at install, so no prompt the
+// app shows can get round it; the Play Store is not refused. The test APK
+// is the whole app but busy replies (ADR-0182), and lands beside the full
+// one as app-arm64-v8a-release-sideload.apk. See docs/known-traps.md.
 //
 // Every build ends with tools/check-16kb.cjs: Play refuses an app whose
 // native libraries are not 16 KB aligned, and the core is not the only one.
@@ -66,6 +77,11 @@ try {
 
 const emulator = process.argv.includes("--emulator");
 const bundle = process.argv.includes("--bundle");
+const sideload = process.argv.includes("--no-message-watch");
+if (sideload && bundle) {
+  console.error("The Play bundle is the whole app; --no-message-watch is for an APK handed over by hand.");
+  process.exit(1);
+}
 
 // Two things that would get the store build refused (plan M04). Play's AI
 // content policy wants *Report this answer* wherever AI text is shown, and
@@ -103,7 +119,10 @@ const args = [
 ];
 
 console.log(`flutter ${args.join(" ")}`);
-const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit" });
+const env = { ...process.env };
+if (sideload) env.SAEKHI_NO_MESSAGE_WATCH = "1";
+else delete env.SAEKHI_NO_MESSAGE_WATCH;
+const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit", env });
 if (built.status !== 0) process.exit(built.status ?? 1);
 const abi = emulator ? "x86_64" : "arm64-v8a";
 const out = bundle
@@ -113,4 +132,43 @@ const aligned = spawnSync("node", [path.join(root, "tools", "check-16kb.cjs"), o
   stdio: "inherit",
 });
 if (aligned.status !== 0) process.exit(aligned.status ?? 1);
-console.log(`\n${bundle ? "Bundle" : "APK"}: ${out}`);
+
+// **Which manifest went in.** The test APK must have no notification
+// listener, or Play Protect refuses it on the owner's phone and nothing here
+// would say so; the whole app must still have one, or busy replies are gone.
+// Read from the built file with aapt2, not from the Gradle switch.
+let landed = out;
+if (!bundle) {
+  const fs = require("node:fs");
+  const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+  const tools = sdk ? path.join(sdk, "build-tools") : null;
+  const versions = tools && fs.existsSync(tools)
+    ? fs.readdirSync(tools).sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+    : [];
+  const aapt2 = versions.length ? path.join(tools, versions[versions.length - 1], "aapt2") : null;
+  if (!aapt2 || !fs.existsSync(aapt2)) {
+    console.error("aapt2 not found under ANDROID_HOME/build-tools; cannot check the manifest.");
+    process.exit(1);
+  }
+  const tree = execFileSync(aapt2, ["dump", "xmltree", "--file", "AndroidManifest.xml", out], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const listens = tree.includes("android.service.notification.NotificationListenerService");
+  if (sideload && listens) {
+    console.error("The test APK still declares the notification listener; Play Protect would refuse it.");
+    process.exit(1);
+  }
+  if (!sideload && !listens) {
+    console.error("The full APK has no notification listener; busy replies would be gone.");
+    process.exit(1);
+  }
+  if (sideload) {
+    landed = out.replace(/\.apk$/, "-sideload.apk");
+    fs.copyFileSync(out, landed);
+  }
+  console.log(sideload
+    ? "\nNo notification listener: Play Protect's India block does not apply."
+    : "\nThe whole app, notification listener included.");
+}
+console.log(`\n${bundle ? "Bundle" : "APK"}: ${landed}`);

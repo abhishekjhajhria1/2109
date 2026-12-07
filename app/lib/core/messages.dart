@@ -118,8 +118,9 @@ class BusyDigest {
 /// The phone's side: access, the reader's list and words, what was caught,
 /// and the ways a message leaves.
 class Messaging extends ChangeNotifier {
-  Messaging({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel('constellation/messages') {
+  Messaging({MethodChannel? channel, @visibleForTesting bool? android})
+    : _channel = channel ?? const MethodChannel('constellation/messages'),
+      _onAndroid = android {
     _channel.setMethodCallHandler(_fromPlatform);
   }
 
@@ -127,6 +128,12 @@ class Messaging extends ChangeNotifier {
 
   /// Whether Saekhi's notification access is on in Android's settings.
   bool access = false;
+
+  /// Whether this build has the notification listener at all. The test APK
+  /// handed over by hand leaves it out, because Play Protect in India refuses
+  /// to install an app that declares it (`src/sideload/AndroidManifest.xml`);
+  /// then there is nothing for Android's switch to turn on.
+  bool listener = true;
 
   /// Whether Saekhi is the phone's assistant: the one case a text may be
   /// sent without the messaging app.
@@ -146,7 +153,10 @@ class Messaging extends ChangeNotifier {
 
   Completer<void>? _picking;
 
-  bool get _android => Platform.isAndroid;
+  /// Set only by a test, which runs on the host but stands in for a phone.
+  final bool? _onAndroid;
+
+  bool get _android => _onAndroid ?? Platform.isAndroid;
 
   /// Asks the phone where everything stands.
   Future<void> look() async {
@@ -159,6 +169,11 @@ class Messaging extends ChangeNotifier {
       words = await _channel.invokeMethod<String>('words') ?? '';
     } on Object {
       // No channel (a test, another platform): nothing is on.
+    }
+    try {
+      listener = await _channel.invokeMethod<bool>('listener') ?? true;
+    } on Object {
+      // A phone side that cannot say: the whole app, as before.
     }
     notifyListeners();
   }

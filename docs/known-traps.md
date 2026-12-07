@@ -3257,3 +3257,28 @@ night shift running past bed has no "after" today, so study goes around it.
 `tests/work_day.rs::work_hours_are_not_a_busy_stretch_for_messages` fail.
 **See:** ADR-0192, `crates/core/src/day.rs` (`WorkStretch`, `plan`),
 `crates/core/src/life.rs` (`work_stretches`, `work_around_gym`).
+
+### The APK handed over by hand has no notification listener, on purpose
+**Looks like:** a broken build. `app-arm64-v8a-release-sideload.apk` has no
+`MessageWatch` service, and Settings says busy replies are *Not in this test
+build*, though the code, the core's consent and every test are all there.
+**Actually:** Play Protect in India refuses an app installed from a browser,
+a chat app or a file manager when its manifest declares notification access
+(one of four permissions Google names: RECEIVE_SMS, READ_SMS, notification
+access, Accessibility), with no button to install anyway. It reads the
+manifest **at install**, before the app runs, so no prompt the app shows can
+get round it - an app from the Play Store is not refused, which is how other
+apps that read notifications reach phones. The owner hit it on 7 Dec 2026;
+every APK since ADR-0182 (15 Nov) probably did. So `node tools/build-apk.cjs
+--no-message-watch` merges `app/android/app/src/sideload/AndroidManifest.xml`
+(`tools:node="remove"`) into the release build only, and reads the built
+manifest back with `aapt2`. A plain `flutter build apk`, CI and the Play
+bundle are the whole app.
+**If you change it:** `build-apk.cjs` refuses a test APK that still
+declares the listener and a full APK that lost it; `while_busy_test.dart`'s
+*a build without the listener says so* fails if `Messaging.listener` stops
+reading the phone's answer. Adding RECEIVE_SMS, READ_SMS or an accessibility
+service to the main manifest brings the block back for every test APK - add
+it to the sideload manifest's removals too, or the owner cannot install.
+**See:** `feat-sideload-apk` in `docs/memory/graph.json`, ADR-0182,
+`app/android/app/build.gradle.kts`, `Messages.kt` (`listener`).

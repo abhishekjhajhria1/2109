@@ -2069,27 +2069,42 @@ class _BusyMessagesState extends State<_BusyMessages>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _Field(
-                label: 'Messages while you\'re busy',
-                note:
-                    'During a class, the gym, a busy hour in your calendar, '
-                    'Study mode, a practice session or your sleep hours, '
-                    'Saekhi reads who wrote and what the message says, from '
-                    'WhatsApp, Messages, Telegram, Instagram, Messenger, '
-                    'Signal and Discord - never at any other time. Today '
-                    'tells you afterwards. Kept on this phone for a day, '
-                    'never sent anywhere; login codes are hidden by Android.',
-                child: Segmented<bool>(
-                  options: const <bool>[true, false],
-                  selected: reading,
-                  label: (bool v) => v ? 'On' : 'Off',
-                  onChanged: (bool v) {
-                    _act((Brain brain) => brain.allowSignal('messages', v));
-                    if (v && !m.access) unawaited(m.openAccess());
-                  },
+              // **The test APK has no listener** (src/sideload/
+              // AndroidManifest.xml): Play Protect in India refuses to
+              // install a sideloaded app that declares one. Nothing to
+              // switch on, so nothing is offered - and nothing reads.
+              if (!m.listener)
+                _Field(
+                  label: 'Messages while you\'re busy',
+                  note:
+                      'Not in this test build. Play Protect will not install '
+                      'an app that can read notifications unless it comes '
+                      'from the Play Store, so this copy leaves it out. It '
+                      'comes back once Saekhi installs from the Play Store.',
+                  child: const SizedBox.shrink(),
+                )
+              else
+                _Field(
+                  label: 'Messages while you\'re busy',
+                  note:
+                      'During a class, the gym, a busy hour in your calendar, '
+                      'Study mode, a practice session or your sleep hours, '
+                      'Saekhi reads who wrote and what the message says, from '
+                      'WhatsApp, Messages, Telegram, Instagram, Messenger, '
+                      'Signal and Discord - never at any other time. Today '
+                      'tells you afterwards. Kept on this phone for a day, '
+                      'never sent anywhere; login codes are hidden by Android.',
+                  child: Segmented<bool>(
+                    options: const <bool>[true, false],
+                    selected: reading,
+                    label: (bool v) => v ? 'On' : 'Off',
+                    onChanged: (bool v) {
+                      _act((Brain brain) => brain.allowSignal('messages', v));
+                      if (v && !m.access) unawaited(m.openAccess());
+                    },
+                  ),
                 ),
-              ),
-              if (reading && !m.access) ...<Widget>[
+              if (m.listener && reading && !m.access) ...<Widget>[
                 const SizedBox(height: 10),
                 Ledger(
                   children: <Widget>[
@@ -2106,7 +2121,7 @@ class _BusyMessagesState extends State<_BusyMessages>
                   ],
                 ),
               ],
-              if (reading) ...<Widget>[
+              if (m.listener && reading) ...<Widget>[
                 const SizedBox(height: 20),
                 _Field(
                   label: 'Tell them you\'re busy',

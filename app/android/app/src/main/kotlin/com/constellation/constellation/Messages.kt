@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.provider.ContactsContract
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.telephony.SmsManager
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -53,6 +54,17 @@ class Messages(private val activity: Activity, private val channel: MethodChanne
             "access" -> result.success(
                 activity.getSystemService(NotificationManager::class.java)
                     ?.isNotificationListenerAccessGranted(listener) == true,
+            )
+
+            // Whether this build has the listener at all: the test APK
+            // handed over by hand leaves it out, because Play Protect in
+            // India refuses to install an app that declares it
+            // (src/sideload/AndroidManifest.xml).
+            "listener" -> result.success(
+                activity.packageManager.queryIntentServices(
+                    Intent(NotificationListenerService.SERVICE_INTERFACE).setPackage(activity.packageName),
+                    PackageManager.ResolveInfoFlags.of(0),
+                ).isNotEmpty(),
             )
 
             "openAccess" -> {

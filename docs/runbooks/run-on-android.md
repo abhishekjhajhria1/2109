@@ -250,6 +250,26 @@ of it will get**:
 
    is empty. A file there means a frame outlived its reading (ADR-0112 §6).
 
+### Handing an APK to a phone in India (7 Dec 2026)
+
+Play Protect in India refuses to install an APK from a browser, a chat app
+or a file manager when its manifest declares notification access, and the
+whole app does (busy replies, ADR-0182). Build the test APK instead:
+
+```bash
+node tools/build-apk.cjs --no-message-watch
+```
+
+It lands as `app/build/app/outputs/flutter-apk/app-arm64-v8a-release-sideload.apk`:
+everything but busy replies, checked with `aapt2` to carry no listener.
+Play Protect still warns about an app from an unknown developer; on the
+warning, *More details* then *Install anyway*. If a phone still refuses,
+Play Store › your picture › Play Protect › the gear › turn off *Scan apps
+with Play Protect*, install, and turn it back on. The whole app reaches a
+phone through Play internal testing (`docs/runbooks/ship-it.md`), or
+`adb install` from a computer, which is not one of the sources Google's
+announcement names (not tried here).
+
 ### Before the first Play upload (plan M04 and M07)
 
 Each of these has passed every test in the repository and **none has run on
