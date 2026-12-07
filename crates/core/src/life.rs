@@ -12,7 +12,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::butler::{local_day, local_instant, weekday_of};
+use crate::butler::{local_day, local_instant, weekday_name, weekday_of};
 use crate::ids::{CourseId, TaskId};
 use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Weekday, WorkSlot};
 use crate::projection::life::{Course, ExercisePlan, Life};
@@ -1118,6 +1118,46 @@ pub struct DueSoon {
     pub said: String,
     /// Whether it is past due.
     pub overdue: bool,
+    /// Its sheet's first line: `Due Friday, by the end of the day`, `Due
+    /// tomorrow at 5:00 pm`, `Was due yesterday`, `Your exam is on Saturday`.
+    pub long: String,
+    /// Where it came from: `Your list` or `From a note`, as a day row says
+    /// it; `None` for the exam.
+    pub from: Option<&'static str>,
+    /// When the phone will ring for it (ADR-0193): `Reminders tonight at
+    /// 8:00 pm and Friday at 9:00 am`. Filled in from the day's nudges by
+    /// whoever planned the day ([`reminds_said`]); `None` when nothing ahead
+    /// is set to ring.
+    pub reminds: Option<String>,
+}
+
+/// When a deadline will ring, for its sheet (ADR-0193): `Reminder tomorrow at
+/// 9:00 am`, `Reminders tonight at 8:00 pm and Friday at 9:00 am`. Only what
+/// is still ahead; `None` when nothing is.
+pub fn reminds_said(rings: &[Timestamp], now: Now, offset: i16) -> Option<String> {
+    let today = local_day(now.instant(), offset);
+    let mut ahead: Vec<Timestamp> =
+        rings.iter().copied().filter(|at| *at > now.instant()).collect();
+    ahead.sort();
+    ahead.dedup();
+    let said: Vec<String> = ahead
+        .iter()
+        .map(|at| {
+            let (day, minute) = (local_day(*at, offset), local_minute(*at, offset));
+            let on = match day - today {
+                0 if minute >= 17 * 60 => "tonight".to_owned(),
+                0 => "today".to_owned(),
+                1 => "tomorrow".to_owned(),
+                _ => weekday_name(weekday_of(day)).to_owned(),
+            };
+            format!("{on} at {}", clock(minute))
+        })
+        .collect();
+    match said.as_slice() {
+        [] => None,
+        [one] => Some(format!("Reminder {one}")),
+        [rest @ .., last] => Some(format!("Reminders {} and {last}", rest.join(", "))),
+    }
 }
 
 /// Today's due list: what can't be missed in the next week, anything past
@@ -1139,6 +1179,11 @@ pub fn due_soon(
             DAYS[weekday_of(day)].to_owned()
         }
         _ => "Overdue".to_owned(),
+    };
+    let long_day = |day: i64| match day - today {
+        0 => "today".to_owned(),
+        1 => "tomorrow".to_owned(),
+        _ => weekday_name(weekday_of(day)).to_owned(),
     };
     let mut items: Vec<DueSoon> = cant_miss(open, now, offset)
         .into_iter()
@@ -1163,7 +1208,23 @@ pub fn due_soon(
                 (true, 1) => format!("Was due yesterday{at}"),
                 (true, d) => format!("Was due {d} days ago"),
             };
-            DueSoon { task: Some(c.task), title: c.title, due: c.due, when, said, overdue }
+            let long = match (overdue, minute) {
+                (true, _) => said.clone(),
+                (false, Some(m)) => format!("Due {} at {}", long_day(day), clock(m)),
+                (false, None) => format!("Due {}, by the end of the day", long_day(day)),
+            };
+            let from_note = open.iter().any(|t| t.task == c.task && t.source.is_some());
+            DueSoon {
+                from: Some(if from_note { "From a note" } else { "Your list" }),
+                task: Some(c.task),
+                title: c.title,
+                due: c.due,
+                when,
+                said,
+                overdue,
+                long,
+                reminds: None,
+            }
         })
         .collect();
     if let Some((on, name)) = exam {
@@ -1173,6 +1234,10 @@ pub fn due_soon(
                 "" => ("Your exam".to_owned(), "The day you set".to_owned()),
                 _ => (name, "Your exam".to_owned()),
             };
+            let long = match day - today {
+                0 | 1 => format!("Your exam is {}", long_day(day)),
+                _ => format!("Your exam is on {}", long_day(day)),
+            };
             items.push(DueSoon {
                 task: None,
                 title,
@@ -1180,6 +1245,9 @@ pub fn due_soon(
                 when: day_word(day),
                 said,
                 overdue: false,
+                long,
+                from: None,
+                reminds: None,
             });
         }
     }
@@ -1398,6 +1466,19 @@ mod tests {
                 ("Hostel fee", "Mon 10:00", "Due 10:00 am"),
             ]
         );
+        let longs: Vec<&str> = due.iter().map(|d| d.long.as_str()).collect();
+        assert_eq!(
+            longs,
+            vec![
+                "Was due yesterday",
+                "Due tomorrow, by the end of the day",
+                "Your exam is on Saturday",
+                "Due Monday at 10:00 am",
+            ]
+        );
+        assert_eq!(due[1].from, Some("Your list"));
+        assert_eq!(due[2].from, None, "the exam came from no list");
+        assert!(due.iter().all(|d| d.reminds.is_none()), "the session fills it in");
         assert!(due[0].overdue && !due[1].overdue);
         assert_eq!(due[2].task, None, "the exam has no tick");
         assert_eq!(due[3].task, Some(TaskId::new("Hostel fee")));
@@ -1432,6 +1513,37 @@ mod tests {
             ("Your exam", "Today", "The day you set")
         );
         assert!(!today[0].overdue, "the exam is today, not late");
+        assert_eq!(today[0].long, "Your exam is today");
+    }
+
+    #[test]
+    fn a_deadlines_reminders_are_said_from_tonight_on() {
+        let at = |day, minute| local_instant(day, minute, IST);
+        let now = Now::at(at(THURSDAY, 600));
+        assert_eq!(reminds_said(&[], now, IST), None);
+        assert_eq!(
+            reminds_said(&[at(THURSDAY, 9 * 60)], now, IST),
+            None,
+            "a ring already gone is not said"
+        );
+        assert_eq!(
+            reminds_said(&[at(THURSDAY + 1, 9 * 60)], now, IST).as_deref(),
+            Some("Reminder tomorrow at 9:00 am")
+        );
+        assert_eq!(
+            reminds_said(&[at(THURSDAY + 1, 9 * 60), at(THURSDAY, 20 * 60)], now, IST)
+                .as_deref(),
+            Some("Reminders tonight at 8:00 pm and tomorrow at 9:00 am")
+        );
+        assert_eq!(
+            reminds_said(
+                &[at(THURSDAY, 15 * 60), at(THURSDAY + 2, 20 * 60), at(THURSDAY + 3, 9 * 60)],
+                now,
+                IST
+            )
+            .as_deref(),
+            Some("Reminders today at 3:00 pm, Saturday at 8:00 pm and Sunday at 9:00 am")
+        );
     }
 
     #[test]

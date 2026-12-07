@@ -40,6 +40,8 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
   },
   'lib/screens/your_week.dart': <String>{},
   'lib/sheets/block.dart': <String>{'I was there', 'Open your list'},
+  // A deadline's sheet (feat-deadlines): every line on it is the core's.
+  'lib/sheets/due.dart': <String>{},
   'lib/sheets/plus.dart': <String>{
     'Add anything or ask',
     'Or bring something in',

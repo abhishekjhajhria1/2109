@@ -555,4 +555,100 @@ void main() {
       expect(find.text('Close'), findsNothing, reason: 'the sheet is gone');
     });
   });
+
+  group('Due soon (feat-deadlines)', () {
+    testWidgets(
+      'sits at the foot of the day, late first, the exam untickable',
+      (WidgetTester tester) async {
+        final List<(String, Map<String, Object?>)> written = await _pump(
+          tester,
+        );
+        double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+        expect(find.text('Due soon'), findsOneWidget);
+        expect(
+          top('Due soon'),
+          greaterThan(top('DBMS assignment')),
+          reason: 'below Later today, where the owner chose',
+        );
+        final List<double> order = <double>[
+          top('Lab report'),
+          top('Essay draft'),
+          top('GMAT'),
+          top('Pay the hostel fee'),
+        ];
+        expect(
+          order,
+          List<double>.of(order)..sort(),
+          reason: 'the core\'s order',
+        );
+        expect(
+          find.text('Was due yesterday'),
+          findsOneWidget,
+          reason: 'the core\'s line, as sent',
+        );
+        expect(
+          find.bySemanticsLabel(
+            RegExp(r'^Lab report, Yesterday, Deadline, Was due yesterday$'),
+          ),
+          findsOne,
+          reason: 'said in full, never by its colour alone (I-35)',
+        );
+        expect(find.bySemanticsLabel(RegExp('^GMAT, mark')), findsNothing);
+        await tester.tap(find.bySemanticsLabel('Essay draft, mark as done'));
+        await tester.pumpAndSettle();
+        expect(written.last.$1, 'task_done');
+        expect(written.last.$2, <String, Object?>{
+          'task': 't-essay',
+          'done': true,
+        });
+      },
+    );
+
+    testWidgets(
+      'a deadline opens to when it is due, where from and when it rings',
+      (WidgetTester tester) async {
+        final List<(String, Map<String, Object?>)> written = await _pump(
+          tester,
+        );
+        await tester.tap(find.text('Essay draft').first);
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Due tomorrow, by the end of the day'),
+          findsOneWidget,
+        );
+        expect(find.text('Deadline · From a note'), findsOneWidget);
+        expect(
+          find.text('Reminders tonight at 8:00 pm and tomorrow at 9:00 am'),
+          findsOneWidget,
+        );
+        expect(find.text('Later'), findsOneWidget);
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        expect(written.last.$1, 'task_done');
+        expect(written.last.$2, <String, Object?>{
+          'task': 't-essay',
+          'done': true,
+        });
+      },
+    );
+
+    testWidgets('the exam opens to read, with nothing to press', (
+      WidgetTester tester,
+    ) async {
+      final List<(String, Map<String, Object?>)> written = await _pump(tester);
+      await tester.tap(find.text('GMAT').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Your exam is on Saturday'), findsOneWidget);
+      expect(find.text('Done'), findsNothing);
+      expect(find.text('Later'), findsNothing);
+      expect(written, isEmpty);
+    });
+
+    testWidgets('with nothing due this week, there is no list', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, day: dayAnswer(dueSoon: <Map<String, Object?>>[]));
+      expect(find.text('Due soon'), findsNothing);
+    });
+  });
 }

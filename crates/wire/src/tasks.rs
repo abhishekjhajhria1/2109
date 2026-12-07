@@ -337,6 +337,9 @@ fn day_dto(plan: &Plan, now: Now) -> DayDto {
                 overdue: d.overdue,
                 fill: brain_core::design::Fill::Deadline.name(),
                 fill_word: brain_core::design::Fill::Deadline.word(),
+                long: d.long.clone(),
+                from: d.from,
+                reminds: d.reminds.clone(),
             })
             .collect(),
         earlier: plan
@@ -516,6 +519,13 @@ struct DueSoonDto {
     overdue: bool,
     fill: &'static str,
     fill_word: &'static str,
+    /// Its sheet's first line: *"Due Friday, by the end of the day"*.
+    long: String,
+    /// *"Your list"* or *"From a note"*; null for the exam.
+    from: Option<&'static str>,
+    /// When the phone will ring for it (ADR-0193): *"Reminders tonight at
+    /// 8:00 pm and Friday at 9:00 am"*; null when nothing ahead rings.
+    reminds: Option<String>,
 }
 
 /// A task the day has no room for, and why (ADR-0169).

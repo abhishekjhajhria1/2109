@@ -429,6 +429,71 @@ void main() {
       child: day(),
       drive: maths,
     );
+
+    // **Due soon** at the foot of the day (feat-deadlines), scrolled to: a
+    // late lab report first, the essay, the exam with no tick, the fee with
+    // its time; and the essay's sheet - when, where from, when it rings.
+    Future<void> due(WidgetTester t) async {
+      await t.scrollUntilVisible(
+        find.text('Pay the hostel fee'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+    }
+
+    Future<void> essay(WidgetTester t) async {
+      await due(t);
+      await t.tap(find.text('Essay draft').first);
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'due-${rows.name}',
+            child: day(rows: rows),
+            drive: due,
+          );
+        }
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'due-sheet',
+        child: day(rows: RowColour.pastel),
+        drive: essay,
+      );
+    }
+    for (final RowColour rows in RowColour.values) {
+      await _shoot(
+        tester,
+        phone: phones.last,
+        dark: false,
+        scale: 2.0,
+        name: 'due-${rows.name}',
+        child: day(rows: rows),
+        drive: due,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'due-sheet',
+      child: day(),
+      drive: essay,
+    );
   });
 
   testWidgets('work day', (WidgetTester tester) async {

@@ -2597,10 +2597,7 @@ class FoundDates {
               title: _str(m, 'title'),
               line: _str(m, 'line'),
               start: _instant(m['start_ms']) ?? epoch,
-              due:
-                  _instant(m['due_ms']) ??
-                  _instant(m['start_ms']) ??
-                  epoch,
+              due: _instant(m['due_ms']) ?? _instant(m['start_ms']) ?? epoch,
               begins: _instant(m['begins_ms']) ?? epoch,
               ends: _instant(m['end_ms']) ?? epoch,
               days: math.max(1, _int(m, 'days')),
@@ -3453,8 +3450,7 @@ class DayView {
             ),
       ],
       dueSoon: <DueSoon>[
-        for (final Object? row
-            in (m['due_soon'] as List?) ?? const <Object?>[])
+        for (final Object? row in (m['due_soon'] as List?) ?? const <Object?>[])
           if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
             DueSoon(
               task: _maybe(row, 'task'),
@@ -3467,6 +3463,9 @@ class DayView {
               overdue: row['overdue'] == true,
               fill: _maybe(row, 'fill'),
               fillWord: _maybe(row, 'fill_word'),
+              long: _str(row, 'long'),
+              from: _maybe(row, 'from'),
+              reminds: _maybe(row, 'reminds'),
             ),
       ],
     );
@@ -3596,6 +3595,9 @@ class DueSoon {
     this.overdue = false,
     this.fill,
     this.fillWord,
+    this.long = '',
+    this.from,
+    this.reminds,
   });
 
   /// The task a tick marks done; null for the exam, which has no tick.
@@ -3615,6 +3617,16 @@ class DueSoon {
   /// The row's fill and its word, as a day block's are.
   final String? fill;
   final String? fillWord;
+
+  /// Its sheet's first line: *Due Friday, by the end of the day*.
+  final String long;
+
+  /// Where it came from: *Your list*, *From a note*; null for the exam.
+  final String? from;
+
+  /// When the phone will ring for it (ADR-0193): *Reminders tonight at
+  /// 8:00 pm and Friday at 9:00 am*; null when nothing is set to ring.
+  final String? reminds;
 }
 
 /// A row today already held (ADR-0191).

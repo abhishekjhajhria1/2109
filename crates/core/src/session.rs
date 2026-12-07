@@ -2000,6 +2000,18 @@ impl Session {
         let exam = self.companion().exam_date().map(|on| (on, name));
         plan.due_soon =
             crate::life::due_soon(&self.tasks().open(), &placed, exam, now, utc_offset_minutes);
+        // Each deadline's sheet says when the phone will ring for it
+        // (ADR-0193): its own time, or the evening before and the morning of.
+        for row in &mut plan.due_soon {
+            let Some(task) = &row.task else { continue };
+            let rings: Vec<Timestamp> = plan
+                .nudges
+                .iter()
+                .filter(|n| n.task.as_ref() == Some(task))
+                .map(|n| n.at)
+                .collect();
+            row.reminds = crate::life::reminds_said(&rings, now, utc_offset_minutes);
+        }
         if let (false, Some(quiet)) = (plan.quiet, plan.quiet_from) {
             let work = &plan.work_hours;
             plan.said_from =

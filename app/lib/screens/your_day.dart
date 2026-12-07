@@ -17,6 +17,10 @@
 ///   a line, not a row: nothing to tick or open, and the meetings and
 ///   lunchtime plans inside them are rows of their own. A stretch already
 ///   under way stands just before now's row; one already over is gone.
+/// - **Due soon**, at the foot (feat-deadlines): the core's week ahead of
+///   deadlines, late first, each with its day and time, the exam among them
+///   with no tick. A tick writes `TaskDone`; a tap opens its sheet - when,
+///   where from, when it will ring (ADR-0193), *Done* and *Later*.
 ///
 /// **Calm or Pastel** (Settings, Look): plain rows with a hairline between,
 /// or each row on the soft fill the core named for its kind. Colour is never
@@ -34,8 +38,8 @@
 /// camera.
 ///
 /// Every sentence on this screen is the core's except the interface words:
-/// *Day*, *Week*, *Now*, *Start*, *Needs you*, *Later today*, *Earlier*,
-/// *Did you go?* and the empty Needs-you line.
+/// *Day*, *Week*, *Now*, *Start*, *Needs you*, *Later today*, *Due soon*,
+/// *Earlier*, *Did you go?* and the empty Needs-you line.
 library;
 
 import 'dart:async';
@@ -56,6 +60,7 @@ import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../sheets/block.dart';
 import '../sheets/concept.dart';
+import '../sheets/due.dart';
 import '../sheets/practice.dart';
 import '../shell/prefs.dart';
 import 'first_steps.dart';
@@ -318,6 +323,31 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
         setState(() {
           _ticking.remove(key);
           _written.remove(key);
+        });
+      }
+    }
+
+    if (reduced(context) || widget.write != null) {
+      write();
+    } else {
+      Timer(const Duration(milliseconds: 300), write);
+    }
+  }
+
+  /// A tick on a row of *Due soon*: the same `TaskDone` a day row's tick
+  /// writes, after the pen has drawn it. The row leaves the list on the
+  /// next read, because a done task is no longer due.
+  void _tickDue(String task, bool done) {
+    setState(() => _ticking[task] = done);
+    if (done) Feel.done();
+    void write() {
+      if (!mounted) return;
+      _written.add(task);
+      if (!_write('task_done', <String, Object?>{'task': task, 'done': done}) &&
+          mounted) {
+        setState(() {
+          _ticking.remove(task);
+          _written.remove(task);
         });
       }
     }
@@ -665,6 +695,49 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
       }
     }
 
+    // What is due in the week ahead, late first, at the foot of the day -
+    // where the owner chose (q-deadlines-look, 7 Dec 2026). Today's rows say
+    // their own due time, so the core leaves them out of this.
+    final List<DueSoon> due = day.dueSoon;
+    if (due.isNotEmpty) {
+      rows.add(
+        _later(
+          upto,
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: PaperLabel('Due soon', gutter: gutter),
+          ),
+        ),
+      );
+      final double? when = _whenWidth(context, due);
+      for (final DueSoon d in due) {
+        final String? task = d.task;
+        final bool done = task != null && (_ticking[task] ?? false);
+        rows.add(
+          _later(
+            upto,
+            _DueRow(
+              item: d,
+              pastel: pastel,
+              gutter: gutter,
+              when: when,
+              done: done,
+              onTick: task == null ? null : () => _tickDue(task, !done),
+              onOpen: (BuildContext c, Color? fill) => showDue(
+                c,
+                d,
+                from: fill,
+                write: widget.write == null
+                    ? null
+                    : (String kind, Map<String, Object?> f) =>
+                          widget.write!(kind, f),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
     final List<FirstStep> steps = widget.view.firstSteps;
     return Stack(
       children: <Widget>[
@@ -768,6 +841,192 @@ double _gap(BuildContext context) =>
     MediaQuery.sizeOf(context).width <= PaperSpace.narrow
     ? PaperSpace.columnGapNarrow
     : PaperSpace.columnGap;
+
+/// The width *Due soon*'s time column needs: its widest word, *Yesterday*
+/// or *Mon 10:00*, measured at this reader's size (`flutter-craft`: measure
+/// the word, never the column), and never narrower than a day row's. Null
+/// when that word would take more than a third of the screen - at 200% on
+/// a narrow phone - and each row then says its day above its title, whole,
+/// rather than breaking *Yester-day* in two and cutting the title short.
+double? _whenWidth(BuildContext context, List<DueSoon> due) {
+  final TextScaler scaler = MediaQuery.textScalerOf(context);
+  double widest = 0;
+  for (final DueSoon d in due) {
+    final TextPainter tp = TextPainter(
+      text: TextSpan(text: d.when, style: PaperType.time),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    widest = math.max(widest, tp.width);
+    tp.dispose();
+  }
+  final double width = math.max(_columnWidth(context), widest.ceilToDouble());
+  return width > MediaQuery.sizeOf(context).width / 3 ? null : width;
+}
+
+/// One row of *Due soon*: when, what, and the core's line under it - *Due
+/// 5:00 pm*, *By the end of the day*, *Was due yesterday*. A late one's
+/// time is in full ink. The exam has no tick.
+class _DueRow extends StatelessWidget {
+  const _DueRow({
+    required this.item,
+    required this.pastel,
+    required this.gutter,
+    required this.when,
+    required this.done,
+    required this.onOpen,
+    this.onTick,
+  });
+
+  final DueSoon item;
+  final bool pastel;
+  final double gutter;
+
+  /// The time column's width, the same for every row of the list; null
+  /// when the day stands above the title instead.
+  final double? when;
+  final bool done;
+  final VoidCallback? onTick;
+  final void Function(BuildContext row, Color? fill) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final Color? fill = p.fill(item.fill);
+    final bool onFill = pastel && fill != null;
+    final Color faint = onFill ? p.inkSoft : p.inkFaint;
+    final TextStyle title = PaperType.body.copyWith(
+      color: p.ink,
+      fontWeight: FontWeight.w500,
+      fontVariations: const <FontVariation>[FontVariation('wght', 500)],
+    );
+    final double? column = when;
+    final Widget day = ExcludeSemantics(
+      child: Text(
+        item.when,
+        style: item.overdue
+            ? PaperType.time.copyWith(
+                color: p.ink,
+                fontWeight: FontWeight.w600,
+                fontVariations: const <FontVariation>[
+                  FontVariation('wght', 600),
+                ],
+              )
+            : PaperType.time.copyWith(color: faint),
+      ),
+    );
+    // I-35: the day, the kind word and the line - never the fill alone.
+    final String label = <String>[
+      item.title,
+      item.when,
+      ?item.fillWord,
+      if (done) 'done',
+      if (item.said.isNotEmpty) item.said,
+    ].join(', ');
+
+    return Builder(
+      builder: (BuildContext row) => Stack(
+        children: <Widget>[
+          Positioned.fill(
+            left: PaperSpace.fillInset,
+            right: PaperSpace.fillInset,
+            top: PaperSpace.fillGap,
+            bottom: PaperSpace.fillGap,
+            child: AnimatedOpacity(
+              opacity: onFill ? 1 : 0,
+              duration: PaperMs.of(PaperMs.rows),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: fill ?? p.ground,
+                  borderRadius: BorderRadius.circular(PaperRadius.fill),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: gutter,
+            right: gutter,
+            bottom: 0,
+            height: 1,
+            child: AnimatedOpacity(
+              opacity: pastel ? 0 : 1,
+              duration: PaperMs.of(PaperMs.rows),
+              child: ColoredBox(color: p.hairline),
+            ),
+          ),
+          PaperPress(
+            fill: true,
+            onTap: () => onOpen(row, onFill ? fill : null),
+            label: label,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(gutter, 14, gutter - 11, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    if (column != null) ...<Widget>[
+                      SizedBox(width: column, child: day),
+                      SizedBox(width: _gap(context)),
+                    ],
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            if (column == null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 2),
+                                child: day,
+                              ),
+                            if (item.task != null)
+                              StruckTitle(
+                                text: item.title,
+                                struck: done,
+                                style: title,
+                              )
+                            else
+                              Text(item.title, style: title),
+                            if (item.said.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Text(
+                                  item.said,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PaperType.small.copyWith(
+                                    color: item.overdue ? p.ink : faint,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (item.task != null)
+                      Transform.translate(
+                        offset: const Offset(0, -10),
+                        child: PenTick(
+                          done: done,
+                          onTap: onTick,
+                          label: done
+                              ? '${item.title}, done'
+                              : '${item.title}, mark as done',
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 44),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// One row of the day.
 class _Row extends StatelessWidget {

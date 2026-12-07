@@ -48,115 +48,178 @@ Map<String, Object?> dayBlock({
   'tick': tick,
 };
 
+/// The week ahead's deadlines (feat-deadlines), as the real core words them
+/// on Thursday at 10:20 - the drawing's list: a lab report late since last
+/// night, an essay due tomorrow by the end of the day, the exam on Saturday
+/// with no tick, and the hostel fee on Monday at 10. The DBMS assignment,
+/// placed today, says its own due time on its row and is not here.
+List<Map<String, Object?>> dueSoonAnswer() => <Map<String, Object?>>[
+  <String, Object?>{
+    'task': 't-lab',
+    'title': 'Lab report',
+    'due_ms': DateTime(2026, 12, 9, 23, 59).millisecondsSinceEpoch,
+    'when': 'Yesterday',
+    'said': 'Was due yesterday',
+    'overdue': true,
+    'fill': 'deadline',
+    'fill_word': 'Deadline',
+    'long': 'Was due yesterday',
+    'from': 'Your list',
+    'reminds': null,
+  },
+  <String, Object?>{
+    'task': 't-essay',
+    'title': 'Essay draft',
+    'due_ms': DateTime(2026, 12, 11, 23, 59).millisecondsSinceEpoch,
+    'when': 'Tomorrow',
+    'said': 'By the end of the day',
+    'overdue': false,
+    'fill': 'deadline',
+    'fill_word': 'Deadline',
+    'long': 'Due tomorrow, by the end of the day',
+    'from': 'From a note',
+    'reminds': 'Reminders tonight at 8:00 pm and tomorrow at 9:00 am',
+  },
+  <String, Object?>{
+    'task': null,
+    'title': 'GMAT',
+    'due_ms': DateTime(2026, 12, 12).millisecondsSinceEpoch,
+    'when': 'Sat',
+    'said': 'Your exam',
+    'overdue': false,
+    'fill': 'deadline',
+    'fill_word': 'Deadline',
+    'long': 'Your exam is on Saturday',
+    'from': null,
+    'reminds': null,
+  },
+  <String, Object?>{
+    'task': 't-fee',
+    'title': 'Pay the hostel fee',
+    'due_ms': DateTime(2026, 12, 14, 10).millisecondsSinceEpoch,
+    'when': 'Mon 10:00',
+    'said': 'Due 10:00 am',
+    'overdue': false,
+    'fill': 'deadline',
+    'fill_word': 'Deadline',
+    'long': 'Due Monday at 10:00 am',
+    'from': 'Your list',
+    'reminds': 'Reminders Sunday at 8:00 pm and Monday at 9:00 am',
+  },
+];
+
 /// `brain_day` at 10:20, in its own field names.
-String dayAnswer({List<Map<String, Object?>>? earlier}) =>
-    jsonEncode(<String, Object?>{
-      'wake': 420,
-      'bed': 1380,
-      'focus': false,
-      'said': '3 things today, about 2 hours.',
-      'quiet': false,
-      'minutes': 80,
-      'can_wait': <Object?>[],
-      'can_wait_said': null,
-      'rule_said': null,
-      'nudges': <Object?>[],
-      'blocks': <Object?>[
-        dayBlock(
-          kind: 'review',
-          h: 10,
-          m: 15,
-          minutes: 20,
-          title: 'Ratios review',
-          why: '5 cards, about 8 minutes.',
-          fill: 'study',
-          fillWord: 'Study',
-        ),
-        // Not begun at 10:20, so the core gives it no tick yet: a class is
-        // marked once it has begun.
-        dayBlock(
-          kind: 'class',
-          h: 11,
-          minutes: 60,
-          title: 'Physics',
-          course: 'phys',
-          fill: 'class',
-          fillWord: 'Class',
-        ),
-        dayBlock(
-          kind: 'task',
-          h: 15,
-          minutes: 60,
-          title: 'DBMS assignment',
-          task: 't-dbms',
-          fill: 'deadline',
-          fillWord: 'Due today',
-          tick: 'task_done',
-        ),
-      ],
-      'said_from': <Object?>[
+String dayAnswer({
+  List<Map<String, Object?>>? earlier,
+  List<Map<String, Object?>>? dueSoon,
+}) => jsonEncode(<String, Object?>{
+  'wake': 420,
+  'bed': 1380,
+  'focus': false,
+  'said': '3 things today, about 2 hours.',
+  'quiet': false,
+  'minutes': 80,
+  'can_wait': <Object?>[],
+  'can_wait_said': null,
+  'rule_said': null,
+  'nudges': <Object?>[],
+  'blocks': <Object?>[
+    dayBlock(
+      kind: 'review',
+      h: 10,
+      m: 15,
+      minutes: 20,
+      title: 'Ratios review',
+      why: '5 cards, about 8 minutes.',
+      fill: 'study',
+      fillWord: 'Study',
+    ),
+    // Not begun at 10:20, so the core gives it no tick yet: a class is
+    // marked once it has begun.
+    dayBlock(
+      kind: 'class',
+      h: 11,
+      minutes: 60,
+      title: 'Physics',
+      course: 'phys',
+      fill: 'class',
+      fillWord: 'Class',
+    ),
+    dayBlock(
+      kind: 'task',
+      h: 15,
+      minutes: 60,
+      title: 'DBMS assignment',
+      task: 't-dbms',
+      fill: 'deadline',
+      fillWord: 'Due today',
+      tick: 'task_done',
+    ),
+  ],
+  'said_from': <Object?>[
+    <String, Object?>{
+      'from_ms': dayAt(10, 15),
+      'said': 'Ratios review now, then Physics at 11.',
+    },
+    <String, Object?>{
+      'from_ms': dayAt(10, 35),
+      'said': 'Physics at 11, then the DBMS assignment.',
+    },
+  ],
+  'free': <Object?>[
+    <String, Object?>{
+      'from_ms': dayAt(12),
+      'until_ms': dayAt(15),
+      'said': 'Free until 3:00',
+    },
+  ],
+  'earlier':
+      earlier ??
+      <Object?>[
         <String, Object?>{
-          'from_ms': dayAt(10, 15),
-          'said': 'Ratios review now, then Physics at 11.',
+          ...dayBlock(
+            kind: 'exercise',
+            h: 7,
+            minutes: 45,
+            title: 'Gym',
+            fill: 'exercise',
+            fillWord: 'Exercise',
+            tick: 'exercise_logged',
+          ),
+          'mark': 'done',
+          'untick': false,
         },
         <String, Object?>{
-          'from_ms': dayAt(10, 35),
-          'said': 'Physics at 11, then the DBMS assignment.',
+          ...dayBlock(
+            kind: 'class',
+            h: 8,
+            minutes: 60,
+            title: 'Maths',
+            course: 'maths',
+            fill: 'class',
+            fillWord: 'Class',
+            tick: 'class_marked',
+          ),
+          'mark': 'asked',
+          'untick': false,
         },
-      ],
-      'free': <Object?>[
         <String, Object?>{
-          'from_ms': dayAt(12),
-          'until_ms': dayAt(15),
-          'said': 'Free until 3:00',
+          ...dayBlock(
+            kind: 'task',
+            h: 9,
+            minutes: 15,
+            title: 'Call the bank',
+            task: 't-bank',
+            fill: 'personal',
+            fillWord: 'Personal',
+            tick: 'task_done',
+          ),
+          'mark': 'done',
+          'untick': true,
         },
       ],
-      'earlier':
-          earlier ??
-          <Object?>[
-            <String, Object?>{
-              ...dayBlock(
-                kind: 'exercise',
-                h: 7,
-                minutes: 45,
-                title: 'Gym',
-                fill: 'exercise',
-                fillWord: 'Exercise',
-                tick: 'exercise_logged',
-              ),
-              'mark': 'done',
-              'untick': false,
-            },
-            <String, Object?>{
-              ...dayBlock(
-                kind: 'class',
-                h: 8,
-                minutes: 60,
-                title: 'Maths',
-                course: 'maths',
-                fill: 'class',
-                fillWord: 'Class',
-                tick: 'class_marked',
-              ),
-              'mark': 'asked',
-              'untick': false,
-            },
-            <String, Object?>{
-              ...dayBlock(
-                kind: 'task',
-                h: 9,
-                minutes: 15,
-                title: 'Call the bank',
-                task: 't-bank',
-                fill: 'personal',
-                fillWord: 'Personal',
-                tick: 'task_done',
-              ),
-              'mark': 'done',
-              'untick': true,
-            },
-          ],
-    });
+  'due_soon': dueSoon ?? dueSoonAnswer(),
+});
 
 /// `brain_day_with` for a working day at 10:20 (ADR-0192), as the real core
 /// answered it on 6 Dec 2026: work hours Thursday 9 to 6, the calendar and
