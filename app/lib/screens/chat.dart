@@ -1,51 +1,35 @@
-/// Ask: what do you want to know, or get done?
+/// What Ask answers with: the thread of things asked, and the cards that
+/// show what the core said - an answer about the day, a change offered, a
+/// job done as far as this phone can, a line for To do.
 ///
-/// The third destination since 5 Nov 2026, in the place the Atlas had
-/// (ADR-0150; the Atlas is a button on Path now). The owner: *"keep the chat
-/// window / option wherever it should be and one in place of atlas"*.
-///
-/// ## The core answers, on this phone
-///
-/// Every answer here is one the core already gives somewhere else, put in one
-/// place a reader can type into. Nothing is decided on this screen; it shows
-/// what the core said and leaves out what it did not:
+/// Ask was a destination from 5 Nov 2026 (ADR-0150); the + Ask sheet
+/// (`sheets/plus.dart`, ADR-0191) replaced the screen, and ADR-0197 deleted
+/// it. What is left here is what + Ask shows after Go:
 ///
 /// - **Something to do** - *remind me to call Asha at 6* - is read by the
 ///   core (`intentionRead`, ADR-0116) and offered as a line for To do,
 ///   written only on *Add* (rule 4: nothing recorded without a tap).
+/// - **A question about the day** is answered by the core (ADR-0163), with a
+///   link to where it is seen whole (`placeOf`, keyed by the core's place
+///   word since ADR-0197).
 /// - **A question** is answered from what the reader kept (`ask`, ADR-0129),
 ///   cited, with *Word this with your AI* when they allowed it (ADR-0143).
-/// - **Words that name a concept** open that concept, where its own AI row
-///   explains it another way (ADR-0070, ADR-0147).
-/// - **A job** - *email my professor that I'll miss class tomorrow*,
-///   *schedule coffee with Max on Friday at 4*, *plan my week* - is done as
-///   far as this phone can do it (ADR-0157): the draft written, the event
-///   worked out, the day planned, with the steps it took listed after the
-///   fact. Nothing leaves the phone from here: *Open in email* and *Send*
-///   hand the words to the reader's own apps, *Add to calendar* to the
-///   calendar's own new-event screen.
-/// - **Anything else** is searched in what they wrote and kept.
+/// - **A job** - *email my professor that I'll miss class tomorrow* - is
+///   done as far as this phone can do it (ADR-0157), the steps listed after
+///   the fact. Nothing leaves the phone from here.
+/// - **Words that name a concept** open that concept (ADR-0070, ADR-0147).
+/// - **Anything else** is searched in what they wrote and kept; once the
+///   reader downloaded the phone's own small model (ADR-0180), it reads a
+///   sentence nothing above answered, and *Read as "..."* says so.
 ///
-/// No model off the phone is asked anything without a tap. **The phone's own
-/// small model** (ADR-0180), once the reader chose to download it, reads a
-/// sentence nothing above answered and names one action; the core finds what
-/// it names and offers exactly what the rules would, and *Read as "..."*
-/// says whose reading it was. Which hosted model answers - Saekhi Horizon or
-/// the reader's key - is the owner's open question (`q-horizon-model`), and
-/// this screen does not change with the answer.
-///
-/// ## What it does not keep
-///
-/// The conversation lives while the app does, and is not written anywhere:
-/// what was asked is not a fact about what the reader knows, and keeping it
-/// would need its own op and its own consent. What *Add* puts on the list is
-/// kept, as every task is.
+/// The thread lives while the sheet does, and is written nowhere: what was
+/// asked is not a fact about what the reader knows. What *Add* puts in To do
+/// is kept, as every task is.
 library;
 
 import 'dart:async';
 
-import 'package:flutter/services.dart'
-    show Clipboard, ClipboardData, TextCapitalization, TextInputAction;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -54,21 +38,17 @@ import '../core/messages.dart';
 import '../core/calendar.dart';
 import '../core/asking.dart';
 import '../core/view.dart';
-import '../core/speech.dart';
 import '../core/understanding.dart';
 import '../core/when.dart';
 import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
-import '../design/hue.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
-import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
-import '../design/zone.dart';
 import '../shell/shell.dart';
 import '../sheets/concept.dart';
 import '../sheets/life.dart' show Act;
@@ -77,264 +57,6 @@ import '../sheets/tasks.dart' show intentionSaid;
 import 'desk.dart' show FoundList, KeptAnswer;
 
 export '../core/asking.dart' show Answerer, Exchange;
-
-/// The destination.
-class AskScreen extends StatefulWidget {
-  const AskScreen({
-    super.key,
-    required this.view,
-    this.answer,
-    this.add,
-    this.doDeed,
-    this.understand,
-    this.doors,
-    this.autofocus = false,
-    this.focusWhen,
-  });
-
-  final CoreView view;
-
-  /// The core, by default; a test gives literal answers.
-  final Answerer? answer;
-
-  /// Puts a line on the list and answers the task's id; the core by default.
-  final String? Function(String said, DateTime at)? add;
-
-  /// Makes an offered change (ADR-0165); the core by default, which appends
-  /// the offer's op. A test records the tap instead.
-  final void Function(Deed deed)? doDeed;
-
-  /// The phone's own model and the core's answer to its reading (ADR-0180),
-  /// for words the rules found nothing in; the phone's model and the core by
-  /// default, when the model is on the phone. A test gives literal answers.
-  final Future<Understood?> Function(String said)? understand;
-
-  /// The Atlas and Review, which only the app's root can open. With them,
-  /// Ask offers the places in the app the words name (ADR-0155); without
-  /// them (a test that does not ask for it), it offers none.
-  final RootDoors? doors;
-
-  /// Whether the keyboard comes up at once: true when Ask is opened from
-  /// Today's box, where the tap was the reader saying they want to type.
-  final bool autofocus;
-
-  /// The box takes focus each time this notifies: Ask is a tab, built once
-  /// and kept, so [autofocus] covers only the first visit. Today's box fires
-  /// it after switching here (R0).
-  final Listenable? focusWhen;
-
-  @override
-  State<AskScreen> createState() => _AskScreenState();
-}
-
-class _AskScreenState extends State<AskScreen> with AskingThread<AskScreen> {
-  final TextEditingController _words = TextEditingController();
-  final ScrollController _scroll = ScrollController();
-
-  @override
-  Answerer? get givenAnswer => widget.answer;
-  @override
-  String? Function(String said, DateTime at)? get givenAdd => widget.add;
-  @override
-  void Function(Deed deed)? get givenDeed => widget.doDeed;
-  @override
-  Future<Understood?> Function(String said)? get givenUnderstand =>
-      widget.understand;
-
-  /// The microphone in the box (ADR-0186): hold, speak, let go, and what was
-  /// said is asked. Ask writes nothing on its own - every answer is an offer
-  /// for a tap - so a spoken question is sent the moment it is heard.
-  final Dictation _voice = Dictation();
-
-  /// Whether this phone can listen. False until it says so, and in a test.
-  bool _canHear = false;
-
-  /// Set once a heard sentence has been asked, so a late final result does
-  /// not ask it twice.
-  bool _askedHeard = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // The places the words name follow the typing.
-    _words.addListener(_typed);
-    _voice.addListener(_heard);
-    Dictation.available().then((bool yes) {
-      if (mounted && yes) setState(() => _canHear = true);
-    });
-  }
-
-  void _heard() {
-    if (!mounted) return;
-    switch (_voice.state) {
-      case Dictating.live:
-        if (_voice.said.isNotEmpty) _words.text = _voice.said;
-      case Dictating.heard when !_askedHeard:
-        _askedHeard = true;
-        // Polished by the core: fillers out, "at 4, actually 3" taken as 3.
-        final Brain? brain = CoreHost.maybeActOn(context)?.brain;
-        final String said = brain == null
-            ? _voice.said
-            : parsePolished(brain.polish(_voice.said));
-        _send(said.isEmpty ? _voice.said : said);
-      case Dictating.failed:
-        ShellScope.maybeOf(context)?.say?.call(
-          "Couldn't hear that: ${_voice.failure ?? 'the recogniser stopped'}.",
-        );
-      default:
-        break;
-    }
-    setState(() {});
-  }
-
-  void _listen() {
-    _askedHeard = false;
-    _words.clear();
-    Feel.voice();
-    unawaited(_voice.start());
-  }
-
-  void _typed() {
-    if (mounted) setState(() {});
-  }
-
-  (String, void Function(BuildContext))? _placeOf(Told? told) =>
-      placeOf(told, widget.doors);
-
-  /// Opens a place the words named, and leaves Ask ready for the next thing.
-  void _go(Door door) {
-    _words.clear();
-    door.open(context);
-  }
-
-  @override
-  void dispose() {
-    _voice.removeListener(_heard);
-    _voice.dispose();
-    _words.removeListener(_typed);
-    _words.dispose();
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  void _send([String? typed]) {
-    if (!ask((typed ?? _words.text).trim())) return;
-    setState(_words.clear);
-    // The newest answer is where the eye is going: bring it up, after the
-    // frame that laid it out.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final double end = _scroll.position.maxScrollExtent;
-      if (reduced(context)) {
-        _scroll.jumpTo(end);
-      } else {
-        _scroll.animateTo(end, duration: D.destination, curve: ease);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    final double top = MediaQuery.paddingOf(context).top;
-    // Above the bar, and above the keyboard when it is up: the shell has
-    // put the bar's height into the bottom padding already.
-    final double floor =
-        MediaQuery.viewInsetsOf(context).bottom >
-            MediaQuery.paddingOf(context).bottom
-        ? MediaQuery.viewInsetsOf(context).bottom
-        : MediaQuery.paddingOf(context).bottom;
-
-    return Stack(
-      children: <Widget>[
-        Positioned.fill(
-          child: CustomScrollView(
-            controller: _scroll,
-            physics: const BouncingScrollPhysics(),
-            slivers: <Widget>[
-              SliverToBoxAdapter(
-                child: Measured(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: M.margin,
-                      right: M.margin,
-                      top: top + 18,
-                      // Room for the box to type in, so the last answer is
-                      // never under it.
-                      bottom: floor + M.touch * k + 40,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            'Ask',
-                            style: Typo.hero(context).copyWith(color: p.ink),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'About your day, To do and what you kept - or '
-                          'give it a job. Answered on this phone.',
-                          style: Typo.body.copyWith(color: p.inkSoft),
-                        ),
-                        if (thread.isEmpty) _Tries(onTry: _send),
-                        for (int i = 0; i < thread.length; i++)
-                          SaidCard(
-                            exchange: thread[i],
-                            added: added.contains(i),
-                            onAdd: () => addAt(i),
-                            place: _placeOf(thread[i].told),
-                            did: did.contains(i),
-                            onDo: () => doAt(i),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: floor + 8,
-          child: Measured(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: M.margin),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (widget.doors != null)
-                    _Places(
-                      found: doorsFound(
-                        widget.view,
-                        widget.doors!,
-                        _words.text,
-                      ),
-                      onGo: _go,
-                    ),
-                  _Box(
-                    words: _words,
-                    onSend: _send,
-                    autofocus: widget.autofocus,
-                    focusWhen: widget.focusWhen,
-                    voice: _canHear ? _voice : null,
-                    onListen: _listen,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// The thread of things asked and answered, and the taps on its offers -
 /// Ask's, and the + Ask sheet's after Go (ADR-0191), so the two ask, add and
@@ -497,78 +219,6 @@ mixin AskingThread<T extends StatefulWidget> on State<T> {
               host.act((Brain b) => b.dropTask(task, DateTime.now()));
               undone?.call();
             },
-    );
-  }
-}
-
-/// A few things to try, on a first visit: one of each kind of answer - the
-/// day itself first (ADR-0163), a commitment weighed last (ADR-0173).
-class _Tries extends StatelessWidget {
-  const _Tries({required this.onTry});
-
-  final ValueChanged<String> onTry;
-
-  static const List<String> _tries = <String>[
-    "What's next?",
-    'Remind me to revise for an hour at 7 pm',
-    "Email my professor that I'll miss class tomorrow",
-    'What did I keep about interviews?',
-    'What if I take an internship, weekdays 10 to 6?',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const Heading('Try'),
-          Ledger(
-            children: <Widget>[
-              for (final String t in _tries)
-                _TryRow(words: t, onTap: () => onTry(t)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One thing to try. **The words wrap**: they are what is tapped, so a try
-/// cut to "Remind me to re..." at 200% would be a button nobody can read.
-class _TryRow extends StatelessWidget {
-  const _TryRow({required this.words, required this.onTap});
-
-  final String words;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    return Semantics(
-      button: true,
-      label: 'Ask: $words',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: M.rowMin * k),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(words, style: Typo.body.copyWith(color: p.ink)),
-              ),
-              const SizedBox(width: 12),
-              Glyph(Glyphs.arrow, size: 16 * k, color: p.inkSoft),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1238,159 +888,6 @@ class _AddButton extends StatelessWidget {
             style: weighted(Typo.body, 600).copyWith(color: p.accent),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The box to type in, and the arrow that sends it. At the thumb.
-/// The places in the app the words name, offered above the box as the
-/// reader types (ADR-0155): *gym* offers Classes and gym, *map* the Atlas.
-/// A row each, on one quiet pane; nothing when nothing matches, so a
-/// question is never crowded by guesses.
-class _Places extends StatelessWidget {
-  const _Places({required this.found, required this.onGo});
-
-  final List<Door> found;
-  final ValueChanged<Door> onGo;
-
-  @override
-  Widget build(BuildContext context) {
-    if (found.isEmpty) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Frost(
-        padding: const EdgeInsets.fromLTRB(14, 6, 10, 6),
-        radius: R.button,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 2),
-              child: Text(
-                'Go to',
-                style: Typo.caption.copyWith(color: p.inkSoft),
-              ),
-            ),
-            for (final Door d in found)
-              AppRow(
-                flat: true,
-                leading: HueTile(hue: d.hue, glyph: d.glyph, size: 28),
-                title: d.name,
-                onTap: () => onGo(d),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Box extends StatelessWidget {
-  const _Box({
-    required this.words,
-    required this.onSend,
-    this.autofocus = false,
-    this.focusWhen,
-    this.voice,
-    this.onListen,
-  });
-
-  final TextEditingController words;
-  final VoidCallback onSend;
-  final bool autofocus;
-  final Listenable? focusWhen;
-
-  /// The microphone, where the phone can listen: held, not toggled, so it is
-  /// never left open on a phone put down mid-sentence.
-  final Dictation? voice;
-  final VoidCallback? onListen;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    // The box floats above the bar on the light, so it is a pane of frost
-    // (ADR-0159) - what scrolls behind it is dimmed, never cut off by a
-    // band of solid ground.
-    return Frost(
-      strong: true,
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: <Widget>[
-          Expanded(
-            child: Writing(
-              controller: words,
-              hint: 'Ask, or name a place to go',
-              autofocus: autofocus,
-              focusWhen: focusWhen,
-              action: TextInputAction.send,
-              capitalization: TextCapitalization.sentences,
-              onSubmitted: (_) => onSend(),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Empty, the box offers the microphone; with words, the arrow.
-          if (voice case final Dictation v
-              when words.text.isEmpty || v.state == Dictating.live)
-            Semantics(
-              button: true,
-              label: v.state == Dictating.live
-                  ? 'Listening. Let go to ask'
-                  : 'Hold to speak',
-              excludeSemantics: true,
-              child: Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (_) => onListen?.call(),
-                onPointerUp: (_) => v.stop(),
-                onPointerCancel: (_) => v.cancel(),
-                child: SizedBox(
-                  width: M.touch * k,
-                  height: M.touch * k,
-                  child: Center(
-                    child: AnimatedContainer(
-                      duration: D.pressOut,
-                      curve: ease,
-                      width: (v.state == Dictating.live ? 40 : 30) * k,
-                      height: (v.state == Dictating.live ? 40 : 30) * k,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: v.state == Dictating.live
-                            ? p.accent.withValues(alpha: 0.18)
-                            : const Color(0x00000000),
-                      ),
-                      child: Center(
-                        child: Glyph(
-                          Glyphs.voice,
-                          size: 22 * k,
-                          color: p.accent,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            Semantics(
-              button: true,
-              label: 'Send',
-              excludeSemantics: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: onSend,
-                child: SizedBox(
-                  width: M.touch * k,
-                  height: M.touch * k,
-                  child: Center(
-                    child: Glyph(Glyphs.arrow, size: 22 * k, color: p.accent),
-                  ),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }

@@ -215,6 +215,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Days you mean to work', SettingsGroup.rhythm, 'routine week days'),
       ('How long you can give it', SettingsGroup.rhythm, 'minutes length'),
       ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
+      (
+        'Your rules',
+        SettingsGroup.rhythm,
+        'rules never always keep free plans follow',
+      ),
       ('Sleep', SettingsGroup.signals, 'health connect nights rest'),
       ('Screen time', SettingsGroup.signals, 'usage phone digital wellbeing'),
       (

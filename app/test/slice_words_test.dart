@@ -73,6 +73,8 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     // The one example under the field, as drawn.
     'Remind me to email Prof. Mehta at 6',
     'This phone has no scanner. Choose Photo instead.',
+    // A row of Settings in Go to, read out with its room (ADR-0197).
+    'Go to …, in …',
   },
   'lib/shell/bar.dart': <String>{'Ask, or add anything'},
   // The work-hours sheet (ADR-0192), as drawn and approved on 6 Dec 2026:

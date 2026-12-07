@@ -1171,7 +1171,9 @@ char *brain_job_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 
 /* A question about the reader's own day, answered, or null (ADR-0163):
    {topic: next|today|day|week|due|free|classes|attendance|list|practice|
-   review, said, lines, door: today|week|list|courses|practice|review}.
+   review|goals|money|wait|health|month|what_if, said, lines, door:
+   today|week|list|courses|practice|review|money|letter|health}. The door
+   is a place word a surface maps to a place it can open (ADR-0197).
    Writes nothing and asks no model. */
 char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json, const char *text);

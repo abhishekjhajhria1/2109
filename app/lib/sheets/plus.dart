@@ -374,21 +374,20 @@ class _PlusSheetState extends State<PlusSheet> with AskingThread<PlusSheet> {
           const SizedBox(height: PaperSpace.s5),
           const PaperLabel('Go to', gutter: 0),
           for (final Door d in places)
-            _Place(
-              name: d.name,
-              onTap: () => _thenOpen((BuildContext o) => d.open(o)),
-            ),
+            _Place(name: d.name, room: d.room, onTap: () => _thenOpen(d.open)),
         ],
       ],
     );
   }
 }
 
-/// A place in the app the words named: its name, and a chevron.
+/// A place in the app the words named: its name, for a row of Settings the
+/// room it is in under it (ADR-0197), and a chevron.
 class _Place extends StatelessWidget {
-  const _Place({required this.name, required this.onTap});
+  const _Place({required this.name, required this.onTap, this.room});
 
   final String name;
+  final String? room;
   final VoidCallback onTap;
 
   @override
@@ -396,17 +395,30 @@ class _Place extends StatelessWidget {
     final Paper p = Paper.of(context);
     return PaperPress(
       onTap: onTap,
-      label: 'Go to $name',
+      label: room == null ? 'Go to $name' : 'Go to $name, in $room',
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(
           children: <Widget>[
             Expanded(
-              child: Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: PaperType.body.copyWith(color: p.ink),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PaperType.body.copyWith(color: p.ink),
+                  ),
+                  if (room != null)
+                    Text(
+                      room!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PaperType.small.copyWith(color: p.inkSoft),
+                    ),
+                ],
               ),
             ),
             PenView(PenMarks.chevron, size: 20, color: p.inkFaint),
