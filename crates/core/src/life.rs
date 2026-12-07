@@ -1147,6 +1147,8 @@ pub fn reminds_said(rings: &[Timestamp], now: Now, offset: i16) -> Option<String
             let on = match day - today {
                 0 if minute >= 17 * 60 => "tonight".to_owned(),
                 0 => "today".to_owned(),
+                // An evening ring moved past midnight by a late shift.
+                1 if minute < 5 * 60 => "tonight".to_owned(),
                 1 => "tomorrow".to_owned(),
                 _ => weekday_name(weekday_of(day)).to_owned(),
             };
@@ -1175,14 +1177,18 @@ pub fn due_soon(
         0 => "Today".to_owned(),
         1 => "Tomorrow".to_owned(),
         -1 => "Yesterday".to_owned(),
-        d if (-6..0).contains(&d) || (2..=CANT_MISS_DAYS).contains(&d) => {
+        d if (-6..0).contains(&d) || (2..CANT_MISS_DAYS).contains(&d) => {
             DAYS[weekday_of(day)].to_owned()
         }
+        // A week out falls on today's weekday: never a bare `Thu` on a
+        // Thursday.
+        CANT_MISS_DAYS => format!("Next {}", DAYS[weekday_of(day)]),
         _ => "Overdue".to_owned(),
     };
     let long_day = |day: i64| match day - today {
         0 => "today".to_owned(),
         1 => "tomorrow".to_owned(),
+        CANT_MISS_DAYS => format!("next {}", weekday_name(weekday_of(day))),
         _ => weekday_name(weekday_of(day)).to_owned(),
     };
     let mut items: Vec<DueSoon> = cant_miss(open, now, offset)
@@ -1235,7 +1241,7 @@ pub fn due_soon(
                 _ => (name, "Your exam".to_owned()),
             };
             let long = match day - today {
-                0 | 1 => format!("Your exam is {}", long_day(day)),
+                0 | 1 | CANT_MISS_DAYS => format!("Your exam is {}", long_day(day)),
                 _ => format!("Your exam is on {}", long_day(day)),
             };
             items.push(DueSoon {
@@ -1514,6 +1520,12 @@ mod tests {
         );
         assert!(!today[0].overdue, "the exam is today, not late");
         assert_eq!(today[0].long, "Your exam is today");
+        let week = due_soon(&[], &none, Some((at(THURSDAY + 7, 0), "CAT".into())), now, IST);
+        assert_eq!(
+            (week[0].when.as_str(), week[0].long.as_str()),
+            ("Next Thu", "Your exam is next Thursday"),
+            "a week out is not today's weekday said bare"
+        );
     }
 
     #[test]
@@ -1543,6 +1555,11 @@ mod tests {
             )
             .as_deref(),
             Some("Reminders today at 3:00 pm, Saturday at 8:00 pm and Sunday at 9:00 am")
+        );
+        assert_eq!(
+            reminds_said(&[at(THURSDAY + 1, 30)], now, IST).as_deref(),
+            Some("Reminder tonight at 12:30 am"),
+            "an evening ring a late shift moved past midnight is still tonight"
         );
     }
 

@@ -1525,6 +1525,9 @@ pub const DEADLINE_MORNING: i64 = crate::intentions::MORNING_MINUTES as i64;
 /// work; on a later day it keeps eight o'clock, as later days keep the
 /// reader's usual hours (ADR-0189), and is moved when that day is planned.
 /// Neither ever rings in the reader's sleep hours, nor after the deadline.
+/// An evening ring whose time has already gone is not moved on to now: a
+/// deadline added at half past nine for tomorrow was just said, and the
+/// morning ring is its reminder.
 fn deadline_reminders(
     known: &Known<'_>,
     taken: &[(i64, i64)],
@@ -1628,11 +1631,27 @@ fn owed_why(task: &Task, now_ms: i64, today: i64, offset: i64) -> String {
     let minutes = i16::try_from(offset / MINUTE).unwrap_or(0);
     let minute = |at: Timestamp| crate::life::due_minute(at, minutes);
     match task.due {
-        // The time it is due by, when one was said: "Due 5:00 pm".
-        Some(due) if due.as_millis() > now_ms => match minute(due) {
-            Some(m) => format!("Due {}", crate::life::clock(m)),
-            None => "Due today".to_owned(),
-        },
+        // The time it is due by, when one was said: "Due 5:00 pm". A task
+        // owed because its own time has passed can be due on a later day,
+        // and then says which: "Due Friday at 5:00 pm".
+        Some(due) if due.as_millis() > now_ms => {
+            let ahead = -days_ago(due);
+            let on = match ahead {
+                0 => None,
+                1 => Some("tomorrow".to_owned()),
+                2..=6 => Some(
+                    crate::butler::weekday_name(crate::butler::weekday_of(today + ahead))
+                        .to_owned(),
+                ),
+                _ => Some(crate::butler::date_words(today + ahead)),
+            };
+            match (on, minute(due)) {
+                (None, Some(m)) => format!("Due {}", crate::life::clock(m)),
+                (None, None) => "Due today".to_owned(),
+                (Some(on), Some(m)) => format!("Due {on} at {}", crate::life::clock(m)),
+                (Some(on), None) => format!("Due {on}"),
+            }
+        }
         Some(due) => match days_ago(due) {
             d if d <= 0 => match minute(due) {
                 Some(m) => format!("Was due at {}", crate::life::clock(m)),
@@ -3679,5 +3698,23 @@ mod tests {
         let rings: Vec<(i64, i64)> =
             reminded(&day, "essay").iter().map(|r| (r.0, r.1)).collect();
         assert_eq!(rings, vec![(1, 9 * 60)]);
+    }
+
+    #[test]
+    fn a_task_owed_from_an_earlier_day_says_which_day_it_is_due() {
+        let tasks = [task(
+            "form",
+            Some(local(WEDNESDAY + 2, 17, 0)),
+            Some(local(WEDNESDAY - 1, 9, 0)),
+            Some(30),
+        )];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let row = day
+            .blocks
+            .iter()
+            .find(|b| b.task.as_ref().is_some_and(|t| t.as_str() == "form"))
+            .expect("meant for yesterday, so owed today");
+        assert_eq!(row.why, "Due Friday at 5:00 pm", "not a time that reads as today");
     }
 }

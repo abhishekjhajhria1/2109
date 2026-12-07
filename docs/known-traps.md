@@ -3293,6 +3293,12 @@ today's blocks and work, and 9:00 or waking on the day (`deadline_reminders`
 in `day.rs`). A `planned` time means the reader's own ring and stops both.
 Writing `planned` for a deadline again (in `Intention::reminder`, a Keep, or
 a sheet) quietly takes the evening ring away from every such task.
+Two gaps are known and left: Ask's reading (`IntentionDto.planned_ms`)
+still names only the morning ring, *Reminds you Fri 9:00 am*, as ADR-0193
+§6 keeps it - true, but silent about the evening one; and a due row's
+*Reminders ...* line is read from every nudge, while the phone sets at most
+56 alarms (ADR-0189), so in a week of more than 56 a far deadline's line can
+promise a ring that is not set.
 **If you change it:** `a_deadline_said_to_ask_is_reminded_the_evening_before_and_the_morning_of`
 (`crates/wire/tests/said_to_do.rs`) and
 `a_deadline_with_its_own_reminder_is_not_reminded_twice` (`day.rs`) fail.
