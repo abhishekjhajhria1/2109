@@ -251,7 +251,7 @@ pub fn read(question: &str) -> Option<Asked> {
         Topic::Attendance
     } else if has("free") && (words.len() <= 2 || any(&["am", "when", "time", "is", "are"])) {
         Topic::Free
-    } else if any(&["class", "classes", "lecture", "lectures"]) {
+    } else if any(&["class", "classes", "lecture", "lectures", "timetable"]) {
         Topic::Classes
     } else if any(&["due", "deadline", "deadlines"]) {
         Topic::Due
@@ -291,7 +291,12 @@ pub fn read(question: &str) -> Option<Asked> {
     } else if says("can wait") || says("what can i skip") || says("too much") {
         Topic::Wait
     } else if says("my list")
+        || says("your list")
         || says("to do list")
+        || says("my to do")
+        || says("in to do")
+        || says("on to do")
+        || text == "to do"
         || says("todo")
         || has("tasks")
         || says("on my plate")
@@ -867,9 +872,9 @@ pub fn attendance(standings: &[Standing], words: &[String]) -> Told {
 /// tasks' titles, soonest first.
 pub fn list(open: &[String]) -> Told {
     let said = match open {
-        [] => "Your list is empty.".to_owned(),
-        [one] => format!("One thing on your list: {one}."),
-        [first, ..] => format!("{} things on your list. First: {first}.", open.len()),
+        [] => "Nothing in To do.".to_owned(),
+        [one] => format!("One thing in To do: {one}."),
+        [first, ..] => format!("{} things in To do. First: {first}.", open.len()),
     };
     let lines = if open.len() > 1 {
         open.iter().take(MOST_LINES).cloned().collect()
@@ -1061,6 +1066,12 @@ mod tests {
             ("how many classes can I miss in physics", Topic::Attendance),
             ("can I bunk chemistry", Topic::Attendance),
             ("What's on my list?", Topic::List),
+            ("what's on my timetable tomorrow", Topic::Classes),
+            ("timetable", Topic::Classes),
+            ("what's in to do", Topic::List),
+            ("to do", Topic::List),
+            ("what is on your list", Topic::List),
+            ("what do I have to do today", Topic::Today),
             ("how much did I practise guitar", Topic::Practice),
             ("how are my goals going", Topic::Goals),
             ("goals", Topic::Goals),
@@ -1255,13 +1266,10 @@ mod tests {
 
     #[test]
     fn the_list_is_counted_and_its_first_thing_named() {
-        assert_eq!(list(&[]).said, "Your list is empty.");
-        assert_eq!(
-            list(&["Pay the fee".to_owned()]).said,
-            "One thing on your list: Pay the fee."
-        );
+        assert_eq!(list(&[]).said, "Nothing in To do.");
+        assert_eq!(list(&["Pay the fee".to_owned()]).said, "One thing in To do: Pay the fee.");
         let told = list(&["Pay the fee".to_owned(), "Lab report".to_owned()]);
-        assert_eq!(told.said, "2 things on your list. First: Pay the fee.");
+        assert_eq!(told.said, "2 things in To do. First: Pay the fee.");
         assert_eq!(told.lines.len(), 2);
     }
 

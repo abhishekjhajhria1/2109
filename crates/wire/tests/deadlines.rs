@@ -91,7 +91,7 @@ fn the_day_carries_what_is_due_this_week_with_its_time_and_the_exam() {
 
     // Its sheet's words (ADR-0193): when, where from, and when it rings.
     assert_eq!(due[1]["long"], "Due Thursday at 10:00 am");
-    assert_eq!(due[1]["from"], "Your list");
+    assert_eq!(due[1]["from"], "To do");
     assert_eq!(due[1]["reminds"], "Reminders Wednesday at 8:00 pm and Thursday at 9:00 am");
     assert_eq!(due[0]["long"], "Your exam is on Wednesday");
     assert!(due[0]["from"].is_null() && due[0]["reminds"].is_null());

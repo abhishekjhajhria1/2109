@@ -52,7 +52,7 @@
 | **M2** | **Ask's Go-to list cut to about 12.** | `AskScreen` in `chat.dart`; the duplicate doors; the extra "Your week" titles |
 | | **One name per thing:** "To do"; "Week" only on Today; "Look back"; "Timetable". These change in core `day.rs:180`, `life.rs:1224`, `about.rs:870`, in Dart and in the widget strings, and Ask still understands the old words. | |
 | | **The haptics map and its switch.** | |
-| | **ADR-0199:** twelve doors and five rooms. | |
+| | **ADR-0197:** thirteen doors, one name per thing, six haptics (built 7 Dec). | |
 | **M3** | Sheet templates, first half: list, form and picker (about 20 sheets) on `showGrown` and the Paper kit | `showSheet`, Frost and HueTile in those files |
 | **M4** | Second half: capture review, report, consent/pairing, full-screen room | `shell/sheet.dart`'s `showSheet`, `showRoom`, the rest of Frost |
 | **M5** | Path and You | GlassPaint; the MovingLight orbs, including the ground at `shell.dart:997`; the Background pref |
@@ -60,7 +60,7 @@
 | | **Review.** | |
 | **M7** | **A 30-second day one**, drawn first for a yes. It ends on the four setups and says, in three lines, what Saekhi does. | scene, sky, Newsreader/Geist with `type.dart` and the font files, the old motion tokens; `hue_fence_test`'s allow-list is emptied and asserted empty |
 | | **Atlas.** | |
-| **M8** | **Widgets: Now, Today, Review, + Ask.** ADR-0197 and ADR-0198. **Review's privacy rule is asked before it is built** (below). | The Landscape/Sky widget (Android and Swift); `glance.dart`'s Dart-chosen "next" (a rule-3 breach) |
+| **M8** | **Widgets: Now, Today, Review, + Ask.** ADR-0198 and ADR-0199. **Review's privacy rule is asked before it is built** (below). | The Landscape/Sky widget (Android and Swift); `glance.dart`'s Dart-chosen "next" (a rule-3 breach) |
 | **M9** | **Widgets: Due, Get back to, This week, Counters (water, spent, practice).** The same names on iPhone. | `CalendarGlance`'s separate copy, now one core answer |
 
 If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no screens.
@@ -114,7 +114,7 @@ If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no
 - **Goldens:** "Just the day" must match the current Today pixel for pixel; the four setups; Edit Today.
 - **New invariant:** Dart never decides whether a section is present.
 
-## Widgets (M8 and M9): ADR-0197 and ADR-0198
+## Widgets (M8 and M9): ADR-0198 and ADR-0199
 **Data:**
 - A new `crates/core/src/home.rs` and wire `home_with(session, now, offset, phone)` build every widget's slice from the same `Plan`, `calendar.rs` and the due cards. It has a C export and a WASM twin.
 - Dart passes the JSON through whole (`Glance.home`, as `Glance.calendar` does today), and each Kotlin provider draws its own slice.
@@ -137,7 +137,7 @@ If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no
 - **This week:** replaces Your days.
 - **Counters:** the core precomputes the next lines, so Kotlin never writes a word.
 
-**ADR-0198, Review:** `glance.dart:17` says no card text goes to the home screen. This is proposed to the founder before M8 is built. The proposal:
+**ADR-0199, Review:** `glance.dart:17` says no card text goes to the home screen. This is proposed to the founder before M8 is built. The proposal:
 - the card is hidden until tapped;
 - home screen only, never the lock screen (`not_keyguard`);
 - it folds away after 30 s;
@@ -146,17 +146,17 @@ If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no
 
 **What waits for M29 (the native read path):** recording at the tap, a re-plan after a widget tick, a midnight refresh with no app open, and iPhone buttons that act (M28).
 
-## The feel (in M2)
-- **One `Feel` class with six kinds:**
-  - **toggle:** `TOGGLE_ON`/`OFF` on API 34+, `CLOCK_TICK` on 33;
-  - **step:** `SEGMENT_TICK`, for Day|Week, setups and grades;
-  - **lift/drop:** `DRAG_START`/`GESTURE_END`;
-  - **kept:** `CONFIRM`, through Flutter's `successNotification`;
-  - **refused:** `REJECT`;
-  - **threshold**, for a back swipe or a sheet dismiss.
-- `queueDone` stays the one strong buzz. Nothing fires on scroll, on open or on arrival.
-- **The switch:** Look and data › Vibration, a `feel` pref in `settings.json`. The phone's own touch-feedback setting still wins.
-- **The platform call:** a `constellation/feel` channel to a small `Feel.kt`, Android only, holding nothing but the call.
+## The feel (in M2, as built: ADR-0197)
+- **One `Feel` class with six moments**, each an Android kind:
+  - **done:** `CONFIRM`, through Flutter's `successNotification` - a tick, a keep, a commit;
+  - **refused:** `REJECT`, through `errorNotification` - the core refusing a write, never a warning;
+  - **toggle:** `TOGGLE_ON`/`OFF` on API 34+, `CLOCK_TICK` on 33 - a switch;
+  - **step:** `SEGMENT_TICK` on API 34+, `CLOCK_TICK` on 33 - Day|Week, setups, pickers, a drag lifting or dropping;
+  - **graded:** `selectionClick` - grading a card;
+  - **finished:** `mediumImpact` - the one stronger buzz, at the end of a review or of the whole day.
+- The first draft's *lift/drop* and *threshold* folded into `step`; nothing fires on scroll, on open or on arrival.
+- **The switch:** Look and voice › Vibration (Look and data from M6), a `feel` pref in `settings.json`. The phone's own touch-feedback setting still wins.
+- **The platform call:** a `constellation/feel` channel to a small `Feel.kt`, Android only, holding nothing but the call; with no handler, `selectionClick`.
 - **Motion still to do:** every sheet on `showGrown` (in M3/M4), a ticked row folding into "Earlier", the reorder lift. A short fade under Reduce Motion.
 - **Tests:** `feel_test` with a fake channel; nothing fires with the switch off; a source scan bans `HapticFeedback.` outside `feel.dart`.
 

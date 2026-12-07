@@ -716,7 +716,7 @@ struct DueSoonDto {
     fill_word: &'static str,
     /// Its sheet's first line: *"Due Friday, by the end of the day"*.
     long: String,
-    /// *"Your list"* or *"From a note"*; null for the exam.
+    /// *"To do"* or *"From a note"*; null for the exam.
     from: Option<&'static str>,
     /// When the phone will ring for it (ADR-0193): *"Reminders tonight at
     /// 8:00 pm and Friday at 9:00 am"*; null when nothing ahead rings.

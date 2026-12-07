@@ -409,9 +409,7 @@ pub fn week(held: WeekHeld) -> Week {
         (false, false, Tone::Warm) => {
             "This week got away from you. What's open is still here.".to_owned()
         }
-        (false, false, Tone::Roast) => {
-            "This week was a write-off. The list remembers.".to_owned()
-        }
+        (false, false, Tone::Roast) => "This week was a write-off. To do remembers.".to_owned(),
         (false, false, Tone::Plain) => {
             "Nothing was done this week. Here is what is still open.".to_owned()
         }

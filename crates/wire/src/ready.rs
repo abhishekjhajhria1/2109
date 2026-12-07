@@ -539,7 +539,7 @@ mod tests {
         let all = ask("how is my attendance");
         assert_eq!(all["lines"].as_array().map(Vec::len), Some(1), "only marked classes");
 
-        assert_eq!(ask("what's on my list?")["said"], "Your list is empty.");
+        assert_eq!(ask("what's on my list?")["said"], "Nothing in To do.");
         assert_eq!(ask("any deadlines?")["said"], "Nothing is due in the next seven days.");
         assert_eq!(ask("what's next?")["topic"], "next");
         assert_eq!(ask("am I free at 9 pm")["topic"], "free");

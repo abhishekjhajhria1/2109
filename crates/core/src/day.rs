@@ -170,14 +170,14 @@ impl Block {
     /// says "Promised in Slack". `from_note` says a task came from a note.
     pub fn source(&self, from_note: bool) -> Option<&'static str> {
         match self.kind {
-            BlockKind::Class => Some("Your timetable"),
-            BlockKind::Exercise => Some("Your gym plan"),
+            BlockKind::Class => Some("Timetable"),
+            BlockKind::Exercise => Some("Timetable"),
             BlockKind::Busy => Some("Your calendar"),
             BlockKind::Review => Some("Cards due"),
             BlockKind::Learn => Some("Your path"),
             BlockKind::Task if self.chosen => Some("At the time you set"),
             BlockKind::Task if from_note => Some("From a note"),
-            BlockKind::Task => Some("Your list"),
+            BlockKind::Task => Some("To do"),
             BlockKind::Practice => Some("Your practice plan"),
             BlockKind::Rest | BlockKind::Break => None,
         }

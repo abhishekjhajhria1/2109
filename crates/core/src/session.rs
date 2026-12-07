@@ -2628,16 +2628,16 @@ impl Session {
                 let task = open[found];
                 Some(if dropping {
                     Proposed {
-                        said: format!("Take {} off your list?", quoted(&task.title)),
+                        said: format!("Take {} off To do?", quoted(&task.title)),
                         go: "Take it off",
-                        done: "Taken off your list.",
+                        done: "Taken off To do.",
                         kind: OpKind::TaskDropped { task: task.task.clone() },
                     }
                 } else {
                     Proposed {
                         said: format!("Mark {} as done?", quoted(&task.title)),
                         go: "Mark done",
-                        done: "Done. It is off your list.",
+                        done: "Done. It is off To do.",
                         kind: OpKind::TaskDone { task: task.task.clone(), done: true },
                     }
                 })

@@ -1121,7 +1121,7 @@ pub struct DueSoon {
     /// Its sheet's first line: `Due Friday, by the end of the day`, `Due
     /// tomorrow at 5:00 pm`, `Was due yesterday`, `Your exam is on Saturday`.
     pub long: String,
-    /// Where it came from: `Your list` or `From a note`, as a day row says
+    /// Where it came from: `To do` or `From a note`, as a day row says
     /// it; `None` for the exam.
     pub from: Option<&'static str>,
     /// When the phone will ring for it (ADR-0193): `Reminders tonight at
@@ -1221,7 +1221,7 @@ pub fn due_soon(
             };
             let from_note = open.iter().any(|t| t.task == c.task && t.source.is_some());
             DueSoon {
-                from: Some(if from_note { "From a note" } else { "Your list" }),
+                from: Some(if from_note { "From a note" } else { "To do" }),
                 task: Some(c.task),
                 title: c.title,
                 due: c.due,
@@ -1482,7 +1482,7 @@ mod tests {
                 "Due Monday at 10:00 am",
             ]
         );
-        assert_eq!(due[1].from, Some("Your list"));
+        assert_eq!(due[1].from, Some("To do"));
         assert_eq!(due[2].from, None, "the exam came from no list");
         assert!(due.iter().all(|d| d.reminds.is_none()), "the session fills it in");
         assert!(due[0].overdue && !due[1].overdue);

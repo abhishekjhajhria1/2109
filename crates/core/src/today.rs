@@ -831,7 +831,7 @@ mod tests {
             said: "Due 5:00 pm".to_owned(),
             overdue: false,
             long: long.to_owned(),
-            from: Some("Your list"),
+            from: Some("To do"),
             reminds: None,
         }
     }

@@ -194,7 +194,7 @@ pub(crate) struct IntentionDto {
     /// `Today, 6:00 pm`, `By Friday`. Null when no day or time was said.
     /// Not `line`: a note's row flattens this beside its own `line`.
     when: Option<String>,
-    /// The one button that keeps it: `Add to your list`.
+    /// The one button that keeps it: `Add to To do`.
     go: &'static str,
 }
 
@@ -209,7 +209,7 @@ impl IntentionDto {
             deadline: intention.deadline,
             marked: intention.marked,
             when: intention.when_said(now),
-            go: "Add to your list",
+            go: "Add to To do",
         }
     }
 }

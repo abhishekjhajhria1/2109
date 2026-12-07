@@ -192,8 +192,8 @@ pub fn write(record: &Record<'_>, now: Now, offset: i16, which: Month) -> Letter
     let done = record.done.iter().filter(|at| within(**at)).count();
     match done {
         0 => {}
-        1 => lines.push("You finished 1 thing on your list.".to_owned()),
-        n => lines.push(format!("You finished {n} things on your list.")),
+        1 => lines.push("You finished 1 thing in To do.".to_owned()),
+        n => lines.push(format!("You finished {n} things in To do.")),
     }
 
     // ---- money ----
@@ -382,7 +382,7 @@ mod tests {
                 "You worked out 2 times, 1 h 45 min in all.".to_owned(),
                 "You logged water on 2 days, about 7 glasses a day.".to_owned(),
                 "You kept 2 things worth coming back to.".to_owned(),
-                "You finished 2 things on your list.".to_owned(),
+                "You finished 2 things in To do.".to_owned(),
                 "You logged ₹120 of spending, most of it on food.".to_owned(),
                 "Across your classes, 1 of 1 attended so far.".to_owned(),
             ]
@@ -430,7 +430,7 @@ mod tests {
         r.kept.clear();
         let letter = write(&r, Now::at(at(day(2026, 1, 3), 12)), 0, Month::Last);
         assert_eq!(letter.month, "December");
-        assert_eq!(letter.lines, vec!["You finished 1 thing on your list.".to_owned()]);
+        assert_eq!(letter.lines, vec!["You finished 1 thing in To do.".to_owned()]);
         assert_eq!(letter.closing, "January is blank. Make it interesting.");
     }
 }

@@ -76,7 +76,7 @@ fn the_reading_says_when_and_its_one_button_in_the_cores_words() {
     // sentence of its own.
     let call = read("remind me to call Mum tomorrow at 6 pm");
     assert_eq!(call["when"], "Tomorrow, 6:00 pm");
-    assert_eq!(call["go"], "Add to your list");
+    assert_eq!(call["go"], "Add to To do");
     assert_eq!(read("submit the form by Friday")["when"], "By Friday");
     assert!(read("Call the bank")["when"].is_null(), "no day said, no when");
 }

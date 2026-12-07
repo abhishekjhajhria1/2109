@@ -321,7 +321,7 @@ pub fn offers(inputs: &Inputs<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Off
                 Some(when) => format!("From {from}: {when}."),
                 None => format!("From {from}."),
             },
-            go: "Add to my list",
+            go: "Add to To do",
             other: None,
             kind: Kind::NoteLine {
                 note: page.note.clone(),
