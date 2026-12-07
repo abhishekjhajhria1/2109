@@ -186,3 +186,70 @@ fn the_task_list_offers_only_what_was_written_lately() {
     assert_eq!(in_notes(&session, "", MONDAY + 15.0 * 24.0 * HOUR)["total"], 0);
     assert_eq!(in_notes(&session, "n-1", MONDAY + 15.0 * 24.0 * HOUR)["total"], 1);
 }
+
+/// ADR-0193: a deadline said to Ask is written with no time to ring, so the
+/// core rings for it the evening before and the morning of; a time the
+/// reader gave is theirs and rings once.
+#[test]
+fn a_deadline_said_to_ask_is_reminded_the_evening_before_and_the_morning_of() {
+    let mut session = Session::new();
+    let op = brain_wire::intentions::intention_task_op(
+        "op-1",
+        MONDAY,
+        "form",
+        "submit the form by Friday",
+        IST,
+    )
+    .expect("an intention");
+    record(&mut session, &op);
+
+    let tasks = json(&brain_wire::tasks::tasks(&session).expect("tasks"));
+    let form = &tasks["open"][0];
+    assert!(form["due_ms"].as_f64().is_some(), "{form}");
+    assert!(form["planned_ms"].is_null(), "no ring of its own: {form}");
+
+    let rings = |session: &Session| -> Vec<(f64, String)> {
+        let day = json(&brain_wire::tasks::day(session, MONDAY, IST, "[]", -1).expect("day"));
+        day["nudges"]
+            .as_array()
+            .expect("nudges")
+            .iter()
+            .filter(|nudge| nudge["task"] == "form")
+            .map(|nudge| {
+                (
+                    nudge["at_ms"].as_f64().unwrap() - MONDAY,
+                    nudge["title"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    };
+    // Monday ten in the morning, so Thursday at eight in the evening is 82
+    // hours away and Friday at nine is 95.
+    assert_eq!(
+        rings(&session),
+        vec![
+            (82.0 * HOUR, "Submit the form is due tomorrow".to_owned()),
+            (95.0 * HOUR, "Submit the form is due today".to_owned()),
+        ]
+    );
+
+    // Done, and nothing rings for it.
+    record(
+        &mut session,
+        &brain_wire::tasks::task_done_op("op-2", MONDAY + HOUR, "form", true).expect("op"),
+    );
+    assert!(rings(&session).is_empty(), "a done task is not reminded");
+
+    // A day said without a deadline word keeps the one ring Ask gave it.
+    let mut other = Session::new();
+    let op = brain_wire::intentions::intention_task_op(
+        "op-1",
+        MONDAY,
+        "form",
+        "call the bank Wednesday",
+        IST,
+    )
+    .expect("an intention");
+    record(&mut other, &op);
+    assert_eq!(rings(&other).len(), 1, "{:?}", rings(&other));
+}

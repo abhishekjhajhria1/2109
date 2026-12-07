@@ -551,8 +551,22 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         return Plan {
             said: Some(late(tone)),
             quiet: true,
-            // Tonight is over, and tomorrow's times still ring (ADR-0189).
-            nudges: ahead(known, today, offset, utc_offset_minutes),
+            // Tonight is over, and tomorrow's times still ring (ADR-0189),
+            // with the reminders before a deadline (ADR-0193).
+            nudges: {
+                let mut nudges = ahead(known, today, offset, utc_offset_minutes);
+                nudges.extend(deadline_reminders(
+                    known,
+                    &[],
+                    now_ms,
+                    quiet_from,
+                    today,
+                    offset,
+                    utc_offset_minutes,
+                ));
+                nudges.sort_by_key(|nudge| nudge.at);
+                nudges
+            },
             quiet_from: Some(Timestamp::from_millis(quiet_from)),
             wake: known.sleep.wake,
             bed: known.sleep.bed,
@@ -1128,6 +1142,23 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     // The times the reader gave tasks on the days after today (ADR-0189):
     // the phone rings what it was handed, whether or not the app is opened.
     nudges.extend(ahead(known, today, offset, utc_offset_minutes));
+    // The evening before a deadline and the morning of (ADR-0193), the
+    // evening one in today's free time: past every block and stretch of work.
+    let mut taken: Vec<(i64, i64)> = blocks
+        .iter()
+        .map(|b| (b.starts.as_millis(), b.ends().as_millis()))
+        .chain(known.work_hours.iter().map(|w| (w.starts.as_millis(), w.ends.as_millis())))
+        .collect();
+    taken.sort_unstable();
+    nudges.extend(deadline_reminders(
+        known,
+        &taken,
+        now_ms,
+        quiet_from,
+        today,
+        offset,
+        utc_offset_minutes,
+    ));
     nudges.sort_by_key(|nudge| nudge.at);
 
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
@@ -1471,6 +1502,96 @@ fn ahead(known: &Known<'_>, today: i64, offset: i64, utc_offset_minutes: i16) ->
             minutes: None,
         })
         .collect();
+    out.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.task.cmp(&b.task)));
+    out
+}
+
+/// Where the evening reminder before a deadline aims (ADR-0193): eight in
+/// the evening, moved on past anything the day holds then.
+pub const DEADLINE_EVENING: i64 = 20 * 60;
+
+/// The morning reminder on a deadline's day (ADR-0193): nine, as + Ask's
+/// own morning is, or the reader's waking if that is later.
+pub const DEADLINE_MORNING: i64 = crate::intentions::MORNING_MINUTES as i64;
+
+/// The two reminders a deadline gets (ADR-0193): the evening before, in the
+/// reader's free time, and the morning of - for every open task with a due
+/// time and no reminder time of its own, on today and the [`AHEAD_DAYS`]
+/// after it. A task with a `planned` time keeps that one ring and gets none
+/// of these; a done task is not open, so nothing is left to ring.
+///
+/// Free time is read from what the core knows of the day: on today, the
+/// evening ring moves past every block the plan holds and every stretch of
+/// work; on a later day it keeps eight o'clock, as later days keep the
+/// reader's usual hours (ADR-0189), and is moved when that day is planned.
+/// Neither ever rings in the reader's sleep hours, nor after the deadline.
+fn deadline_reminders(
+    known: &Known<'_>,
+    taken: &[(i64, i64)],
+    now_ms: i64,
+    quiet_tonight: i64,
+    today: i64,
+    offset: i64,
+    utc_offset_minutes: i16,
+) -> Vec<Nudge> {
+    let mut out: Vec<Nudge> = Vec::new();
+    for task in known.tasks.iter().filter(|t| t.planned.is_none()) {
+        let Some(due) = task.due else { continue };
+        let due_ms = due.as_millis();
+        let due_day = (due_ms + offset).div_euclid(DAY_MS);
+        let by = match crate::life::due_minute(due, utc_offset_minutes) {
+            Some(minute) => format!("At {}.", crate::life::clock(minute)),
+            None => "By the end of the day.".to_owned(),
+        };
+        let in_reach = |day: i64| (today..=today + AHEAD_DAYS).contains(&day);
+        let mut ring = |at: i64, title: String| {
+            if at > now_ms && at < due_ms {
+                let at = Timestamp::from_millis(at);
+                out.push(Nudge {
+                    kind: NudgeKind::Task,
+                    at,
+                    title,
+                    said: by.clone(),
+                    task: Some(task.task.clone()),
+                    exact: false,
+                    later: Some(later_than(at, utc_offset_minutes)),
+                    course: None,
+                    minutes: None,
+                });
+            }
+        };
+
+        // The evening before, at the first free moment from eight.
+        let eve = due_day - 1;
+        if in_reach(eve) {
+            let midnight = eve * DAY_MS - offset;
+            let bed = if eve == today {
+                quiet_tonight
+            } else {
+                midnight + known.sleep.quiet_from(false) * MINUTE
+            };
+            let mut at = midnight + DEADLINE_EVENING * MINUTE;
+            if eve == today {
+                // Spans in time order: one that covers the aim moves it on to
+                // its end, and the next may cover that.
+                for (from, to) in taken {
+                    if *from <= at && at < *to {
+                        at = *to;
+                    }
+                }
+            }
+            if at < bed {
+                ring(at, format!("{} is due tomorrow", task.title));
+            }
+        }
+
+        // The morning of, never before the reader wakes.
+        if in_reach(due_day) {
+            let midnight = due_day * DAY_MS - offset;
+            let at = midnight + DEADLINE_MORNING.max(known.sleep.wake) * MINUTE;
+            ring(at, format!("{} is due today", task.title));
+        }
+    }
     out.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.task.cmp(&b.task)));
     out
 }
@@ -3411,5 +3532,152 @@ mod tests {
         let kept = clean_title(&hindi).expect("kept");
         assert!(kept.chars().count() <= LONGEST_TITLE);
         assert!(!kept.ends_with(' '));
+    }
+
+    /// The deadline reminders for one task (ADR-0193), as (days after
+    /// Wednesday, local minute, title, line).
+    fn reminded(plan: &Plan, task: &str) -> Vec<(i64, i64, String, String)> {
+        let offset = i64::from(IST) * MINUTE;
+        plan.nudges
+            .iter()
+            .filter(|n| n.task.as_ref().is_some_and(|t| t.as_str() == task))
+            .map(|n| {
+                let ms = n.at.as_millis();
+                (
+                    (ms + offset).div_euclid(DAY_MS) - WEDNESDAY,
+                    local_minute(ms, offset),
+                    n.title.clone(),
+                    n.said.clone(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_deadline_tomorrow_is_reminded_the_evening_before() {
+        let tasks = [task("essay", Some(local(WEDNESDAY + 1, 23, 59)), None, Some(30))];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(
+            reminded(&day, "essay"),
+            vec![
+                (
+                    0,
+                    20 * 60,
+                    "Task essay is due tomorrow".into(),
+                    "By the end of the day.".into()
+                ),
+                (1, 9 * 60, "Task essay is due today".into(), "By the end of the day.".into()),
+            ]
+        );
+        let nudge = day.nudges.iter().find(|n| n.task.is_some()).expect("a nudge");
+        assert_eq!(nudge.kind, NudgeKind::Task, "Done and Later on it, as on any task");
+        assert!(nudge.later.is_some());
+        assert!(!nudge.exact, "a time the app chose, not one the reader gave");
+
+        // Three days out: eight that evening and nine that morning, handed
+        // over now so they ring with the app closed (ADR-0189).
+        let far = [task("fee", Some(local(WEDNESDAY + 3, 10, 0)), None, None)];
+        let open: Vec<&Task> = far.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(
+            reminded(&day, "fee"),
+            vec![
+                (2, 20 * 60, "Task fee is due tomorrow".into(), "At 10:00 am.".into()),
+                (3, 9 * 60, "Task fee is due today".into(), "At 10:00 am.".into()),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_deadline_with_its_own_reminder_is_not_reminded_twice() {
+        let tasks = [task(
+            "essay",
+            Some(local(WEDNESDAY + 1, 17, 0)),
+            Some(local(WEDNESDAY + 1, 15, 0)),
+            Some(30),
+        )];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let rings = reminded(&day, "essay");
+        assert_eq!(rings.len(), 1, "only the time the reader set: {rings:?}");
+        assert_eq!((rings[0].0, rings[0].1), (1, 15 * 60));
+    }
+
+    /// The owner, 7 Dec 2026: remind "as per users free time".
+    #[test]
+    fn the_evening_reminder_waits_for_free_time() {
+        let tasks = [task("essay", Some(local(WEDNESDAY + 1, 23, 59)), None, Some(30))];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let gym = Known {
+            fixed: vec![fixed_block(BlockKind::Exercise, (19, 30), 90, "Gym")],
+            ..known(None, &open)
+        };
+        let day = plan(&gym, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(reminded(&day, "essay")[0].1, 21 * 60, "after the gym, not during it");
+
+        let night_shift = Known {
+            work_hours: vec![WorkStretch {
+                starts: Timestamp::from_millis(local(WEDNESDAY, 18, 0)),
+                ends: Timestamp::from_millis(local(WEDNESDAY, 22, 0)),
+                said: String::new(),
+            }],
+            ..known(None, &open)
+        };
+        let day = plan(&night_shift, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let at = reminded(&day, "essay")[0].1;
+        let offset = i64::from(IST) * MINUTE;
+        assert!(at >= 22 * 60, "after work, not during it: {at}");
+        assert!(
+            day.blocks.iter().all(|b| {
+                let (from, to) = (
+                    local_minute(b.starts.as_millis(), offset),
+                    local_minute(b.ends().as_millis(), offset),
+                );
+                at < from || at >= to
+            }),
+            "nor in the study placed after it: {at}"
+        );
+    }
+
+    #[test]
+    fn a_deadline_reminder_never_rings_in_sleep_hours_or_after_it_is_due() {
+        let tasks = [task("essay", Some(local(WEDNESDAY + 1, 23, 59)), None, Some(30))];
+        let open: Vec<&Task> = tasks.iter().collect();
+
+        // To bed at half past seven: no evening ring, only the morning.
+        let mut early = known(None, &open);
+        early.sleep =
+            crate::rest::Hours::of(19 * 60 + 30, 5 * 60, crate::rest::HoursFrom::Said);
+        let day = plan(&early, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let rings = reminded(&day, "essay");
+        assert_eq!(rings.len(), 1, "{rings:?}");
+        assert_eq!((rings[0].0, rings[0].1), (1, 9 * 60));
+
+        // Up at ten: the morning ring waits for them.
+        let mut late = known(None, &open);
+        late.sleep = crate::rest::Hours::of(60, 10 * 60, crate::rest::HoursFrom::Said);
+        let day = plan(&late, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(reminded(&day, "essay")[1].1, 10 * 60);
+
+        // Due at eight in the morning: the evening before, and no morning
+        // ring after it is due.
+        let early_due = [task("form", Some(local(WEDNESDAY + 1, 8, 0)), None, None)];
+        let open: Vec<&Task> = early_due.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(
+            reminded(&day, "form"),
+            vec![(0, 20 * 60, "Task form is due tomorrow".into(), "At 8:00 am.".into())]
+        );
+
+        // Asked for after quiet hours began: no ring tonight, and tomorrow
+        // morning's is still handed over.
+        let tasks = [task("essay", Some(local(WEDNESDAY + 1, 23, 59)), None, Some(30))];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 23, 30), IST);
+        assert!(day.quiet);
+        let rings: Vec<(i64, i64)> =
+            reminded(&day, "essay").iter().map(|r| (r.0, r.1)).collect();
+        assert_eq!(rings, vec![(1, 9 * 60)]);
     }
 }

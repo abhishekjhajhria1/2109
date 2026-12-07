@@ -328,7 +328,7 @@ pub fn offers(inputs: &Inputs<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Off
                 line: found.line.clone(),
                 title: intention.title.clone(),
                 due: intention.due(),
-                planned: intention.planned(now),
+                planned: intention.reminder(now),
             },
         });
     }

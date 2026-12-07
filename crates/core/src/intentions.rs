@@ -138,6 +138,19 @@ impl Intention {
         (at > now.instant()).then_some(at)
     }
 
+    /// The reminder time a task made from these words is written with: the
+    /// time [`Intention::planned`] gives for something to do, and none for a
+    /// deadline. A deadline is reminded the evening before and the morning
+    /// of by the day itself, derived from its due time (ADR-0193); a written
+    /// `planned` is a time the reader set, and is then its one ring.
+    pub fn reminder(&self, now: Now) -> Option<Timestamp> {
+        if self.deadline {
+            None
+        } else {
+            self.planned(now)
+        }
+    }
+
     /// When it is, in the words Ask's reading says under the title
     /// (ADR-0191): *Today, 6:00 pm*, *Tomorrow*, *By Friday, 5:00 pm*,
     /// *Saturday 25 October*. None when no day or time was said: it goes on
