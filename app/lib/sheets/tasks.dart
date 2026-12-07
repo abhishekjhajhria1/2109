@@ -482,6 +482,7 @@ class TaskSheet extends StatelessWidget {
                         concept: t.concept,
                         note: t.note,
                         line: t.line,
+                        reply: t.reply,
                         at: DateTime.now(),
                       ),
                     );
@@ -521,6 +522,7 @@ class TaskSheet extends StatelessWidget {
                     concept: t.concept,
                     note: t.note,
                     line: t.line,
+                    reply: t.reply,
                     at: DateTime.now(),
                   );
                   if (t.done) b.markTask(t.task, true, DateTime.now());

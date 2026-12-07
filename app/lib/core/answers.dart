@@ -3368,6 +3368,7 @@ class DayView {
     this.workHours = const <WorkStretch>[],
     this.earlier = const <Earlier>[],
     this.dueSoon = const <DueSoon>[],
+    this.getBackTo = const <GetBack>[],
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3468,6 +3469,27 @@ class DayView {
               reminds: _maybe(row, 'reminds'),
             ),
       ],
+      getBackTo: <GetBack>[
+        for (final Object? row
+            in (m['get_back_to'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _str(row, 'task').isNotEmpty &&
+              _str(row, 'person').isNotEmpty)
+            GetBack(
+              task: _str(row, 'task'),
+              person: _str(row, 'person'),
+              title: _str(row, 'title'),
+              own: _maybe(row, 'own'),
+              when: _str(row, 'when'),
+              said: _str(row, 'said'),
+              wrote: _str(row, 'wrote'),
+              reminds: _str(row, 'reminds'),
+              ring: _instant(row['ring_ms']),
+              open: _maybe(row, 'open'),
+              fill: _maybe(row, 'fill'),
+              fillWord: _maybe(row, 'fill_word'),
+            ),
+      ],
     );
   }
 
@@ -3491,6 +3513,10 @@ class DayView {
   /// What is due in the week ahead that today's rows do not hold, anything
   /// late first, and the exam (feat-deadlines), each worded by the core.
   final List<DueSoon> dueSoon;
+
+  /// The people to get back to (ADR-0194), the one who has waited longest
+  /// first, each worded by the core.
+  final List<GetBack> getBackTo;
 
   /// The sentence for [now], as the core says to choose it: the last whose
   /// start has come; before any has, [said].
@@ -3627,6 +3653,57 @@ class DueSoon {
   /// When the phone will ring for it (ADR-0193): *Reminders tonight at
   /// 8:00 pm and Friday at 9:00 am*; null when nothing is set to ring.
   final String? reminds;
+}
+
+/// Someone to get back to (ADR-0194), as Today's group and their sheet say
+/// it. Every word is the core's.
+class GetBack {
+  const GetBack({
+    required this.task,
+    required this.person,
+    required this.title,
+    required this.when,
+    required this.said,
+    required this.wrote,
+    required this.reminds,
+    this.own,
+    this.ring,
+    this.open,
+    this.fill,
+    this.fillWord,
+  });
+
+  /// The task a tick marks done.
+  final String task;
+  final String person;
+
+  /// *Get back to Aman*, unless the reader changed it.
+  final String title;
+
+  /// The title, when it says more than *Get back to Aman*: *Get back to Aman
+  /// about the match*. Null otherwise.
+  final String? own;
+
+  /// The time column: when they wrote, or when the reader added them.
+  final String when;
+
+  /// The line under the name: *WhatsApp, while you were busy*.
+  final String said;
+
+  /// The sheet's two lines: *Wrote on WhatsApp at 10:12 am, while you were
+  /// busy* and *Reminder at 11:00 am, when class ends*.
+  final String wrote;
+  final String reminds;
+
+  /// When the phone will ring for them; null when nothing is left to.
+  final DateTime? ring;
+
+  /// *Open WhatsApp*, or null when no chat can be opened.
+  final String? open;
+
+  /// The row's fill and its word, as a day block's are.
+  final String? fill;
+  final String? fillWord;
 }
 
 /// A row today already held (ADR-0191).
@@ -4132,6 +4209,7 @@ class TaskRow {
     this.note,
     this.noteTitle,
     this.line,
+    this.reply,
   });
 
   factory TaskRow.from(Map<String, dynamic> m) => TaskRow(
@@ -4145,6 +4223,7 @@ class TaskRow {
     note: m['note'] as String?,
     noteTitle: _maybe(m, 'note_title'),
     line: m['line'] as String?,
+    reply: TaskReply.from(m['reply']),
   );
 
   final String task;
@@ -4166,6 +4245,39 @@ class TaskRow {
   final String? note;
   final String? noteTitle;
   final String? line;
+
+  /// Someone to get back to (ADR-0194), or null. Sent back on every rewrite.
+  final TaskReply? reply;
+}
+
+/// Someone to get back to (ADR-0194): who, and when Saekhi saw the message,
+/// which app and when they wrote. Never what they wrote.
+class TaskReply {
+  const TaskReply({
+    required this.person,
+    this.app,
+    this.wrote,
+    this.via = 'said',
+  });
+
+  static TaskReply? from(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final String person = _str(json, 'person');
+    if (person.isEmpty) return null;
+    return TaskReply(
+      person: person,
+      app: json['app'] as String?,
+      wrote: _instant(json['wrote_ms']),
+      via: _str(json, 'via'),
+    );
+  }
+
+  final String person;
+  final String? app;
+  final DateTime? wrote;
+
+  /// `busy`, `told`, `shared` or `said`.
+  final String via;
 }
 
 /// One line holding the reader's words.

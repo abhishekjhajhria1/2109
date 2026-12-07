@@ -46,6 +46,10 @@ fn with_a_task(session: &mut Session) {
             "",
             "",
             "",
+            "",
+            "",
+            -1.0,
+            "",
         ),
     );
 }

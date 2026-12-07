@@ -1092,7 +1092,7 @@ pub fn due_minute(due: Timestamp, offset: i16) -> Option<i64> {
 }
 
 /// A local minute as the day's time column reads: `5:00`, `10:30`.
-fn column_clock(minute: i64) -> String {
+pub(crate) fn column_clock(minute: i64) -> String {
     let (h, m) = (minute / 60, minute % 60);
     let h12 = match h % 12 {
         0 => 12,

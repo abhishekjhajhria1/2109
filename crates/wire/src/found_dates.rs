@@ -48,6 +48,7 @@ pub fn found_dates(
                             TaskSource::Note { note, line } => {
                                 *note == page.note && *line == found.line
                             }
+                            TaskSource::Reply { .. } => false,
                         })
                     })
                     .find_map(|task| task.planned)
@@ -238,6 +239,10 @@ pub fn date_task_op(
         "",
         note_id,
         &found.line,
+        "",
+        "",
+        -1.0,
+        "",
     )
 }
 

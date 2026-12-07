@@ -1546,6 +1546,64 @@ pub enum TaskSource {
         /// The line, as it was when the task was made.
         line: String,
     },
+    /// Someone the reader means to get back to (ADR-0194): who, and for the
+    /// screens, which app and when they wrote. **Never what they wrote** -
+    /// a message stays on the phone for a day (ADR-0182) - and kept only
+    /// when the reader taps *Reply later* or says it to Ask.
+    Reply {
+        /// The name as the notification showed it, or as the reader typed or
+        /// said it.
+        person: String,
+        /// The app they wrote on, as the phone names it, when Saekhi saw the
+        /// message.
+        #[serde(default)]
+        app: Option<String>,
+        /// When they wrote, when Saekhi saw the message.
+        #[serde(default)]
+        wrote: Option<Timestamp>,
+        /// Where the reader added them from.
+        #[serde(default)]
+        via: ReplyVia,
+    },
+}
+
+/// Where the reader added someone to get back to (ADR-0194).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReplyVia {
+    /// *While you were busy*: they wrote during a class, the gym, a busy
+    /// hour or the sleep hours.
+    Busy,
+    /// The same, and Saekhi had already sent them the reader's busy reply.
+    Told,
+    /// A message the reader shared in.
+    Shared,
+    /// What the reader said to Ask: *"reply to Aman tonight"*.
+    #[default]
+    Said,
+}
+
+impl ReplyVia {
+    /// The word both boundaries use for it.
+    pub fn word(self) -> &'static str {
+        match self {
+            ReplyVia::Busy => "busy",
+            ReplyVia::Told => "told",
+            ReplyVia::Shared => "shared",
+            ReplyVia::Said => "said",
+        }
+    }
+
+    /// The `via` a word names, or `None` for a word that names none.
+    pub fn of(word: &str) -> Option<ReplyVia> {
+        match word {
+            "busy" => Some(ReplyVia::Busy),
+            "told" => Some(ReplyVia::Told),
+            "shared" => Some(ReplyVia::Shared),
+            "said" => Some(ReplyVia::Said),
+            _ => None,
+        }
+    }
 }
 
 /// Where a reader's own concepts live (ADR-0090).

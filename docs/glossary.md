@@ -409,6 +409,19 @@ two rings the core derives - the evening before, in free time, and the
 morning of - and none of them is recorded. Today's **Due soon** is the week
 ahead of deadlines, with the exam among them.
 
+**Person to get back to** *(feat-reply-owed, ADR-0194)*
+A task whose **source** is `TaskSource::Reply`: who, which app, when they
+wrote, and how it came - `busy` (a message while busy replies watched),
+`told` (Saekhi already told them the reader would reply), `shared` (a message
+the reader shared in) or `said` (*"reply to Aman tonight"* in + Ask). **Never
+the message's words**, and only ever on the reader's tap. **Not homework**:
+it is never placed in the day, never in Due soon and never given the deadline
+rings; it rings once - when the class, the gym or the busy calendar hour it
+was added in ends, else an hour after, never in sleep hours - unless the
+reader picked a time. Today's **Get back to** group lists them, longest
+waiting first. Not a **reply** in the busy-replies sense: that is the
+reader's own sentence Saekhi sends (ADR-0182).
+
 **Skill** *(ADR-0153)*
 Something the reader practises towards hours - guitar, code, drawing - with a
 goal (10,000 hours unless they chose another) and a plan (days a week,

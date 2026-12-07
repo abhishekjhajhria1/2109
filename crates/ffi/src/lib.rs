@@ -3366,7 +3366,8 @@ pub unsafe extern "C" fn brain_rested(
 
 /// Builds a `TaskSet` op for [`brain_append`]. See
 /// `brain_wire::tasks::task_set_op`; an empty title with a line is a line to
-/// come back to, and the core words its title.
+/// come back to, and an empty title with a person is someone to get back to
+/// (ADR-0194). The core words both titles.
 ///
 /// # Safety
 /// `handle` must be live; the string arguments must be NUL-terminated or null.
@@ -3384,6 +3385,10 @@ pub unsafe extern "C" fn brain_task_set_op(
     concept: *const c_char,
     note: *const c_char,
     line: *const c_char,
+    person: *const c_char,
+    app: *const c_char,
+    wrote_ms: f64,
+    via: *const c_char,
 ) -> *mut c_char {
     let op_id = borrow(op_id).map(str::to_owned);
     let task = borrow(task).map(str::to_owned);
@@ -3391,6 +3396,9 @@ pub unsafe extern "C" fn brain_task_set_op(
     let concept = borrow(concept).unwrap_or("").to_owned();
     let note = borrow(note).unwrap_or("").to_owned();
     let line = borrow(line).unwrap_or("").to_owned();
+    let person = borrow(person).unwrap_or("").to_owned();
+    let app = borrow(app).unwrap_or("").to_owned();
+    let via = borrow(via).unwrap_or("").to_owned();
 
     answering(handle, "task_set_op", move |_| {
         brain_wire::tasks::task_set_op(
@@ -3404,6 +3412,10 @@ pub unsafe extern "C" fn brain_task_set_op(
             &concept,
             &note,
             &line,
+            &person,
+            &app,
+            wrote_ms,
+            &via,
         )
     })
 }
@@ -6234,6 +6246,10 @@ mod tests {
                 "",
                 "",
                 "",
+                "",
+                "",
+                -1.0,
+                "",
             )
             .expect("t");
             same(
@@ -6251,6 +6267,10 @@ mod tests {
                     std::ptr::null(),
                     c("").as_ptr(),
                     std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    -1.0,
+                    std::ptr::null(),
                 )),
             );
             let line = brain_wasm::task_set_op(
@@ -6264,6 +6284,10 @@ mod tests {
                 "",
                 "note-1",
                 "This is in the exam.",
+                "",
+                "",
+                -1.0,
+                "",
             )
             .expect("l");
             same(
@@ -6281,6 +6305,38 @@ mod tests {
                     std::ptr::null(),
                     c("note-1").as_ptr(),
                     c("This is in the exam.").as_ptr(),
+                    c("").as_ptr(),
+                    std::ptr::null(),
+                    -1.0,
+                    c("").as_ptr(),
+                )),
+            );
+            // ADR-0194: someone to get back to, from While you were busy, so
+            // both surfaces word the title and keep who, where and when alike.
+            let reply = brain_wasm::task_set_op(
+                "op-reply", now, "task-3", "", -1.0, -1.0, 0, "", "", "", "Aman", "WhatsApp",
+                10_000.0, "told",
+            )
+            .expect("r");
+            same(
+                "someone to get back to, so a reply later on the phone is the same task in the browser",
+                reply.clone(),
+                take(brain_task_set_op(
+                    ffi,
+                    c("op-reply").as_ptr(),
+                    now,
+                    c("task-3").as_ptr(),
+                    std::ptr::null(),
+                    -1.0,
+                    -1.0,
+                    0,
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    std::ptr::null(),
+                    c("Aman").as_ptr(),
+                    c("WhatsApp").as_ptr(),
+                    10_000.0,
+                    c("told").as_ptr(),
                 )),
             );
             same(
@@ -6331,7 +6387,7 @@ mod tests {
                     c(words).as_ptr(),
                 )),
             );
-            for op in [&task, &line, &listen] {
+            for op in [&task, &line, &reply, &listen] {
                 wasm.append(op).expect("appends");
                 take(brain_append(ffi, c(op).as_ptr())).expect("appends");
             }

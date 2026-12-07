@@ -454,6 +454,15 @@ pub const STEPS: &[Step] = &[
                  is planned around; Signal::MeetingTitles: each calendar event's title, \
                  behind its own yes and never kept (ADR-0192)",
     },
+    Step {
+        from: 37,
+        to: 38,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "TaskSource::Reply: someone the reader means to get back to - who, which \
+                 app and when they wrote, never what they wrote - kept only on the \
+                 reader's tap (ADR-0194)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

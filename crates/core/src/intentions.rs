@@ -97,6 +97,10 @@ pub struct Intention {
     /// Whether it opened with a marker. What is said aloud is offered as a
     /// reminder only when it did.
     pub marked: bool,
+    /// Someone to get back to (ADR-0194), when the words say *reply to*,
+    /// *get back to*, *respond to*, *call … back* or *text … back*: the
+    /// title is then *Get back to Aman*, and the task's source names them.
+    pub reply_to: Option<String>,
     /// The reader's offset from UTC when it was read, in milliseconds.
     offset_ms: i64,
 }
@@ -242,7 +246,97 @@ pub fn read(text: &str, written: Timestamp, utc_offset_minutes: i16) -> Option<I
     }
 
     let title = title_of(rest, &removed)?;
-    Some(Intention { title, said, day, minutes, deadline, marked, offset_ms })
+    let (title, reply_to) = match reply_of(&title) {
+        Some((person, tail)) => (format!("Get back to {person}{tail}"), Some(person)),
+        None => (title, None),
+    };
+    Some(Intention { title, said, day, minutes, deadline, marked, reply_to, offset_ms })
+}
+
+/// What opens a reply: *reply to Aman*, *get back to Mom*. Longest first.
+const REPLY_OPENERS: [&str; 4] = ["get back to", "write back to", "respond to", "reply to"];
+
+/// What closes one around the name: *call Aman back*, *text Mom back*.
+const BACK_VERBS: [&str; 5] = ["call", "text", "message", "ring", "phone"];
+
+/// Words that start no person's name: *reply to the email* is homework.
+const NOT_A_PERSON: [&str; 22] = [
+    "the", "a", "an", "all", "every", "that", "this", "these", "those", "some", "any", "your",
+    "his", "her", "their", "its", "our", "email", "emails", "mail", "messages", "comments",
+];
+
+/// Words that end a name and begin what it is about: *reply to Aman about
+/// the match*.
+const AFTER_NAME: [&str; 6] = ["about", "regarding", "re", "on", "for", "with"];
+
+/// The person a title is a reply to, and what follows their name - or
+/// `None` when it is not a reply to a person. At most three words of name,
+/// each given a capital: *reply to aman* is *Aman*.
+fn reply_of(title: &str) -> Option<(String, String)> {
+    let lower = title.to_lowercase();
+    let words: Vec<&str> = title.split_whitespace().collect();
+    let low: Vec<&str> = lower.split_whitespace().collect();
+    // (where the name starts, where it may end at the latest)
+    let opens = |opener: &str| {
+        let n = opener.split(' ').count();
+        low.len() > n && low[..n].join(" ") == opener
+    };
+    let (from, to) = if let Some(opener) = REPLY_OPENERS.iter().find(|o| opens(o)) {
+        (opener.split(' ').count(), low.len())
+    } else if low.len() >= 3 && BACK_VERBS.contains(&low[0]) {
+        let back = low.iter().position(|w| w.trim_end_matches([',', '.', '!']) == "back")?;
+        if back < 2 {
+            return None;
+        }
+        (1, back)
+    } else {
+        return None;
+    };
+    let from = if low.get(from) == Some(&"my") { from + 1 } else { from };
+    let first = low.get(from)?.trim_matches(|c: char| !c.is_alphanumeric());
+    if NOT_A_PERSON.contains(&first) {
+        return None;
+    }
+    let mut end = from;
+    while end < to && end - from < 3 {
+        let w = low[end].trim_end_matches([',', '.', '!', '?']);
+        if AFTER_NAME.contains(&w) && end > from {
+            break;
+        }
+        end += 1;
+        if low[end - 1].ends_with([',', '.', '!', '?']) {
+            break;
+        }
+    }
+    // A name of more than three words is not one: *reply to every one of
+    // the comments on the post* is homework.
+    if end == from + 3 && end < to && !AFTER_NAME.contains(&low[end]) {
+        return None;
+    }
+    let name: Vec<String> = words[from..end]
+        .iter()
+        .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric() && c != '\'' && c != '-'))
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
+        })
+        .collect();
+    if name.is_empty() || name.iter().any(|w| w.chars().any(|c| c.is_ascii_digit() || c == '@'))
+    {
+        return None;
+    }
+    // What follows: after the name, past a closing *back*.
+    let rest_from = if to < low.len() && low[to].trim_end_matches([',', '.', '!']) == "back" {
+        to + 1
+    } else {
+        end
+    };
+    let tail: Vec<&str> =
+        if rest_from == to + 1 { words[rest_from..].to_vec() } else { words[end..].to_vec() };
+    let tail = tail.join(" ");
+    let tail = if tail.is_empty() { tail } else { format!(" {tail}") };
+    Some((name.join(" "), tail))
 }
 
 /// Whether the words open with a marker - the test for offering what was said
@@ -532,6 +626,42 @@ mod tests {
             said("dentist on 25 october").when_said(now()).as_deref(),
             Some("Sunday 25 October")
         );
+    }
+
+    #[test]
+    fn words_that_say_reply_to_are_someone_to_get_back_to() {
+        let tonight = said("reply to aman tonight");
+        assert_eq!(tonight.title, "Get back to Aman");
+        assert_eq!(tonight.reply_to.as_deref(), Some("Aman"));
+        assert_eq!(tonight.minutes, Some(TONIGHT_MINUTES));
+        for (words, title, person) in [
+            ("remind me to get back to Mom", "Get back to Mom", "Mom"),
+            ("call Riya back", "Get back to Riya", "Riya"),
+            ("text my mom back", "Get back to Mom", "Mom"),
+            ("respond to professor sharma", "Get back to Professor Sharma", "Professor Sharma"),
+            ("reply to Aman about the match", "Get back to Aman about the match", "Aman"),
+        ] {
+            let read = said(words);
+            assert_eq!(read.title, title, "{words:?}");
+            assert_eq!(read.reply_to.as_deref(), Some(person), "{words:?}");
+        }
+    }
+
+    #[test]
+    fn a_reply_to_a_thing_is_not_a_person() {
+        for words in [
+            "reply to the email from HR",
+            "remind me to reply to all the comments",
+            "call the bank back",
+            "reply to every one of the comments on the post",
+            "reply tomorrow",
+        ] {
+            assert_eq!(
+                read(words, monday_ten(), IST).and_then(|r| r.reply_to),
+                None,
+                "{words:?}"
+            );
+        }
     }
 
     #[test]

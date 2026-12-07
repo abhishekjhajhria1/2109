@@ -17,7 +17,7 @@ use brain_core::day::{Block, BlockKind, Plan};
 use brain_core::design::fill_of;
 use brain_core::ids::{ConceptId, NoteId, TaskId};
 use brain_core::keywords::{self, Hit, LONGEST_WORD, MOST_WORDS};
-use brain_core::op::{NudgeKind, OpKind, TaskSource};
+use brain_core::op::{NudgeKind, OpKind, ReplyVia, TaskSource};
 use brain_core::projection::tasks::LONGEST_TITLE;
 use brain_core::projection::Task;
 use brain_core::session::Session;
@@ -29,6 +29,9 @@ pub const MOST_MINUTES: u32 = 24 * 60;
 
 /// How much of a line a "come back to" title quotes.
 const QUOTED: usize = 100;
+
+/// The longest name of someone to get back to (ADR-0194).
+pub const LONGEST_PERSON: usize = 80;
 
 /// At most this many done tasks are listed, most recent first. **No count of
 /// them is given anywhere** - a tally of things done is a score (ADR-0103
@@ -44,6 +47,12 @@ pub const DONE_SHOWN: usize = 20;
 /// **An empty title with a line** is a line to come back to (ADR-0104), and
 /// the title is composed here - *Come back to: "…the line…"* - so the phone
 /// and the browser word it alike and neither cuts a quotation itself.
+///
+/// **A person** is someone to get back to (ADR-0194): `app` and `wrote_ms`
+/// when Saekhi saw their message, and `via` - `busy`, `told`, `shared` or
+/// `said`, empty for `said`. An empty title with a person is worded here,
+/// *Get back to Aman*. A task comes from a note or a person, never both, and
+/// every surface that rewrites a task sends its source back.
 #[allow(clippy::too_many_arguments)]
 pub fn task_set_op(
     op_id: &str,
@@ -56,6 +65,10 @@ pub fn task_set_op(
     concept: &str,
     note: &str,
     line: &str,
+    person: &str,
+    app: &str,
+    wrote_ms: f64,
+    via: &str,
 ) -> Result<String, String> {
     if task.trim().is_empty() {
         return Err("a task needs an id".to_owned());
@@ -64,10 +77,33 @@ pub fn task_set_op(
         return Err(format!("{minutes} minutes is longer than a day; split it into tasks"));
     }
     let line = line.split_whitespace().collect::<Vec<_>>().join(" ");
-    let source = match (note.trim().is_empty(), line.is_empty()) {
-        (true, true) => None,
-        (false, false) => {
+    let person = person.split_whitespace().collect::<Vec<_>>().join(" ");
+    let app = app.split_whitespace().collect::<Vec<_>>().join(" ");
+    let wrote = instant(wrote_ms);
+    if person.is_empty() && (!app.is_empty() || wrote.is_some() || !via.trim().is_empty()) {
+        return Err("an app, a time they wrote or a via needs a person".to_owned());
+    }
+    if person.chars().count() > LONGEST_PERSON {
+        return Err(format!("a name is at most {LONGEST_PERSON} characters"));
+    }
+    let source = match (note.trim().is_empty(), line.is_empty(), person.is_empty()) {
+        (true, true, true) => None,
+        (false, false, true) => {
             Some(TaskSource::Note { note: NoteId::new(note), line: line.clone() })
+        }
+        (true, true, false) => Some(TaskSource::Reply {
+            person: person.clone(),
+            app: (!app.is_empty()).then(|| app.clone()),
+            wrote,
+            via: if via.trim().is_empty() {
+                ReplyVia::Said
+            } else {
+                ReplyVia::of(via.trim())
+                    .ok_or_else(|| format!("{via:?} is not busy, told, shared or said"))?
+            },
+        }),
+        (_, _, false) => {
+            return Err("a task comes from a note or a person, never both".to_owned())
         }
         _ => {
             return Err("a task's source is a note and the line from it, or neither".to_owned())
@@ -75,7 +111,13 @@ pub fn task_set_op(
     };
 
     let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
-    let title = if title.is_empty() && !line.is_empty() { come_back_to(&line) } else { title };
+    let title = if title.is_empty() && !line.is_empty() {
+        come_back_to(&line)
+    } else if title.is_empty() && !person.is_empty() {
+        brain_core::get_back::title(&[person.as_str()])
+    } else {
+        title
+    };
     if title.is_empty() {
         return Err("a task needs words: what is it?".to_owned());
     }
@@ -248,7 +290,16 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
             Some(line.clone()),
             session.notes().page(note).and_then(|page| page.title.clone()),
         ),
-        None => (None, None, None),
+        Some(TaskSource::Reply { .. }) | None => (None, None, None),
+    };
+    let reply = match &task.source {
+        Some(TaskSource::Reply { person, app, wrote, via }) => Some(ReplyDto {
+            person: person.clone(),
+            app: app.clone(),
+            wrote_ms: wrote.map(Timestamp::as_millis),
+            via: via.word(),
+        }),
+        _ => None,
     };
     TaskDto {
         task: task.task.as_str().to_owned(),
@@ -260,6 +311,7 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
         note,
         note_title,
         line,
+        reply,
         done: task.done,
         made_ms: task.made.as_millis(),
     }
@@ -340,6 +392,27 @@ fn day_dto(plan: &Plan, now: Now) -> DayDto {
                 long: d.long.clone(),
                 from: d.from,
                 reminds: d.reminds.clone(),
+            })
+            .collect(),
+        get_back_to: plan
+            .get_back_to
+            .iter()
+            .map(|r| GetBackDto {
+                task: r.task.as_str().to_owned(),
+                person: r.person.clone(),
+                title: r.title.clone(),
+                own: r.own.clone(),
+                at_ms: r.at.as_millis(),
+                when: r.when.clone(),
+                said: r.said.clone(),
+                wrote: r.wrote.clone(),
+                reminds: r.reminds.clone(),
+                ring_ms: r.ring.map(Timestamp::as_millis),
+                app: r.app.clone(),
+                open: r.open.clone(),
+                via: r.via.word(),
+                fill: brain_core::design::Fill::Personal.name(),
+                fill_word: brain_core::design::Fill::Personal.word(),
             })
             .collect(),
         earlier: plan
@@ -428,9 +501,24 @@ struct TaskDto {
     note: Option<String>,
     note_title: Option<String>,
     line: Option<String>,
+    /// Someone to get back to (ADR-0194), or null. A surface rewriting the
+    /// task sends these back to `task_set_op`.
+    reply: Option<ReplyDto>,
     done: bool,
     /// When it was first written.
     made_ms: i64,
+}
+
+/// Someone to get back to (ADR-0194): never what they wrote.
+#[derive(Serialize)]
+struct ReplyDto {
+    person: String,
+    /// The app they wrote on, when Saekhi saw it.
+    app: Option<String>,
+    /// When they wrote, when Saekhi saw it.
+    wrote_ms: Option<i64>,
+    /// `busy`, `told`, `shared` or `said`.
+    via: &'static str,
 }
 
 /// The day.
@@ -478,6 +566,12 @@ struct DayDto {
     /// `task` is null for the exam, which has no tick. `when` is the time
     /// column (*"Sat 9:00"*), `said` the line under it (*"Due 5:00 pm"*).
     due_soon: Vec<DueSoonDto>,
+    /// The people to get back to (ADR-0194), the one who has waited longest
+    /// first: `[{task, person, title, own, at_ms, when, said, wrote,
+    /// reminds, ring_ms, app, open, via, fill, fill_word}]`. `when` is the time
+    /// column, `said` the line under the name, `wrote` and `reminds` the
+    /// sheet's two lines, `open` *"Open WhatsApp"* or null.
+    get_back_to: Vec<GetBackDto>,
     /// What today already held, in time order (ADR-0191): each a block with
     /// `mark` (`done`, `marked`, `asked` - *"Did you go?"* - or `passed`) and
     /// `untick`, whether a tick on it can be taken back.
@@ -526,6 +620,30 @@ struct DueSoonDto {
     /// When the phone will ring for it (ADR-0193): *"Reminders tonight at
     /// 8:00 pm and Friday at 9:00 am"*; null when nothing ahead rings.
     reminds: Option<String>,
+}
+
+/// Someone to get back to (ADR-0194), worded by the core.
+#[derive(Serialize)]
+struct GetBackDto {
+    task: String,
+    person: String,
+    title: String,
+    /// The title when it says more than *Get back to Aman*, else null.
+    own: Option<String>,
+    /// When they wrote, or when the reader added them.
+    at_ms: i64,
+    when: String,
+    said: String,
+    wrote: String,
+    reminds: String,
+    /// When the phone will ring for them; null when nothing is left to.
+    ring_ms: Option<i64>,
+    app: Option<String>,
+    open: Option<String>,
+    /// `busy`, `told`, `shared` or `said`.
+    via: &'static str,
+    fill: &'static str,
+    fill_word: &'static str,
 }
 
 /// A task the day has no room for, and why (ADR-0169).
@@ -628,8 +746,10 @@ mod tests {
     #[test]
     fn a_line_to_come_back_to_is_titled_by_the_core() {
         let long = "the lecturer said this ".repeat(10);
-        let op = task_set_op("o", 1.0, "t", "", -1.0, 5_000.0, 0, "", "note-1", &long)
-            .expect("built");
+        let op = task_set_op(
+            "o", 1.0, "t", "", -1.0, 5_000.0, 0, "", "note-1", &long, "", "", -1.0, "",
+        )
+        .expect("built");
         let OpKind::TaskSet { title, due, planned, minutes, source, .. } = kind(&op) else {
             panic!("not a task")
         };
@@ -644,11 +764,35 @@ mod tests {
 
     #[test]
     fn a_task_with_no_words_or_half_a_source_is_refused() {
-        assert!(task_set_op("o", 1.0, "t", "  ", -1.0, -1.0, 0, "", "", "").is_err());
-        assert!(task_set_op("o", 1.0, "t", "Read", -1.0, -1.0, 0, "", "note-1", "").is_err());
-        assert!(task_set_op("o", 1.0, "t", "Read", -1.0, -1.0, 2_000, "", "", "").is_err());
-        assert!(task_set_op("o", 1.0, "", "Read", -1.0, -1.0, 0, "", "", "").is_err());
-        assert!(task_set_op("o", 1.0, "t", "Read", f64::NAN, -1.0, 30, "", "", "").is_ok());
+        assert!(task_set_op("o", 1.0, "t", "  ", -1.0, -1.0, 0, "", "", "", "", "", -1.0, "")
+            .is_err());
+        assert!(task_set_op(
+            "o", 1.0, "t", "Read", -1.0, -1.0, 0, "", "note-1", "", "", "", -1.0, ""
+        )
+        .is_err());
+        assert!(task_set_op(
+            "o", 1.0, "t", "Read", -1.0, -1.0, 2_000, "", "", "", "", "", -1.0, ""
+        )
+        .is_err());
+        assert!(task_set_op("o", 1.0, "", "Read", -1.0, -1.0, 0, "", "", "", "", "", -1.0, "")
+            .is_err());
+        assert!(task_set_op(
+            "o",
+            1.0,
+            "t",
+            "Read",
+            f64::NAN,
+            -1.0,
+            30,
+            "",
+            "",
+            "",
+            "",
+            "",
+            -1.0,
+            ""
+        )
+        .is_ok());
     }
 
     #[test]
@@ -664,6 +808,112 @@ mod tests {
     }
 
     #[test]
+    fn someone_to_get_back_to_is_titled_by_the_core_and_keeps_who_where_and_when() {
+        let op = task_set_op(
+            "o", 2.0, "t", "", -1.0, -1.0, 0, "", "", "", " Aman ", "WhatsApp", 1_000.0, "told",
+        )
+        .expect("built");
+        let OpKind::TaskSet { title, source, .. } = kind(&op) else { panic!("not a task") };
+        assert_eq!(title, "Get back to Aman");
+        assert_eq!(
+            source,
+            Some(TaskSource::Reply {
+                person: "Aman".to_owned(),
+                app: Some("WhatsApp".to_owned()),
+                wrote: Some(Timestamp::from_millis(1_000)),
+                via: ReplyVia::Told,
+            })
+        );
+        let mut session = Session::new();
+        session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        let listed: Value =
+            serde_json::from_str(&tasks(&session).expect("tasks")).expect("json");
+        let reply = &listed["open"][0]["reply"];
+        assert_eq!(reply["person"], "Aman");
+        assert_eq!(reply["app"], "WhatsApp");
+        assert_eq!(reply["wrote_ms"], 1_000);
+        assert_eq!(reply["via"], "told", "a surface rewriting it sends these back");
+        // Said to Ask, with no app: `via` defaults to said.
+        let said =
+            task_set_op("o", 2.0, "t", "", -1.0, -1.0, 0, "", "", "", "Mom", "", -1.0, "")
+                .expect("built");
+        let OpKind::TaskSet { source: Some(TaskSource::Reply { via, app, wrote, .. }), .. } =
+            kind(&said)
+        else {
+            panic!("not a reply")
+        };
+        assert_eq!((via, app, wrote), (ReplyVia::Said, None, None));
+    }
+
+    #[test]
+    fn a_reply_half_made_is_refused() {
+        let set = |note: &str, line: &str, person: &str, app: &str, wrote: f64, via: &str| {
+            task_set_op(
+                "o", 2.0, "t", "", -1.0, -1.0, 0, "", note, line, person, app, wrote, via,
+            )
+        };
+        assert!(set("", "", "", "WhatsApp", -1.0, "").is_err(), "an app needs a person");
+        assert!(set("", "", "", "", 5.0, "").is_err(), "a time they wrote needs a person");
+        assert!(set("", "", "", "", -1.0, "busy").is_err(), "a via needs a person");
+        assert!(set("n", "a line", "Aman", "", -1.0, "").is_err(), "a note or a person");
+        assert!(set("", "", "Aman", "", -1.0, "sometime").is_err(), "an unknown via");
+        assert!(set("", "", &"A".repeat(81), "", -1.0, "").is_err(), "a name, not a page");
+    }
+
+    #[test]
+    fn a_person_to_get_back_to_is_on_today_and_never_placed() {
+        const DAY: f64 = 20_431.0 * 86_400_000.0;
+        const HOUR: f64 = 3_600_000.0;
+        let now = DAY + 10.0 * HOUR;
+        let mut session = Session::new();
+        let mut record = |op: String| {
+            session
+                .record(serde_json::from_str::<PendingOp>(&op).expect("pending"))
+                .expect("ok");
+        };
+        record(
+            task_set_op(
+                "op-r",
+                now - 0.25 * HOUR,
+                "t-r",
+                "",
+                DAY + 20.0 * HOUR,
+                -1.0,
+                0,
+                "",
+                "",
+                "",
+                "Aman",
+                "WhatsApp",
+                now - HOUR,
+                "busy",
+            )
+            .expect("reply"),
+        );
+        let plan: Value =
+            serde_json::from_str(&day(&session, now, 0, "[]", -1).expect("day")).expect("json");
+        let placed = plan["blocks"].as_array().expect("blocks");
+        assert!(placed.iter().all(|b| b["task"] != "t-r"), "never a row: {placed:?}");
+        let due = plan["due_soon"].as_array().expect("due");
+        assert!(due.iter().all(|d| d["task"] != "t-r"), "never a deadline: {due:?}");
+        let row = &plan["get_back_to"][0];
+        assert_eq!(row["person"], "Aman");
+        assert_eq!(row["when"], "9:00");
+        assert_eq!(row["said"], "WhatsApp, while you were busy");
+        assert_eq!(row["reminds"], "Reminder at 10:45 am, an hour after you added it");
+        assert_eq!(row["fill"], "personal");
+        let rings: Vec<&Value> = plan["nudges"]
+            .as_array()
+            .expect("nudges")
+            .iter()
+            .filter(|n| n["task"] == "t-r")
+            .collect();
+        assert_eq!(rings.len(), 1, "one ring, no deadline rings: {rings:?}");
+        assert_eq!(rings[0]["title"], "Get back to Aman");
+        assert_eq!(rings[0]["at_ms"], (now + 0.75 * HOUR) as i64);
+    }
+
+    #[test]
     fn the_day_and_the_tasks_are_answered_from_the_log() {
         let mut session = Session::new();
         let op = task_set_op(
@@ -676,6 +926,10 @@ mod tests {
             30,
             "",
             "",
+            "",
+            "",
+            "",
+            -1.0,
             "",
         )
         .expect("built");
@@ -720,6 +974,10 @@ mod tests {
                 "",
                 "",
                 "",
+                "",
+                "",
+                -1.0,
+                "",
             )
             .expect("built"),
         );
@@ -735,6 +993,10 @@ mod tests {
                 60,
                 "",
                 "",
+                "",
+                "",
+                "",
+                -1.0,
                 "",
             )
             .expect("built"),
@@ -827,8 +1089,10 @@ mod tests {
             );
         }
         record(
-            task_set_op("op-t", 2_000.0, "t1", "Essay", -1.0, -1.0, 30, "", "", "")
-                .expect("task"),
+            task_set_op(
+                "op-t", 2_000.0, "t1", "Essay", -1.0, -1.0, 30, "", "", "", "", "", -1.0, "",
+            )
+            .expect("task"),
         );
         record(task_done_op("op-d", today + 8.5 * HOUR, "t1", true).expect("done"));
         record(

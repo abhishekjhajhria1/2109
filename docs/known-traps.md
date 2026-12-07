@@ -3303,3 +3303,30 @@ promise a ring that is not set.
 (`crates/wire/tests/said_to_do.rs`) and
 `a_deadline_with_its_own_reminder_is_not_reminded_twice` (`day.rs`) fail.
 **See:** ADR-0193, `dec-deadline-reminders` in `docs/memory/graph.json`.
+
+### Every rewrite of a task has to send its reply source back
+**Looks like:** a long, repetitive `setTask(...)` call. Later on the list,
+the undo of a drop and the notification's Later (`core/inbox.dart`,
+`sheets/tasks.dart`) each pass `reply: row.reply` beside the title, the dates
+and the note.
+**Actually:** `TaskSet` is the whole task and supersedes the last one
+(ADR-0103). A rewrite that leaves `reply` out writes a task with no source,
+and the person turns into homework: it loses its name on Today, is placed
+in the day, and gets the deadline rings (ADR-0194). Nothing fails - the row
+just moves groups.
+**If you change it:** `Later from the notification keeps the person`
+(`app/test/get_back_core_test.dart`) fails for the notification path; the
+list's Later and undo have no test of their own, so add one if you add a
+fourth rewrite.
+**See:** ADR-0194, `TaskReply` in `app/lib/core/answers.dart`.
+
+### A person to get back to has no message text, on purpose
+**Looks like:** a missing field. *Reply later* on a caught message keeps who
+and which app, the sheet says *Wrote on WhatsApp at 9:40 am*, and the words
+they wrote are nowhere.
+**Actually:** ADR-0182 keeps message text on the phone for a day and never
+in the log; `TaskSource::Reply` has no field for it so a person to get back
+to cannot carry one forward. Adding the words - or a summary of them - is a
+new ADR, and needs the same yes as reading them did.
+**If you change it:** I-88 in `docs/invariants.md`.
+**See:** ADR-0194 (*Options considered*: keep the message words too), ADR-0182.

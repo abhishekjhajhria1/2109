@@ -1998,8 +1998,12 @@ impl Session {
             _ => String::new(),
         };
         let exam = self.companion().exam_date().map(|on| (on, name));
+        // People to get back to are their own group, never a deadline
+        // (ADR-0194).
+        let deadlines: Vec<&crate::projection::Task> =
+            self.tasks().open().into_iter().filter(|t| !crate::get_back::is_reply(t)).collect();
         plan.due_soon =
-            crate::life::due_soon(&self.tasks().open(), &placed, exam, now, utc_offset_minutes);
+            crate::life::due_soon(&deadlines, &placed, exam, now, utc_offset_minutes);
         // Each deadline's sheet says when the phone will ring for it
         // (ADR-0193): its own time, or the evening before and the morning of.
         for row in &mut plan.due_soon {
@@ -2731,7 +2735,10 @@ impl Session {
     ) -> crate::day::Plan {
         let companion = self.companion();
         let agenda = self.agenda(now);
-        let open = self.tasks().open();
+        // People to get back to are never placed (ADR-0194): they have their
+        // own group and their own ring.
+        let (replies, open): (Vec<&crate::projection::Task>, Vec<&crate::projection::Task>) =
+            self.tasks().open().into_iter().partition(|t| crate::get_back::is_reply(t));
         let lexicon = self.lexicon();
         let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
         // Yesterday evening, and the small hours after it: a mood tapped at
@@ -2746,6 +2753,7 @@ impl Session {
         let known = crate::day::Known {
             routine: companion.routine(),
             tasks: &open,
+            replies: &replies,
             due_cards: agenda.due.len(),
             review_minutes: agenda.review_minutes,
             slipping: self.forgetting(now).first().map(|(concept, _)| lexicon.title(concept)),
@@ -2792,8 +2800,11 @@ impl Session {
         };
         let mut plan = crate::day::plan(&known, signals, now, utc_offset_minutes);
         // Which tasks came from a note, so their blocks can say so (ADR-0157).
-        plan.from_notes =
-            open.iter().filter(|t| t.source.is_some()).map(|t| t.task.clone()).collect();
+        plan.from_notes = open
+            .iter()
+            .filter(|t| matches!(t.source, Some(crate::op::TaskSource::Note { .. })))
+            .map(|t| t.task.clone())
+            .collect();
         // Whether a study block may offer Study mode is the log's answer
         // (ADR-0128); starting it is always the reader's tap.
         plan.focus = shape.may_focus();
@@ -3346,6 +3357,7 @@ impl Session {
                 crate::op::TaskSource::Note { note, line } => {
                     from_dates.iter().any(|(n, l)| n == note && l == line)
                 }
+                crate::op::TaskSource::Reply { .. } => false,
             });
             if made_from_a_date {
                 continue;

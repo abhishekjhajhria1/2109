@@ -58,6 +58,11 @@ fails.
   carry their schema number and the number decides what is taken; an answer
   opens only for the call it answers; a switch that lets a device read or act
   never crosses (`OpKind::stays_on_device`).
+- `tasks.rs` - what the reader means to do and the day the core plans
+  (ADR-0103, ADR-0104). `task_set_op` takes a person to get back to since
+  ADR-0194 - who, which app, when they wrote and how it came; a person or
+  nothing, and never the message's words - and the day carries Today's
+  `get_back_to` group, worded by `brain_core::get_back`.
 - `sources.rs` - what a reader adds: a concept of their own, a save filed
   against what it names, and what speaks of each concept (ADR-0090).
 

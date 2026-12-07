@@ -296,6 +296,9 @@ pub struct Plan {
     /// The reader's work hours that fall in the day (ADR-0192), in time
     /// order: drawn as a line, never a row.
     pub work_hours: Vec<WorkStretch>,
+    /// The people to get back to (ADR-0194), the one who has waited longest
+    /// first: Today's *Get back to* group, worded.
+    pub get_back_to: Vec<crate::get_back::Row>,
 }
 
 /// One stretch of the reader's work hours that falls in the planned day
@@ -348,8 +351,11 @@ impl Plan {
 pub struct Known<'a> {
     /// The standing routine, if one was set.
     pub routine: Option<&'a Routine>,
-    /// Tasks not yet done.
+    /// Tasks not yet done, people to get back to left out.
     pub tasks: &'a [&'a Task],
+    /// The people to get back to not yet done (ADR-0194): never placed,
+    /// rung by their own rule.
+    pub replies: &'a [&'a Task],
     /// Cards due, counted as Today counts them.
     pub due_cards: usize,
     /// Roughly how long they take.
@@ -564,9 +570,21 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                     offset,
                     utc_offset_minutes,
                 ));
+                // And the people to get back to (ADR-0194), in the morning.
+                nudges.extend(crate::get_back::reminders(
+                    known.replies,
+                    &reply_hours(known, &[], quiet_from, today, offset),
+                    now_ms,
+                    AHEAD_DAYS,
+                ));
                 nudges.sort_by_key(|nudge| nudge.at);
                 nudges
             },
+            get_back_to: crate::get_back::rows(
+                known.replies,
+                &reply_hours(known, &[], quiet_from, today, offset),
+                now,
+            ),
             quiet_from: Some(Timestamp::from_millis(quiet_from)),
             wake: known.sleep.wake,
             bed: known.sleep.bed,
@@ -1159,6 +1177,16 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         offset,
         utc_offset_minutes,
     ));
+    // The people to get back to (ADR-0194): when the class, the gym or the
+    // busy hour they were added in ends, else an hour on, never in sleep.
+    let busy: Vec<(i64, i64, BlockKind)> = blocks
+        .iter()
+        .filter(|b| matches!(b.kind, BlockKind::Class | BlockKind::Exercise | BlockKind::Busy))
+        .map(|b| (b.starts.as_millis(), b.ends().as_millis(), b.kind))
+        .collect();
+    let replies = reply_hours(known, &busy, quiet_from, today, offset);
+    nudges.extend(crate::get_back::reminders(known.replies, &replies, now_ms, AHEAD_DAYS));
+    let get_back_to = crate::get_back::rows(known.replies, &replies, now);
     nudges.sort_by_key(|nudge| nudge.at);
 
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
@@ -1182,6 +1210,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         due_today: Vec::new(),
         due_soon: Vec::new(),
         work_hours: known.work_hours.clone(),
+        get_back_to,
     }
 }
 
@@ -1465,6 +1494,24 @@ pub(crate) fn merged(spans: &[(i64, i64)]) -> Vec<(i64, i64)> {
 fn mark(millis: i64) -> i64 {
     let step = MARK_MINUTES * MINUTE;
     (millis + step - 1).div_euclid(step) * step
+}
+
+/// The day around the people to get back to (ADR-0194).
+fn reply_hours<'a>(
+    known: &Known<'_>,
+    busy: &'a [(i64, i64, BlockKind)],
+    quiet_tonight: i64,
+    today: i64,
+    offset: i64,
+) -> crate::get_back::Hours<'a> {
+    crate::get_back::Hours {
+        busy,
+        quiet_tonight,
+        wake: known.sleep.wake,
+        quiet_from: known.sleep.quiet_from(false),
+        today,
+        offset,
+    }
 }
 
 /// A nudge for every time the reader gave a task on the [`AHEAD_DAYS`] after
@@ -2256,6 +2303,7 @@ mod tests {
         Known {
             routine,
             tasks,
+            replies: &[],
             due_cards: 20,
             review_minutes: 10,
             slipping: None,

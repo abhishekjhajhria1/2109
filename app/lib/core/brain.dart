@@ -34,13 +34,15 @@ import 'dart:math' show Random;
 
 import 'package:ffi/ffi.dart';
 
+import 'answers.dart' show TaskReply;
+
 /// The schema this surface was written against.
 ///
 /// Checked at open against `brain_schema_version()`. Two build systems that know
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 37;
+const int expectedSchema = 38;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -521,7 +523,8 @@ typedef _AskD = bool Function(Pointer<Void>);
 
 /// `brain_task_set_op`: the whole task (ADR-0103). Optional numbers cross as
 /// C does them - a negative instant or zero minutes is none - and an optional
-/// string as a null pointer.
+/// string as a null pointer. The last four are someone to get back to
+/// (ADR-0194): person, app, when they wrote, and where it was added from.
 typedef _TaskSetC =
     Pointer<Utf8> Function(
       Pointer<Void>,
@@ -534,6 +537,10 @@ typedef _TaskSetC =
       Uint32,
       Pointer<Utf8>,
       Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
       Pointer<Utf8>,
     );
 typedef _TaskSetD =
@@ -548,6 +555,10 @@ typedef _TaskSetD =
       int,
       Pointer<Utf8>,
       Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
       Pointer<Utf8>,
     );
 
@@ -2642,8 +2653,11 @@ class Brain {
   /// Writes a task, whole — a new one, or an edit superseding the last.
   ///
   /// [task] is null for a new one, and an id is minted here. An empty [title]
-  /// with a [line] from [note] is a line to come back to, and the core words
-  /// the title. Returns the task's id.
+  /// with a [line] from [note] is a line to come back to, and with a [reply]
+  /// someone to get back to (ADR-0194); the core words both titles. **A
+  /// rewrite passes the task's own [reply] back**, as it does its note and
+  /// line, or a *Later* turns *Get back to Aman* into homework. Returns the
+  /// task's id.
   String setTask({
     String? task,
     String title = '',
@@ -2653,6 +2667,7 @@ class Brain {
     String? concept,
     String? note,
     String? line,
+    TaskReply? reply,
     required DateTime at,
   }) {
     final String id = task ?? 'task-${mintOpId()}';
@@ -2664,6 +2679,14 @@ class Brain {
         : concept.toNativeUtf8();
     final Pointer<Utf8> cNote = note == null ? nullptr : note.toNativeUtf8();
     final Pointer<Utf8> cLine = line == null ? nullptr : line.toNativeUtf8();
+    final Pointer<Utf8> cPerson = reply == null
+        ? nullptr
+        : reply.person.toNativeUtf8();
+    final String? app = reply?.app;
+    final Pointer<Utf8> cApp = app == null ? nullptr : app.toNativeUtf8();
+    final Pointer<Utf8> cVia = reply == null
+        ? nullptr
+        : reply.via.toNativeUtf8();
     try {
       append(
         _take(
@@ -2680,6 +2703,10 @@ class Brain {
             cConcept,
             cNote,
             cLine,
+            cPerson,
+            cApp,
+            reply?.wrote?.millisecondsSinceEpoch.toDouble() ?? -1,
+            cVia,
           ),
         ),
       );
@@ -2691,6 +2718,9 @@ class Brain {
       if (cConcept != nullptr) calloc.free(cConcept);
       if (cNote != nullptr) calloc.free(cNote);
       if (cLine != nullptr) calloc.free(cLine);
+      if (cPerson != nullptr) calloc.free(cPerson);
+      if (cApp != nullptr) calloc.free(cApp);
+      if (cVia != nullptr) calloc.free(cVia);
     }
   }
 

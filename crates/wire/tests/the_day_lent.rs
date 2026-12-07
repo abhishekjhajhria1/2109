@@ -33,6 +33,10 @@ fn reader() -> Session {
             "",
             "",
             "",
+            "",
+            "",
+            -1.0,
+            "",
         ),
     );
     record(&mut session, brain_wire::exam_chosen_op("op-e", MONDAY_8AM, "cat"));

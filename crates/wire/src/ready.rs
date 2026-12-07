@@ -665,6 +665,10 @@ mod tests {
             "",
             "",
             "",
+            "",
+            "",
+            -1.0,
+            "",
         )
         .unwrap();
         session.record(serde_json::from_str::<PendingOp>(&set).unwrap()).unwrap();
@@ -752,6 +756,10 @@ mod tests {
             0,
             "",
             "",
+            "",
+            "",
+            "",
+            -1.0,
             "",
         )
         .unwrap();

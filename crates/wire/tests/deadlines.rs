@@ -34,6 +34,10 @@ fn task(session: &mut Session, id: &str, title: &str, due: f64, minutes: u32) {
         "",
         "",
         "",
+        "",
+        "",
+        -1.0,
+        "",
     )
     .expect("op");
     record(session, &op);

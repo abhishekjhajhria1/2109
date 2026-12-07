@@ -21,6 +21,9 @@ const NONE_MS: f64 = -1.0;
 /// Answers the JSON `null` when nothing is left once the marker and the time
 /// are taken out - *remind me tomorrow* says when, and not what.
 ///
+/// Words that say *reply to Aman* are someone to get back to (ADR-0194):
+/// offered with or without a time, and the task made from them names them.
+///
 /// `offered` says whether the words ask for a task on their own (ADR-0191):
 /// they opened with *remind me* or the like, or they say when and are not a
 /// question (`ask::is_question`). *What did I note about ratios on Monday*
@@ -36,7 +39,11 @@ pub fn intention_read(
     encode(&read.map(|intention| {
         let timed = intention.due().is_some() || intention.planned(now).is_some();
         ReadDto {
-            offered: intention.marked || (timed && !brain_core::ask::is_question(text)),
+            // Someone to get back to is offered with or without a time
+            // (ADR-0194): *reply to Aman* is a request on its own.
+            offered: intention.marked
+                || intention.reply_to.is_some()
+                || (timed && !brain_core::ask::is_question(text)),
             read: IntentionDto::of(&intention, now),
         }
     }))
@@ -72,6 +79,10 @@ pub fn intention_task_op(
         0,
         "",
         "",
+        "",
+        intention.reply_to.as_deref().unwrap_or(""),
+        "",
+        -1.0,
         "",
     )
 }
@@ -152,6 +163,10 @@ pub fn note_intention_task_op(
         "",
         note_id,
         &found.line,
+        "",
+        "",
+        -1.0,
+        "",
     )
 }
 
@@ -241,5 +256,21 @@ mod tests {
         assert_eq!(offered("what did I write about ratios on monday"), Some(false));
         assert_eq!(offered("what did I write about ratios on monday?"), Some(false));
         assert_eq!(offered("remind me what is due on friday"), Some(true), "asked for, still");
+    }
+
+    #[test]
+    fn someone_to_get_back_to_is_offered_without_a_time_and_named_by_the_task() {
+        assert_eq!(offered("reply to Aman"), Some(true), "a request on its own");
+        assert_eq!(offered("buy milk"), Some(false), "a thought, not a request");
+        let op = super::intention_task_op("o", NOW, "t", "get back to mom tonight", 0)
+            .expect("built");
+        let set: Value = serde_json::from_str(&op).expect("json");
+        let kind = &set["kind"];
+        assert_eq!(kind["op"], "task_set", "{set}");
+        assert_eq!(kind["title"], "Get back to Mom");
+        assert_eq!(kind["source"]["from"], "reply");
+        assert_eq!(kind["source"]["person"], "Mom");
+        assert_eq!(kind["source"]["via"], "said");
+        assert!(kind["planned"].is_number(), "tonight is the time chosen: {kind}");
     }
 }

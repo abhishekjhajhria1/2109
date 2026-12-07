@@ -1029,13 +1029,17 @@ char *brain_rested(BrainHandle *handle, const char *nights_json,
  * instant is none, zero minutes is none, and a null or empty string is none. */
 
 /* Builds a TaskSet op: the whole task, superseding the last for `task`. A
- * source is `note` and `line` together, or neither. An empty `title` with a
- * `line` is a line to come back to, and the core words the title. */
+ * source is `note` and `line` together, or a `person` (ADR-0194), or neither.
+ * An empty `title` with a `line` is a line to come back to, and with a
+ * `person` someone to get back to; the core words both titles. `app` and
+ * `wrote_ms` are set when Saekhi saw the message; `via` is busy, told, shared
+ * or said (empty: said). */
 char *brain_task_set_op(BrainHandle *handle, const char *op_id, double at_ms,
                         const char *task, const char *title, double due_ms,
                         double planned_ms, uint32_t minutes,
                         const char *concept, const char *note,
-                        const char *line);
+                        const char *line, const char *person,
+                        const char *app, double wrote_ms, const char *via);
 
 /* Builds a TaskDone op: done, or not done after all. */
 char *brain_task_done_op(BrainHandle *handle, const char *op_id, double at_ms,

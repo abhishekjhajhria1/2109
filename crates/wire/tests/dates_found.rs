@@ -228,6 +228,10 @@ fn coming_up_holds_dates_and_timed_tasks_in_one_order_and_a_reminder_once() {
         "",
         "",
         "",
+        "",
+        "",
+        -1.0,
+        "",
     )
     .expect("op");
     brain_wire::append(&mut session, &task).expect("records");

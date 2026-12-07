@@ -1481,9 +1481,14 @@ pub fn task_set_op(
     concept: &str,
     note: &str,
     line: &str,
+    person: &str,
+    app: &str,
+    wrote_ms: f64,
+    via: &str,
 ) -> Result<String, String> {
     brain_wire::tasks::task_set_op(
-        op_id, at_ms, task, title, due_ms, planned_ms, minutes, concept, note, line,
+        op_id, at_ms, task, title, due_ms, planned_ms, minutes, concept, note, line, person,
+        app, wrote_ms, via,
     )
 }
 

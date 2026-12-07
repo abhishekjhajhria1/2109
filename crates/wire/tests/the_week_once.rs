@@ -150,6 +150,10 @@ fn it_names_the_week_and_holds_no_number() {
             "",
             "",
             "",
+            "",
+            "",
+            -1.0,
+            "",
         ),
     );
     record(
@@ -168,6 +172,10 @@ fn it_names_the_week_and_holds_no_number() {
             0,
             "",
             "",
+            "",
+            "",
+            "",
+            -1.0,
             "",
         ),
     );

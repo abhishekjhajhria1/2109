@@ -199,6 +199,7 @@ int record(Brain brain, List<String> lines, List<TaskRow> open) {
           concept: row.concept,
           note: row.note,
           line: row.line,
+          reply: row.reply,
           at: tap.at,
         );
     }
