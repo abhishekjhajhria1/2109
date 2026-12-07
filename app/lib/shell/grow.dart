@@ -67,7 +67,9 @@ import 'shell.dart';
 /// [rise] when nothing on screen was tapped: [origin] is then only somewhere
 /// under the shell, and the sheet rises from the window's foot and goes back
 /// down into it. [foot] is drawn under the scroll, above the keyboard - a
-/// form's *Save*, which must not scroll out of reach.
+/// form's *Save*, which must not scroll out of reach. [around] wraps the
+/// whole sheet, body and foot together: what both read, as a form's typed
+/// words, lives there, and lives as long as the sheet does.
 void showGrown(
   BuildContext origin, {
   required String title,
@@ -79,6 +81,7 @@ void showGrown(
   Color? from,
   double radius = PaperRadius.fill,
   VoidCallback? onClosed,
+  Widget Function(Widget sheet)? around,
 }) {
   ShellScope.of(origin).pushSheet(
     (BuildContext _) => Grown(
@@ -92,6 +95,7 @@ void showGrown(
       onClosed: onClosed,
       body: body,
       foot: foot,
+      around: around,
     ),
   );
 }
@@ -124,6 +128,7 @@ class Grown extends StatefulWidget {
     this.from,
     this.radius = PaperRadius.fill,
     this.onClosed,
+    this.around,
   });
 
   final BuildContext origin;
@@ -136,6 +141,11 @@ class Grown extends StatefulWidget {
   final Color? from;
   final double radius;
   final VoidCallback? onClosed;
+
+  /// Around the whole sheet, as a sheet or as a pane: the one place, above
+  /// both, that the body and the foot share. Kept at the top of the build
+  /// so a window crossing into two panes keeps what it holds.
+  final Widget Function(Widget sheet)? around;
 
   /// Closes the grown sheet [context] is inside, then runs [then] - after
   /// the sheet has gone home, so what it changed lands in view.
@@ -386,6 +396,12 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final Widget Function(Widget sheet)? around = widget.around;
+    final Widget sheet = Builder(builder: _sheet);
+    return around == null ? sheet : around(sheet);
+  }
+
+  Widget _sheet(BuildContext context) {
     final Paper p = Paper.of(context);
     final Rect? pane = _pane;
     if (pane != null) return _asPane(context, p, pane);

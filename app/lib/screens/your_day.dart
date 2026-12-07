@@ -1794,10 +1794,3 @@ class _SectionLine extends StatelessWidget {
     );
   }
 }
-
-/// How tightly this phone packs Today's rows (ADR-0195 §5): Roomy unless
-/// the reader chose Compact.
-PaperRows rowsOf(BuildContext context) =>
-    SettingsHost.maybeOf(context)?.spacing == RowSpacing.compact
-    ? PaperRows.compact
-    : PaperRows.roomy;

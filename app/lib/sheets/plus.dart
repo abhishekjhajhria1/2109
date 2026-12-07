@@ -26,10 +26,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart'
-    show cupertinoTextSelectionHandleControls;
-import 'package:flutter/services.dart'
-    show TextCapitalization, TextInputAction, TextInputType;
+import 'package:flutter/services.dart' show TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -341,15 +338,18 @@ class _PlusSheetState extends State<PlusSheet> with AskingThread<PlusSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _Field(
+        // Text, not multiline: the action key is Go, and the words still
+        // wrap to four lines.
+        PaperField(
           controller: _words,
           focus: _focus,
+          hint: 'Add anything or ask',
           autofocus: widget.autofocus,
-          onGo: _go,
-          onClear: () {
-            _words.clear();
-            _focus.requestFocus();
-          },
+          clear: true,
+          maxRows: 4,
+          keyboard: TextInputType.text,
+          action: TextInputAction.go,
+          onSubmitted: (_) => _go(),
         ),
         AnimatedSwitcher(
           duration: PaperMs.of(PaperMs.fade),
@@ -423,117 +423,6 @@ class _Place extends StatelessWidget {
             ),
             PenView(PenMarks.chevron, size: 20, color: p.inkFaint),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The field: sunk, the field size, one to four lines, Clear once there is
-/// something to clear. Its action key is Go.
-class _Field extends StatefulWidget {
-  const _Field({
-    required this.controller,
-    required this.focus,
-    required this.autofocus,
-    required this.onGo,
-    required this.onClear,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focus;
-  final bool autofocus;
-  final VoidCallback onGo;
-  final VoidCallback onClear;
-
-  @override
-  State<_Field> createState() => _FieldState();
-}
-
-class _FieldState extends State<_Field> {
-  @override
-  void initState() {
-    super.initState();
-    widget.controller.addListener(_redraw);
-  }
-
-  @override
-  void dispose() {
-    widget.controller.removeListener(_redraw);
-    super.dispose();
-  }
-
-  void _redraw() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Paper p = Paper.of(context);
-    final bool empty = widget.controller.text.isEmpty;
-    final TextStyle style = PaperType.field.copyWith(color: p.ink);
-    final bool overlaid = Overlay.maybeOf(context) != null;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.focus.requestFocus,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.sunk,
-          borderRadius: BorderRadius.circular(PaperRadius.field),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 13, 8, 13),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 2, right: 8),
-                  child: Stack(
-                    children: <Widget>[
-                      if (empty)
-                        IgnorePointer(
-                          child: Text(
-                            'Add anything or ask',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style.copyWith(color: p.inkFaint),
-                          ),
-                        ),
-                      Semantics(
-                        label: 'Add anything or ask',
-                        textField: true,
-                        child: EditableText(
-                          controller: widget.controller,
-                          focusNode: widget.focus,
-                          style: style,
-                          cursorColor: p.ink,
-                          backgroundCursorColor: p.inkFaint,
-                          selectionColor: p.press,
-                          // Text, not multiline: the action key is Go, and
-                          // the words still wrap to four lines.
-                          keyboardType: TextInputType.text,
-                          textInputAction: TextInputAction.go,
-                          textCapitalization: TextCapitalization.sentences,
-                          minLines: 1,
-                          maxLines: 4,
-                          autofocus: widget.autofocus,
-                          onSubmitted: (_) => widget.onGo(),
-                          selectionControls: overlaid
-                              ? cupertinoTextSelectionHandleControls
-                              : null,
-                          showSelectionHandles: overlaid,
-                          enableInteractiveSelection: true,
-                          rendererIgnoresPointer: false,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (!empty) WordButton(label: 'Clear', onTap: widget.onClear),
-            ],
-          ),
         ),
       ),
     );

@@ -21,6 +21,7 @@ import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
 import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart' show sheetWrite;
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../shell/grow.dart';
@@ -52,24 +53,13 @@ class DueSheet extends StatelessWidget {
   /// The ops, in place of the core, in a test.
   final BlockWrite? write;
 
-  static bool _act(CoreHostState? host, void Function(Brain) op) {
-    if (host == null) return false;
-    try {
-      host.act(op);
-    } on BrainError {
-      Feel.refused();
-      return false;
-    }
-    return true;
-  }
-
   void _done(BuildContext context, String task) {
     final BlockWrite? given = write;
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final ShellScope? shell = ShellScope.maybeOf(context);
     if (given != null) {
       given('task_done', <String, Object?>{'task': task, 'done': true});
-    } else if (!_act(
+    } else if (!sheetWrite(
       host,
       (Brain b) => b.markTask(task, true, DateTime.now()),
     )) {
@@ -83,7 +73,7 @@ class DueSheet extends StatelessWidget {
         action: host == null ? null : 'Undo',
         onAction: host == null
             ? null
-            : () => _act(
+            : () => sheetWrite(
                 host,
                 (Brain b) => b.markTask(task, false, DateTime.now()),
               ),

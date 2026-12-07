@@ -109,47 +109,23 @@ class EditTodaySheet extends StatelessWidget {
         if (view.said.isNotEmpty)
           Text(view.said, style: PaperType.small.copyWith(color: p.inkSoft)),
         const SizedBox(height: 14),
-        Semantics(
-          container: true,
+        PaperChoice<String>(
           label: 'Setups',
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: <Widget>[
-              for (final SetupChoice s in view.setups)
-                Semantics(
-                  selected: s.key == view.setup,
-                  button: true,
-                  child: s.key == view.setup
-                      ? InkButton(
-                          label: s.name,
-                          onTap: view.changed
-                              ? () {
-                                  _write(
-                                    context,
-                                    s.key,
-                                    s.sections,
-                                    s.tiles,
-                                    felt: Feel.step,
-                                  );
-                                }
-                              : null,
-                        )
-                      : QuietButton(
-                          label: s.name,
-                          onTap: () {
-                            _write(
-                              context,
-                              s.key,
-                              s.sections,
-                              s.tiles,
-                              felt: Feel.step,
-                            );
-                          },
-                        ),
-                ),
-            ],
-          ),
+          options: <(String, String)>[
+            for (final SetupChoice s in view.setups) (s.key, s.name),
+          ],
+          chosen: view.setup,
+          // The chosen setup takes a tap once something was moved: it
+          // puts the setup back.
+          again: view.changed,
+          // The step is played once the core has the write.
+          feels: false,
+          onChoose: (String key) {
+            for (final SetupChoice s in view.setups) {
+              if (s.key != key) continue;
+              _write(context, s.key, s.sections, s.tiles, felt: Feel.step);
+            }
+          },
         ),
         if (view.changed && current != null) ...<Widget>[
           const SizedBox(height: 6),

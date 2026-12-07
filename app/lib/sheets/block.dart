@@ -33,6 +33,7 @@ import '../core/view.dart';
 import '../core/when.dart' show clockSaid;
 import '../design/feel.dart';
 import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart' show sheetWrite;
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../shell/grow.dart';
@@ -107,26 +108,16 @@ class BlockSheet extends StatelessWidget {
     return '${clockSaid(block.starts)} to ${clockSaid(ends)}';
   }
 
-  /// Writes through the core; false when it refused, and the sheet stays
-  /// open on the row as it was rather than going home as if it had landed.
-  static bool _act(CoreHostState? host, void Function(Brain) op) {
-    if (host == null) return false;
-    try {
-      host.act(op);
-    } on BrainError {
-      Feel.refused();
-      return false;
-    }
-    return true;
-  }
-
   bool _write(BuildContext context, String kind, Map<String, Object?> f) {
     final BlockWrite? given = write;
     if (given != null) {
       given(kind, f);
       return true;
     }
-    return _act(CoreHost.maybeActOn(context), (Brain b) => b.lifeOp(kind, f));
+    return sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain b) => b.lifeOp(kind, f),
+    );
   }
 
   void _done(BuildContext context) {
@@ -137,7 +128,7 @@ class BlockSheet extends StatelessWidget {
     final ShellScope? shell = ShellScope.maybeOf(context);
     if (given != null) {
       given('task_done', <String, Object?>{'task': task, 'done': true});
-    } else if (!_act(
+    } else if (!sheetWrite(
       host,
       (Brain b) => b.markTask(task, true, DateTime.now()),
     )) {
@@ -151,7 +142,7 @@ class BlockSheet extends StatelessWidget {
         action: host == null ? null : 'Undo',
         onAction: host == null
             ? null
-            : () => _act(
+            : () => sheetWrite(
                 host,
                 (Brain b) => b.markTask(task, false, DateTime.now()),
               ),

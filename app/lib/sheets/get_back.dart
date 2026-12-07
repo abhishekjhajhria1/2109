@@ -24,6 +24,7 @@ import '../core/messages.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
 import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart' show sheetWrite;
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../shell/grow.dart';
@@ -71,17 +72,6 @@ class GetBackSheet extends StatelessWidget {
   /// The person's number, in place of the phone's picked people, in a test.
   final String? number;
 
-  static bool _act(CoreHostState? host, void Function(Brain) op) {
-    if (host == null) return false;
-    try {
-      host.act(op);
-    } on BrainError {
-      Feel.refused();
-      return false;
-    }
-    return true;
-  }
-
   /// The number to open the chat with: one of the reader's picked people
   /// whose name is this person's, with a number.
   String? _number(BuildContext context) {
@@ -99,7 +89,7 @@ class GetBackSheet extends StatelessWidget {
     final String task = item.task;
     if (given != null) {
       given('task_done', <String, Object?>{'task': task, 'done': true});
-    } else if (!_act(
+    } else if (!sheetWrite(
       host,
       (Brain b) => b.markTask(task, true, DateTime.now()),
     )) {
@@ -113,7 +103,7 @@ class GetBackSheet extends StatelessWidget {
         action: host == null ? null : 'Undo',
         onAction: host == null
             ? null
-            : () => _act(
+            : () => sheetWrite(
                 host,
                 (Brain b) => b.markTask(task, false, DateTime.now()),
               ),

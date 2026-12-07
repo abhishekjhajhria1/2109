@@ -3383,3 +3383,28 @@ a dismissal. `_asPane` in `shell/grow.dart` copies the old sheet's pane
 replaces the first.
 **If you change it:** `panes_test.dart`'s grown-sheet tests fail.
 **See:** ADR-0198 §3, ADR-0101.
+
+### A row goes out the moment the finger moves, before anything scrolls
+**Looks like:** `PaperPress` drops its tint too early - the finger is still
+down and the row is not lit.
+**Actually:** a finger that moves past the touch slop is a scroll, so the
+press lets go at once, with no fade, as the old kit's `Pressable` did. Before
+7 Dec the Paper press waited for the gesture arena to cancel the tap and then
+faded over `pressOut`, so a row stayed lit while the list slid under it and
+seemed about to open. A real lift still fades.
+**If you change it:** `paper_kit_test.dart`'s *a row lights on touch-down and
+goes out when a scroll takes it* fails on the fade's length.
+**See:** ADR-0198, `design/paper/kit.dart` (`PaperPress._move`).
+
+### A form's working state is not in the form's widget
+**Looks like:** a form sheet keeps its text controllers in a `ChangeNotifier`
+made by `showFormSheet`, where a `StatefulWidget` would do.
+**Actually:** the form's *Save* is in the grown sheet's foot, outside the
+body's subtree, and both must read what was typed. The state is made in a
+holder `showGrown` wraps around the whole sheet (`around`), at the top of
+its build so a window crossing into two panes keeps it, and disposed when
+the sheet goes however it goes - `onClosed` runs only on the animated close,
+not when a pane is replaced.
+**If you change it:** `paper_kit_test.dart`'s form test checks the foot hears
+the fields and the state is disposed on close.
+**See:** ADR-0198 §1, `design/paper/sheets.dart`.
