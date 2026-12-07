@@ -108,10 +108,71 @@ List<Map<String, Object?>> dueSoonAnswer() => <Map<String, Object?>>[
   },
 ];
 
+/// The people to get back to (ADR-0194), as the real core words them on
+/// Thursday at 10:20 with Physics at 11 to 12: Aman wrote on WhatsApp in a
+/// busy stretch and was added at 10:15, so his ring is an hour on, moved to
+/// when Physics ends; Mom was told the reader would reply later; Riya's
+/// message was shared in last night and her ring has gone. The one who has
+/// waited longest first.
+List<Map<String, Object?>> getBackAnswer() => <Map<String, Object?>>[
+  <String, Object?>{
+    'task': 't-riya',
+    'person': 'Riya',
+    'title': 'Get back to Riya',
+    'own': null,
+    'at_ms': DateTime(2026, 12, 9, 18, 40).millisecondsSinceEpoch,
+    'when': 'Yesterday',
+    'said': 'A message you shared',
+    'wrote': 'From a message you shared yesterday at 6:40 pm',
+    'reminds': 'Nothing left to ring. It stays here until you tick it',
+    'ring_ms': null,
+    'app': null,
+    'open': null,
+    'via': 'shared',
+    'fill': 'personal',
+    'fill_word': 'Personal',
+  },
+  <String, Object?>{
+    'task': 't-aman',
+    'person': 'Aman',
+    'title': 'Get back to Aman',
+    'own': null,
+    'at_ms': DateTime(2026, 12, 10, 9, 12).millisecondsSinceEpoch,
+    'when': '9:12',
+    'said': 'WhatsApp, while you were busy',
+    'wrote': 'Wrote on WhatsApp at 9:12 am, while you were busy',
+    'reminds': 'Reminder at 12:00 pm, when class ends',
+    'ring_ms': DateTime(2026, 12, 10, 12).millisecondsSinceEpoch,
+    'app': 'WhatsApp',
+    'open': 'Open WhatsApp',
+    'via': 'busy',
+    'fill': 'personal',
+    'fill_word': 'Personal',
+  },
+  <String, Object?>{
+    'task': 't-mom',
+    'person': 'Mom',
+    'title': 'Get back to Mom about the match',
+    'own': 'Get back to Mom about the match',
+    'at_ms': DateTime(2026, 12, 10, 9, 40).millisecondsSinceEpoch,
+    'when': '9:40',
+    'said': "WhatsApp, told you'd reply later",
+    'wrote': "Wrote on WhatsApp at 9:40 am. Told you'd reply later",
+    'reminds': 'Reminder at 12:00 pm, when class ends',
+    'ring_ms': DateTime(2026, 12, 10, 12).millisecondsSinceEpoch,
+    'app': 'WhatsApp',
+    'open': 'Open WhatsApp',
+    'via': 'told',
+    'fill': 'personal',
+    'fill_word': 'Personal',
+  },
+];
+
 /// `brain_day` at 10:20, in its own field names.
 String dayAnswer({
   List<Map<String, Object?>>? earlier,
   List<Map<String, Object?>>? dueSoon,
+  List<Map<String, Object?>> getBackTo = const <Map<String, Object?>>[],
 }) => jsonEncode(<String, Object?>{
   'wake': 420,
   'bed': 1380,
@@ -219,6 +280,7 @@ String dayAnswer({
         },
       ],
   'due_soon': dueSoon ?? dueSoonAnswer(),
+  'get_back_to': getBackTo,
 });
 
 /// `brain_day_with` for a working day at 10:20 (ADR-0192), as the real core

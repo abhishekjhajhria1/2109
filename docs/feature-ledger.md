@@ -325,6 +325,19 @@ same list as the first eight groups, in a reader's words.
   and at 9 (or waking) on the day - never in sleep hours or after it is
   due; a time the reader set is the one ring. A deadline found in a shared
   page with no time is due at the end of its day, not at midnight
+- **People to get back to** (7 Dec 2026, ADR-0194, plan Part 6c item 3,
+  tested and shot by the camera, not yet on a phone): *Reply later* on a
+  message caught while busy, *Reply later* on a message shared in (the
+  reader types who it is from), or *"reply to Aman tonight"* in + Ask makes
+  a person to get back to - who, which app and when they wrote, never the
+  message's words. Today shows them in their own **Get back to** group
+  above Due soon, longest waiting first, each with when and where they
+  wrote; tapping one shows when the phone will ring, with **Open WhatsApp**
+  (only for a picked person with a number), **Replied** and **Later**. It
+  rings once: when the class, the gym or the busy calendar hour ends, else
+  an hour after it was added, never in sleep hours (the next morning
+  instead), and people on the same minute share one ring that opens Today.
+  A time the reader picks is the one ring. Never placed as homework
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question
@@ -502,8 +515,8 @@ number says where it sits in the plan.
 11b. The rest of a working day (plan Part 6c): days off and holidays (work
     hours still apply on a day off, since all-day events are skipped),
     *"I work 9 to 6"* told to + Ask, opening a meeting in the calendar,
-    action items from meetings, and people owed a reply (deadlines on
-    Today were built 7 Dec 2026, ADR-0193)
+    and action items from meetings (deadlines on Today were built 7 Dec
+    2026, ADR-0193, and people owed a reply the same day, ADR-0194)
 
 **Doing your best and improving**
 12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -

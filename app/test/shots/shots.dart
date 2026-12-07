@@ -496,6 +496,87 @@ void main() {
     );
   });
 
+  testWidgets('get back to', (WidgetTester tester) async {
+    // **Get back to** (ADR-0194), under the day and above Due soon, from the
+    // literal answer its tests read: Riya's shared message from last night,
+    // Aman from a busy stretch, Mom who was told the reader would reply
+    // later; and Mom's sheet - when she wrote, when it rings, Replied and
+    // Later.
+    final CoreView view = dayView(dayAnswer(getBackTo: getBackAnswer()));
+    Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
+      initial: Settings(rows: rows),
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: view, clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> group(WidgetTester t) async {
+      await t.scrollUntilVisible(
+        find.text('Mom'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+    }
+
+    Future<void> mom(WidgetTester t) async {
+      await group(t);
+      await t.tap(find.text('Mom').first);
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'get-back-${rows.name}',
+            child: day(rows: rows),
+            drive: group,
+          );
+        }
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'get-back-sheet',
+        child: day(rows: RowColour.pastel),
+        drive: mom,
+      );
+    }
+    for (final RowColour rows in RowColour.values) {
+      await _shoot(
+        tester,
+        phone: phones.last,
+        dark: false,
+        scale: 2.0,
+        name: 'get-back-${rows.name}',
+        child: day(rows: rows),
+        drive: group,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'get-back-sheet',
+      child: day(),
+      drive: mom,
+    );
+  });
+
   testWidgets('work day', (WidgetTester tester) async {
     // **A working day** (ADR-0192), from the literal answer its tests read:
     // work hours 9 to 6 as a faint line, *Design review* by its name (the

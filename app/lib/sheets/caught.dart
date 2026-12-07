@@ -38,7 +38,8 @@
 /// the thing can be titled while the reason for keeping it is still in mind.
 library;
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, TextCapitalization;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -209,10 +210,58 @@ class CaughtSheet extends StatelessWidget {
 
 /// The replies to a message shared in, and what else it offers: a line for
 /// the list, an event for the calendar (ADR-0157).
-class _Replies extends StatelessWidget {
+class _Replies extends StatefulWidget {
   const _Replies({required this.replies});
 
   final ReplyChoices replies;
+
+  @override
+  State<_Replies> createState() => _RepliesState();
+}
+
+/// *Reply later* (ADR-0194): a shared message does not say who sent it, so
+/// the name is typed once. Nothing is kept until *Remind me*, and then only
+/// the name - never the message.
+class _RepliesState extends State<_Replies> {
+  final TextEditingController _who = TextEditingController();
+  bool _asking = false;
+
+  ReplyChoices get replies => widget.replies;
+
+  @override
+  void dispose() {
+    _who.dispose();
+    super.dispose();
+  }
+
+  void _remind(BuildContext context) {
+    final String person = _who.text.trim();
+    if (person.isEmpty) return;
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    String? made;
+    try {
+      host.act(
+        (Brain brain) => made = brain.setTask(
+          reply: TaskReply(person: person, via: 'shared'),
+          at: DateTime.now(),
+        ),
+      );
+    } on BrainError {
+      return;
+    }
+    final String? id = made;
+    if (id == null) return;
+    Feel.captured();
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    shell?.dismissTop();
+    shell?.say?.call(
+      'On Today, to get back to',
+      action: 'Undo',
+      onAction: () =>
+          host.act((Brain brain) => brain.dropTask(id, DateTime.now())),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -230,6 +279,12 @@ class _Replies extends StatelessWidget {
           children: <Widget>[
             for (final String choice in replies.choices)
               Act(label: choice, onTap: () => _reply(context, choice)),
+            if (!_asking)
+              Act(
+                label: 'Reply later',
+                soft: true,
+                onTap: () => setState(() => _asking = true),
+              ),
           ],
         ),
         const SizedBox(height: 8),
@@ -237,6 +292,32 @@ class _Replies extends StatelessWidget {
           'Copied, then you pick where it goes. Saekhi sends nothing itself.',
           style: Typo.caption.copyWith(color: p.inkFaint),
         ),
+        if (_asking) ...<Widget>[
+          const SizedBox(height: 18),
+          Writing(
+            controller: _who,
+            hint: "Who's it from?",
+            capitalization: TextCapitalization.words,
+            autofocus: true,
+            onSubmitted: (_) => _remind(context),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Act(
+                label: 'Remind me',
+                main: true,
+                onTap: () => _remind(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            "A shared message doesn't say who sent it. Nothing is kept "
+            'unless you tap Remind me.',
+            style: Typo.caption.copyWith(color: p.inkFaint),
+          ),
+        ],
         if ((replies.toDo && task != null) ||
             (starts != null && canAddToCalendar)) ...<Widget>[
           const SizedBox(height: 18),

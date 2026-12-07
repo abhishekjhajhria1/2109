@@ -37,11 +37,15 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     '…, mark as done',
     // The fold, for a screen reader.
     'Earlier: …. Show them',
+    // The people to get back to (ADR-0194), a section's name as drawn.
+    'Get back to',
   },
   'lib/screens/your_week.dart': <String>{},
   'lib/sheets/block.dart': <String>{'I was there', 'Open your list'},
   // A deadline's sheet (feat-deadlines): every line on it is the core's.
   'lib/sheets/due.dart': <String>{},
+  // Someone to get back to (ADR-0194): every line on it is the core's.
+  'lib/sheets/get_back.dart': <String>{},
   'lib/sheets/plus.dart': <String>{
     'Add anything or ask',
     'Or bring something in',

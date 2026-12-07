@@ -17,6 +17,10 @@
 ///   a line, not a row: nothing to tick or open, and the meetings and
 ///   lunchtime plans inside them are rows of their own. A stretch already
 ///   under way stands just before now's row; one already over is gone.
+/// - **Get back to** (ADR-0194): the people the reader means to answer, the
+///   one who has waited longest first, each with when they wrote and the
+///   core's line - *WhatsApp, while you were busy*. A tick is *Replied*
+///   (`TaskDone`); a tap opens their sheet.
 /// - **Due soon**, at the foot (feat-deadlines): the core's week ahead of
 ///   deadlines, late first, each with its day and time, the exam among them
 ///   with no tick. A tick writes `TaskDone`; a tap opens its sheet - when,
@@ -38,8 +42,8 @@
 /// camera.
 ///
 /// Every sentence on this screen is the core's except the interface words:
-/// *Day*, *Week*, *Now*, *Start*, *Needs you*, *Later today*, *Due soon*,
-/// *Earlier*, *Did you go?* and the empty Needs-you line.
+/// *Day*, *Week*, *Now*, *Start*, *Needs you*, *Later today*, *Get back
+/// to*, *Due soon*, *Earlier*, *Did you go?* and the empty Needs-you line.
 library;
 
 import 'dart:async';
@@ -61,6 +65,7 @@ import '../design/paper/type.dart';
 import '../sheets/block.dart';
 import '../sheets/concept.dart';
 import '../sheets/due.dart';
+import '../sheets/get_back.dart';
 import '../sheets/practice.dart';
 import '../shell/prefs.dart';
 import 'first_steps.dart';
@@ -692,6 +697,62 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
       }
       for (final WorkStretch w in after) {
         rows.add(_later(upto, _Line(at: w.from, said: w.said, gutter: gutter)));
+      }
+    }
+
+    // The people to get back to (ADR-0194), under the day and above Due
+    // soon - where the owner chose (q-replies-look, 7 Dec 2026) - the one
+    // who has waited longest first. Drawn as a Due soon row is: the time
+    // they wrote, who, the core's line, a tick for Replied.
+    final List<GetBack> replies = day.getBackTo;
+    if (replies.isNotEmpty) {
+      rows.add(
+        _later(
+          upto,
+          Padding(
+            padding: const EdgeInsets.only(top: 24),
+            child: PaperLabel('Get back to', gutter: gutter),
+          ),
+        ),
+      );
+      final List<DueSoon> drawn = <DueSoon>[
+        for (final GetBack g in replies)
+          DueSoon(
+            task: g.task,
+            title: g.person,
+            due: DateTime.fromMillisecondsSinceEpoch(0),
+            when: g.when,
+            said: g.said,
+            fill: g.fill,
+            fillWord: g.fillWord,
+          ),
+      ];
+      final double? when = _whenWidth(context, drawn);
+      for (int i = 0; i < replies.length; i++) {
+        final GetBack g = replies[i];
+        final bool done = _ticking[g.task] ?? false;
+        rows.add(
+          _later(
+            upto,
+            _DueRow(
+              item: drawn[i],
+              pastel: pastel,
+              gutter: gutter,
+              when: when,
+              done: done,
+              onTick: () => _tickDue(g.task, !done),
+              onOpen: (BuildContext c, Color? fill) => showGetBack(
+                c,
+                g,
+                from: fill,
+                write: widget.write == null
+                    ? null
+                    : (String kind, Map<String, Object?> f) =>
+                          widget.write!(kind, f),
+              ),
+            ),
+          ),
+        );
       }
     }
 

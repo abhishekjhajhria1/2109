@@ -651,4 +651,82 @@ void main() {
       expect(find.text('Due soon'), findsNothing);
     });
   });
+
+  group('Get back to (ADR-0194)', () {
+    testWidgets(
+      'sits under the day and above Due soon, the longest waiting first',
+      (WidgetTester tester) async {
+        final List<(String, Map<String, Object?>)> written = await _pump(
+          tester,
+          day: dayAnswer(getBackTo: getBackAnswer()),
+        );
+        double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+        expect(find.text('Get back to'), findsOneWidget);
+        expect(
+          top('Get back to'),
+          greaterThan(top('DBMS assignment')),
+          reason: 'under the day, where the owner chose',
+        );
+        expect(top('Get back to'), lessThan(top('Due soon')));
+        final List<double> order = <double>[
+          top('Riya'),
+          top('Aman'),
+          top('Mom'),
+        ];
+        expect(order, List<double>.of(order)..sort(), reason: 'the core\'s');
+        expect(find.text('WhatsApp, while you were busy'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(
+            RegExp(r'^Aman, 9:12, Personal, WhatsApp, while you were busy$'),
+          ),
+          findsOne,
+          reason: 'said in full, never by its colour alone (I-35)',
+        );
+        await tester.tap(find.bySemanticsLabel('Aman, mark as done'));
+        await tester.pumpAndSettle();
+        expect(written.last.$1, 'task_done');
+        expect(written.last.$2, <String, Object?>{
+          'task': 't-aman',
+          'done': true,
+        });
+      },
+    );
+
+    testWidgets('a person opens to when they wrote and when it rings', (
+      WidgetTester tester,
+    ) async {
+      final List<(String, Map<String, Object?>)> written = await _pump(
+        tester,
+        day: dayAnswer(getBackTo: getBackAnswer()),
+      );
+      await tester.tap(find.text('Mom').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Get back to Mom about the match'), findsOneWidget);
+      expect(
+        find.text("Wrote on WhatsApp at 9:40 am. Told you'd reply later"),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Reminder at 12:00 pm, when class ends'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Open WhatsApp'),
+        findsNothing,
+        reason: 'not one of the reader\'s people with a number',
+      );
+      expect(find.text('Later'), findsOneWidget);
+      await tester.tap(find.text('Replied'));
+      await tester.pumpAndSettle();
+      expect(written.last.$1, 'task_done');
+      expect(written.last.$2, <String, Object?>{'task': 't-mom', 'done': true});
+    });
+
+    testWidgets('with nobody to get back to, there is no group', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester);
+      expect(find.text('Get back to'), findsNothing);
+    });
+  });
 }
