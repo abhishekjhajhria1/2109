@@ -157,7 +157,12 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     // lowers the panel under the finger.
     scope.holdSheet?.call(
       context,
-      SheetHandle(close: _close, follow: _followBack, settle: _settleBack),
+      SheetHandle(
+        close: _close,
+        follow: _followBack,
+        settle: _settleBack,
+        dims: true,
+      ),
     );
     // The present is system-initiated — the curve, not a spring. Reduce Motion
     // keeps the state change and drops the rise.
@@ -347,6 +352,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     // this sheet is a widget in the shell's stack and is given nothing. The
     // scope is what tells a screen reader that a new surface arrived, rather
     // than that a few controls appeared out of nowhere.
+    final bool dimmed = UnderSheet.dimmedOf(context);
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
@@ -373,10 +379,12 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: _close,
+                    // Clear over a sheet that already dims (ADR-0198): the
+                    // page darkens once, however deep.
                     child: ColoredBox(
                       color: const Color(
                         0xFF000000,
-                      ).withValues(alpha: 0.44 * _c.value),
+                      ).withValues(alpha: dimmed ? 0 : 0.44 * _c.value),
                     ),
                   ),
                 ),

@@ -25,9 +25,22 @@
 /// `dismissTop` (both are in `docs/known-traps.md`). Under Reduce Motion it
 /// fades in and out in [PaperMs.fade], with no growing at all.
 ///
-/// The old `Sheet` (about forty-five sheets) is untouched: this is the new
-/// look's, used by Today, + Ask and the item sheet until R3 converts the
-/// rest.
+/// **The templates' sheet** (ADR-0198). The list, form and picker sheets
+/// (`design/paper/sheets.dart`) all open here, so it also does what the old
+/// `Sheet` did for them:
+///
+/// - **two panes wide it is the pane** (ADR-0101, I-76): beside the list, no
+///   scrim, fading in on [PaperMs.fade] rather than growing, closed by its
+///   *Close*;
+/// - **opened over a sheet it stacks**, growing out of the row tapped inside
+///   that sheet and back into it, and lays no second shade ([UnderSheet]):
+///   the page darkens once, however deep;
+/// - **opened with nothing tapped** (`rise`: a shortcut, a notification, Ask
+///   with its key not drawn) it rises from the window's foot;
+/// - **a [foot]** holds what must stay in reach - a form's *Save* - under the
+///   scroll and above the keyboard.
+///
+/// The old `Sheet` stays for the sheets M4 converts.
 library;
 
 import 'dart:math' as math;
@@ -50,11 +63,18 @@ import 'shell.dart';
 /// out of, showing [face] (the control's own words) while it fades. [from]
 /// is the colour the origin stands on (a Pastel row's fill), [radius] its
 /// corner.
+///
+/// [rise] when nothing on screen was tapped: [origin] is then only somewhere
+/// under the shell, and the sheet rises from the window's foot and goes back
+/// down into it. [foot] is drawn under the scroll, above the keyboard - a
+/// form's *Save*, which must not scroll out of reach.
 void showGrown(
   BuildContext origin, {
   required String title,
   required WidgetBuilder body,
+  WidgetBuilder? foot,
   bool inked = false,
+  bool rise = false,
   Widget? face,
   Color? from,
   double radius = PaperRadius.fill,
@@ -65,11 +85,13 @@ void showGrown(
       origin: origin,
       title: title,
       inked: inked,
+      rise: rise,
       face: face,
       from: from,
       radius: radius,
       onClosed: onClosed,
       body: body,
+      foot: foot,
     ),
   );
 }
@@ -95,7 +117,9 @@ class Grown extends StatefulWidget {
     required this.origin,
     required this.title,
     required this.body,
+    this.foot,
     this.inked = false,
+    this.rise = false,
     this.face,
     this.from,
     this.radius = PaperRadius.fill,
@@ -105,7 +129,9 @@ class Grown extends StatefulWidget {
   final BuildContext origin;
   final String title;
   final WidgetBuilder body;
+  final WidgetBuilder? foot;
   final bool inked;
+  final bool rise;
   final Widget? face;
   final Color? from;
   final double radius;
@@ -145,6 +171,12 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
 
   bool _presented = false;
   bool _closing = false;
+
+  /// Whether the shell has been told this sheet drew itself as the pane.
+  bool _claimed = false;
+
+  /// The pane to draw in, when the window is two panes wide (ADR-0101).
+  Rect? get _pane => PaneHost.of(context)?.region;
   bool _pulling = false;
   bool _reduced = false;
   VoidCallback? _then;
@@ -156,6 +188,13 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     release: _release,
   );
 
+  /// Where a sheet with nothing tapped comes from: a line along the window's
+  /// foot, so it rises out of the bottom edge and goes back into it.
+  Rect _foot() {
+    final Size window = MediaQuery.sizeOf(context);
+    return Rect.fromLTWH(0, window.height, window.width, 0);
+  }
+
   Rect? _measure(BuildContext c) {
     if (!c.mounted) return null;
     final RenderObject? box = c.findRenderObject();
@@ -166,15 +205,27 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final PaneHost? host = PaneHost.of(context);
+    if (!_claimed && host?.region != null) {
+      _claimed = true;
+      host!.claim();
+    }
     if (_presented) return;
     _presented = true;
     _reduced = reduced(context);
-    _from = _measure(widget.origin);
+    _from = widget.rise ? _foot() : _measure(widget.origin);
     ShellScope.of(context).holdSheet?.call(
       context,
-      SheetHandle(close: _close, follow: _followBack, settle: _settleBack),
+      SheetHandle(
+        close: _close,
+        follow: _followBack,
+        settle: _settleBack,
+        dims: true,
+      ),
     );
-    if (_reduced || _from == null) {
+    // A pane fades in where it stands: it came from the row beside it, not
+    // out of it (ADR-0101). At rest underneath, should the window narrow.
+    if (host?.region != null || _reduced || _from == null) {
       _t.value = 1;
       _fade.forward();
     } else {
@@ -272,13 +323,13 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   // ---- predictive back ----
 
   void _followBack(double progress) {
-    if (_closing || _reduced) return;
+    if (_closing || _reduced || _pane != null) return;
     _drop.stop();
     _drop.value = _height * 0.12 * progress;
   }
 
   void _settleBack() {
-    if (_closing || _reduced) return;
+    if (_closing || _reduced || _pane != null) return;
     springTo(_drop, 0, PaperSprings.thrown);
   }
 
@@ -288,12 +339,13 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     if (then != null) _then = then;
     if (_closing) return;
     _closing = true;
-    if (_reduced) {
+    // A pane leaves the way it came: it fades. Nothing threw it.
+    if (_reduced || _pane != null) {
       _fade.reverse().whenComplete(_pop);
       return;
     }
     // Home to where it came from, as it is now; gone, then down.
-    final Rect? back = _measure(widget.origin);
+    final Rect? back = widget.rise ? _foot() : _measure(widget.origin);
     final Size window = MediaQuery.sizeOf(context);
     _from =
         back ??
@@ -335,8 +387,13 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
+    final Rect? pane = _pane;
+    if (pane != null) return _asPane(context, p, pane);
+    final bool dimmed = UnderSheet.dimmedOf(context);
     final MediaQueryData mq = MediaQuery.of(context);
     final double keyboard = mq.viewInsets.bottom;
+    final double safe = keyboard > 0 ? 0 : mq.padding.bottom;
+    final WidgetBuilder? foot = widget.foot;
     final double maxH = mq.size.height - keyboard - mq.padding.top - 12;
     final double gutter = PaperSpace.gutterFor(mq.size.width);
 
@@ -348,34 +405,36 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
           constraints: BoxConstraints(maxWidth: 560, maxHeight: maxH),
           child: KeyedSubtree(
             key: _panel,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                _Grab(onDrag: _move, onRelease: _release, onClose: _close),
-                _Head(
-                  title: widget.title,
-                  gutter: gutter,
-                  onClose: _close,
-                  onDrag: _move,
-                  onRelease: _release,
-                ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    physics: _body,
-                    padding: EdgeInsets.fromLTRB(
-                      gutter,
-                      4,
-                      gutter,
-                      28 + (keyboard > 0 ? 0 : mq.padding.bottom),
-                    ),
-                    child: GrownScope(
-                      close: _close,
+            child: GrownScope(
+              close: _close,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _Grab(onDrag: _move, onRelease: _release, onClose: _close),
+                  _Head(
+                    title: widget.title,
+                    gutter: gutter,
+                    onClose: _close,
+                    onDrag: _move,
+                    onRelease: _release,
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      physics: _body,
+                      padding: EdgeInsets.fromLTRB(
+                        gutter,
+                        4,
+                        gutter,
+                        foot == null ? 28 + safe : PaperSpace.s3,
+                      ),
                       child: Builder(builder: widget.body),
                     ),
                   ),
-                ),
-              ],
+                  if (foot != null)
+                    _Foot(gutter: gutter, bottom: safe, child: foot),
+                ],
+              ),
             ),
           ),
         ),
@@ -415,8 +474,12 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _close,
+                      // Clear over a sheet that already dims (ADR-0198): the
+                      // page darkens once, however deep.
                       child: ColoredBox(
-                        color: p.scrim.withValues(alpha: p.scrim.a * t * down),
+                        color: p.scrim.withValues(
+                          alpha: dimmed ? 0 : p.scrim.a * t * down,
+                        ),
                       ),
                     ),
                   ),
@@ -476,6 +539,78 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
           child: panel,
         ),
       ),
+    );
+  }
+
+  /// The same sheet as the pane beside the list (ADR-0101, I-76): no scrim -
+  /// the list stays in reach, and a tap on another row replaces what this
+  /// shows - the window's height, the status bar's room above the title and
+  /// the gesture bar's under the last line. The keyboard lifts the body and
+  /// the foot, not the pane. A region, not a route, so it is announced as a
+  /// container.
+  Widget _asPane(BuildContext context, Paper p, Rect pane) {
+    final MediaQueryData mq = MediaQuery.of(context);
+    final double keyboard = mq.viewInsets.bottom;
+    final double safe = keyboard > 0 ? 0 : mq.padding.bottom;
+    final double gutter = PaperSpace.gutterFor(pane.width);
+    final WidgetBuilder? foot = widget.foot;
+    return Stack(
+      children: <Widget>[
+        Positioned.fromRect(
+          rect: pane,
+          child: FadeTransition(
+            opacity: _fade,
+            child: Semantics(
+              container: true,
+              explicitChildNodes: true,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.sheet,
+                  border: Border(left: BorderSide(color: p.hairline)),
+                ),
+                child: MediaQuery(
+                  // The pane's own width, so what is inside measures against
+                  // the room it has rather than the whole window.
+                  data: mq.copyWith(size: pane.size),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: mq.padding.top,
+                      bottom: keyboard,
+                    ),
+                    child: GrownScope(
+                      close: _close,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          _Head(
+                            title: widget.title,
+                            gutter: gutter,
+                            onClose: _close,
+                          ),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              padding: EdgeInsets.fromLTRB(
+                                gutter,
+                                4,
+                                gutter,
+                                foot == null ? 28 + safe : PaperSpace.s3,
+                              ),
+                              child: Builder(builder: widget.body),
+                            ),
+                          ),
+                          if (foot != null)
+                            _Foot(gutter: gutter, bottom: safe, child: foot),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -591,24 +726,32 @@ class _Head extends StatelessWidget {
     required this.title,
     required this.gutter,
     required this.onClose,
-    required this.onDrag,
-    required this.onRelease,
+    this.onDrag,
+    this.onRelease,
   });
 
   final String title;
   final double gutter;
   final VoidCallback onClose;
-  final ValueChanged<double> onDrag;
-  final ValueChanged<double> onRelease;
+
+  /// Null in a pane, which cannot be dragged away: it did not rise, and a
+  /// drag across a pane beside a list is a scroll.
+  final ValueChanged<double>? onDrag;
+  final ValueChanged<double>? onRelease;
 
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
+    final ValueChanged<double>? drag = onDrag;
+    final ValueChanged<double>? release = onRelease;
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onVerticalDragUpdate: (DragUpdateDetails d) => onDrag(d.delta.dy),
-      onVerticalDragEnd: (DragEndDetails d) =>
-          onRelease(d.primaryVelocity ?? 0),
+      onVerticalDragUpdate: drag == null
+          ? null
+          : (DragUpdateDetails d) => drag(d.delta.dy),
+      onVerticalDragEnd: release == null
+          ? null
+          : (DragEndDetails d) => release(d.primaryVelocity ?? 0),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
@@ -628,6 +771,39 @@ class _Head extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// What must stay in reach under the scroll - a form's *Save* - above the
+/// keyboard, with the gesture bar's room under it when the keyboard is down.
+class _Foot extends StatelessWidget {
+  const _Foot({
+    required this.gutter,
+    required this.bottom,
+    required this.child,
+  });
+
+  final double gutter;
+  final double bottom;
+  final WidgetBuilder child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: p.hairline)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          gutter,
+          PaperSpace.s3,
+          gutter,
+          PaperSpace.s4 + bottom,
+        ),
+        child: Builder(builder: child),
       ),
     );
   }

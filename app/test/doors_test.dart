@@ -60,7 +60,7 @@ Future<void> _ask(WidgetTester tester, {List<String>? opened}) async {
             palette: Palette.light,
             child: Shell(
               destinations: barFor(chosen: true, arriving: false),
-              onAsk: (BuildContext key) => showGrown(
+              onAsk: (BuildContext key, {bool rise = false}) => showGrown(
                 key,
                 title: 'Ask',
                 inked: true,

@@ -158,7 +158,7 @@ void main() {
       initial: Settings(rows: rows),
       child: Shell(
         destinations: barFor(chosen: true, arriving: false),
-        onAsk: (BuildContext _) {},
+        onAsk: (BuildContext _, {bool rise = false}) {},
         paper: const <Dest>{Dest.today},
         build: (BuildContext context, Dest dest) => dest == Dest.today
             ? YourDay(view: view, clock: () => dayNow)
@@ -318,7 +318,7 @@ void main() {
       initial: Settings(rows: rows),
       child: Shell(
         destinations: barFor(chosen: true, arriving: false),
-        onAsk: (BuildContext _) {},
+        onAsk: (BuildContext _, {bool rise = false}) {},
         paper: const <Dest>{Dest.today},
         build: (BuildContext context, Dest dest) => dest == Dest.today
             ? YourDay(view: view, clock: () => dayNow)
@@ -501,7 +501,7 @@ void main() {
       initial: Settings(rows: rows),
       child: Shell(
         destinations: barFor(chosen: true, arriving: false),
-        onAsk: (BuildContext _) {},
+        onAsk: (BuildContext _, {bool rise = false}) {},
         paper: const <Dest>{Dest.today},
         build: (BuildContext context, Dest dest) => dest == Dest.today
             ? YourDay(
@@ -2080,7 +2080,7 @@ Widget _today(String setup, RowColour rows) => SettingsHost(
   initial: Settings(rows: rows),
   child: Shell(
     destinations: barFor(chosen: true, arriving: false),
-    onAsk: (BuildContext _) {},
+    onAsk: (BuildContext _, {bool rise = false}) {},
     paper: const <Dest>{Dest.today},
     build: (BuildContext context, Dest dest) => dest == Dest.today
         ? YourDay(
@@ -2256,7 +2256,7 @@ Exchange _chatAnswers(String said, DateTime at) => switch (said) {
 Widget _plusShell(CoreView base, {RootDoors? doors}) => Shell(
   destinations: barFor(chosen: true, arriving: false),
   paper: const <Dest>{Dest.today},
-  onAsk: (BuildContext key) => showGrown(
+  onAsk: (BuildContext key, {bool rise = false}) => showGrown(
     key,
     title: 'Ask',
     inked: true,

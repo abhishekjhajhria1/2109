@@ -257,7 +257,8 @@ class _ThemedState extends State<_Themed> {
                   // + Ask, grown out of the key (ADR-0191): a key, not a
                   // tab, so what it makes lands on the screen behind.
                   onAsk: view.start.started && !_arriving
-                      ? (BuildContext key) => showPlus(key, doors: _doors)
+                      ? (BuildContext key, {bool rise = false}) =>
+                            showPlus(key, doors: _doors, rise: rise)
                       : null,
                   // The new Today stands on the new paper; day one, under
                   // the same destination, is still the old look.

@@ -3356,3 +3356,30 @@ to cannot carry one forward. Adding the words - or a summary of them - is a
 new ADR, and needs the same yes as reading them did.
 **If you change it:** I-88 in `docs/invariants.md`.
 **See:** ADR-0194 (*Options considered*: keep the message words too), ADR-0182.
+
+### A sheet over a sheet draws its scrim clear
+**Looks like:** a missing shade. Money is open, *Add* opens a spend over it,
+and the spend's scrim is fully transparent - the page is no darker than
+under Money alone.
+**Actually:** the page darkens once, however deep (ADR-0198 §2). Each sheet
+asks `UnderSheet.dimmedOf` whether a sheet under it has already laid its
+shade; if so its scrim is drawn clear but is still the *Dismiss* button
+(I-48). Before this, two grown sheets laid two full-window shades and a
+three-deep stack (note, card, Your own AI) went nearly black. A room (the
+Settings room) gives a `SheetHandle` with `dims: false`, so a sheet over it
+still darkens it; a pane lays none.
+**If you change it:** I-90 - `grow_test.dart`'s *darkens the page once*
+tests fail.
+**See:** ADR-0198.
+
+### A grown sheet two panes wide has no grip and does not grow
+**Looks like:** the grown sheet's growing, its grip and its drag-to-close
+are missing on a tablet.
+**Actually:** two panes wide it is the pane (ADR-0101, I-76): drawn beside
+the list with no scrim, fading in rather than growing out of the row, and
+closed by its *Close* - a drag across a pane beside a list is a scroll, not
+a dismissal. `_asPane` in `shell/grow.dart` copies the old sheet's pane
+(`shell/sheet.dart`), including claiming the region so a second row
+replaces the first.
+**If you change it:** `panes_test.dart`'s grown-sheet tests fail.
+**See:** ADR-0198 §3, ADR-0101.

@@ -122,7 +122,7 @@ Future<void> _plus(
             palette: Palette.light,
             child: Shell(
               destinations: const <Dest>[Dest.today, Dest.path, Dest.you],
-              onAsk: (BuildContext key) => showGrown(
+              onAsk: (BuildContext key, {bool rise = false}) => showGrown(
                 key,
                 title: 'Ask',
                 inked: true,

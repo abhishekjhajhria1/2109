@@ -237,7 +237,13 @@ class SheetHandle {
     required this.close,
     required this.follow,
     required this.settle,
+    this.dims = false,
   });
+
+  /// Whether it darkens what is under it with a scrim. A sheet does, a room
+  /// (opaque, the whole window) does not. A sheet opened over one that dims
+  /// darkens nothing more (ADR-0198): the page darkens once, however deep.
+  final bool dims;
 
   /// Animate out, then remove itself through [ShellScope.removeSheet].
   final VoidCallback close;
@@ -250,6 +256,24 @@ class SheetHandle {
 
   /// The swipe was let go short: back to rest.
   final VoidCallback settle;
+}
+
+/// Whether a sheet under this one already darkens the page (ADR-0198). A
+/// sheet that finds one draws its scrim clear - still a *Dismiss* button
+/// (I-48), only no second shade - so the page darkens once, however deep
+/// the stack: Money, then a spend over it, reads as one step down, not two.
+class UnderSheet extends InheritedWidget {
+  const UnderSheet({super.key, required this.dimmed, required super.child});
+
+  /// True when a sheet below has already laid its shade.
+  final bool dimmed;
+
+  /// False outside the shell, where a sheet is always the first.
+  static bool dimmedOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UnderSheet>()?.dimmed ?? false;
+
+  @override
+  bool updateShouldNotify(UnderSheet old) => old.dimmed != dimmed;
 }
 
 /// Which held sheet a subtree belongs to, so [ShellScope.holdSheet] and
@@ -305,8 +329,10 @@ class Shell extends StatefulWidget {
   final Set<Dest> paper;
 
   /// Opens Ask from the bar's + Ask key (ADR-0191), given the key's own
-  /// context to grow from. Null draws no key, as on day one.
-  final void Function(BuildContext key)? onAsk;
+  /// context to grow from - or, with [rise], a context under the shell when
+  /// the key is not drawn, to rise from the window's foot (ADR-0198). Null
+  /// draws no key, as on day one.
+  final void Function(BuildContext origin, {bool rise})? onAsk;
 
   /// Which peers exist yet. Nothing is ever drawn locked, so a destination that
   /// has not arrived is simply absent from this list.
@@ -340,11 +366,22 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// The + Ask key, on the bar or the rail, whichever is drawn.
   final GlobalKey _askKey = GlobalKey();
 
-  /// Ask, grown out of the key when it is on screen, out of the window
-  /// otherwise.
+  /// A context under [ShellScope], for Ask when the key is not drawn: this
+  /// State's own context is above the scope it builds, and a sheet opened
+  /// from it found no shell at all (known-traps: *Every destination drew
+  /// perfectly and none of its taps worked*).
+  final GlobalKey _below = GlobalKey();
+
+  /// Ask, grown out of the key when it is on screen; rising from the
+  /// window's foot otherwise (ADR-0198), as nothing on screen was tapped.
   void _ask() {
     final BuildContext? key = _askKey.currentContext;
-    widget.onAsk?.call(key ?? context);
+    final BuildContext? below = _below.currentContext;
+    if (key != null) {
+      widget.onAsk?.call(key);
+    } else if (below != null) {
+      widget.onAsk?.call(below, rise: true);
+    }
   }
 
   final List<_Held> _sheets = [];
@@ -425,8 +462,28 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     return true;
   }
 
-  void _holdSheet(BuildContext sheet, SheetHandle handle) =>
-      _HeldScope.of(sheet)?.handle = handle;
+  void _holdSheet(BuildContext sheet, SheetHandle handle) {
+    final _Held? held = _HeldScope.of(sheet);
+    if (held == null) return;
+    held.handle = handle;
+    // A sheet already above this one was told nothing under it dims; tell
+    // it again now that this one has said it does.
+    if (handle.dims && _sheets.isNotEmpty && _sheets.last != held) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  /// Whether a sheet under the one at [i] has laid its shade (ADR-0198). A
+  /// pane lays none: it sits beside the list with no scrim.
+  bool _dimmedUnder(int i) {
+    for (int j = 0; j < i; j++) {
+      final _Held h = _sheets[j];
+      if ((h.handle?.dims ?? false) && !h.paned) return true;
+    }
+    return false;
+  }
 
   void _removeSheet(BuildContext sheet) {
     final _Held? held = _HeldScope.of(sheet);
@@ -687,6 +744,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         // on something darker than itself - its own ground, scaled, would be
         // a frame of the same colour and no depth at all.
         child: ColoredBox(
+          key: _below,
           color: const Color(0xFF000000),
           child: Stack(
             children: [
@@ -819,10 +877,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       excluding: i != _sheets.length - 1,
                       child: _HeldScope(
                         held: _sheets[i],
-                        child: PaneHost(
-                          region: pane,
-                          claim: () => _claimPane(_sheets[i]),
-                          child: Builder(builder: _sheets[i].build),
+                        child: UnderSheet(
+                          dimmed: _dimmedUnder(i),
+                          child: PaneHost(
+                            region: pane,
+                            claim: () => _claimPane(_sheets[i]),
+                            child: Builder(builder: _sheets[i].build),
+                          ),
                         ),
                       ),
                     ),

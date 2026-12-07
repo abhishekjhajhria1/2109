@@ -553,7 +553,7 @@ void main() {
             palette: Palette.light,
             child: Shell(
               destinations: barFor(chosen: true, arriving: false),
-              onAsk: (BuildContext _) {},
+              onAsk: (BuildContext _, {bool rise = false}) {},
               build: (BuildContext context, Dest dest) =>
                   const SizedBox.shrink(),
             ),

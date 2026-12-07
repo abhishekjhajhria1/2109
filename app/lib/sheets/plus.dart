@@ -745,15 +745,18 @@ class _Rise extends StatelessWidget {
   );
 }
 
-/// Opens the + Ask sheet grown out of the key whose context is [key].
-void showPlus(BuildContext key, {RootDoors? doors}) {
+/// Opens the + Ask sheet grown out of the key whose context is [key]; with
+/// [rise], [key] is only somewhere under the shell and the sheet rises from
+/// the window's foot, as nothing on screen was tapped (ADR-0198).
+void showPlus(BuildContext key, {RootDoors? doors, bool rise = false}) {
   final Paper p = Paper.of(key);
   showGrown(
     key,
     title: 'Ask',
-    inked: true,
+    inked: !rise,
+    rise: rise,
     radius: PaperRadius.action,
-    face: AskFace(color: p.onInk),
+    face: rise ? null : AskFace(color: p.onInk),
     body: (BuildContext _) => PlusSheet(origin: key, doors: doors),
   );
 }
