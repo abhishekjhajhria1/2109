@@ -615,13 +615,15 @@ struct DayDto {
     /// `untick`, whether a tick on it can be taken back.
     earlier: Vec<EarlierDto>,
     /// Today's sections in the reader's order (ADR-0195): `[{key, name,
-    /// lines: [{title, sub, open, id, action}]}]`. Only the wanted ones with
-    /// something to draw, so a surface draws each as it comes and decides
-    /// nothing. `get_back_to` and `due_soon` carry no lines: their rows are
+    /// look, tile, lines: [{title, sub, open, id, action}]}]`. Only the
+    /// wanted ones that draw - a tile always, rows only with something in
+    /// them - so a surface draws each as it comes and decides nothing.
+    /// `get_back_to` and `due_soon` carry no lines: their rows are
     /// `get_back_to` and `due_soon` above. `open` says what a tap opens
-    /// (`review`, `timetable`, `goals`, `money`, `food_water`, `skill`,
-    /// `practice`, `come_back`, `note`, `concept`), with `id` for a skill, a
-    /// note or a concept; `action` is a button's word, *"Start"*, or null.
+    /// (`review`, `timetable`, `goals`, `add_goal`, `money`, `food_water`,
+    /// `skill`, `practice`, `come_back`, `note`, `concept`), with `id` for a
+    /// skill, a note or a concept; `action` is a button's word, *"Start"*,
+    /// or null.
     /// `look` is `rows` or `tile` (ADR-0195 §6): a section that is a tile
     /// carries `tile` and is drawn as that alone; one that is rows carries
     /// no tile. A tile also opens `get_back_to` or `due_soon`, with the task

@@ -51,6 +51,19 @@ pub struct Section {
     pub tile: Tile,
 }
 
+impl Section {
+    /// Whether this section has anything to draw in the look it is in
+    /// (ADR-0196). **A tile always has**: its figure, and often a button - Money's plus
+    /// on a day with nothing spent is the moment the reader wants it. Rows
+    /// need a line, except Get back to and Due soon, whose rows are the
+    /// plan's own and whose builders leave them out when there are none.
+    pub fn draws(&self) -> bool {
+        self.look == Look::Tile
+            || !self.lines.is_empty()
+            || matches!(self.band, Band::GetBackTo | Band::DueSoon)
+    }
+}
+
 /// How a section draws on Today (ADR-0195 §6).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Look {
@@ -332,9 +345,12 @@ pub fn named(band: Band) -> Option<(&'static str, &'static str)> {
 
 /// A section from its lines and its tile, or `None` when there are no lines.
 /// It draws as rows until the session gives it the reader's look.
+/// A section with its lines and its tile. Kept even with no lines: whether
+/// it is drawn depends on its look ([`Section::draws`]), which the session
+/// sets after.
 fn section(band: Band, lines: Vec<Line>, tile: Tile) -> Option<Section> {
     let (name, _) = named(band)?;
-    (!lines.is_empty()).then_some(Section { band, name, look: Look::Rows, lines, tile })
+    Some(Section { band, name, look: Look::Rows, lines, tile })
 }
 
 fn line(title: impl Into<String>, sub: Option<String>, open: Open) -> Line {
@@ -474,7 +490,9 @@ pub fn timetable(life: &crate::life::Today) -> Option<Section> {
             Open::Timetable,
         ));
     }
-    if life.courses.is_empty() && lines.is_empty() {
+    // No crowded week and no class - none set up, or only the gym and
+    // other kinds: the line to start, never an empty switch.
+    if lines.is_empty() {
         lines.push(line(
             "Add your timetable",
             Some("Attendance and marks show here once your classes are in.".to_owned()),
@@ -601,8 +619,9 @@ pub fn food_water(today: &crate::health::Today, ever: bool) -> Option<Section> {
 
 /// Practice: the skills practised most this week, with the week's time.
 /// How to start when there is no skill. As a tile, the first skill's week,
-/// the last seven days, and *Start*.
-pub fn practice(practice: &crate::practice::Practice) -> Option<Section> {
+/// the seven days up to and including `today` (a local day) for that same
+/// skill, and *Start*.
+pub fn practice(practice: &crate::practice::Practice, today: i64) -> Option<Section> {
     let Some(first) = practice.skills.first() else {
         return section(
             Band::Practice,
@@ -632,8 +651,12 @@ pub fn practice(practice: &crate::practice::Practice) -> Option<Section> {
         .take(LINES)
         .map(|s| line(s.name.clone(), Some(week(s.week_minutes)), Open::Skill(s.skill.clone())))
         .collect();
-    let days =
-        practice.calendar.iter().rev().take(7).rev().map(|minutes| *minutes > 0).collect();
+    // The calendar runs to the end of this week, so it is cut at today: a
+    // day still to come is never an empty dot. The skill's own days, so
+    // the dots match the figure and the name beside them.
+    let upto = usize::try_from(today - practice.first_day + 1).unwrap_or(0);
+    let shown = &first.calendar[..upto.min(first.calendar.len())];
+    let days = shown.iter().rev().take(7).rev().map(|minutes| *minutes > 0).collect();
     let figure = if first.week_minutes > 0 {
         crate::about::span(first.week_minutes)
     } else {
@@ -887,7 +910,11 @@ mod tests {
         };
         let first = money(&week, 0, false).expect("a starter before any spend");
         assert_eq!(first.lines[0].title, "Nothing spent yet");
-        assert_eq!(money(&week, 0, true), None, "a quiet day after that draws nothing");
+        // A quiet day after that: nothing as rows, and the tile still has
+        // its figure and its plus.
+        let quiet = money(&week, 0, true).expect("built either way");
+        assert!(quiet.lines.is_empty() && !quiet.draws(), "rows draw nothing");
+        assert!(Section { look: Look::Tile, ..quiet }.draws(), "a tile always draws");
         let spent = money(&week, 24_000, true).expect("spent today");
         assert_eq!(spent.lines[0].title, "₹240 spent today");
         assert_eq!(spent.lines[0].sub.as_deref(), Some("₹240 this week."));

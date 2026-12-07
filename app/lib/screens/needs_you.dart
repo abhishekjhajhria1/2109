@@ -63,7 +63,7 @@ List<(String, int)> needsYou(
     ('What you watch', Watching.found(context).length),
     (
       view.ward.name,
-      WardCard.count(view.ward, back: view.resurfaced, week: view.week),
+      WardCard.count(view.ward, back: backHere(view), week: view.week),
     ),
     ('What can wait', canWait),
   ].where(((String, int) k) => k.$2 > 0).toList();
@@ -74,6 +74,15 @@ List<(String, int)> needsYou(
 Set<String> readyKeys(CoreView view) => <String>{
   for (final Offer o in view.ready) ?(o.task ?? o.course),
 };
+
+/// The thing come back to, unless Today already draws it in its own *Come
+/// back to* section (ADR-0196): one note is never offered twice on a
+/// screen, as [readyKeys] keeps a task out of the week's cards. Whether the
+/// section is there is the core's answer; this only declines to repeat it.
+Resurfaced? backHere(CoreView view) =>
+    view.day.sections.any((DaySection s) => s.key == 'come_back')
+    ? null
+    : view.resurfaced;
 
 /// The busy digest's row count, kept up to date as messages are caught.
 Widget _withBusy(
@@ -171,7 +180,7 @@ class NeedsYouSheet extends StatelessWidget {
           ReadyList(offers: v.ready, asks: v.life.ask),
           TodayLife(life: v.life, ready: readyKeys(v), part: LifePart.taps),
           const Watching(),
-          WardCard(ward: v.ward, back: v.resurfaced, week: v.week),
+          WardCard(ward: v.ward, back: backHere(v), week: v.week),
           CanWait(day: v.day),
         ],
       );

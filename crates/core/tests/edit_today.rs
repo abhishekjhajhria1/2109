@@ -6,8 +6,8 @@
 //! `today.rs`; this proves the session wires the reader's choice, what fills
 //! their days and the plan together.
 
-use brain_core::ids::{OpId, TaskId};
-use brain_core::op::{Band, Days, OpKind, PendingOp, Setup, SpendKind};
+use brain_core::ids::{CourseId, OpId, SkillId, TaskId};
+use brain_core::op::{Band, CourseKind, Days, OpKind, PendingOp, Setup, SpendKind};
 use brain_core::projection::{default_tiles, preset};
 use brain_core::session::{Phone, Session};
 use brain_core::time::{Now, Timestamp};
@@ -130,11 +130,13 @@ fn the_readers_own_order_is_the_order_today_draws() {
 
 #[test]
 fn money_stops_saying_how_to_start_once_anything_was_spent() {
-    let reader = Reader::new().chose(Setup::Work, &[Band::Money]);
+    // As rows: the reader made Money a list.
+    let reader = Reader::new().chose_looks(Setup::Work, &[Band::Money], &[]);
     let starter = reader.session.day_with(Now::at(at(MONDAY, 10, 0)), IST, &Phone::default());
     assert_eq!(starter.sections[0].lines[0].title, "Nothing spent yet");
 
-    // Spent on Sunday: a history, and nothing today, so Money is left out.
+    // Spent on Sunday: a history, and nothing today, so Money as rows is
+    // left out.
     let sunday = reader.on(
         at(MONDAY - 1, 13, 0),
         OpKind::Spent {
@@ -157,6 +159,85 @@ fn money_stops_saying_how_to_start_once_anything_was_spent() {
     );
     let plan = today.session.day_with(Now::at(at(MONDAY, 10, 0)), IST, &Phone::default());
     assert_eq!(plan.sections[0].lines[0].title, "₹240 spent today");
+}
+
+#[test]
+fn a_money_tile_stays_on_a_day_with_nothing_spent_and_keeps_its_plus() {
+    // The default look: a tile. A quiet day after a spend is exactly when
+    // the reader wants the plus.
+    let sunday = Reader::new().chose(Setup::Work, &[Band::Money]).on(
+        at(MONDAY - 1, 13, 0),
+        OpKind::Spent {
+            minor: 12_000,
+            currency: "INR".to_owned(),
+            on: "lunch".to_owned(),
+            kind: SpendKind::Food,
+        },
+    );
+    let plan = sunday.session.day_with(Now::at(at(MONDAY, 10, 0)), IST, &Phone::default());
+    let money = &plan.sections[0];
+    assert_eq!((money.band, money.look), (Band::Money, Look::Tile));
+    assert!(money.lines.is_empty(), "nothing to say as rows");
+    assert_eq!(money.tile.figure, "₹0");
+    assert_eq!(money.tile.line.as_deref(), Some("Nothing spent yet"));
+    assert!(money.tile.button.is_some_and(|b| b.plus));
+}
+
+#[test]
+fn timetable_says_how_to_start_when_the_only_course_is_not_a_class() {
+    let reader = Reader::new().chose(Setup::Student, &[Band::Timetable]).on(
+        at(MONDAY, 8, 5),
+        OpKind::CourseSet {
+            course: CourseId::new("gym"),
+            name: "Gym".to_owned(),
+            credits: 0,
+            min_attendance: 0,
+            target: None,
+            points: None,
+            dropped: false,
+            slots: Vec::new(),
+            kind: CourseKind::Weekly,
+        },
+    );
+    let plan = reader.session.day_with(Now::at(at(MONDAY, 10, 0)), IST, &Phone::default());
+    assert_eq!(plan.sections.len(), 1, "never a switch that draws nothing");
+    assert_eq!(plan.sections[0].lines[0].title, "Add your timetable");
+    assert_eq!(plan.sections[0].tile.figure, "Add your timetable");
+}
+
+#[test]
+fn the_practice_dots_are_the_seven_days_to_today_for_the_skill_named() {
+    let skill = |id: &str, name: &str| OpKind::SkillSet {
+        skill: SkillId::new(id),
+        name: name.to_owned(),
+        target_hours: 100,
+        per_week: 3,
+        minutes: 30,
+        dropped: false,
+    };
+    let practised = |id: &str| OpKind::Practised {
+        skill: SkillId::new(id),
+        minutes: 30,
+        focus: None,
+        next: None,
+        lesson: None,
+    };
+    // Guitar last Friday, last Sunday and today, a Wednesday; piano only
+    // last Thursday, so guitar leads the week and names the tile.
+    let reader = Reader::new()
+        .chose(Setup::Learner, &[Band::Practice])
+        .on(at(MONDAY - 7, 8, 0), skill("guitar", "Guitar"))
+        .on(at(MONDAY - 7, 8, 1), skill("piano", "Piano"))
+        .on(at(MONDAY - 4, 18, 0), practised("piano"))
+        .on(at(MONDAY - 3, 18, 0), practised("guitar"))
+        .on(at(MONDAY - 1, 18, 0), practised("guitar"))
+        .on(at(MONDAY + 2, 9, 0), practised("guitar"));
+    let plan = reader.session.day_with(Now::at(at(MONDAY + 2, 10, 0)), IST, &Phone::default());
+    let tile = &plan.sections[0].tile;
+    assert_eq!(tile.line.as_deref(), Some("Guitar, this week"));
+    // Thursday to Wednesday: piano's Thursday is not guitar's, and no day
+    // after today is drawn.
+    assert_eq!(tile.days, vec![false, true, false, true, false, false, true]);
 }
 
 #[test]

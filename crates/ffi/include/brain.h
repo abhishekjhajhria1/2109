@@ -559,8 +559,10 @@ char *brain_day_copy(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_written(BrainHandle *handle, double now_ms);
 
 /* What Edit Today shows (ADR-0195), as JSON: {setup, said, chosen, changed,
- * setups: [{key, name}], sections: [{key, name, about, on}]} - the sections
- * switched on in the reader's order, then the rest. */
+ * setups: [{key, name, sections, tiles}], sections: [{key, name, about, on,
+ * tile}]} - the sections switched on in the reader's order, then the rest.
+ * A setup carries its own sections and tiles, so a tap on it sends them back;
+ * `tile` is whether a section is drawn as a tile, or would be once on. */
 char *brain_composition(BrainHandle *handle);
 
 /* Builds the reader's Edit Today (ADR-0195). `setup` is student, work,

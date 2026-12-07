@@ -4074,12 +4074,13 @@ struct WrittenSaveDto {
 
 /// What Edit Today shows (ADR-0195).
 ///
-/// `{setup, said, chosen, changed, setups: [{key, name}], sections: [{key,
-/// name, about, on}]}`. `said` is *"Student"* or *"Student, changed"*;
-/// `chosen` is false while the setup follows what fills the reader's days.
-/// `sections` lists the ones switched on in the reader's order, then the
-/// rest in one fixed order: a surface draws it as it comes and sends the
-/// switched-on keys back to `today_set_op`.
+/// `{setup, said, chosen, changed, setups: [{key, name, sections, tiles}],
+/// sections: [{key, name, about, on, tile}]}`. `said` is *"Student"* or
+/// *"Student, changed"*; `chosen` is false while the setup follows what
+/// fills the reader's days. `sections` lists the ones switched on in the
+/// reader's order, then the rest in one fixed order: a surface draws it as
+/// it comes and sends the switched-on keys, and those drawn as tiles, back
+/// to `today_set_op`.
 pub fn composition(session: &Session) -> Result<String, String> {
     use brain_core::today;
     let force = session.today_in_force();

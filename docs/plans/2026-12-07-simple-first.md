@@ -52,7 +52,7 @@
 | **M2** | **Ask's Go-to list cut to about 12.** | `AskScreen` in `chat.dart`; the duplicate doors; the extra "Your week" titles |
 | | **One name per thing:** "To do"; "Week" only on Today; "Look back"; "Timetable". These change in core `day.rs:180`, `life.rs:1224`, `about.rs:870`, in Dart and in the widget strings, and Ask still understands the old words. | |
 | | **The haptics map and its switch.** | |
-| | **ADR-0198:** twelve doors and five rooms. | |
+| | **ADR-0199:** twelve doors and five rooms. | |
 | **M3** | Sheet templates, first half: list, form and picker (about 20 sheets) on `showGrown` and the Paper kit | `showSheet`, Frost and HueTile in those files |
 | **M4** | Second half: capture review, report, consent/pairing, full-screen room | `shell/sheet.dart`'s `showSheet`, `showRoom`, the rest of Frost |
 | **M5** | Path and You | GlassPaint; the MovingLight orbs, including the ground at `shell.dart:997`; the Background pref |
@@ -60,7 +60,7 @@
 | | **Review.** | |
 | **M7** | **A 30-second day one**, drawn first for a yes. It ends on the four setups and says, in three lines, what Saekhi does. | scene, sky, Newsreader/Geist with `type.dart` and the font files, the old motion tokens; `hue_fence_test`'s allow-list is emptied and asserted empty |
 | | **Atlas.** | |
-| **M8** | **Widgets: Now, Today, Review, + Ask.** ADR-0196 and ADR-0197. **Review's privacy rule is asked before it is built** (below). | The Landscape/Sky widget (Android and Swift); `glance.dart`'s Dart-chosen "next" (a rule-3 breach) |
+| **M8** | **Widgets: Now, Today, Review, + Ask.** ADR-0197 and ADR-0198. **Review's privacy rule is asked before it is built** (below). | The Landscape/Sky widget (Android and Swift); `glance.dart`'s Dart-chosen "next" (a rule-3 breach) |
 | **M9** | **Widgets: Due, Get back to, This week, Counters (water, spent, practice).** The same names on iPhone. | `CalendarGlance`'s separate copy, now one core answer |
 
 If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no screens.
@@ -114,7 +114,7 @@ If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no
 - **Goldens:** "Just the day" must match the current Today pixel for pixel; the four setups; Edit Today.
 - **New invariant:** Dart never decides whether a section is present.
 
-## Widgets (M8 and M9): ADR-0196 and ADR-0197
+## Widgets (M8 and M9): ADR-0197 and ADR-0198
 **Data:**
 - A new `crates/core/src/home.rs` and wire `home_with(session, now, offset, phone)` build every widget's slice from the same `Plan`, `calendar.rs` and the due cards. It has a C export and a WASM twin.
 - Dart passes the JSON through whole (`Glance.home`, as `Glance.calendar` does today), and each Kotlin provider draws its own slice.
@@ -137,7 +137,7 @@ If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no
 - **This week:** replaces Your days.
 - **Counters:** the core precomputes the next lines, so Kotlin never writes a word.
 
-**ADR-0197, Review:** `glance.dart:17` says no card text goes to the home screen. This is proposed to the founder before M8 is built. The proposal:
+**ADR-0198, Review:** `glance.dart:17` says no card text goes to the home screen. This is proposed to the founder before M8 is built. The proposal:
 - the card is hidden until tapped;
 - home screen only, never the lock screen (`not_keyguard`);
 - it folds away after 30 s;

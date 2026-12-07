@@ -1975,7 +1975,10 @@ impl Session {
                     let ever = !life.water().is_empty() || !life.meals().is_empty();
                     t::food_water(&crate::health::today(life, now, offset), ever)
                 }
-                Band::Practice => t::practice(&crate::practice::read(self.life(), now, offset)),
+                Band::Practice => t::practice(
+                    &crate::practice::read(self.life(), now, offset),
+                    crate::butler::local_day(now.instant(), offset),
+                ),
                 Band::ComeBack => t::come_back(self.resurface(now).as_ref()),
                 Band::Review => {
                     let agenda = self.agenda(now);
@@ -2005,6 +2008,9 @@ impl Session {
             })
             // The reader's look for each, rows or a tile (ADR-0195 §6).
             .map(|section| t::Section { look: force.look(section.band), ..section })
+            // In its look, a section with nothing to draw is left out; a
+            // tile always has its figure (ADR-0195 §4, §6).
+            .filter(t::Section::draws)
             .collect()
     }
 

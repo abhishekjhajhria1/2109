@@ -1809,8 +1809,9 @@ class Brain {
   }
 
   /// What Edit Today shows (ADR-0195), as JSON: `{setup, said, chosen,
-  /// changed, setups: [{key, name, sections}], sections: [{key, name, about,
-  /// on}]}`.
+  /// changed, setups: [{key, name, sections, tiles}], sections: [{key, name,
+  /// about, on, tile}]}`. `tile` is whether the section is drawn as a tile,
+  /// or would be once switched on; Edit Today sends these flags back.
   ///
   /// Every section is listed, the ones on first in the reader's order, so a
   /// screen iterates and asks no questions. What Today *draws* is the day's

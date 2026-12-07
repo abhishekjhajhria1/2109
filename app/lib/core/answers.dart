@@ -31,12 +31,6 @@ String _str(Map<String, dynamic> m, String key) => (m[key] as String?) ?? '';
 List<String> _strings(Map<String, dynamic> m, String key) =>
     ((m[key] as List?) ?? const []).whereType<String>().toList(growable: false);
 
-/// A string the core may legitimately send as null.
-///
-/// [_str] flattens null to `''` and that is right for a name that must always
-/// draw; it is wrong for a title, because **an untitled note and a note titled
-/// with a space are different things** and only one of them should be drawn as
-/// "Untitled".
 /// A tile from the core, or null when there is none or it has no figure.
 DayTile? _tile(Object? raw) {
   if (raw is! Map<String, dynamic> || _str(raw, 'figure').isEmpty) return null;
@@ -63,6 +57,12 @@ DayTile? _tile(Object? raw) {
   );
 }
 
+/// A string the core may legitimately send as null.
+///
+/// [_str] flattens null to `''` and that is right for a name that must always
+/// draw; it is wrong for a title, because **an untitled note and a note titled
+/// with a space are different things** and only one of them should be drawn as
+/// "Untitled".
 String? _maybe(Map<String, dynamic> m, String key) {
   final Object? held = m[key];
   return held is String && held.trim().isNotEmpty ? held : null;
