@@ -3370,6 +3370,7 @@ class DayView {
     this.free = const <FreeStretch>[],
     this.workHours = const <WorkStretch>[],
     this.earlier = const <Earlier>[],
+    this.dueSoon = const <DueSoon>[],
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3451,6 +3452,23 @@ class DayView {
               untick: row['untick'] == true,
             ),
       ],
+      dueSoon: <DueSoon>[
+        for (final Object? row
+            in (m['due_soon'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
+            DueSoon(
+              task: _maybe(row, 'task'),
+              title: _str(row, 'title'),
+              due:
+                  _instant(row['due_ms']) ??
+                  DateTime.fromMillisecondsSinceEpoch(0),
+              when: _str(row, 'when'),
+              said: _str(row, 'said'),
+              overdue: row['overdue'] == true,
+              fill: _maybe(row, 'fill'),
+              fillWord: _maybe(row, 'fill_word'),
+            ),
+      ],
     );
   }
 
@@ -3470,6 +3488,10 @@ class DayView {
   /// What today already held, in time order: done, marked, asked about or
   /// passed.
   final List<Earlier> earlier;
+
+  /// What is due in the week ahead that today's rows do not hold, anything
+  /// late first, and the exam (feat-deadlines), each worded by the core.
+  final List<DueSoon> dueSoon;
 
   /// The sentence for [now], as the core says to choose it: the last whose
   /// start has come; before any has, [said].
@@ -3561,6 +3583,38 @@ class WorkStretch {
 
   /// *At work until 6:00*, as the core words it.
   final String said;
+}
+
+/// Something due soon, as the core words it for Today's due list.
+class DueSoon {
+  const DueSoon({
+    required this.task,
+    required this.title,
+    required this.due,
+    required this.when,
+    required this.said,
+    this.overdue = false,
+    this.fill,
+    this.fillWord,
+  });
+
+  /// The task a tick marks done; null for the exam, which has no tick.
+  final String? task;
+  final String title;
+  final DateTime due;
+
+  /// The time column: *Sat 9:00*, *Tomorrow*, *Yesterday*.
+  final String when;
+
+  /// The line under it: *Due 5:00 pm*, *By the end of the day*.
+  final String said;
+
+  /// Whether it is past due.
+  final bool overdue;
+
+  /// The row's fill and its word, as a day block's are.
+  final String? fill;
+  final String? fillWord;
 }
 
 /// A row today already held (ADR-0191).
