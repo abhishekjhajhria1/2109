@@ -75,3 +75,9 @@ what waits on it), `needs`, `conflicts_with`, `may_conflict_with`,
    changed and a reader pays for one line per fact.
 4. **Short.** A summary is one or two sentences; anything longer belongs in a
    doc the node `refs`.
+5. **Keep the owner's status doc true** (`doc-where-we-stand`, since 7 Dec
+   2026). "Where Saekhi stands" is a Claude Doc the owner reads to see what is
+   built and what waits on them. Whenever something ships, a question is
+   answered or the next step changes, update it through the docs connector in
+   the same change, from this graph and the ledger, never from memory. Nothing
+   in it is called tried on a phone unless the owner said so.

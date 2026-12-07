@@ -1,8 +1,9 @@
 # Feature ledger: everything the owner asked for, and where it stands
 
 Compiled on 26 Sep 2026 from **every message the owner has written in every
-session**, 28 Aug to 26 Sep 2026, and kept since (last: 30 Oct 2026) (205 messages, automated review prompts
-excluded), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
+session**, 28 Aug to 26 Sep 2026, and kept since (205 messages to 26 Sep, automated review prompts
+excluded; rows last moved 30 Oct 2026, and what was built after that is in
+`docs/memory/` and the owner's status doc, "Where Saekhi stands"), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
 Part 14. Update the status column in the same change that moves a row.
 
 **§2 and §3 are the whole inventory** - what Saekhi has and what it does not
