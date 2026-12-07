@@ -325,6 +325,20 @@ fn day_dto(plan: &Plan, now: Now) -> DayDto {
                 said: w.said.clone(),
             })
             .collect(),
+        due_soon: plan
+            .due_soon
+            .iter()
+            .map(|d| DueSoonDto {
+                task: d.task.as_ref().map(|t| t.as_str().to_owned()),
+                title: d.title.clone(),
+                due_ms: d.due.as_millis(),
+                when: d.when.clone(),
+                said: d.said.clone(),
+                overdue: d.overdue,
+                fill: brain_core::design::Fill::Deadline.name(),
+                fill_word: brain_core::design::Fill::Deadline.word(),
+            })
+            .collect(),
         earlier: plan
             .earlier
             .iter()
@@ -455,6 +469,12 @@ struct DayDto {
     /// line, never a row; a night shift begun yesterday starts before
     /// midnight.
     work_hours: Vec<FreeDto>,
+    /// What is due in the next week that today's rows do not hold, anything
+    /// past due first, and the exam in that week (feat-deadlines):
+    /// `[{task, title, due_ms, when, said, overdue, fill, fill_word}]`.
+    /// `task` is null for the exam, which has no tick. `when` is the time
+    /// column (*"Sat 9:00"*), `said` the line under it (*"Due 5:00 pm"*).
+    due_soon: Vec<DueSoonDto>,
     /// What today already held, in time order (ADR-0191): each a block with
     /// `mark` (`done`, `marked`, `asked` - *"Did you go?"* - or `passed`) and
     /// `untick`, whether a tick on it can be taken back.
@@ -483,6 +503,19 @@ struct EarlierDto {
     block: BlockDto,
     mark: &'static str,
     untick: bool,
+}
+
+/// Something due soon, worded for Today's due list.
+#[derive(Serialize)]
+struct DueSoonDto {
+    task: Option<String>,
+    title: String,
+    due_ms: i64,
+    when: String,
+    said: String,
+    overdue: bool,
+    fill: &'static str,
+    fill_word: &'static str,
 }
 
 /// A task the day has no room for, and why (ADR-0169).

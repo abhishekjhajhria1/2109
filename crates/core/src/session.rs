@@ -1988,6 +1988,18 @@ impl Session {
             .filter(|t| t.due.is_some_and(|d| d < tomorrow))
             .map(|t| t.task.clone())
             .collect();
+        let placed: std::collections::BTreeSet<crate::ids::TaskId> =
+            plan.blocks.iter().filter_map(|b| b.task.clone()).collect();
+        // Named as the week names it in a sentence: the one exam chosen, in
+        // capitals, or none, and the row says "Your exam".
+        let exams = self.exams();
+        let name = match exams.as_slice() {
+            [one] => one.as_str().to_uppercase(),
+            _ => String::new(),
+        };
+        let exam = self.companion().exam_date().map(|on| (on, name));
+        plan.due_soon =
+            crate::life::due_soon(&self.tasks().open(), &placed, exam, now, utc_offset_minutes);
         if let (false, Some(quiet)) = (plan.quiet, plan.quiet_from) {
             let work = &plan.work_hours;
             plan.said_from =
@@ -2049,19 +2061,22 @@ impl Session {
             })
             .collect();
         let in_week = |day: i64| (today..today + 7).contains(&day);
-        let mut due: Vec<(i64, String)> = self
+        let mut due: Vec<(i64, String, Option<i64>)> = self
             .tasks()
             .open()
             .iter()
             .filter_map(|t| {
-                t.due.map(|at| (local_day(at, utc_offset_minutes), t.title.clone()))
+                t.due.map(|at| {
+                    let minute = crate::life::due_minute(at, utc_offset_minutes);
+                    (local_day(at, utc_offset_minutes), t.title.clone(), minute)
+                })
             })
-            .filter(|(day, _)| in_week(*day))
+            .filter(|(day, _, _)| in_week(*day))
             .collect();
         if let Some(exam) = self.companion().exam_date().filter(|_| with_exam) {
             let day = local_day(exam, utc_offset_minutes);
             if in_week(day) {
-                due.push((day, "the exam".to_owned()));
+                due.push((day, "the exam".to_owned(), None));
             }
         }
         due.sort();

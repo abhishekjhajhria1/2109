@@ -1083,6 +1083,112 @@ pub fn cant_miss(open: &[&Task], now: Now, offset: i16) -> Vec<CantMiss> {
     items
 }
 
+/// The local minute a deadline falls on, or `None` for the last minute of a
+/// day - what a deadline said without a time is due by (`Intention::due`,
+/// `FoundDate::due`), and so reads as the day alone.
+pub fn due_minute(due: Timestamp, offset: i16) -> Option<i64> {
+    let minute = local_minute(due, offset);
+    (minute != 24 * 60 - 1).then_some(minute)
+}
+
+/// A local minute as the day's time column reads: `5:00`, `10:30`.
+fn column_clock(minute: i64) -> String {
+    let (h, m) = (minute / 60, minute % 60);
+    let h12 = match h % 12 {
+        0 => 12,
+        h => h,
+    };
+    format!("{h12}:{m:02}")
+}
+
+/// Something due soon, worded for Today's due list (feat-deadlines): a task
+/// with a fixed date, or the exam.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DueSoon {
+    /// Which task; `None` for the exam, which has no tick.
+    pub task: Option<TaskId>,
+    /// What it is.
+    pub title: String,
+    /// When it is due; the exam's day begins it.
+    pub due: Timestamp,
+    /// The time column: `Today`, `Yesterday`, `Fri`, `Sat 9:00`.
+    pub when: String,
+    /// The line under it: `Due 5:00 pm`, `By the end of the day`,
+    /// `Was due yesterday at 5:00 pm`, `Your exam`.
+    pub said: String,
+    /// Whether it is past due.
+    pub overdue: bool,
+}
+
+/// Today's due list: what can't be missed in the next week, anything past
+/// due first, and the exam when it falls in that week - leaving out what
+/// today's plan already holds as a row, which says its own due time.
+pub fn due_soon(
+    open: &[&Task],
+    placed: &BTreeSet<TaskId>,
+    exam: Option<(Timestamp, String)>,
+    now: Now,
+    offset: i16,
+) -> Vec<DueSoon> {
+    let today = local_day(now.instant(), offset);
+    let day_word = |day: i64| match day - today {
+        0 => "Today".to_owned(),
+        1 => "Tomorrow".to_owned(),
+        -1 => "Yesterday".to_owned(),
+        d if (-6..0).contains(&d) || (2..=CANT_MISS_DAYS).contains(&d) => {
+            DAYS[weekday_of(day)].to_owned()
+        }
+        _ => "Overdue".to_owned(),
+    };
+    let mut items: Vec<DueSoon> = cant_miss(open, now, offset)
+        .into_iter()
+        .filter(|c| !placed.contains(&c.task))
+        .map(|c| {
+            let day = local_day(c.due, offset);
+            let minute = due_minute(c.due, offset);
+            let overdue = c.due < now.instant();
+            let when = match minute {
+                Some(m) if !overdue && day != today => {
+                    format!("{} {}", day_word(day), column_clock(m))
+                }
+                _ => day_word(day),
+            };
+            let at = minute.map(|m| format!(" at {}", clock(m))).unwrap_or_default();
+            let said = match (overdue, today - day) {
+                (false, _) => match minute {
+                    Some(m) => format!("Due {}", clock(m)),
+                    None => "By the end of the day".to_owned(),
+                },
+                (true, 0) => format!("Was due{at}"),
+                (true, 1) => format!("Was due yesterday{at}"),
+                (true, d) => format!("Was due {d} days ago"),
+            };
+            DueSoon { task: Some(c.task), title: c.title, due: c.due, when, said, overdue }
+        })
+        .collect();
+    if let Some((on, name)) = exam {
+        let day = local_day(on, offset);
+        if (today..=today + CANT_MISS_DAYS).contains(&day) {
+            let (title, said) = match name.as_str() {
+                "" => ("Your exam".to_owned(), "The day you set".to_owned()),
+                _ => (name, "Your exam".to_owned()),
+            };
+            items.push(DueSoon {
+                task: None,
+                title,
+                due: local_instant(day, 0, offset),
+                when: day_word(day),
+                said,
+                overdue: false,
+            });
+        }
+    }
+    items.sort_by(|a, b| {
+        b.overdue.cmp(&a.overdue).then(a.due.cmp(&b.due)).then_with(|| a.task.cmp(&b.task))
+    });
+    items
+}
+
 /// A task that keeps moving.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Ask {
@@ -1242,6 +1348,91 @@ pub fn stop(
 mod tests {
     use super::*;
     use ExerciseKind as K;
+
+    fn due_task(title: &str, due: Timestamp) -> Task {
+        Task {
+            task: TaskId::new(title),
+            title: title.to_owned(),
+            due: Some(due),
+            planned: None,
+            minutes: None,
+            concept: None,
+            source: None,
+            done: false,
+            done_at: None,
+            made: Timestamp::from_millis(0),
+        }
+    }
+
+    /// A Thursday: (20405 + 3) % 7 == 3.
+    const THURSDAY: i64 = 20_405;
+    const IST: i16 = 330;
+    const END_OF_DAY: i64 = 24 * 60 - 1;
+
+    /// Today's due list (feat-deadlines): late first, then by when, each
+    /// with its time when it has one, the exam among them with no tick, and
+    /// nothing today's rows already hold.
+    #[test]
+    fn the_exam_is_among_what_cant_be_missed() {
+        let at = |day, minute| local_instant(day, minute, IST);
+        let tasks = [
+            due_task("Essay draft", at(THURSDAY + 1, END_OF_DAY)),
+            due_task("Hostel fee", at(THURSDAY + 4, 600)),
+            due_task("Lab report", at(THURSDAY - 1, END_OF_DAY)),
+            due_task("Send the deck", at(THURSDAY, 17 * 60)),
+            due_task("Next month", at(THURSDAY + 20, 600)),
+        ];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let placed: BTreeSet<TaskId> = [TaskId::new("Send the deck")].into();
+        let now = Now::at(at(THURSDAY, 600));
+        let exam = Some((at(THURSDAY + 2, 0), "GMAT".to_owned()));
+        let due = due_soon(&open, &placed, exam, now, IST);
+        let rows: Vec<(&str, &str, &str)> =
+            due.iter().map(|d| (d.title.as_str(), d.when.as_str(), d.said.as_str())).collect();
+        assert_eq!(
+            rows,
+            vec![
+                ("Lab report", "Yesterday", "Was due yesterday"),
+                ("Essay draft", "Tomorrow", "By the end of the day"),
+                ("GMAT", "Sat", "Your exam"),
+                ("Hostel fee", "Mon 10:00", "Due 10:00 am"),
+            ]
+        );
+        assert!(due[0].overdue && !due[1].overdue);
+        assert_eq!(due[2].task, None, "the exam has no tick");
+        assert_eq!(due[3].task, Some(TaskId::new("Hostel fee")));
+
+        // The deck, not yet placed, says its time; past it, when it was due.
+        let none = BTreeSet::new();
+        let deck = |now| {
+            due_soon(&open, &none, None, Now::at(now), IST)
+                .into_iter()
+                .find(|d| d.title == "Send the deck")
+                .map(|d| (d.when, d.said))
+        };
+        assert_eq!(deck(at(THURSDAY, 600)), Some(("Today".into(), "Due 5:00 pm".into())));
+        assert_eq!(
+            deck(at(THURSDAY, 18 * 60)),
+            Some(("Today".into(), "Was due at 5:00 pm".into()))
+        );
+    }
+
+    #[test]
+    fn the_exam_is_left_out_once_its_day_is_past_and_unnamed_it_is_your_exam() {
+        let at = |day, minute| local_instant(day, minute, IST);
+        let now = Now::at(at(THURSDAY, 600));
+        let none = BTreeSet::new();
+        let past = due_soon(&[], &none, Some((at(THURSDAY - 1, 0), "CAT".into())), now, IST);
+        assert!(past.is_empty());
+        let far = due_soon(&[], &none, Some((at(THURSDAY + 9, 0), "CAT".into())), now, IST);
+        assert!(far.is_empty(), "only the week ahead");
+        let today = due_soon(&[], &none, Some((at(THURSDAY, 0), String::new())), now, IST);
+        assert_eq!(
+            (today[0].title.as_str(), today[0].when.as_str(), today[0].said.as_str()),
+            ("Your exam", "Today", "The day you set")
+        );
+        assert!(!today[0].overdue, "the exam is today, not late");
+    }
 
     #[test]
     fn a_watch_workout_counts_only_for_a_plan_of_its_kind() {

@@ -71,11 +71,12 @@ pub struct WeekAhead {
 /// The week, from each day's plan and what is due each day.
 ///
 /// `plans` is today's plan and the six after it, in order; `due` is each
-/// thing due this week with the local day it falls on; `slots` is the
+/// thing due this week with the local day it falls on and the local minute
+/// it is due by - `None` for the end of the day; `slots` is the
 /// reader's work hours as they set them (ADR-0192), empty for none.
 pub fn read(
     plans: &[(i64, Plan)],
-    due: &[(i64, String)],
+    due: &[(i64, String, Option<i64>)],
     today: i64,
     utc_offset_minutes: i16,
     slots: &[crate::op::WorkSlot],
@@ -96,8 +97,18 @@ pub fn read(
                     minutes: b.minutes,
                 })
                 .collect();
-            let due_today: Vec<String> =
-                due.iter().filter(|(d, _)| d == day).map(|(_, t)| t.clone()).collect();
+            let due_on: Vec<&(i64, String, Option<i64>)> =
+                due.iter().filter(|(d, _, _)| d == day).collect();
+            let due_today: Vec<String> = due_on.iter().map(|(_, t, _)| t.clone()).collect();
+            // "Lab report due 5:00 pm": a deadline keeps the time it was
+            // given in the day's line; one due by the end of the day is "due".
+            let due_said: Vec<String> = due_on
+                .iter()
+                .map(|(_, t, m)| match m {
+                    Some(m) => format!("{t} due {}", crate::life::clock(*m)),
+                    None => format!("{t} due"),
+                })
+                .collect();
             // Two meetings at the same hour fill the hour once (ADR-0192).
             let spans: Vec<(i64, i64)> =
                 stretches.iter().map(|s| (s.start, s.start + i64::from(s.minutes))).collect();
@@ -139,7 +150,7 @@ pub fn read(
                 weekday: crate::butler::weekday_of(*day),
                 date: crate::dates::civil_of(*day).2,
                 today: *day == today,
-                line: line(&shifts, &stretches, &due_today, meetings),
+                line: line(&shifts, &stretches, &due_said, meetings),
                 stretches,
                 due: due_today,
                 load,
@@ -171,7 +182,7 @@ fn line(shifts: &[String], stretches: &[Stretch], due: &[String], meetings: usiz
         n => parts.push(format!("{n} classes")),
     }
     for thing in due.iter().take(2) {
-        parts.push(format!("{thing} due"));
+        parts.push(thing.clone());
     }
     if count(BlockKind::Learn) + count(BlockKind::Review) > 0 {
         parts.push("study".to_owned());
@@ -302,7 +313,7 @@ mod tests {
 
     #[test]
     fn a_week_names_its_fullest_day_then_the_first_thing_due() {
-        let due = vec![(MONDAY + 4, "the Chemistry quiz".to_owned())];
+        let due = vec![(MONDAY + 4, "the Chemistry quiz".to_owned(), None)];
         let ahead = read(&week(true), &due, MONDAY + 1, 330, &[]);
         assert_eq!(ahead.days.len(), 7);
         assert_eq!(ahead.said, "A full Monday, then the Chemistry quiz on Friday.");
@@ -402,9 +413,18 @@ mod tests {
 
     #[test]
     fn what_is_due_rides_in_the_days_line() {
-        let due = vec![(MONDAY + 2, "Lab report".to_owned())];
+        let due = vec![(MONDAY + 2, "Lab report".to_owned(), None)];
         let ahead = read(&week(false), &due, MONDAY, 330, &[]);
         assert_eq!(ahead.days[2].line, "A class · Lab report due");
+        assert_eq!(ahead.said, "Wednesday is the one to watch: Lab report is due.");
+    }
+
+    #[test]
+    fn a_deadline_keeps_its_time_in_the_days_line() {
+        let due = vec![(MONDAY + 2, "Lab report".to_owned(), Some(17 * 60))];
+        let ahead = read(&week(false), &due, MONDAY, 330, &[]);
+        assert_eq!(ahead.days[2].line, "A class · Lab report due 5:00 pm");
+        assert_eq!(ahead.days[2].due, vec!["Lab report".to_owned()], "named alone");
         assert_eq!(ahead.said, "Wednesday is the one to watch: Lab report is due.");
     }
 
@@ -412,7 +432,7 @@ mod tests {
     fn an_empty_week_says_so_plainly() {
         let empty: Vec<(i64, Plan)> = (0..7).map(|d| (MONDAY + d, Plan::default())).collect();
         assert_eq!(read(&empty, &[], MONDAY, 330, &[]).said, "A clear week.");
-        let due = vec![(MONDAY + 3, "the fee".to_owned())];
+        let due = vec![(MONDAY + 3, "the fee".to_owned(), None)];
         assert_eq!(
             read(&empty, &due, MONDAY, 330, &[]).said,
             "A quiet week, with the fee due on Thursday."

@@ -289,6 +289,10 @@ pub struct Plan {
     /// Tasks in the plan due today or overdue, so a surface can read them as
     /// deadlines (ADR-0191). Set by `Session`.
     pub due_today: Vec<TaskId>,
+    /// What is due in the next week that the plan does not hold as a row,
+    /// anything past due first, and the exam when it falls in that week
+    /// (feat-deadlines): Today's due list. Set by `Session`.
+    pub due_soon: Vec<crate::life::DueSoon>,
     /// The reader's work hours that fall in the day (ADR-0192), in time
     /// order: drawn as a line, never a row.
     pub work_hours: Vec<WorkStretch>,
@@ -1145,6 +1149,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         free: Vec::new(),
         earlier: Vec::new(),
         due_today: Vec::new(),
+        due_soon: Vec::new(),
         work_hours: known.work_hours.clone(),
     }
 }
@@ -1499,10 +1504,19 @@ fn wait_why(task: &Task, today: i64, offset: i64) -> String {
 /// Why an owed task is first: how late it is, in the list's own words.
 fn owed_why(task: &Task, now_ms: i64, today: i64, offset: i64) -> String {
     let days_ago = |at: Timestamp| today - (at.as_millis() + offset).div_euclid(DAY_MS);
+    let minutes = i16::try_from(offset / MINUTE).unwrap_or(0);
+    let minute = |at: Timestamp| crate::life::due_minute(at, minutes);
     match task.due {
-        Some(due) if due.as_millis() > now_ms => "Due today".to_owned(),
+        // The time it is due by, when one was said: "Due 5:00 pm".
+        Some(due) if due.as_millis() > now_ms => match minute(due) {
+            Some(m) => format!("Due {}", crate::life::clock(m)),
+            None => "Due today".to_owned(),
+        },
         Some(due) => match days_ago(due) {
-            d if d <= 0 => "Was due earlier today".to_owned(),
+            d if d <= 0 => match minute(due) {
+                Some(m) => format!("Was due at {}", crate::life::clock(m)),
+                None => "Was due earlier today".to_owned(),
+            },
             1 => "Was due yesterday".to_owned(),
             d => format!("Was due {d} days ago"),
         },
@@ -2519,6 +2533,33 @@ mod tests {
         assert!(morning.blocks.iter().all(|b| at(b) >= local(WEDNESDAY, 9, 0)));
     }
 
+    /// "Submit the report by 5 pm": the row says the time, not just the day
+    /// (feat-deadlines).
+    #[test]
+    fn a_deadline_keeps_its_time_on_today() {
+        let tasks = [task("report", Some(local(WEDNESDAY, 17, 0)), None, Some(30))];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let report = day.blocks.iter().find(|b| b.task.is_some()).expect("placed");
+        assert_eq!(report.why, "Due 5:00 pm");
+
+        // Past it, the row says when it was due.
+        let late = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 18, 0), IST);
+        let report = late.blocks.iter().find(|b| b.task.is_some()).expect("still owed");
+        assert_eq!(report.why, "Was due at 5:00 pm");
+    }
+
+    /// "By Friday" is due by the last minute of Friday, and on Friday reads as
+    /// the day, with no time it was never given.
+    #[test]
+    fn an_end_of_day_deadline_says_due_today() {
+        let tasks = [task("essay", Some(local(WEDNESDAY, 23, 59)), None, Some(30))];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let day = plan(&known(None, &open), Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let essay = day.blocks.iter().find(|b| b.task.is_some()).expect("placed");
+        assert_eq!(essay.why, "Due today");
+    }
+
     #[test]
     fn a_chosen_time_is_kept_and_everything_else_flows_around_it() {
         let tasks = [
@@ -2533,7 +2574,7 @@ mod tests {
         let essay = &plan.blocks[0];
         assert_eq!(essay.task, Some(TaskId::new("essay")));
         assert_eq!(at(essay), local(WEDNESDAY, 16, 0), "owed now, not at the routine's hour");
-        assert_eq!(essay.why, "Due today");
+        assert_eq!(essay.why, "Due 5:00 pm", "the time it is due by");
 
         let line = plan.blocks.iter().find(|b| b.chosen).expect("kept");
         assert_eq!(at(line), local(WEDNESDAY, 19, 5));

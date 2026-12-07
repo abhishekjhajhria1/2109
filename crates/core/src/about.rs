@@ -1153,6 +1153,7 @@ mod tests {
             free: Vec::new(),
             earlier: Vec::new(),
             due_today: Vec::new(),
+            due_soon: Vec::new(),
             work_hours: Vec::new(),
         }
     }
