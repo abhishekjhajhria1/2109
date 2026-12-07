@@ -106,10 +106,19 @@ void showGrown(
 
 /// The way a grown sheet's body closes it: `Grown.close(context)`.
 class GrownScope extends InheritedWidget {
-  const GrownScope({super.key, required this.close, required super.child});
+  const GrownScope({
+    super.key,
+    required this.close,
+    required this.origin,
+    required super.child,
+  });
 
   /// Shrinks the sheet back into where it came from, then runs [then].
   final void Function({VoidCallback? then}) close;
+
+  /// What was tapped to open it: it outlives the sheet, so a sheet that
+  /// hands off to another opens that one from here ([Grown.handOff]).
+  final BuildContext origin;
 
   static GrownScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GrownScope>();
@@ -153,6 +162,28 @@ class Grown extends StatefulWidget {
   /// the sheet has gone home, so what it changed lands in view.
   static void close(BuildContext context, {VoidCallback? then}) =>
       GrownScope.maybeOf(context)?.close(then: then);
+
+  /// Swaps this sheet for the one [open] shows: this one goes home, then
+  /// [open] runs from what was tapped to open it - this sheet's context is
+  /// gone by then. Replaced rather than stacked, so closing the next one
+  /// lands where the reader started, in one press. Standing alone - a test,
+  /// the camera - [open] runs at once from [context].
+  static void handOff(
+    BuildContext context,
+    void Function(BuildContext from) open,
+  ) {
+    final GrownScope? scope = GrownScope.maybeOf(context);
+    if (scope == null) {
+      open(context);
+      return;
+    }
+    final BuildContext from = scope.origin;
+    scope.close(
+      then: () {
+        if (from.mounted) open(from);
+      },
+    );
+  }
 
   @override
   State<Grown> createState() => _GrownState();
@@ -214,6 +245,21 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     return box.localToGlobal(Offset.zero) & box.size;
   }
 
+  /// Where the sheet grows from and goes back into: the tapped thing, or
+  /// the window's foot when it [Grown.rise]s - or when the origin is too
+  /// big to have been the thing tapped. A screen not yet in the new look
+  /// hands its whole page as the origin (an old row's tap gives no context
+  /// of its own); growing out of the whole page would read as the page
+  /// shrinking into a sheet, so it rises instead.
+  Rect? _origin() {
+    if (widget.rise) return _foot();
+    final Rect? at = _measure(widget.origin);
+    if (at != null && at.height > MediaQuery.sizeOf(context).height * 0.4) {
+      return _foot();
+    }
+    return at;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -225,7 +271,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     if (_presented) return;
     _presented = true;
     _reduced = reduced(context);
-    _from = widget.rise ? _foot() : _measure(widget.origin);
+    _from = _origin();
     ShellScope.of(context).holdSheet?.call(
       context,
       SheetHandle(
@@ -357,7 +403,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
       return;
     }
     // Home to where it came from, as it is now; gone, then down.
-    final Rect? back = widget.rise ? _foot() : _measure(widget.origin);
+    final Rect? back = _origin();
     final Size window = MediaQuery.sizeOf(context);
     _from =
         back ??
@@ -437,6 +483,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
             key: _panel,
             child: GrownScope(
               close: _close,
+              origin: widget.origin,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -603,6 +650,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                     ),
                     child: GrownScope(
                       close: _close,
+                      origin: widget.origin,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[

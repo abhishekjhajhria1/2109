@@ -1,6 +1,7 @@
 /// The grown sheet as the templates' sheet (ADR-0198), driven through the
-/// real shell: stacked, it darkens the page once; with nothing tapped it
-/// rises from the window's foot; its foot stays above the keyboard; and Ask
+/// real shell: stacked, it darkens the page once; with nothing tapped - or
+/// handed a whole page as its origin - it rises from the window's foot;
+/// its foot stays above the keyboard; and Ask
 /// opens with its key not drawn. Its pane is in `panes_test.dart`.
 library;
 
@@ -75,6 +76,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('risen'), findsOneWidget);
+  });
+
+  testWidgets('handed a whole page as its origin, it rises rather than '
+      'growing out of the page', (WidgetTester tester) async {
+    await _mount(tester);
+    await tester.tap(find.text('from the page'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(
+      _clip(tester).top,
+      greaterThan(_phone.height * 0.6),
+      reason: 'out of the bottom edge, not shrunk from the page',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('rose from the page'), findsOneWidget);
   });
 
   testWidgets('the foot stays above the keyboard', (WidgetTester tester) async {
@@ -240,6 +256,15 @@ class _Page extends StatelessWidget {
               title: 'Risen',
               rise: true,
               body: (_) => const Text('risen'),
+            ),
+          ),
+          // An old screen's row hands its whole page as the origin.
+          row(
+            'from the page',
+            (BuildContext _) => showGrown(
+              context,
+              title: 'From the page',
+              body: (_) => const Text('rose from the page'),
             ),
           ),
           row(

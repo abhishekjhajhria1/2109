@@ -22,27 +22,31 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/updates.dart' show CatalogEntry;
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/instrument.dart' show Sigil;
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 
-/// Opens the roadmap list. With [closeOnPick] - day one - choosing one
-/// closes the sheet, so the page behind says what was added with *Continue*
-/// under it (ADR-0158): walked as a student, the sheet stayed open over the
-/// page with no word for how to leave it, and the next tap chose a second
-/// exam.
+/// Opens the roadmap list, grown out of [origin] - or, with [rise], from
+/// the foot of the screen, when no row was tapped (day one's button). With
+/// [closeOnPick] - day one - choosing one closes the sheet, so the page
+/// behind says what was added with *Continue* under it (ADR-0158): walked
+/// as a student, the sheet stayed open over the page with no word for how
+/// to leave it, and the next tap chose a second exam.
 void showRoadmaps(
-  BuildContext context,
+  BuildContext origin,
   CoreView view, {
   bool closeOnPick = false,
+  bool rise = false,
 }) {
-  showSheet(
-    context,
-    (BuildContext c) => RoadmapsSheet(view: view, closeOnPick: closeOnPick),
+  showGrown(
+    origin,
+    title: 'Roadmaps',
+    rise: rise,
+    body: (BuildContext c) =>
+        RoadmapsSheet(view: view, closeOnPick: closeOnPick),
   );
 }
 
@@ -61,8 +65,6 @@ class RoadmapsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-
     // Chosen first, because those are the ones somebody came to check. Then the
     // rest on their own shelves, in the order the picker uses — a reader who
     // learnt where Rust was on day one should find it in the same place here.
@@ -94,27 +96,24 @@ class RoadmapsSheet extends StatelessWidget {
     }
     final List<String> order = shelves.keys.toList()..sort();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text('Roadmaps', style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 4),
-        Text(
-          'Adding one is an overlay, not a restart — anything the two share is '
+    // What the reader holds, so each sigil lights what they already know and
+    // the one they would be a third of the way through shows it before a tap.
+    final Map<String, Heat> heat = <String, Heat>{
+      for (final MapNode n in view.nodes) n.id: n.heat,
+    };
+    List<Widget> rows(List<ExamStanding> exams) => <Widget>[
+      for (final ExamStanding exam in exams)
+        _Row(exam: exam, view: view, heat: heat, closeOnPick: closeOnPick),
+    ];
+
+    return ListSheet(
+      lead:
+          'Adding one is an overlay, not a restart. Anything the two share is '
           'already done.',
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 20),
-        if (chosen.isNotEmpty) ...<Widget>[
-          const Heading('Yours'),
-          _Shelf(exams: chosen, view: view, closeOnPick: closeOnPick),
-          const SizedBox(height: 26),
-        ],
-        for (final String shelf in order) ...<Widget>[
-          Heading(shelf),
-          _Shelf(exams: shelves[shelf]!, view: view, closeOnPick: closeOnPick),
-          const SizedBox(height: 26),
-        ],
+      sections: <SheetSection>[
+        SheetSection(label: 'Yours', rows: rows(chosen)),
+        for (final String shelf in order)
+          SheetSection(label: shelf, rows: rows(shelves[shelf]!)),
       ],
     );
   }
@@ -123,33 +122,6 @@ class RoadmapsSheet extends StatelessWidget {
       .examName(a.id)
       .toLowerCase()
       .compareTo(view.examName(b.id).toLowerCase());
-}
-
-class _Shelf extends StatelessWidget {
-  const _Shelf({
-    required this.exams,
-    required this.view,
-    this.closeOnPick = false,
-  });
-
-  final List<ExamStanding> exams;
-  final CoreView view;
-  final bool closeOnPick;
-
-  @override
-  Widget build(BuildContext context) {
-    // What the reader holds, so each sigil lights what they already know and
-    // the one they would be a third of the way through shows it before a tap.
-    final Map<String, Heat> heat = <String, Heat>{
-      for (final MapNode n in view.nodes) n.id: n.heat,
-    };
-    return Ledger(
-      children: <Widget>[
-        for (final ExamStanding exam in exams)
-          _Row(exam: exam, view: view, heat: heat, closeOnPick: closeOnPick),
-      ],
-    );
-  }
 }
 
 class _Row extends StatelessWidget {
@@ -167,7 +139,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final List<String> concepts =
         view.territory.syllabi[exam.id] ?? const <String>[];
     final String trailing = view.waiting.contains(exam.id)
@@ -175,10 +147,9 @@ class _Row extends StatelessWidget {
         : exam.chosen
         ? 'Following'
         : exam.shares > 0
-        ? '${exam.shares} SHARED'
+        ? '${exam.shares} shared'
         : '${exam.concepts}';
-    return AppRow(
-      flat: true,
+    return PaperRow(
       leading: concepts.isEmpty
           ? null
           : Sigil(concepts: concepts, heat: heat, following: exam.chosen),
@@ -186,23 +157,23 @@ class _Row extends StatelessWidget {
       // The curator's sentence, exactly as the picker draws it. The overlap —
       // the one fact here about this reader rather than the roadmap — moved to
       // the trailing readout, where it is scanned down the column.
-      subtitle: view.examBlurb(exam.id),
-      subtitleLines: 2,
+      sub: view.examBlurb(exam.id),
+      subLines: 2,
       trailing: Text(
         trailing,
         maxLines: 1,
-        style: Typo.instrument.copyWith(
+        style: PaperType.control.copyWith(
           // Following is the state, in ink; a count is a readout, quieter.
           color: exam.chosen ? p.ink : p.inkFaint,
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
         ),
       ),
-      chevron: false,
       // **Every row toggles** (ADR-0055). `ExamDropped` has been in the schema
       // since ADR-0023 and no screen offered it; the second tap on the same
       // row is where it lives. Nothing learned is lost either way — only the
       // scope narrows, and tapping again brings it back.
-      onTap: () {
-        final CoreHostState host = CoreHost.actOn(context);
+      onTap: (BuildContext row) {
+        final CoreHostState host = CoreHost.actOn(row);
         host.act(
           (Brain brain) => exam.chosen
               ? brain.dropExam(exam.id, DateTime.now())
@@ -210,7 +181,7 @@ class _Row extends StatelessWidget {
         );
         // Followed and not on the phone: fetch it now (ADR-0055).
         if (!exam.chosen) host.follow(exam.id);
-        if (!exam.chosen && closeOnPick) ShellScope.of(context).dismissTop();
+        if (!exam.chosen && closeOnPick) Grown.close(row);
       },
     );
   }

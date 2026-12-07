@@ -115,15 +115,17 @@ class SheetSection {
   bool get _shown => rows.isNotEmpty || empty != null;
 }
 
-/// The list template: a lead line, sections of rows, an empty line, and
-/// the buttons at the end.
+/// The list template: a lead line, what the list is about, sections of
+/// rows, an empty line, the buttons at the end and a faint closing line.
 class ListSheet extends StatelessWidget {
   const ListSheet({
     super.key,
     required this.sections,
     this.lead,
+    this.head,
     this.empty,
     this.end = const <Widget>[],
+    this.note,
   });
 
   final List<SheetSection> sections;
@@ -131,11 +133,18 @@ class ListSheet extends StatelessWidget {
   /// The core's line above the sections.
   final String? lead;
 
+  /// Under the lead, above the sections: what the rows are about - the
+  /// week's total, the kept page's own words, the line To do adds from.
+  final Widget? head;
+
   /// Said when no section has anything to show.
   final String? empty;
 
   /// Buttons after the last section: an ink one and quiet ones.
   final List<Widget> end;
+
+  /// Faint, last: where the list's facts come from, what is never read.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -145,8 +154,14 @@ class ListSheet extends StatelessWidget {
       for (final SheetSection s in sections)
         if (s._shown) s,
     ];
+    final Widget? top = head;
     final List<Widget> children = <Widget>[
       if (said != null && said.isNotEmpty) SheetLead(said),
+      if (top != null) ...<Widget>[
+        if (said != null && said.isNotEmpty)
+          const SizedBox(height: PaperSpace.s4),
+        top,
+      ],
     ];
     for (final SheetSection s in shown) {
       if (children.isNotEmpty) {
@@ -171,6 +186,17 @@ class ListSheet extends StatelessWidget {
             spacing: PaperSpace.s2,
             runSpacing: PaperSpace.s2,
             children: end,
+          ),
+        );
+    }
+    final String? last = note;
+    if (last != null && last.isNotEmpty) {
+      children
+        ..add(const SizedBox(height: PaperSpace.s4))
+        ..add(
+          Text(
+            last,
+            style: PaperType.small.copyWith(color: Paper.of(context).inkFaint),
           ),
         );
     }

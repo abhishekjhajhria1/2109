@@ -3428,3 +3428,33 @@ form's choice - *Counted by*, *Kind*, *Days a week* - showed pills with no name.
 `heard` when something does; never both, or it is said twice.
 `paper_kit_test.dart` checks the name is drawn above the first pill.
 **See:** `design/paper/kit.dart` (`PaperChoice`, `FieldLabel`).
+
+### A grown sheet handed a whole page rises instead of growing
+**Looks like:** `showGrown(origin)` ignores its origin and rises from the
+window's foot, though nobody passed `rise: true`.
+**Actually:** an origin taller than 40% of the window was not the thing
+tapped. The screens still in the old look (You, the desk, Settings, a
+concept) hand their whole page as the origin, because an old `AppRow`'s
+tap gives no context of its own; growing out of the page read as the
+page shrinking into a sheet. So `_origin()` in `grow.dart` treats a
+page-sized origin as nothing tapped. A converted list passes the row
+(`PaperRow.onTap` hands over the row's own context), and grows from it.
+**If you change it:** keep it until every caller passes a row; then it
+can go. `grow_test.dart` checks a page-sized origin rises.
+**See:** ADR-0198 §4, `shell/grow.dart` (`_origin`).
+
+### A list that opens another sheet either hands off or stacks - pick on purpose
+**Looks like:** Capture closes before *Say it* opens, but the kept page
+stays under *Remind me later*; the same "row opens a sheet" done two ways.
+**Actually:** ADR-0198 §2. A menu that only leads somewhere (Capture's
+ways in, a task's *Open the note*) **hands off** with `Grown.handOff`: it
+goes home, then the next sheet opens from what was tapped to open it - its
+own context is gone by then - so one *Close* lands where the reader
+started. A list the reader comes back to (the kept page, money, To do and
+its tasks) **stacks**: the next sheet grows out of the row, and the list
+is there, unchanged, when it closes. `GrownScope.origin` is what
+`handOff` opens from.
+**If you change it:** never call `ShellScope.dismissTop()` and then open
+from the closing sheet's context: that context is unmounted by the time
+the next sheet measures it. `lists_test.dart` drives both.
+**See:** ADR-0198 §2, `shell/grow.dart` (`Grown.handOff`).

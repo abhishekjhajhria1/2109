@@ -807,3 +807,93 @@ class _Tags extends StatelessWidget {
     );
   }
 }
+
+/// What else the reader kept about the same thing as one note or one page,
+/// each with the core's reason - or nothing at all, when nothing is.
+///
+/// **Absent beats empty.** Most things are related to nothing yet, and a
+/// heading over nothing would be a promise the sheet did not keep.
+class RelatedSection extends StatelessWidget {
+  const RelatedSection({
+    super.key,
+    required this.note,
+    required this.id,
+    this.given,
+    this.onGo,
+  });
+
+  /// Whether [id] is a note rather than a kept page.
+  final bool note;
+
+  final String id;
+
+  /// The rows, for a test or the camera; null asks the core.
+  final List<RelatedRow> Function()? given;
+
+  /// Runs before a row opens what it names - the note editor saves first.
+  final void Function(void Function() go)? onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<RelatedRow> rows = relatedRows(
+      context,
+      note: note,
+      id: id,
+      given: given,
+    );
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final void Function(void Function()) go =
+        onGo ?? (void Function() open) => open();
+    return Padding(
+      padding: const EdgeInsets.only(top: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const Heading('About the same thing'),
+          Ledger(
+            children: <Widget>[
+              for (final RelatedRow row in rows)
+                AppRow(
+                  flat: true,
+                  title: row.title.isEmpty ? 'Untitled' : row.title,
+                  subtitle: row.why,
+                  onTap: () => go(
+                    () => row.isNote
+                        ? showNote(context, row.id)
+                        : showKeptPage(
+                            context,
+                            capture: row.id,
+                            title: row.title,
+                            url: row.url,
+                          ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One date in a list: what it is, then when and where.
+class FoundDateRow extends StatelessWidget {
+  const FoundDateRow({
+    super.key,
+    required this.date,
+    this.inNote = false,
+    this.after,
+  });
+
+  final FoundDate date;
+  final bool inNote;
+  final VoidCallback? after;
+
+  @override
+  Widget build(BuildContext context) => AppRow(
+    flat: true,
+    title: date.title,
+    subtitle: foundDateSaid(date, DateTime.now()),
+    onTap: () => showFoundDate(context, date, inNote: inNote, after: after),
+  );
+}

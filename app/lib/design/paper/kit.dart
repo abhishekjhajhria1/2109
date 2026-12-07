@@ -833,6 +833,7 @@ class PaperRow extends StatelessWidget {
     required this.title,
     this.sub,
     this.subLines = 1,
+    this.mark,
     this.value,
     this.trailing,
     this.leading,
@@ -851,6 +852,10 @@ class PaperRow extends StatelessWidget {
   /// More than one only where the line under the title is what a reader
   /// chooses on.
   final int subLines;
+
+  /// A small mark before [sub], on its first line: a temperature's pip,
+  /// whose word [sub] opens with (I-35).
+  final Widget? mark;
 
   /// A short value at the far end, in soft ink: an amount, *Off*, a time.
   final String? value;
@@ -873,6 +878,18 @@ class PaperRow extends StatelessWidget {
   /// The hairline under the row; off for the last row of a block that
   /// ends in its own edge.
   final bool rule;
+
+  Widget _sub(Widget words) {
+    final Widget? before = mark;
+    if (before == null) return words;
+    return Row(
+      children: <Widget>[
+        before,
+        const SizedBox(width: PaperSpace.s1),
+        Flexible(child: words),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -899,11 +916,13 @@ class PaperRow extends StatelessWidget {
           ),
         ),
         if (under != null && under.isNotEmpty)
-          Text(
-            under,
-            maxLines: subLines,
-            overflow: TextOverflow.ellipsis,
-            style: PaperType.small.copyWith(color: p.inkSoft),
+          _sub(
+            Text(
+              under,
+              maxLines: subLines,
+              overflow: TextOverflow.ellipsis,
+              style: PaperType.small.copyWith(color: p.inkSoft),
+            ),
           ),
       ],
     );
@@ -922,7 +941,11 @@ class PaperRow extends StatelessWidget {
                 lead,
                 const SizedBox(width: PaperSpace.columnGap),
               ],
-              Expanded(child: words),
+              Expanded(
+                child: tap == null && end != null && label == null
+                    ? MergeSemantics(child: words)
+                    : words,
+              ),
               if (said != null && said.isNotEmpty) ...<Widget>[
                 const SizedBox(width: PaperSpace.s3),
                 Text(
@@ -951,9 +974,10 @@ class PaperRow extends StatelessWidget {
     );
     if (label != null) row = ExcludeSemantics(child: row);
     if (tap == null) {
-      return label == null
-          ? MergeSemantics(child: row)
-          : Semantics(label: label, child: row);
+      if (label != null) return Semantics(label: label, child: row);
+      // A control at the far end - *Take back* - is its own button, so only
+      // the words are merged; merging the whole row would swallow it.
+      return end == null ? MergeSemantics(child: row) : row;
     }
     return Builder(
       builder: (BuildContext at) => PaperPress(

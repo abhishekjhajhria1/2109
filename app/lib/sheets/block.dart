@@ -63,7 +63,6 @@ void showBlock(
     body: (BuildContext _) => BlockSheet(
       block: block,
       mark: mark,
-      origin: row,
       onReview: onReview,
       write: write,
     ),
@@ -76,7 +75,6 @@ class BlockSheet extends StatelessWidget {
     super.key,
     required this.block,
     this.mark,
-    this.origin,
     this.onReview,
     this.write,
   });
@@ -88,10 +86,6 @@ class BlockSheet extends StatelessWidget {
   final String? mark;
 
   bool get _stands => mark == 'done' || mark == 'marked';
-
-  /// The row the sheet grew from, which outlives it: what *Start* opens
-  /// after the sheet has gone home opens from there.
-  final BuildContext? origin;
 
   /// Review over everything, from the app's root.
   final VoidCallback? onReview;
@@ -152,15 +146,8 @@ class BlockSheet extends StatelessWidget {
 
   /// Closes the sheet, then runs [open] from the row it grew from: this
   /// sheet's context is gone by then.
-  void _thenOpen(BuildContext context, void Function(BuildContext) open) {
-    final BuildContext? row = origin;
-    Grown.close(
-      context,
-      then: () {
-        if (row != null && row.mounted) open(row);
-      },
-    );
-  }
+  void _thenOpen(BuildContext context, void Function(BuildContext) open) =>
+      Grown.handOff(context, open);
 
   List<Widget> _buttons(BuildContext context) {
     switch (block.kind) {

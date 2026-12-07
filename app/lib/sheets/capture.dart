@@ -35,12 +35,9 @@ import 'package:flutter/widgets.dart';
 
 import '../core/ears.dart';
 import '../core/shot.dart' as edge;
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 import 'document.dart';
 import 'listen.dart';
@@ -49,9 +46,15 @@ import 'shot.dart';
 import 'speak.dart';
 import 'tasks.dart';
 
-/// Opens the ways in.
-void showCapture(BuildContext context) {
-  showSheet(context, (BuildContext c) => const CaptureSheet());
+/// Opens the ways in, grown out of [origin] - or, with [rise], from the
+/// foot of the screen, when nothing was tapped (the home-screen shortcut).
+void showCapture(BuildContext origin, {bool rise = false}) {
+  showGrown(
+    origin,
+    title: 'Put something in',
+    rise: rise,
+    body: (BuildContext c) => const CaptureSheet(),
+  );
 }
 
 class CaptureSheet extends StatefulWidget {
@@ -92,94 +95,69 @@ class _CaptureSheetState extends State<CaptureSheet> {
     setState(() => _held = model.present);
   }
 
-  /// Swaps this sheet for the one that does the work.
+  /// Swaps this sheet for the one that does the work ([Grown.handOff]).
   ///
   /// **Replaced rather than stacked.** A reader who finishes speaking and
   /// closes that sheet should be back where they were, not looking at the menu
   /// they passed through on the way — and back has to take one press, not two.
-  void _go(void Function(BuildContext) open) {
-    final ShellScope shell = ShellScope.of(context);
-    shell.dismissTop();
-    open(context);
-  }
+  void _go(void Function(BuildContext) open) => Grown.handOff(context, open);
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Put something in'),
-        Text(
+    void Function(BuildContext) go(void Function(BuildContext) open) =>
+        (BuildContext _) => _go(open);
+    return ListSheet(
+      lead:
           'It stays on this phone, in your own log, and nothing is kept until '
           'you say so.',
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
+      sections: <SheetSection>[
+        SheetSection(
+          rows: <Widget>[
+            PaperRow(
               title: 'Say it',
-              subtitle: 'Hold and talk · read it back before it is kept',
-              onTap: () => _go(showSpeak),
+              sub: 'Hold and talk · read it back before it is kept',
+              onTap: go(showSpeak),
             ),
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'Record the room',
-              subtitle: _room,
-              subtitleLines: 2,
-              onTap: () => _go(showListen),
+              sub: _room,
+              subLines: 2,
+              onTap: go(showListen),
             ),
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'Write it',
-              subtitle: 'A blank page',
-              onTap: () => _go((BuildContext c) => writeNote(c)),
+              sub: 'A blank page',
+              onTap: go((BuildContext c) => writeNote(c)),
             ),
             // **Pictures the reader chooses** (ADR-0126): Android's own
             // picker, so no permission, and each goes through the review a
             // shared image does.
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'From your photos',
-              subtitle: 'Choose up to ten · only their words are kept',
-              onTap: _photos,
+              sub: 'Choose up to ten · only their words are kept',
+              onTap: (BuildContext _) => _photos(),
             ),
             // **Scan a page** (ADR-0126 §7): Google's scanner, then the
             // PDF review - one scan, one note.
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'Scan a page',
-              subtitle:
-                  'A book, a handout, a whiteboard · its words, read here',
-              onTap: _scan,
+              sub: 'A book, a handout, a whiteboard · its words, read here',
+              onTap: (BuildContext _) => _scan(),
             ),
             // **A PDF** (ADR-0127): Android's file picker, then its words
             // reviewed before any is kept.
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'A PDF',
-              subtitle: 'Notes, a past paper, a guide · its words, read here',
-              onTap: _pdf,
+              sub: 'Notes, a past paper, a guide · its words, read here',
+              onTap: (BuildContext _) => _pdf(),
             ),
             // **A thing to do is something a reader arrives with too**
             // (ADR-0103): the assignment due Friday is a thought to keep
             // before it is lost, as much as a sentence is.
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'To do',
-              subtitle: 'With a date or without · planned into your day',
-              onTap: () => _go(showTasks),
+              sub: 'With a date or without · planned into your day',
+              onTap: go(showTasks),
             ),
           ],
         ),
@@ -192,8 +170,7 @@ class _CaptureSheetState extends State<CaptureSheet> {
   Future<void> _photos() async {
     final edge.SharedShots? chosen = await edge.pickPhotos();
     if (!mounted || chosen == null) return;
-    ShellScope.of(context).dismissTop();
-    showShots(context, chosen.uris);
+    _go((BuildContext from) => showShots(from, chosen.uris));
   }
 
   Future<void> _scan() async {
@@ -202,21 +179,19 @@ class _CaptureSheetState extends State<CaptureSheet> {
     final String? pdf = scanned.pdf;
     if (pdf == null) {
       if (scanned.noScanner) {
-        ShellScope.of(context).say?.call(
+        ShellScope.maybeOf(context)?.say?.call(
           'This phone has no scanner. Choose From your photos instead.',
         );
       }
       return;
     }
-    ShellScope.of(context).dismissTop();
-    showDocument(context, pdf);
+    _go((BuildContext from) => showDocument(from, pdf));
   }
 
   Future<void> _pdf() async {
     final String? uri = await edge.pickPdf();
     if (!mounted || uri == null) return;
-    ShellScope.of(context).dismissTop();
-    showDocument(context, uri);
+    _go((BuildContext from) => showDocument(from, uri));
   }
 
   /// What the recorder will actually do when it is tapped.

@@ -137,8 +137,6 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
   // the same file. The list may only shrink.
   'lib/sheets/money.dart': <String>{
     'A weekly budget',
-    'Money this week',
-    'Log what you spend, by tap or by saying it',
     'Nothing logged yet.',
     'Over the budget',
     '… percent of the budget',
@@ -248,6 +246,76 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     'And forget what it answered on this phone',
     'The key and everything it answered',
     'Paste a key first.',
+  },
+  // The lists (ADR-0198 §7), frozen as they moved to the list template.
+  // Each list may only shrink.
+  'lib/sheets/roadmaps.dart': <String>{
+    'Adding one is an overlay, not a restart. Anything the two share '
+        'is already done.',
+  },
+  'lib/sheets/page.dart': <String>{
+    'Open the page',
+    'In your browser',
+    'Count as practice',
+    'Time towards one of your skills',
+    'Remind me later',
+    'Choose when it comes back to you',
+    'About the same thing',
+    'No browser answered. The page is still kept here.',
+  },
+  'lib/sheets/found_date.dart': <String>{
+    'From your notes',
+    'A reminder is set for …. It is on your list of things to do.',
+    'Add to calendar',
+    'Your calendar opens with it filled in',
+    'Open in Maps',
+    'Open the note',
+    'Not a date, or not one to be offered',
+    'Read from your note on this phone. Nothing was sent anywhere to '
+        'find it.',
+    'No calendar app answered. The date is still in your note.',
+    'No map app answered.',
+  },
+  'lib/sheets/capture.dart': <String>{
+    'Put something in',
+    'It stays on this phone, in your own log, and nothing is kept '
+        'until you say so.',
+    'Hold and talk · read it back before it is kept',
+    'Record the room',
+    'A blank page',
+    'From your photos',
+    'Choose up to ten · only their words are kept',
+    'Scan a page',
+    'A book, a handout, a whiteboard · its words, read here',
+    'Notes, a past paper, a guide · its words, read here',
+    'With a date or without · planned into your day',
+    'This phone has no scanner. Choose From your photos instead.',
+    'A lecture or a conversation · read on this phone',
+    'A lecture or a conversation · needs a one-off download first',
+    'A lecture or a conversation',
+  },
+  'lib/sheets/tasks.dart': <String>{
+    'Added to To do',
+    'Anything you mean to do, with a date or without. The ones with a '
+        'date are planned into your day.',
+    'Ring reminders on time',
+    'Without this, Android may ring one up to ten minutes late',
+    'What needs doing',
+    '… · from what you typed',
+    'No date yet',
+    'In your notes · …',
+    'Every line in your notes that says to do it',
+    'Still to do',
+    'This is no longer in To do.',
+    'Off today’s plan, kept under done',
+    'Not done after all',
+    'Back in To do',
+    'Plan it for …',
+    'Open the note',
+    'Where the line came from',
+    'Take it off To do',
+    'Not doing it. Nothing is counted against you.',
+    'Off To do',
   },
 };
 

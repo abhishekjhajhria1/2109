@@ -442,3 +442,27 @@ class _AddPill extends StatelessWidget {
     );
   }
 }
+
+/// The row on You: the week's money in the core's sentence. It opens the
+/// money sheet (`sheets/money.dart`).
+class MoneyRow extends StatelessWidget {
+  const MoneyRow({super.key, required this.spending});
+
+  final Spending spending;
+
+  @override
+  Widget build(BuildContext context) => Frost(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    child: AppRow(
+      flat: true,
+      leading: HueTile(hue: Hue.green, glyph: Glyphs.tag),
+      title: 'Money this week',
+      // Until something is logged or a budget set, what the row is for.
+      subtitle: spending.total == 0 && spending.budget == null
+          ? 'Log what you spend, by tap or by saying it'
+          : spending.said,
+      subtitleLines: 2,
+      onTap: () => showMoney(context),
+    ),
+  );
+}

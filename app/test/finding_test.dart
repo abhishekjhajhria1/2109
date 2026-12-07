@@ -184,8 +184,9 @@ void main() {
         related: () => RelatedRow.parse(_relatedToPage),
       ),
     );
-    expect(find.text('Kept'), findsOneWidget);
-    expect(find.text('Bayes, plainly'), findsOneWidget);
+    // Its title is the grown sheet's (`showKeptPage`), not the body's.
+    expect(keptTitle('Bayes, plainly', null), 'Bayes, plainly');
+    expect(keptTitle('', 'https://a.test/x'), 'https://a.test/x');
     expect(find.text('example.test'), findsOneWidget, reason: 'no www.');
     expect(find.textContaining('prevalence of one'), findsOneWidget);
     expect(find.text('Open the page'), findsOneWidget);

@@ -19,26 +19,22 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/sheets.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act;
 import 'practice.dart' show Record;
 
-/// Opens the money sheet.
-void showMoney(BuildContext context) {
-  showSheet(context, (BuildContext c) => const MoneySheet());
+/// Opens the money sheet, grown out of [origin].
+void showMoney(BuildContext origin) {
+  showGrown(
+    origin,
+    title: 'Money',
+    body: (BuildContext c) => const MoneySheet(),
+  );
 }
 
 /// Opens the form that logs a spend, grown out of [origin].
@@ -108,29 +104,6 @@ bool _write(
   );
 }
 
-/// The row on You.
-class MoneyRow extends StatelessWidget {
-  const MoneyRow({super.key, required this.spending});
-
-  final Spending spending;
-
-  @override
-  Widget build(BuildContext context) => Frost(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-    child: AppRow(
-      flat: true,
-      leading: HueTile(hue: Hue.green, glyph: Glyphs.tag),
-      title: 'Money this week',
-      // Until something is logged or a budget set, what the row is for.
-      subtitle: spending.total == 0 && spending.budget == null
-          ? 'Log what you spend, by tap or by saying it'
-          : spending.said,
-      subtitleLines: 2,
-      onTap: () => showMoney(context),
-    ),
-  );
-}
-
 /// The week's money.
 class MoneySheet extends StatelessWidget {
   const MoneySheet({super.key, this.spending, this.record});
@@ -143,7 +116,7 @@ class MoneySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Spending week =
         spending ?? CoreHost.maybeOf(context)?.spending ?? Spending.none;
     final int? budget = week.budget;
@@ -151,106 +124,88 @@ class MoneySheet extends StatelessWidget {
         ? 0
         : (week.total / budget).clamp(0.0, 1.0);
     final bool over = (week.left ?? 0) < 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Money'),
-        if (week.totalSaid.isNotEmpty && week.total > 0)
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (week.totalSaid.isNotEmpty && week.total > 0)
+            Text(week.totalSaid, style: PaperType.focus.copyWith(color: p.ink)),
           Text(
-            week.totalSaid,
-            style: Typo.hero(context).copyWith(color: p.ink),
+            week.said.isEmpty ? 'Nothing logged yet.' : week.said,
+            style: PaperType.body.copyWith(color: p.ink),
           ),
-        const SizedBox(height: 4),
-        Text(
-          week.said.isEmpty ? 'Nothing logged yet.' : week.said,
-          style: Typo.body.copyWith(color: p.ink),
-        ),
-        if (budget != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Semantics(
-            label: over
-                ? 'Over the budget'
-                : '${(share * 100).round()} percent of the budget',
-            excludeSemantics: true,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                height: 8,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    ColoredBox(color: p.inkFaint.withValues(alpha: 0.25)),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: over ? 1 : share,
-                      child: ColoredBox(
-                        color: over ? Hue.coral.deep : p.accent,
+          // The share of the budget in ink on a sunk track; over it, the
+          // track is full and the sentence above says by how much. There
+          // is no warning colour: the words carry it.
+          if (budget != null) ...<Widget>[
+            const SizedBox(height: PaperSpace.s3),
+            Semantics(
+              label: over
+                  ? 'Over the budget'
+                  : '${(share * 100).round()} percent of the budget',
+              excludeSemantics: true,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: SizedBox(
+                  height: 8,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      ColoredBox(color: p.sunk),
+                      FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: over ? 1 : share,
+                        child: ColoredBox(color: p.ink),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
+          for (final String line in week.lines) ...<Widget>[
+            const SizedBox(height: PaperSpace.s1),
+            Text(line, style: PaperType.small.copyWith(color: p.inkSoft)),
+          ],
         ],
-        for (final String line in week.lines) ...<Widget>[
-          const SizedBox(height: 6),
-          Text(line, style: Typo.sub.copyWith(color: p.inkSoft)),
-        ],
-        const SizedBox(height: 18),
-        Act(
-          label: 'Log spending',
-          main: true,
-          onTap: () => showSpendForm(context),
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          label: 'Where it went',
+          rows: <Widget>[
+            for (final SpendKindRow k in week.byKind)
+              PaperRow(title: _kindLabel(k.kind), value: k.said),
+          ],
         ),
-        const SizedBox(height: 8),
-        Act(
-          label: budget == null ? 'Set a weekly budget' : 'Change the budget',
-          onTap: () => showBudgetForm(context),
+        SheetSection(
+          label: 'This week',
+          rows: <Widget>[
+            for (final SpendRow s in week.recent)
+              _SpendLine(spend: s, record: record),
+          ],
         ),
-        if (week.byKind.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          const SectionLabel('Where it went'),
-          Frost(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-            child: Ledger(
-              children: <Widget>[
-                for (final SpendKindRow k in week.byKind)
-                  AppRow(
-                    flat: true,
-                    chevron: false,
-                    title: _kindLabel(k.kind),
-                    trailing: Text(
-                      k.said,
-                      style: Typo.body.copyWith(color: p.ink),
-                    ),
-                  ),
-              ],
-            ),
+      ],
+      // Each opens its form stacked on this sheet, grown out of the button,
+      // so the week is here again when the form closes.
+      end: <Widget>[
+        Builder(
+          builder: (BuildContext button) => InkButton(
+            label: 'Log spending',
+            onTap: () => showSpendForm(button),
           ),
-        ],
-        if (week.recent.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          const SectionLabel('This week'),
-          Frost(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-            child: Ledger(
-              children: <Widget>[
-                for (final SpendRow s in week.recent)
-                  _SpendLine(spend: s, record: record),
-              ],
-            ),
+        ),
+        Builder(
+          builder: (BuildContext button) => QuietButton(
+            label: budget == null ? 'Set a weekly budget' : 'Change the budget',
+            onTap: () => showBudgetForm(button),
           ),
-        ],
-        const SizedBox(height: 14),
-        Text(
+        ),
+      ],
+      note:
           'Only what you log is counted. Nothing is read from messages, '
           'notifications or your bank. You can also say it in Ask: '
           '"spent 120 on lunch".',
-          style: Typo.sub.copyWith(color: p.inkSoft),
-        ),
-      ],
     );
   }
 }
@@ -263,36 +218,25 @@ class _SpendLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final String on = spend.on.isEmpty ? _kindLabel(spend.kind) : spend.on;
-    return AppRow(
-      flat: true,
-      chevron: false,
+    return PaperRow(
       title: '${spend.amount}  ·  $on',
-      subtitle: _kindLabel(spend.kind),
+      sub: _kindLabel(spend.kind),
       trailing: Semantics(
         button: true,
         label: 'Take back ${spend.amount} on $on',
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: WordButton(
+          label: 'Take back',
           onTap: () {
-            _write(context, record, 'spend_dropped', <String, Object?>{
+            if (!_write(context, record, 'spend_dropped', <String, Object?>{
               'spent': spend.id,
-            });
+            })) {
+              return;
+            }
             Feel.done();
             ShellScope.maybeOf(context)?.say?.call('Taken back');
           },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: M.touch, minWidth: 64),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'Take back',
-                style: weighted(Typo.sub, 600).copyWith(color: p.accent),
-              ),
-            ),
-          ),
         ),
       ),
     );

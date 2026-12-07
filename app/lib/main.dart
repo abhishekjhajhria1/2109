@@ -523,7 +523,7 @@ class _OpenedState extends State<_Opened> {
         case Opening.write:
           writeNote(context);
         case Opening.capture:
-          showCapture(context);
+          showCapture(context, rise: true);
         case Opening.map:
           // The Sky widget (ADR-0078). On day one the questions are the right
           // place to land, not the map.
