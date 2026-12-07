@@ -15,7 +15,7 @@ import 'dart:async';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 
-import '../core/answers.dart' show TaskReply;
+import '../core/answers.dart' show TaskReply, TaskRow;
 import '../core/brain.dart';
 import '../core/messages.dart';
 import '../core/view.dart';
@@ -30,15 +30,20 @@ import '../shell/shell.dart';
 
 /// The card, or nothing when nothing was caught.
 class WhileBusy extends StatelessWidget {
-  const WhileBusy({super.key, this.messaging});
+  const WhileBusy({super.key, this.messaging, this.open});
 
   /// The phone's messaging, by default the core host's; a test hands one in.
   final Messaging? messaging;
+
+  /// The open tasks, by default the core's answer; a test hands them in.
+  final List<TaskRow>? open;
 
   @override
   Widget build(BuildContext context) {
     final Messaging? m = messaging ?? CoreHost.maybeActOn(context)?.messaging;
     if (m == null) return const SizedBox.shrink();
+    final List<TaskRow> tasks =
+        open ?? CoreHost.maybeOf(context)?.tasks.open ?? const <TaskRow>[];
     return ListenableBuilder(
       listenable: m,
       builder: (BuildContext context, _) {
@@ -56,7 +61,7 @@ class WhileBusy extends StatelessWidget {
               Panel(
                 children: <Widget>[
                   for (final BusyRow row in d.rows)
-                    _Row(row: row, messaging: m),
+                    _Row(row: row, messaging: m, open: tasks),
                 ],
               ),
               const SizedBox(height: 8),
@@ -74,10 +79,13 @@ class WhileBusy extends StatelessWidget {
 }
 
 class _Row extends StatefulWidget {
-  const _Row({required this.row, required this.messaging});
+  const _Row({required this.row, required this.messaging, required this.open});
 
   final BusyRow row;
   final Messaging messaging;
+
+  /// The open tasks the core answered with.
+  final List<TaskRow> open;
 
   @override
   State<_Row> createState() => _RowState();
@@ -87,9 +95,15 @@ class _RowState extends State<_Row> {
   BusyRow get row => widget.row;
   Messaging get messaging => widget.messaging;
 
-  /// Whether *Reply later* put this person on Today, so a second tap does
-  /// not add them twice.
-  bool _kept = false;
+  /// Whether this person is already on Today's *Get back to*: an open task
+  /// the core recorded with their name and app. Read from the core's answer,
+  /// not kept here, so it still holds when the card is built again - a flag
+  /// in this state was lost on the way back to *Needs you*, and a second tap
+  /// put them on Today twice.
+  bool get _waiting => widget.open.any(
+    (TaskRow t) =>
+        t.reply?.person == row.who && (t.reply?.app ?? '') == row.app,
+  );
 
   /// *Reply later* (ADR-0194): who wrote, the app and when - never what they
   /// said - as someone to get back to on Today. The message itself is still
@@ -115,15 +129,11 @@ class _RowState extends State<_Row> {
     }
     final String? id = made;
     if (id == null) return;
-    setState(() => _kept = true);
     Feel.captured();
     ShellScope.maybeOf(context)?.say?.call(
       'On Today, to get back to',
       action: 'Undo',
-      onAction: () {
-        host.act((Brain b) => b.dropTask(id, DateTime.now()));
-        if (mounted) setState(() => _kept = false);
-      },
+      onAction: () => host.act((Brain b) => b.dropTask(id, DateTime.now())),
     );
   }
 
@@ -200,7 +210,7 @@ class _RowState extends State<_Row> {
                 ),
               if (task != null)
                 Act(label: 'Add to my list', onTap: () => _list(context, task)),
-              if (!_kept)
+              if (!_waiting)
                 Act(label: 'Reply later', onTap: () => _later(context)),
             ],
           ),

@@ -3003,7 +3003,15 @@ impl Session {
         // The widget's copy is kept on disk and seen without choosing to: it
         // says Busy, whatever the reader allowed (ADR-0192, I-87).
         let plan = self.planned_with(now, utc_offset_minutes, &phone.untitled());
-        let open = self.tasks().open();
+        // A person to get back to is no deadline (ADR-0194 §3), whatever
+        // day was said with them: Today keeps them out of Due soon, and so
+        // does the widget's week.
+        let open: Vec<&crate::projection::Task> = self
+            .tasks()
+            .open()
+            .into_iter()
+            .filter(|task| !crate::get_back::is_reply(task))
+            .collect();
         let found: Vec<(String, Timestamp)> =
             crate::dates::coming(self.notes(), now, utc_offset_minutes, None)
                 .into_iter()

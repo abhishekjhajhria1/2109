@@ -1179,11 +1179,29 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     ));
     // The people to get back to (ADR-0194): when the class, the gym or the
     // busy hour they were added in ends, else an hour on, never in sleep.
-    let busy: Vec<(i64, i64, BlockKind)> = blocks
+    //
+    // **Every stretch of today, ended or not** - not `blocks`, which holds
+    // only what is still ahead. A ring is worked out again on every plan, so
+    // a class left out once it is over turns its 11:00 *Class is over* into
+    // an 11:15 *Added an hour ago*, and the phone rings twice.
+    let mut busy: Vec<(i64, i64, BlockKind)> = known
+        .fixed
         .iter()
         .filter(|b| matches!(b.kind, BlockKind::Class | BlockKind::Exercise | BlockKind::Busy))
-        .map(|b| (b.starts.as_millis(), b.ends().as_millis(), b.kind))
+        .map(|b| {
+            let (from, to) = span(b);
+            (from, to, b.kind)
+        })
+        .chain(signals.busy.iter().map(|b| {
+            (
+                b.from.as_millis().max(midnight),
+                b.to.as_millis().min(tomorrow_starts),
+                BlockKind::Busy,
+            )
+        }))
+        .filter(|(from, to, _)| to > from && *from < tomorrow_starts && *to > midnight)
         .collect();
+    busy.sort_unstable_by_key(|(from, to, _)| (*from, *to));
     let replies = reply_hours(known, &busy, quiet_from, today, offset);
     nudges.extend(crate::get_back::reminders(known.replies, &replies, now_ms, AHEAD_DAYS));
     let get_back_to = crate::get_back::rows(known.replies, &replies, now);
@@ -3265,6 +3283,45 @@ mod tests {
             skill: None,
             course: None,
         }
+    }
+
+    /// ADR-0194: the ring is worked out again on every plan, so the class a
+    /// person was added in has to count after it is over - or the 11:00
+    /// *Class is over* becomes an 11:15 *Added an hour ago* and rings twice.
+    #[test]
+    fn a_ring_for_someone_added_in_class_stays_put_once_class_is_over() {
+        let mut aman = task("r", None, None, None);
+        aman.title = "Get back to Aman".to_owned();
+        aman.source = Some(crate::op::TaskSource::Reply {
+            person: "Aman".to_owned(),
+            app: Some("WhatsApp".to_owned()),
+            wrote: None,
+            via: crate::op::ReplyVia::Busy,
+        });
+        aman.made = Timestamp::from_millis(local(WEDNESDAY, 10, 15));
+        let replies: [&Task; 1] = [&aman];
+        let mut known = known(None, &[]);
+        known.replies = &replies;
+        known.fixed = vec![fixed_block(BlockKind::Class, (9, 0), 120, "Physics")];
+
+        let during = plan(&known, Signals::default(), now(WEDNESDAY, 10, 30), IST);
+        let rings: Vec<&Nudge> =
+            during.nudges.iter().filter(|n| n.task == Some(TaskId::new("r"))).collect();
+        assert_eq!(rings.len(), 1, "{rings:?}");
+        assert_eq!(rings[0].at.as_millis(), local(WEDNESDAY, 11, 0));
+        assert_eq!(rings[0].said, "Class is over.");
+
+        let after = plan(&known, Signals::default(), now(WEDNESDAY, 11, 5), IST);
+        assert!(
+            after.nudges.iter().all(|n| n.task != Some(TaskId::new("r"))),
+            "rung at 11:00 and not again: {:?}",
+            after.nudges
+        );
+        assert_eq!(
+            after.get_back_to[0].reminds,
+            "Nothing left to ring. It stays here until you tick it",
+            "the class's ring is gone, not moved to 11:15"
+        );
     }
 
     fn starts_of(plan: &Plan, kind: BlockKind) -> Vec<i64> {

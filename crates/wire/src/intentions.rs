@@ -40,10 +40,11 @@ pub fn intention_read(
         let timed = intention.due().is_some() || intention.planned(now).is_some();
         ReadDto {
             // Someone to get back to is offered with or without a time
-            // (ADR-0194): *reply to Aman* is a request on its own.
+            // (ADR-0194): *reply to Aman* is a request on its own - unless
+            // it is asked, as a time is.
             offered: intention.marked
-                || intention.reply_to.is_some()
-                || (timed && !brain_core::ask::is_question(text)),
+                || ((intention.reply_to.is_some() || timed)
+                    && !brain_core::ask::is_question(text)),
             read: IntentionDto::of(&intention, now),
         }
     }))
@@ -262,6 +263,9 @@ mod tests {
     fn someone_to_get_back_to_is_offered_without_a_time_and_named_by_the_task() {
         assert_eq!(offered("reply to Aman"), Some(true), "a request on its own");
         assert_eq!(offered("buy milk"), Some(false), "a thought, not a request");
+        for asked in ["reply to Aman?", "did I reply to Aman", "should I respond to Riya"] {
+            assert_ne!(offered(asked), Some(true), "a question, not a request: {asked:?}");
+        }
         let op = super::intention_task_op("o", NOW, "t", "get back to mom tonight", 0)
             .expect("built");
         let set: Value = serde_json::from_str(&op).expect("json");

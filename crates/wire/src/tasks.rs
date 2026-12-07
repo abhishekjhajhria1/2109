@@ -911,6 +911,36 @@ mod tests {
         assert_eq!(rings.len(), 1, "one ring, no deadline rings: {rings:?}");
         assert_eq!(rings[0]["title"], "Get back to Aman");
         assert_eq!(rings[0]["at_ms"], (now + 0.75 * HOUR) as i64);
+
+        // *Reply to Riya by Friday* has a day, and is still no deadline: the
+        // home-screen widget's week leaves her out as Due soon does.
+        let riya = task_set_op(
+            "op-f",
+            now,
+            "t-f",
+            "",
+            DAY + 2.0 * 24.0 * HOUR + 17.0 * HOUR,
+            -1.0,
+            0,
+            "",
+            "",
+            "",
+            "Riya",
+            "",
+            -1.0,
+            "said",
+        )
+        .expect("reply");
+        session.record(serde_json::from_str::<PendingOp>(&riya).expect("pending")).expect("ok");
+        let widget: Value = serde_json::from_str(
+            &crate::life::calendar_with(&session, now, 0, "{}").expect("widget"),
+        )
+        .expect("json");
+        let ahead = widget["ahead"].as_array().expect("ahead");
+        assert!(
+            ahead.iter().all(|a| a["title"] != "Get back to Riya"),
+            "never in the widget's week: {ahead:?}"
+        );
     }
 
     #[test]

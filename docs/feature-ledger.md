@@ -337,7 +337,8 @@ same list as the first eight groups, in a reader's words.
   rings once: when the class, the gym or the busy calendar hour ends, else
   an hour after it was added, never in sleep hours (the next morning
   instead), and people on the same minute share one ring that opens Today.
-  A time the reader picks is the one ring. Never placed as homework
+  A time the reader picks is the one ring. Never placed as homework, and
+  never in Due soon or the home-screen widget's week
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question

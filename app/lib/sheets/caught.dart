@@ -226,6 +226,9 @@ class _RepliesState extends State<_Replies> {
   final TextEditingController _who = TextEditingController();
   bool _asking = false;
 
+  /// What the core said when it would not keep the name, or null.
+  String? _refused;
+
   ReplyChoices get replies => widget.replies;
 
   @override
@@ -247,7 +250,10 @@ class _RepliesState extends State<_Replies> {
           at: DateTime.now(),
         ),
       );
-    } on BrainError {
+    } on BrainError catch (refused) {
+      // Kept nowhere, so say why: a name pasted past the core's length
+      // would otherwise do nothing at all.
+      setState(() => _refused = refused.message);
       return;
     }
     final String? id = made;
@@ -301,6 +307,10 @@ class _RepliesState extends State<_Replies> {
             autofocus: true,
             onSubmitted: (_) => _remind(context),
           ),
+          if (_refused case final String refused) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(refused, style: Typo.sub.copyWith(color: p.ink)),
+          ],
           const SizedBox(height: 10),
           Row(
             children: <Widget>[

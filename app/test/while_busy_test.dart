@@ -3,6 +3,7 @@
 /// the shape `brain_messages_with` sends.
 library;
 
+import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/messages.dart';
 import 'package:constellation/design/skin.dart';
 import 'package:constellation/design/tokens.dart';
@@ -143,6 +144,40 @@ void main() {
       await tester.pump();
       expect(calls.any((MethodCall c) => c.method == 'clear'), isTrue);
       expect(find.text('While you were busy'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Reply later is gone for someone already on Today, whatever was rebuilt',
+    (WidgetTester tester) async {
+      // ADR-0194: the core's open tasks say who is waiting. A flag in the
+      // card's own state was lost on the way back to Needs you, and a second
+      // tap put the same person on Today twice.
+      final Messaging m = Messaging(channel: channel)
+        ..digest = BusyDigest.parse(_digest);
+      final TasksView waiting = TasksView.parse(
+        '{"open":[{"task":"t1","title":"Get back to Riya","done":false,'
+        '"reply":{"person":"Riya","app":"WhatsApp","via":"busy"}}],"done":[]}',
+      );
+      Future<void> show(List<TaskRow> open) => tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Skin(
+            palette: Palette.light,
+            child: SingleChildScrollView(
+              child: WhileBusy(messaging: m, open: open),
+            ),
+          ),
+        ),
+      );
+      await show(const <TaskRow>[]);
+      expect(find.text('Reply later'), findsNWidgets(2), reason: 'Riya, Mom');
+      await show(waiting.open);
+      expect(
+        find.text('Reply later'),
+        findsOneWidget,
+        reason: 'Mom only: Riya is already on Today',
+      );
     },
   );
 }

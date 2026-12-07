@@ -189,6 +189,18 @@ impl Intention {
 /// `written`. `None` when nothing is left once the marker and the time are
 /// taken out: *remind me tomorrow* says when, and not what.
 pub fn read(text: &str, written: Timestamp, utc_offset_minutes: i16) -> Option<Intention> {
+    read_as(text, written, utc_offset_minutes, true)
+}
+
+/// [`read`], naming a person to get back to only when `people` is set. A
+/// line in a note keeps the reader's own words and stays homework: its task
+/// carries the note as its source, and a task has one source (ADR-0194).
+fn read_as(
+    text: &str,
+    written: Timestamp,
+    utc_offset_minutes: i16,
+    people: bool,
+) -> Option<Intention> {
     let offset_ms = i64::from(utc_offset_minutes) * MINUTE_MS;
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let (marked, rest) = strip_marker(&text);
@@ -246,7 +258,7 @@ pub fn read(text: &str, written: Timestamp, utc_offset_minutes: i16) -> Option<I
     }
 
     let title = title_of(rest, &removed)?;
-    let (title, reply_to) = match reply_of(&title) {
+    let (title, reply_to) = match reply_of(&title).filter(|_| people) {
         Some((person, tail)) => (format!("Get back to {person}{tail}"), Some(person)),
         None => (title, None),
     };
@@ -259,10 +271,103 @@ const REPLY_OPENERS: [&str; 4] = ["get back to", "write back to", "respond to", 
 /// What closes one around the name: *call Aman back*, *text Mom back*.
 const BACK_VERBS: [&str; 5] = ["call", "text", "message", "ring", "phone"];
 
-/// Words that start no person's name: *reply to the email* is homework.
-const NOT_A_PERSON: [&str; 22] = [
-    "the", "a", "an", "all", "every", "that", "this", "these", "those", "some", "any", "your",
-    "his", "her", "their", "its", "our", "email", "emails", "mail", "messages", "comments",
+/// Words that start no person's name: *reply to the email* is homework, and
+/// so is *get back to work*. Typed names are often lower case on a phone
+/// (*reply to aman*), so a capital cannot tell a name from a word; this list
+/// and [`reply_of`]'s *-ing* rule do. A pronoun is no name to keep either:
+/// *reply to him* is homework titled as said.
+const NOT_A_PERSON: &[&str] = &[
+    // Determiners and possessives.
+    "the",
+    "a",
+    "an",
+    "all",
+    "every",
+    "that",
+    "this",
+    "these",
+    "those",
+    "some",
+    "any",
+    "your",
+    "his",
+    "her",
+    "their",
+    "its",
+    "our",
+    // Pronouns and nobody in particular.
+    "him",
+    "them",
+    "you",
+    "me",
+    "us",
+    "it",
+    "everyone",
+    "everybody",
+    "someone",
+    "somebody",
+    "anyone",
+    "anybody",
+    "people",
+    "what",
+    "where",
+    "how",
+    "when",
+    "which",
+    // What one gets back to that is not a person.
+    "work",
+    "study",
+    "studies",
+    "school",
+    "college",
+    "class",
+    "classes",
+    "office",
+    "bed",
+    "sleep",
+    "normal",
+    "practice",
+    "revision",
+    "basics",
+    "homework",
+    "assignment",
+    "project",
+    "notes",
+    "gym",
+    "home",
+    "routine",
+    // What one replies to.
+    "email",
+    "emails",
+    "mail",
+    "messages",
+    "comments",
+    "comment",
+    "texts",
+    "chats",
+    "dms",
+    "post",
+    "posts",
+    "feedback",
+    "review",
+    "reviews",
+    "request",
+    "requests",
+    "invite",
+    "invites",
+    "invitation",
+    "question",
+    "questions",
+    "query",
+    "queries",
+    "letter",
+    "letters",
+    "thread",
+    "ticket",
+    "tickets",
+    "form",
+    "survey",
+    "calls",
 ];
 
 /// Words that end a name and begin what it is about: *reply to Aman about
@@ -294,7 +399,8 @@ fn reply_of(title: &str) -> Option<(String, String)> {
     };
     let from = if low.get(from) == Some(&"my") { from + 1 } else { from };
     let first = low.get(from)?.trim_matches(|c: char| !c.is_alphanumeric());
-    if NOT_A_PERSON.contains(&first) {
+    // *Get back to studying*: a word in -ing names a doing, not a person.
+    if NOT_A_PERSON.contains(&first) || (first.len() >= 6 && first.ends_with("ing")) {
         return None;
     }
     let mut end = from;
@@ -382,7 +488,9 @@ pub fn in_page(page: &Page, utc_offset_minutes: i16) -> Vec<Found> {
             if line.is_empty() {
                 continue;
             }
-            let Some(intention) = read(&line, written, utc_offset_minutes) else { continue };
+            let Some(intention) = read_as(&line, written, utc_offset_minutes, false) else {
+                continue;
+            };
             let counts = if boxed { intention.day.is_some() } else { intention.marked };
             if counts {
                 out.push(Found { block: block.clone(), line, written, boxed, intention });
@@ -655,6 +763,11 @@ mod tests {
             "call the bank back",
             "reply to every one of the comments on the post",
             "reply tomorrow",
+            "remind me to get back to work at 3",
+            "get back to studying after lunch",
+            "reply to him tonight",
+            "respond to the feedback",
+            "get back to it",
         ] {
             assert_eq!(
                 read(words, monday_ten(), IST).and_then(|r| r.reply_to),
@@ -662,6 +775,17 @@ mod tests {
                 "{words:?}"
             );
         }
+    }
+
+    /// A line in a note keeps its own words and stays homework: its task's
+    /// source is the note, and a task has one source (ADR-0194).
+    #[test]
+    fn a_reply_in_a_note_keeps_its_words() {
+        let line =
+            read_as("reply to Prof Sharma about the lab tomorrow", monday_ten(), IST, false)
+                .expect("an intention");
+        assert_eq!(line.title, "Reply to Prof Sharma about the lab");
+        assert_eq!(line.reply_to, None);
     }
 
     #[test]

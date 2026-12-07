@@ -349,7 +349,9 @@ pub fn rows(replies: &[&Task], hours: &Hours<'_>, now: Now) -> Vec<Row> {
 }
 
 /// An instant in a sentence: `at 10:12 am`, `tonight at 8:00 pm`,
-/// `yesterday at 6:40 pm`, `tomorrow at 9:00 am`, `Friday at 9:00 am`.
+/// `yesterday at 6:40 pm`, `tomorrow at 9:00 am`, `Friday at 9:00 am` ahead,
+/// and `on Friday at 6:40 pm` back - a bare weekday reads as one to come -
+/// or `on Tuesday 24 November at 6:40 pm` more than a week back.
 fn at_said(at: Timestamp, today: i64, offset: i16) -> String {
     let (day, minute) = (local_day(at, offset), local_minute_of(at, offset));
     let on = match day - today {
@@ -357,6 +359,14 @@ fn at_said(at: Timestamp, today: i64, offset: i16) -> String {
         0 => "",
         -1 => "yesterday ",
         1 => "tomorrow ",
+        back if back < 0 => {
+            let on = if back >= -6 {
+                weekday_name(weekday_of(day)).to_owned()
+            } else {
+                crate::butler::date_words(day)
+            };
+            return format!("on {on} at {}", clock(minute));
+        }
         _ => {
             return format!("{} at {}", weekday_name(weekday_of(day)), clock(minute));
         }
@@ -531,6 +541,23 @@ mod tests {
         assert_eq!(title(&["Aman"]), "Get back to Aman");
         assert_eq!(title(&["Aman", "Mom", "Riya"]), "Get back to Aman, Mom and Riya");
         assert_eq!(title(&["Aman", "Mom", "Riya", "Dev"]), "Get back to Aman and 3 others");
+    }
+
+    #[test]
+    fn a_day_gone_by_is_said_as_gone() {
+        let at = |day: i64| Timestamp::from_millis(local(day, 18 * 60 + 40));
+        let ist = 330;
+        assert_eq!(at_said(at(TUESDAY - 1), TUESDAY, ist), "yesterday at 6:40 pm");
+        let friday = at_said(at(TUESDAY - 4), TUESDAY, ist);
+        assert!(friday.starts_with("on ") && friday.ends_with(" at 6:40 pm"), "{friday}");
+        let long_ago = at_said(at(TUESDAY - 9), TUESDAY, ist);
+        assert_eq!(
+            long_ago,
+            format!("on {} at 6:40 pm", crate::butler::date_words(TUESDAY - 9)),
+            "past a week, the date"
+        );
+        let ahead = at_said(at(TUESDAY + 3), TUESDAY, ist);
+        assert!(!ahead.starts_with("on "), "a day to come keeps its weekday: {ahead}");
     }
 
     #[test]

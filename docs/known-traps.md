@@ -3320,6 +3320,32 @@ list's Later and undo have no test of their own, so add one if you add a
 fourth rewrite.
 **See:** ADR-0194, `TaskReply` in `app/lib/core/answers.dart`.
 
+### A reply's ring counts the stretches already over
+**Looks like:** a needless second list. `day.rs` builds the class, gym and
+calendar stretches for `get_back::aim` from `known.fixed` and
+`signals.busy`, when the plan's own `blocks` hold the same stretches.
+**Actually:** `blocks` holds only what is still ahead (`end > now_ms`), and
+a ring is worked out again on every plan. Built from `blocks`, a person
+added at 10:15 in a 9-11 class rang at 11:00 *Class is over*, and the plan
+at 11:05 - with no class left - aimed them at 11:15 *Added an hour ago* and
+rang again.
+**If you change it:** `a_ring_for_someone_added_in_class_stays_put_once_class_is_over`
+(`day.rs`) fails.
+**See:** ADR-0194 §4.
+
+### *Get back to work* is not a person
+**Looks like:** a long, arbitrary list. `NOT_A_PERSON` in `intentions.rs`
+holds pronouns, *work*, *gym*, *feedback*, *invite* and more, and a word in
+*-ing* is never a name.
+**Actually:** names are typed in lower case on a phone (*reply to aman*),
+so a capital cannot tell *get back to Mom* from *get back to work*. Every
+word left off the list becomes a person on Today: *Get back to Work*, never
+placed, with a ring an hour later. A line in a note is never read as a
+person at all (`read_as(.., false)`): its task's source is the note.
+**If you change it:** `a_reply_to_a_thing_is_not_a_person` and
+`a_reply_in_a_note_keeps_its_words` (`intentions.rs`) fail.
+**See:** ADR-0194 §5.
+
 ### A person to get back to has no message text, on purpose
 **Looks like:** a missing field. *Reply later* on a caught message keeps who
 and which app, the sheet says *Wrote on WhatsApp at 9:40 am*, and the words
