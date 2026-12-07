@@ -172,7 +172,10 @@ class NeedsYouSheet extends StatelessWidget {
                   TodayLife(life: v.life, ready: ready),
               ],
             ),
-            ...Watching.sections(Watching.found(context)),
+            SheetSection(
+              label: NeedsKind.watch,
+              rows: Watching.rows(Watching.found(context)),
+            ),
             // Named as Today's row names it: a bare name says nothing.
             SheetSection(
               label: 'From ${v.ward.name}',

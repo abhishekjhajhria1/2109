@@ -1,8 +1,11 @@
 /// The grown sheet as the templates' sheet (ADR-0198), driven through the
-/// real shell: stacked, it darkens the page once; with nothing tapped - or
-/// handed a whole page as its origin - it rises from the window's foot;
-/// its foot stays above the keyboard; and Ask
-/// opens with its key not drawn. Its pane is in `panes_test.dart`.
+/// real shell: stacked, it darkens the page once - and still darkens a
+/// room, lays its own shade as the one under it leaves, and lays no second
+/// over a pane that became a sheet; a closing sheet takes no second tap; a
+/// hand-off two panes wide still opens the next sheet; with nothing tapped -
+/// or handed a whole page as its origin - it rises from the window's foot;
+/// its foot stays above the keyboard; and Ask opens with its key not drawn.
+/// Its pane is in `panes_test.dart`.
 library;
 
 import 'package:constellation/design/chrome.dart';
@@ -10,6 +13,7 @@ import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
+import 'package:constellation/shell/room.dart';
 import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/rendering.dart';
@@ -19,6 +23,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fonts.dart';
 
 const Size _phone = Size(412, 915);
+const Size _tablet = Size(1194, 834);
+
+/// How many times the counting form's *Save* ran.
+int _saves = 0;
 
 void main() {
   setUpAll(loadShippedFonts);
@@ -58,6 +66,99 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('the old one'), findsOneWidget);
     expect(_shades(tester), 1);
+  });
+
+  testWidgets('a sheet opened over a room still darkens it', (
+    WidgetTester tester,
+  ) async {
+    // Needs you, then Settings from one of its rows, then a sheet from
+    // Settings: the room covers the first sheet's shade, so the third lays
+    // its own rather than sitting on the bright room with none.
+    await _mount(tester);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open room inside'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open over the room'));
+    await tester.pumpAndSettle();
+    expect(find.text('over the room'), findsOneWidget);
+    expect(
+      UnderSheet.dimmedOf(tester.element(find.text('over the room'))),
+      isFalse,
+    );
+    expect(_shades(tester), 2, reason: 'one under the room, one over it');
+  });
+
+  testWidgets('opened as the one under it leaves, it lays its own shade', (
+    WidgetTester tester,
+  ) async {
+    // A sheet closed and the next opened in the same tap (the kept page's
+    // *Remind me later*): the old shade is fading, so the new sheet lays its
+    // own. Counted as dimming, the page brightened and then the shade
+    // snapped back in one frame once the old sheet was gone.
+    await _mount(tester);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('swap'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.text('swapped'), findsOneWidget);
+    expect(UnderSheet.dimmedOf(tester.element(find.text('swapped'))), isFalse);
+    await tester.pumpAndSettle();
+    expect(find.text('The first'), findsNothing);
+    expect(_shades(tester), 1);
+  });
+
+  testWidgets('a closing sheet takes no second tap', (
+    WidgetTester tester,
+  ) async {
+    // *Log it* tapped twice: the first writes and closes, and the second
+    // landed on the foot still on screen and logged the spend again.
+    _saves = 0;
+    await _mount(tester);
+    await tester.tap(find.text('count'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save it'));
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.tap(find.text('Save it'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(_saves, 1);
+  });
+
+  testWidgets('two panes wide, a hand-off opens the next sheet', (
+    WidgetTester tester,
+  ) async {
+    // To do in the pane, a task replaces it (ADR-0101), and the task's row
+    // goes with To do: *Open the note* had nothing left to open from and
+    // did nothing. It now opens from the window.
+    await _mount(tester, size: _tablet);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open handing'));
+    await tester.pumpAndSettle();
+    expect(find.text('The first'), findsNothing, reason: 'replaced');
+    await tester.tap(find.text('hand off'));
+    await tester.pumpAndSettle();
+    expect(find.text('handed'), findsOneWidget);
+  });
+
+  testWidgets('a pane that becomes a sheet when the fold closes darkens once', (
+    WidgetTester tester,
+  ) async {
+    // Two panes wide the first sheet is the pane, with no shade. Folded to
+    // a phone it is a sheet with one, and the sheet opened over it adds
+    // none: the pane flag stays set, so it alone had let the second lay a
+    // second shade.
+    await _mount(tester, size: _tablet);
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(_shades(tester), 0, reason: 'a pane lays no shade');
+    await _mount(tester);
+    expect(_shades(tester), 1, reason: 'a sheet now');
+    await tester.tap(find.text('open inside'));
+    await tester.pumpAndSettle();
+    expect(find.text('the second'), findsOneWidget);
+    expect(_shades(tester), 1, reason: 'once');
   });
 
   testWidgets('with nothing tapped it rises from the foot', (
@@ -175,17 +276,18 @@ Rect _clip(WidgetTester tester) {
 
 Future<void> _mount(
   WidgetTester tester, {
+  Size size = _phone,
   double keyboard = 0,
   List<Dest> destinations = const <Dest>[Dest.today, Dest.path],
   void Function(BuildContext origin, {bool rise})? onAsk,
   Widget Function(BuildContext)? page,
 }) async {
-  await tester.binding.setSurfaceSize(_phone);
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(
-        size: _phone,
+        size: size,
         devicePixelRatio: 1,
         padding: const EdgeInsets.only(top: 24, bottom: 16),
         viewPadding: const EdgeInsets.only(top: 24, bottom: 16),
@@ -245,6 +347,47 @@ class _Page extends StatelessWidget {
                     (BuildContext inside) =>
                         showSheet(inside, (_) => const Text('the old one')),
                   ),
+                  row(
+                    'open room inside',
+                    (BuildContext inside) => showRoom(
+                      inside,
+                      title: 'A room',
+                      body: (_) => row(
+                        'open over the room',
+                        (BuildContext over) => showGrown(
+                          over,
+                          title: 'Over the room',
+                          body: (_) => const Text('over the room'),
+                        ),
+                      ),
+                    ),
+                  ),
+                  row('swap', (BuildContext inside) {
+                    ShellScope.of(inside).dismissTop();
+                    showGrown(
+                      inside,
+                      title: 'Swapped',
+                      body: (_) => const Text('swapped'),
+                    );
+                  }),
+                  row(
+                    'open handing',
+                    (BuildContext inside) => showGrown(
+                      inside,
+                      title: 'Hands off',
+                      body: (_) => row(
+                        'hand off',
+                        (BuildContext h) => Grown.handOff(
+                          h,
+                          (BuildContext from) => showGrown(
+                            from,
+                            title: 'Handed',
+                            body: (_) => const Text('handed'),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -265,6 +408,22 @@ class _Page extends StatelessWidget {
               context,
               title: 'From the page',
               body: (_) => const Text('rose from the page'),
+            ),
+          ),
+          row(
+            'count',
+            (BuildContext r) => showGrown(
+              r,
+              title: 'Counting',
+              body: (_) => const Text('counting'),
+              foot: (BuildContext foot) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () {
+                  _saves++;
+                  Grown.close(foot);
+                },
+                child: const SizedBox(height: 48, child: Text('Save it')),
+              ),
             ),
           ),
           row(

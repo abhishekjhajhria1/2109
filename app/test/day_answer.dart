@@ -9,6 +9,7 @@ library;
 import 'dart:convert';
 
 import 'package:constellation/core/answers.dart';
+import 'package:constellation/core/life.dart' show LifeView;
 import 'package:constellation/core/view.dart';
 
 /// Thursday 10 December 2026, 10:20 in the morning.
@@ -462,6 +463,9 @@ CoreView dayView(
   int due = 0,
   String headline = 'Nothing due.',
   WeekAhead? ahead,
+  List<Offer> ready = const <Offer>[],
+  LifeView life = LifeView.none,
+  Resurfaced? resurfaced,
 }) => CoreView(
   today: TodayView.parse(
     '{"headline":"$headline","due_cards":$due,"due_minutes":0,'
@@ -484,6 +488,9 @@ CoreView dayView(
   examGroups: const <String, String>{},
   day: DayView.parse(day),
   ahead: ahead ?? weekAhead,
+  ready: ready,
+  life: life,
+  resurfaced: resurfaced,
   ward: WardView.parse(
     '{"name":"Saekhi","setting":null,"part":"morning","hello":"Good morning",'
     '"date":"Thursday 10 December","you":"",'

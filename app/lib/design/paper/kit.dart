@@ -848,7 +848,8 @@ class PaperRow extends StatelessWidget {
   final String title;
 
   /// More than one only where the title is a sentence the reader answers -
-  /// an offer from the assistant - rather than the name of a thing.
+  /// an offer from the assistant, a picker's option - rather than the name
+  /// of a thing.
   final int titleLines;
 
   /// Under the title, soft; one line unless [subLines] says otherwise.

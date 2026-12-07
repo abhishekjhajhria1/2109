@@ -89,8 +89,38 @@ word *Ask*, sized to the word, and only the plus when the word does not fit
 A sheet that opens out of what was tapped - a row on Today, the + Ask key -
 and closes back into it, or downward if that is gone (`showGrown`,
 `shell/grow.dart`). Follows the finger down and hands the throw to a spring.
-Not the older **sheet** (`Sheet`), which every other sheet still uses and
-which rises from the bottom.
+Not the older **sheet** (`Sheet`), which rises from the bottom; since M3
+(ADR-0198) the grown sheet holds the first half of the app's sheets, and
+the old one only the second half (the capture reviews, the report, consent
+and pairing), until M4. With nothing tapped - a shortcut, a notification,
+day one's button - it **rises** from the foot of the window. Two panes
+wide it is the **pane**, as the old sheet is (ADR-0101).
+
+**Sheet template** *(ADR-0198)*
+One of three shapes a grown sheet's page takes, built from the Paper kit
+(`design/paper/sheets.dart`), so every sheet in the first half is drawn
+the same way:
+- **List sheet** (`ListSheet`) - a lead line, sections of rows under their
+  labels, an empty line, buttons at the end. *Needs you*, money, To do.
+- **Form sheet** (`showFormSheet`, `FormSheet`, `FormFoot`) - fields and
+  choices that scroll, *Save* in the foot above the keyboard, faint until
+  there is something to keep. A goal, a spend, work hours.
+- **Picker sheet** (`PickerSheet`) - the options as rows; a tap is the
+  choice. It writes once, closes and says what it did, with *Undo* where
+  the core can undo. Come back to, exam day, remind.
+Not a **section** (a part of Today, ADR-0195), and not a **mode** (a room
+that covers the whole window).
+
+**Stacked sheet** *(ADR-0198 §2)*
+A grown sheet opened from a row of another sheet, on top of it: it grows
+out of that row and goes back into it, and the sheet under it is still
+there after - a spend over money, a task over To do. **The page darkens
+once** however deep (I-90). Not a **hand-off** (`Grown.handOff`), where a
+sheet closes first and the next one opens from the row it came from, so
+one *Close* lands back on the page - *Keep something* hands off to what was
+chosen. A list chooses one or the other on purpose. **Two panes wide
+nothing stacks**: the new sheet takes the pane, as every new pane does
+(ADR-0101, ADR-0198 §3), so the list it came from is gone when it closes.
 
 **Row colour** *(ADR-0191)*
 How Today's rows are drawn, the reader's choice of two: **Calm** (the

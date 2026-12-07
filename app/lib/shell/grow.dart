@@ -168,6 +168,11 @@ class Grown extends StatefulWidget {
   /// gone by then. Replaced rather than stacked, so closing the next one
   /// lands where the reader started, in one press. Standing alone - a test,
   /// the camera - [open] runs at once from [context].
+  ///
+  /// **When what was tapped has gone too, [open] runs from the window**, and
+  /// the next sheet rises. Two panes wide that is the usual case: To do's
+  /// pane is replaced by the task's (ADR-0101), so the task's row is gone,
+  /// and *Open the note* did nothing at all.
   static void handOff(
     BuildContext context,
     void Function(BuildContext from) open,
@@ -178,9 +183,13 @@ class Grown extends StatefulWidget {
       return;
     }
     final BuildContext from = scope.origin;
+    final BuildContext? Function()? window = ShellScope.maybeOf(
+      context,
+    )?.window;
     scope.close(
       then: () {
-        if (from.mounted) open(from);
+        final BuildContext? at = from.mounted ? from : window?.call();
+        if (at != null && at.mounted) open(at);
       },
     );
   }
@@ -396,7 +405,10 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   void _close({VoidCallback? then}) {
     if (then != null) _then = then;
     if (_closing) return;
-    _closing = true;
+    // **Nothing inside answers once it is going** - a rebuild, so the
+    // contents stop taking taps for the whole way home. A second tap on
+    // *Log it* during the close spring logged the spend twice.
+    setState(() => _closing = true);
     // A pane leaves the way it came: it fades. Nothing threw it.
     if (_reduced || _pane != null) {
       _fade.reverse().whenComplete(_pop);
@@ -484,28 +496,31 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
             child: GrownScope(
               close: _close,
               origin: widget.origin,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _Grab(onDrag: _move, onRelease: _release, onClose: _close),
-                  _Head(
-                    title: widget.title,
-                    gutter: gutter,
-                    onClose: _close,
-                    onDrag: _move,
-                    onRelease: _release,
-                  ),
-                  Flexible(
-                    child: _GrownLayout(
+              child: IgnorePointer(
+                ignoring: _closing,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    _Grab(onDrag: _move, onRelease: _release, onClose: _close),
+                    _Head(
+                      title: widget.title,
                       gutter: gutter,
-                      bottom: safe,
-                      physics: _body,
-                      pane: false,
-                      child: Builder(builder: _page),
+                      onClose: _close,
+                      onDrag: _move,
+                      onRelease: _release,
                     ),
-                  ),
-                ],
+                    Flexible(
+                      child: _GrownLayout(
+                        gutter: gutter,
+                        bottom: safe,
+                        physics: _body,
+                        pane: false,
+                        child: Builder(builder: _page),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -651,24 +666,27 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                     child: GrownScope(
                       close: _close,
                       origin: widget.origin,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: <Widget>[
-                          _Head(
-                            title: widget.title,
-                            gutter: gutter,
-                            onClose: _close,
-                          ),
-                          Expanded(
-                            child: _GrownLayout(
+                      child: IgnorePointer(
+                        ignoring: _closing,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _Head(
+                              title: widget.title,
                               gutter: gutter,
-                              bottom: safe,
-                              physics: const BouncingScrollPhysics(),
-                              pane: true,
-                              child: Builder(builder: _page),
+                              onClose: _close,
                             ),
-                          ),
-                        ],
+                            Expanded(
+                              child: _GrownLayout(
+                                gutter: gutter,
+                                bottom: safe,
+                                physics: const BouncingScrollPhysics(),
+                                pane: true,
+                                child: Builder(builder: _page),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

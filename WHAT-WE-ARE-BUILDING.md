@@ -1452,6 +1452,16 @@ no-reminder.
 
 ## Part 10 — The design system
 
+> **Two looks, 7 Dec 2026.** What follows is the October design, which the
+> older screens and the second half of the sheets still wear. The new look
+> (ADR-0191: ink on warm paper, Bricolage for one sentence, Plex for the rest,
+> black buttons) is on Today, the + Ask sheet and, since M3 of the
+> simple-first plan (ADR-0198), 23 sheets that grow out of what was tapped on
+> three templates - list, form, picker. Under a grown sheet the page does not
+> recede; the scrim alone says a sheet is up, and it darkens once however
+> deep. The tokens are the core's `design::paper`, read by
+> `app/lib/design/paper/`.
+
 ### Colour
 
 **Colour means a learning temperature and nothing else. There is no brand

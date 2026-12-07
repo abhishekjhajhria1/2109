@@ -366,6 +366,20 @@ same list as the first eight groups, in a reader's words.
   refusal, a switch, a step (Day/Week, a setup, a picker, a drag), a grade,
   the end of a review; **Vibration** in Look and voice turns all six off,
   and the phone's own touch setting still wins
+- **The first half of the sheets in the new look** (7 Dec 2026, ADR-0198,
+  M3 of the simple-first plan, tested and shot by the camera, not yet on a
+  phone): 23 sheets grow out of what was tapped, in ink on warm paper, on
+  three templates - **pickers** (come back to, exam day, what's in the
+  way, count as practice, remind), **forms** with *Save* above the
+  keyboard (Your own AI, a card, a goal, food and water, a spend, the
+  budget, a skill, words to listen for, work hours) and **lists** (*Needs
+  you*, keep something, a date in a note, money, a kept page, roadmaps, To
+  do and a task, your topics). A sheet opened from a sheet's row stacks on
+  it and the page darkens once; two panes wide a grown sheet is the pane;
+  with nothing tapped it rises from the foot. The capture reviews, the
+  report, consent and pairing keep the old sheet until M4. Found on the
+  way: since the old Today went (M1), nothing draws the stop sign, *Can't
+  miss this week* or the fixes, though the core still answers them
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question

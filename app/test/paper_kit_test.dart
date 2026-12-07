@@ -9,6 +9,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/feel.dart';
 import 'package:constellation/design/paper/kit.dart';
 import 'package:constellation/design/paper/sheets.dart';
+import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/grow.dart';
@@ -271,6 +272,34 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('at 200% on a narrow phone a choice wraps, whole', (
+    WidgetTester tester,
+  ) async {
+    const String choice = "I don't know where to start";
+    await _inShell(
+      tester,
+      phone: const Size(360, 800),
+      scale: 2,
+      (BuildContext row) => showGrown(
+        row,
+        title: 'Why',
+        body: (BuildContext c) => PickerSheet<int>(
+          options: const <PickerOption<int>>[PickerOption<int>(1, choice)],
+          onPick: (_) => null,
+        ),
+      ),
+    );
+    final RenderParagraph words = tester.renderObject<RenderParagraph>(
+      find.text(choice),
+    );
+    expect(words.didExceedMaxLines, isFalse, reason: 'never cut short');
+    expect(
+      tester.getSize(find.text(choice)).height,
+      greaterThan(PaperSize.body * 2 * 1.5),
+      reason: 'on two lines',
+    );
+  });
+
   testWidgets('a refused pick leaves the picker open', (
     WidgetTester tester,
   ) async {
@@ -378,14 +407,17 @@ Future<void> _inShell(
   WidgetTester tester,
   void Function(BuildContext row) open, {
   double keyboard = 0,
+  Size phone = _phone,
+  double scale = 1,
 }) async {
-  await tester.binding.setSurfaceSize(_phone);
+  await tester.binding.setSurfaceSize(phone);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(
-        size: _phone,
+        size: phone,
         devicePixelRatio: 1,
+        textScaler: TextScaler.linear(scale),
         padding: const EdgeInsets.only(top: 24, bottom: 16),
         viewPadding: const EdgeInsets.only(top: 24, bottom: 16),
         viewInsets: EdgeInsets.only(bottom: keyboard),

@@ -187,7 +187,9 @@ class MoneySheet extends StatelessWidget {
         ),
       ],
       // Each opens its form stacked on this sheet, grown out of the button,
-      // so the week is here again when the form closes.
+      // so on a phone the week is here again when the form closes. Two
+      // panes wide the form takes the pane, as every new pane does
+      // (ADR-0101): the pane never navigates.
       end: <Widget>[
         Builder(
           builder: (BuildContext button) => InkButton(

@@ -3365,12 +3365,53 @@ under Money alone.
 asks `UnderSheet.dimmedOf` whether a sheet under it has already laid its
 shade; if so its scrim is drawn clear but is still the *Dismiss* button
 (I-48). Before this, two grown sheets laid two full-window shades and a
-three-deep stack (note, card, Your own AI) went nearly black. A room (the
-Settings room) gives a `SheetHandle` with `dims: false`, so a sheet over it
-still darkens it; a pane lays none.
-**If you change it:** I-90 - `grow_test.dart`'s *darkens the page once*
-tests fail.
+three-deep stack (note, card, Your own AI) went nearly black.
+`_dimmedUnder` in `shell/shell.dart` walks **down** from the sheet to the
+first thing drawn over the page, and three cases were each wrong once
+(the 7 Dec review):
+- **a room stops the walk** - it gives a `SheetHandle` with `dims: false`
+  and covers the shade under it. Looking at every sheet below, a sheet
+  opened from Settings over *Needs you* found *Needs you*'s shade and sat on
+  the bright room with none;
+- **a sheet already leaving is skipped** - its shade is fading, so one opened
+  in the same tap (the kept page's *Remind me later*) lays its own.
+  Counted, the page brightened and the shade snapped back a frame after;
+- **a pane is skipped only while the window is two panes wide** - `paned`
+  stays set when a fold closes, and the old pane then draws a scrim like
+  any sheet, so the flag alone let the sheet over it lay a second.
+**If you change it:** I-90 - `grow_test.dart`'s *darkens the page once*,
+*still darkens it*, *lays its own shade* and *when the fold closes* tests
+fail.
 **See:** ADR-0198.
+
+### A grown sheet on its way home ignores every tap
+**Looks like:** `IgnorePointer(ignoring: _closing)` around everything in a
+grown sheet, and a `setState` in `_close` for a flag nothing else draws.
+**Actually:** the close spring takes a few hundred milliseconds, and the
+sheet is on screen and hittable all that time. *Log it* tapped twice wrote
+two spends; *Done* then *Take it off To do* wrote both. Forms and lists
+have no write-once latch of their own (`PickerSheet` does, `_picked`), so
+the sheet stops answering instead, for every template at once. The scrim
+still takes a tap, which `_close` turns away.
+**If you change it:** `grow_test.dart`'s *a closing sheet takes no second
+tap* fails.
+**See:** ADR-0198, `shell/grow.dart` (`_close`).
+
+### A hand-off opens the next sheet from the window when the row is gone
+**Looks like:** `Grown.handOff` falls back to `ShellScope.window` - the
+whole window - when the row that opened the sheet is no longer mounted,
+so the next sheet rises instead of growing out of anything.
+**Actually:** two panes wide that is the usual case. To do is the pane, a
+task replaces it (ADR-0101: the pane never navigates), and the task's row
+goes with To do. *Open the note* checked `from.mounted`, found nothing,
+and did nothing at all - a dead tap on every tablet and open fold. The
+window is a context under `ShellScope` that outlives every sheet; a sheet
+opened from it is page-sized, so it rises (and two panes wide it fades
+into the pane, where the origin does not matter).
+**If you change it:** `grow_test.dart`'s *two panes wide, a hand-off opens
+the next sheet* fails.
+**See:** ADR-0198, `shell/grow.dart` (`handOff`), `shell/shell.dart`
+(`ShellScope.window`).
 
 ### A grown sheet two panes wide has no grip and does not grow
 **Looks like:** the grown sheet's growing, its grip and its drag-to-close

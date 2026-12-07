@@ -55,8 +55,16 @@ class ShellScope extends InheritedWidget {
     this.holdSheet,
     this.removeSheet,
     this.ask,
+    this.window,
     required super.child,
   });
+
+  /// A context under this scope that outlives every sheet: the whole
+  /// window. A sheet opened from it rises, as nothing on screen was tapped
+  /// (ADR-0198) - for a hand-off whose tapped row has gone, which two panes
+  /// wide is every row of the pane the next sheet replaced (ADR-0101). Null
+  /// in a test that builds a scope by hand.
+  final BuildContext? Function()? window;
 
   /// Opens Ask grown out of the + Ask key (ADR-0191), wherever the asking
   /// came from - a row's *Ask about this*, a box on a screen. Null where
@@ -475,12 +483,23 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     }
   }
 
-  /// Whether a sheet under the one at [i] has laid its shade (ADR-0198). A
-  /// pane lays none: it sits beside the list with no scrim.
-  bool _dimmedUnder(int i) {
-    for (int j = 0; j < i; j++) {
+  /// Whether a sheet under the one at [i] has laid its shade (ADR-0198),
+  /// walking down from it to the first thing that is drawn over the page:
+  ///
+  /// - **a pane lays none** while the window is two panes wide ([panes]) -
+  ///   it sits beside the list. `paned` stays set when a fold closes, and
+  ///   the same sheet then draws a scrim like any other, so the flag alone
+  ///   would let the sheet above it lay a second;
+  /// - **a sheet already leaving lays none**: its shade is fading, so the
+  ///   one opened as it goes lays its own. Counted, the page brightened as
+  ///   the old shade went and the new one snapped in a frame after;
+  /// - **a room or a mode stops the walk**: it covers the window, shade and
+  ///   all, so a sheet opened over Settings still darkens Settings.
+  bool _dimmedUnder(int i, {required bool panes}) {
+    for (int j = i - 1; j >= 0; j--) {
       final _Held h = _sheets[j];
-      if ((h.handle?.dims ?? false) && !h.paned) return true;
+      if (h.closing || (panes && h.paned)) continue;
+      return h.handle?.dims ?? false;
     }
     return false;
   }
@@ -718,6 +737,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       holdSheet: _holdSheet,
       removeSheet: _removeSheet,
       ask: widget.onAsk == null ? null : _ask,
+      window: () => _below.currentContext,
       say: _say,
       lift: _lift,
       foot: _foot,
@@ -878,7 +898,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                       child: _HeldScope(
                         held: _sheets[i],
                         child: UnderSheet(
-                          dimmed: _dimmedUnder(i),
+                          dimmed: _dimmedUnder(i, panes: pane != null),
                           child: PaneHost(
                             region: pane,
                             claim: () => _claimPane(_sheets[i]),

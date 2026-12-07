@@ -53,7 +53,7 @@
 | | **One name per thing:** "To do"; "Week" only on Today; "Look back"; "Timetable". These change in core `day.rs:180`, `life.rs:1224`, `about.rs:870`, in Dart and in the widget strings, and Ask still understands the old words. | |
 | | **The haptics map and its switch.** | |
 | | **ADR-0197:** thirteen doors, one name per thing, six haptics (built 7 Dec). | |
-| **M3** | Sheet templates, first half: list, form and picker (23 sheets) on `showGrown` and the Paper kit. **ADR-0198** (detailed below) | `showSheet`, Frost and HueTile in those files; the dead `showReminder` |
+| **M3** | Sheet templates, first half: list, form and picker (23 sheets) on `showGrown` and the Paper kit. **ADR-0198** (detailed below; built 7 Dec) | `showSheet`, Frost and HueTile in those files; the dead `showReminder` |
 | **M4** | Second half: capture review, report, consent/pairing, full-screen room (with `_DateChoices`, which only opens over the reviews) | `shell/sheet.dart`'s `showSheet`, `showRoom`, the rest of Frost |
 | **M5** | Path and You | GlassPaint; the MovingLight orbs, including the ground at `shell.dart:997`; the Background pref |
 | **M6** | **Settings in five rooms:** Your days, Assistant, Privacy, Connections, Look and data. It adds the missing **Sleep times** row, which makes `ready.dart:227` true. | The ten groups and the old search index (`settings.dart:202-651`) |

@@ -145,10 +145,17 @@ class HealthSheet extends StatelessWidget {
             label: shown,
             options: const <(bool, String)>[(true, 'Ate'), (false, 'Skipped')],
             chosen: h.meals[word],
-            onChoose: (bool ate) => _write(context, 'meal', <String, Object?>{
-              'meal': word,
-              'ate': ate,
-            }),
+            // Each choice writes, so it is felt once the core has said yes
+            // (ADR-0197): a refusal is then felt as one, not a step first.
+            feels: false,
+            onChoose: (bool ate) {
+              if (_write(context, 'meal', <String, Object?>{
+                'meal': word,
+                'ate': ate,
+              })) {
+                Feel.step();
+              }
+            },
           ),
         PaperChoice<int>(
           label: 'Glasses a day, if you want a goal',
@@ -157,10 +164,12 @@ class HealthSheet extends StatelessWidget {
               (n, n == 0 ? 'No goal' : '$n'),
           ],
           chosen: h.goal,
+          feels: false,
           onChoose: (int n) {
             if (_write(context, 'water_goal', <String, Object?>{
               'glasses': n,
             })) {
+              Feel.step();
               shell?.say?.call(n == 0 ? 'No goal' : '$n glasses a day');
             }
           },

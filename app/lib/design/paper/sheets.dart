@@ -433,7 +433,11 @@ class _PickerSheetState<T> extends State<PickerSheet<T>> {
         ],
         for (final PickerOption<T> o in widget.options)
           PaperRow(
+            // The option is what the reader chooses on, so it wraps rather
+            // than ending in an ellipsis: at 200% on a narrow phone *I don't
+            // know where to start* was cut to *I don't know wher…*.
             title: o.title,
+            titleLines: 3,
             sub: o.sub,
             trailing: o.value == widget.chosen
                 ? PenTick(done: true, onTap: null, label: o.title)

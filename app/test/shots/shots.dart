@@ -57,8 +57,14 @@ import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/sheets/tasks.dart';
+import 'package:constellation/sheets/goals.dart' show GoalForm;
+import 'package:constellation/sheets/in_the_way.dart' show showWhatsInTheWay;
+import 'package:constellation/sheets/money.dart' show MoneySheet;
+import 'package:constellation/screens/needs_you.dart' show NeedsYouSheet;
+import 'package:constellation/design/paper/sheets.dart' show showFormSheet;
 import 'package:constellation/sheets/work_hours.dart' show showWorkHours;
-import 'package:constellation/core/life.dart' show WorkHours, WorkSlot;
+import 'package:constellation/core/life.dart'
+    show AskLine, LifeView, WorkHours, WorkSlot;
 import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/shell/bar.dart' show AskFace;
 import 'package:constellation/shell/grow.dart';
@@ -1576,6 +1582,116 @@ void main() {
     }
   });
 
+  testWidgets('sheet templates', (WidgetTester tester) async {
+    // **The three templates** (ADR-0198), each grown out of a row on the
+    // new Today, so the page shows round the sheet as a reader sees it: a
+    // list (money, and Needs you with an entry of every kind), a form (a
+    // goal, Save faint until it has a name) and a picker (what's in the
+    // way - its choices are fixed words; the come-back picker's are the
+    // clock's, and would move with the hour). Then money as the pane two
+    // panes wide (I-76).
+    final CoreView view = dayView(
+      _canWaitDay(),
+      ready: Offer.parseAll(_offersJson),
+      life: LifeView.parse(
+        '{"ask":[{"task":"t-essay","title":"Essay draft","laters":3}]}',
+      ),
+      resurfaced: const Resurfaced(
+        kind: 'note',
+        id: 'n1',
+        title: 'Lab partners',
+        concept: '',
+        why: 'Your physics lab is tomorrow',
+      ),
+    );
+    Widget day() => SettingsHost(
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: dayView(dayAnswer()), clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> Function(WidgetTester) grow(
+      void Function(BuildContext row) open,
+    ) => (WidgetTester t) async {
+      open(t.element(find.text('Maths').first));
+      await t.pump(const Duration(milliseconds: 1200));
+    };
+    final Map<String, Future<void> Function(WidgetTester)> sheets =
+        <String, Future<void> Function(WidgetTester)>{
+          'sheet-list': grow(
+            (BuildContext row) => showGrown(
+              row,
+              title: 'Money',
+              body: (BuildContext _) =>
+                  MoneySheet(spending: Spending.parse(_moneyJson)),
+            ),
+          ),
+          'sheet-needs-you': grow(
+            (BuildContext row) => showGrown(
+              row,
+              title: 'Needs you',
+              body: (BuildContext _) => NeedsYouSheet(view: view),
+            ),
+          ),
+          'sheet-form': grow(
+            (BuildContext row) => showFormSheet(
+              row,
+              title: 'Set a goal',
+              form: (BuildContext _) => const GoalForm(),
+            ),
+          ),
+          'sheet-picker': grow(
+            (BuildContext row) => showWhatsInTheWay(
+              row,
+              const AskLine(task: 't-essay', title: 'Essay draft', laters: 3),
+            ),
+          ),
+        };
+    for (final MapEntry<String, Future<void> Function(WidgetTester)> sheet
+        in sheets.entries) {
+      for (final Phone phone in phones) {
+        for (final bool dark in <bool>[false, true]) {
+          for (final double scale in scales) {
+            await _shoot(
+              tester,
+              phone: phone,
+              dark: dark,
+              scale: scale,
+              name: sheet.key,
+              child: day(),
+              drive: sheet.value,
+            );
+          }
+        }
+      }
+    }
+
+    const Phone tablet = Phone('tablet', Size(1194, 834), top: 24, bottom: 16);
+    const Phone fold = Phone('fold', Size(717, 840), top: 24, bottom: 16);
+    const Rect hinge = Rect.fromLTRB(350, 0, 367, 840);
+    for (final (Phone device, Rect? seam) in <(Phone, Rect?)>[
+      (tablet, null),
+      (fold, hinge),
+    ]) {
+      for (final bool dark in <bool>[false, true]) {
+        await _shoot(
+          tester,
+          phone: device,
+          dark: dark,
+          scale: 1.0,
+          seam: seam,
+          name: 'sheet-pane',
+          child: day(),
+          drive: sheets['sheet-list'],
+        );
+      }
+    }
+  });
+
   testWidgets('following, adapting and observing', (WidgetTester tester) async {
     // **The states ADR-0055 to 0057 added, which nothing photographed.** Each is
     // reached the way a reader reaches it — the ask by pressing Start, the run
@@ -2286,3 +2402,69 @@ Reading? _plusReading(String said, DateTime at) => switch (said) {
   'week' => null,
   _ => null,
 };
+
+/// Two offers, as `brain_ready_with` sends them (ADR-0157).
+const String _offersJson = '''[
+  {"key":"class:phy:20396","helper":"Planner","title":"Physics",
+   "said":"Ended at 10 am. Did you make it?","go":"I was there",
+   "other":"Missed it","kind":"class","task":null,"course":"phy"},
+  {"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",
+   "said":"From a note: Lab partners","go":"Add to To do",
+   "other":null,"kind":"note","task":null,"course":null}
+]''';
+
+/// The day of `dayAnswer()` with one task that can wait (ADR-0169).
+String _canWaitDay() => jsonEncode(<String, Object?>{
+  ...(jsonDecode(dayAnswer()) as Map<String, dynamic>),
+  'can_wait': <Object?>[
+    <String, Object?>{
+      'task': 'call',
+      'title': 'Call home',
+      'why': 'No date on it, and today is full',
+      'back_ms': null,
+    },
+  ],
+  'can_wait_said': '1 thing can wait, so today fits.',
+});
+
+/// A week of spending, as `brain_spending` sends it (ADR-0168).
+final String _moneyJson = jsonEncode(<String, Object?>{
+  'currency': 'INR',
+  'total': 25000,
+  'total_said': '₹250',
+  'last_week': 30000,
+  'by_kind': <Object?>[
+    <String, Object?>{'kind': 'food', 'minor': 20000, 'said': '₹200'},
+    <String, Object?>{'kind': 'travel', 'minor': 5000, 'said': '₹50'},
+  ],
+  'days': <int>[12000, 5000, 8000, 0, 0, 0, 0],
+  'budget': 200000,
+  'budget_said': '₹2,000',
+  'left': 175000,
+  'said': '₹250 of ₹2,000 this week. ₹1,750 left.',
+  'lines': <String>[
+    'Most on food: ₹200.',
+    'About ₹350 a day keeps you inside it.',
+    'Last week: ₹300.',
+  ],
+  'recent': <Object?>[
+    <String, Object?>{
+      'id': 'op-4',
+      'at_ms': 1762862400000,
+      'minor': 8000,
+      'currency': 'INR',
+      'amount': '₹80',
+      'on': 'dinner',
+      'kind': 'food',
+    },
+    <String, Object?>{
+      'id': 'op-3',
+      'at_ms': 1762776000000,
+      'minor': 5000,
+      'currency': 'INR',
+      'amount': '₹50',
+      'on': 'auto',
+      'kind': 'travel',
+    },
+  ],
+});

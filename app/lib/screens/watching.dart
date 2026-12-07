@@ -17,7 +17,7 @@ import '../design/paper/sheets.dart';
 import '../design/paper/tokens.dart';
 import 'desk.dart' show foundSaid, openFound;
 
-/// What each watch rule found, and the sections *Needs you* draws of it.
+/// What each watch rule found, and the rows *Needs you* draws of it.
 abstract final class Watching {
   /// The most each rule brings: *Needs you* is a glance, Ask is for the
   /// rest.
@@ -42,28 +42,26 @@ abstract final class Watching {
     ];
   }
 
-  /// One section for each rule in [found]: the reader's own words as its
-  /// label, the core's sentence for the rule, then what it found. A row
-  /// opens its note or page on top, so the list is there after.
-  static List<SheetSection> sections(List<(RuleSaid, Found)> found) =>
-      <SheetSection>[
-        for (final (RuleSaid rule, Found f) in found)
-          SheetSection(
-            label: rule.words,
-            rows: <Widget>[
-              Padding(
-                padding: const EdgeInsets.only(top: PaperSpace.s3),
-                child: SheetLead(rule.plain),
-              ),
-              for (final FoundHit hit in f.hits.take(most))
-                PaperRow(
-                  title: hit.title.isEmpty ? 'Untitled' : hit.title,
-                  sub: foundSaid(hit),
-                  subLines: 2,
-                  chevron: true,
-                  onTap: (BuildContext row) => openFound(row, hit),
-                ),
-            ],
-          ),
-      ];
+  /// What each rule in [found] brought, for the one section Today's row
+  /// names (*What you watch*): the core's sentence for the rule, which says
+  /// the reader's own words, then what it found. A row opens its note or
+  /// page on top, so the list is there after. A section for each rule,
+  /// under the rule's words, left Today's row with nothing in the sheet
+  /// that matched its name.
+  static List<Widget> rows(List<(RuleSaid, Found)> found) => <Widget>[
+    for (final (RuleSaid rule, Found f) in found) ...<Widget>[
+      Padding(
+        padding: const EdgeInsets.only(top: PaperSpace.s3),
+        child: SheetLead(rule.plain),
+      ),
+      for (final FoundHit hit in f.hits.take(most))
+        PaperRow(
+          title: hit.title.isEmpty ? 'Untitled' : hit.title,
+          sub: foundSaid(hit),
+          subLines: 2,
+          chevron: true,
+          onTap: (BuildContext row) => openFound(row, hit),
+        ),
+    ],
+  ];
 }
