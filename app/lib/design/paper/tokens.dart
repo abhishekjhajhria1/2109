@@ -339,6 +339,8 @@ abstract final class PaperNumbers {
     'size.CONTROL': PaperSize.control,
     'size.PROMPT': PaperSize.prompt,
     'size.ANSWER': PaperSize.answer,
+    'size.FIGURE': PaperSize.figure,
+    'size.FIGURE_WORDS': PaperSize.figureWords,
     'space.S1': PaperSpace.s1,
     'space.S2': PaperSpace.s2,
     'space.S3': PaperSpace.s3,
@@ -357,12 +359,23 @@ abstract final class PaperNumbers {
     'space.FILL_GAP': PaperSpace.fillGap,
     'space.BAR': PaperSpace.bar,
     'space.SHEET_GAP': PaperSpace.sheetGap,
+    'space.ROW_PAD': PaperSpace.rowPad,
+    'space.ROW_PAD_COMPACT': PaperSpace.rowPadCompact,
+    'space.ROW_MIN': PaperSpace.rowMin,
+    'space.ROW_MIN_COMPACT': PaperSpace.rowMinCompact,
+    'space.SECTION_GAP': PaperSpace.sectionGap,
+    'space.SECTION_GAP_COMPACT': PaperSpace.sectionGapCompact,
+    'space.TILE_GAP': PaperSpace.tileGap,
+    'space.TILE_PAD': PaperSpace.tilePad,
+    'space.TILE_MIN': PaperSpace.tileMin,
+    'space.TILE_HEIGHT': PaperSpace.tileHeight,
     'radius.FILL': PaperRadius.fill,
     'radius.ACTION': PaperRadius.action,
     'radius.FIELD': PaperRadius.field,
     'radius.SHEET': PaperRadius.sheet,
     'radius.PRESS': PaperRadius.press,
     'radius.CARD': PaperRadius.card,
+    'radius.TILE': PaperRadius.tile,
   };
 }
 
@@ -424,6 +437,8 @@ abstract final class PaperSize {
   static const double control = 16;
   static const double prompt = 26;
   static const double answer = 34;
+  static const double figure = 26;
+  static const double figureWords = 19;
 }
 
 /// Space.
@@ -446,10 +461,49 @@ abstract final class PaperSpace {
   static const double fillGap = 3;
   static const double bar = 64;
   static const double sheetGap = 56;
+  static const double rowPad = 14;
+  static const double rowPadCompact = 8;
+  static const double rowMin = 56;
+  static const double rowMinCompact = 48;
+  static const double sectionGap = 24;
+  static const double sectionGapCompact = 16;
+  static const double tileGap = 10;
+  static const double tilePad = 14;
+  static const double tileMin = 150;
+  static const double tileHeight = 118;
 
   /// The side margin for a window this wide.
   static double gutterFor(double width) =>
       width <= narrow ? gutterNarrow : gutter;
+}
+
+/// How tightly Today's rows are packed (ADR-0195 §5), from the phone's own
+/// setting: its padding, its least height, and the gap above a section's
+/// name. Compact keeps every row at 48 or more.
+@immutable
+class PaperRows {
+  const PaperRows._(this.pad, this.min, this.gap);
+
+  static const PaperRows roomy = PaperRows._(
+    PaperSpace.rowPad,
+    PaperSpace.rowMin,
+    PaperSpace.sectionGap,
+  );
+
+  static const PaperRows compact = PaperRows._(
+    PaperSpace.rowPadCompact,
+    PaperSpace.rowMinCompact,
+    PaperSpace.sectionGapCompact,
+  );
+
+  /// Above and below a row's words.
+  final double pad;
+
+  /// A row's least height.
+  final double min;
+
+  /// Above a section's name.
+  final double gap;
 }
 
 /// Corner radii, by role.
@@ -460,4 +514,5 @@ abstract final class PaperRadius {
   static const double sheet = 28;
   static const double press = 12;
   static const double card = 24;
+  static const double tile = 22;
 }

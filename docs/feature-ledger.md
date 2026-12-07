@@ -339,6 +339,22 @@ same list as the first eight groups, in a reader's words.
   instead), and people on the same minute share one ring that opens Today.
   A time the reader picks is the one ring. Never placed as homework, and
   never in Due soon or the home-screen widget's week
+- **Edit Today, with tiles** (7 Dec 2026, ADR-0195, M1 of the
+  simple-first plan, tested and shot by the camera, not yet on a phone):
+  **four setups** - Student, Work, Learner, Just the day - each a list of
+  sections under the timeline: Get back to, Due soon, Timetable, Review,
+  Goals, Money, Food and water, Practice, Come back to, Notes, Next. Until
+  the reader picks, the setup follows what fills their days; Just the day
+  is the Today of 7 Dec, unchanged. Edit Today opens from Today's foot or a
+  held section, turns sections on and off, drags them into order and says
+  *Student, changed* with *Back to the setup*. **Tiles**: a section that is
+  one number or one thing to do shows like a widget - its name, one figure
+  (*12 cards*, *₹240*, *82%*), a line, *Start* or a plus - two side by side
+  when they fit, each alone at 200%; a list to tick stays rows; **Tile** or
+  **Row** beside each section turns any one either way. The water tile's
+  plus records a glass at once. Every word on a section and a tile is the
+  core's (I-89). *Row spacing* (Roomy or Compact) is a phone setting. The
+  old Today, its composer and the Settings row that did nothing went
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question

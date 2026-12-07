@@ -130,6 +130,26 @@ enum RowColour {
   String get wire => name;
 }
 
+/// How tightly Today's rows are packed (ADR-0195 §5): a fact about this
+/// screen on this phone, like [RowColour], so a setting and not an op.
+enum RowSpacing {
+  /// The rows as drawn: room to breathe.
+  roomy('Roomy'),
+
+  /// Closer together, for a long day. Every row stays 48 or taller.
+  compact('Compact');
+
+  const RowSpacing(this.label);
+
+  /// What the control calls it.
+  final String label;
+
+  static RowSpacing parse(String? wire) =>
+      wire == 'compact' ? RowSpacing.compact : RowSpacing.roomy;
+
+  String get wire => name;
+}
+
 /// Every surface preference, as one immutable value.
 @immutable
 class Settings {
@@ -138,6 +158,7 @@ class Settings {
     this.skyStyle = SkyStyle.constellation,
     this.backdrop = Backdrop.calm,
     this.rows = RowColour.calm,
+    this.spacing = RowSpacing.roomy,
     this.drawnOn = '',
   });
 
@@ -153,6 +174,7 @@ class Settings {
       // Calm, and whoever wants the light back chooses it.
       backdrop: Backdrop.parse(parsed['look'] as String?),
       rows: RowColour.parse(parsed['rows'] as String?),
+      spacing: RowSpacing.parse(parsed['spacing'] as String?),
       drawnOn: parsed['drawn'] is String ? parsed['drawn'] as String : '',
     );
   }
@@ -172,6 +194,9 @@ class Settings {
   /// record, not what happened, so a setting and not an op.
   final RowColour rows;
 
+  /// Today's rows, Roomy or Compact (ADR-0195 §5).
+  final RowSpacing spacing;
+
   /// The local day Today last drew itself down to now (`2026-12-06`), so it
   /// does so once a day; empty before the first time.
   final String drawnOn;
@@ -181,12 +206,14 @@ class Settings {
     SkyStyle? skyStyle,
     Backdrop? backdrop,
     RowColour? rows,
+    RowSpacing? spacing,
     String? drawnOn,
   }) => Settings(
     theme: theme ?? this.theme,
     skyStyle: skyStyle ?? this.skyStyle,
     backdrop: backdrop ?? this.backdrop,
     rows: rows ?? this.rows,
+    spacing: spacing ?? this.spacing,
     drawnOn: drawnOn ?? this.drawnOn,
   );
 
@@ -195,6 +222,7 @@ class Settings {
     'sky': skyStyle == SkyStyle.stream ? 'stream' : 'constellation',
     'look': backdrop.wire,
     'rows': rows.wire,
+    'spacing': spacing.wire,
     'drawn': drawnOn,
   });
 
@@ -223,10 +251,12 @@ class Settings {
       other.skyStyle == skyStyle &&
       other.backdrop == backdrop &&
       other.rows == rows &&
+      other.spacing == spacing &&
       other.drawnOn == drawnOn;
 
   @override
-  int get hashCode => Object.hash(theme, skyStyle, backdrop, rows, drawnOn);
+  int get hashCode =>
+      Object.hash(theme, skyStyle, backdrop, rows, spacing, drawnOn);
 }
 
 /// Where settings are kept between launches.
@@ -475,6 +505,24 @@ class RowColourPicker extends StatelessWidget {
       label: (RowColour r) => r.label,
       onChanged: (RowColour r) =>
           SettingsHost.set(context, settings.copyWith(rows: r)),
+    );
+  }
+}
+
+/// Today's rows, Roomy or Compact (ADR-0195 §5): one switch, Roomy by
+/// default.
+class RowSpacingPicker extends StatelessWidget {
+  const RowSpacingPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Settings settings = SettingsHost.of(context);
+    return Segmented<RowSpacing>(
+      options: RowSpacing.values,
+      selected: settings.spacing,
+      label: (RowSpacing r) => r.label,
+      onChanged: (RowSpacing r) =>
+          SettingsHost.set(context, settings.copyWith(spacing: r)),
     );
   }
 }

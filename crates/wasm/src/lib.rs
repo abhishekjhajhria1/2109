@@ -1623,10 +1623,16 @@ pub fn nudge_heard_op(
     brain_wire::butler::nudge_heard_op(op_id, at_ms, kind, sent_ms, opened)
 }
 
-/// Builds the op of the same name. See `brain_wire::today_composed_op`.
-#[wasm_bindgen(js_name = todayComposedOp)]
-pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String, String> {
-    brain_wire::today_composed_op(op_id, at_ms, bands)
+/// Builds the reader's Edit Today (ADR-0195). See `brain_wire::today_set_op`.
+#[wasm_bindgen(js_name = todaySetOp)]
+pub fn today_set_op(
+    op_id: &str,
+    at_ms: f64,
+    setup: &str,
+    bands: &str,
+    tiles: &str,
+) -> Result<String, String> {
+    brain_wire::today_set_op(op_id, at_ms, setup, bands, tiles)
 }
 
 /// Builds the op of the same name. See `brain_wire::feature_enabled_op`.

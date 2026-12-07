@@ -1930,7 +1930,82 @@ impl Session {
         plan.nudges.extend(self.life_nudges(&plan, now, utc_offset_minutes));
         plan.nudges.sort_by_key(|nudge| nudge.at);
         self.read_now(&mut plan, now, utc_offset_minutes, phone);
+        plan.sections = self.sections(&plan, now, utc_offset_minutes, phone);
         plan
+    }
+
+    /// What Edit Today stands on (ADR-0195): the reader's own list, or the
+    /// setup that follows what fills their days.
+    pub fn today_in_force(&self) -> crate::today::InForce {
+        crate::today::in_force(self.shape().today(), self.life().days())
+    }
+
+    /// Today's sections in the reader's order (ADR-0195): **only the wanted
+    /// ones are computed**, and one with nothing to draw is left out.
+    fn sections(
+        &self,
+        plan: &crate::day::Plan,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+    ) -> Vec<crate::today::Section> {
+        use crate::op::Band;
+        use crate::today as t;
+        let offset = utc_offset_minutes;
+        let force = self.today_in_force();
+        force
+            .bands
+            .iter()
+            .copied()
+            .filter_map(|band| match band {
+                Band::GetBackTo => t::get_back(&plan.get_back_to),
+                Band::DueSoon => t::due_soon(&plan.due_soon),
+                Band::Timetable => t::timetable(&self.life_today(now, offset, phone)),
+                Band::Goals => t::goals(&self.goals(now, offset)),
+                Band::Money => {
+                    let week = self.spending(now, offset);
+                    let today = crate::butler::weekday_of(crate::butler::local_day(
+                        now.instant(),
+                        offset,
+                    ));
+                    t::money(&week, week.days[today], self.life().spends().next().is_some())
+                }
+                Band::FoodWater => {
+                    let life = self.life();
+                    let ever = !life.water().is_empty() || !life.meals().is_empty();
+                    t::food_water(&crate::health::today(life, now, offset), ever)
+                }
+                Band::Practice => t::practice(&crate::practice::read(self.life(), now, offset)),
+                Band::ComeBack => t::come_back(self.resurface(now).as_ref()),
+                Band::Review => {
+                    let agenda = self.agenda(now);
+                    t::review(agenda.due.len(), agenda.review_minutes)
+                }
+                Band::Notes => t::notes(&self.notes().shelf(false, None)),
+                Band::Next => {
+                    let agenda = self.agenda(now);
+                    let next = agenda.next_to_learn.first().map(|concept| {
+                        let opens = self
+                            .roadmap(now)
+                            .next(usize::MAX)
+                            .into_iter()
+                            .find(|step| &step.concept == concept)
+                            .map_or(0, |step| step.unlocks);
+                        (concept, self.lexicon.title(concept), opens)
+                    });
+                    t::next(next)
+                }
+                Band::Noticed
+                | Band::Missing
+                | Band::Fading
+                | Band::Day
+                | Band::Asked
+                | Band::Waiting
+                | Band::Curiosity => None,
+            })
+            // The reader's look for each, rows or a tile (ADR-0195 §6).
+            .map(|section| t::Section { look: force.look(section.band), ..section })
+            .collect()
     }
 
     /// What Today reads from the plan beside its blocks (ADR-0191): what

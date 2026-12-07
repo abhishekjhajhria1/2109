@@ -3038,28 +3038,33 @@ pub unsafe extern "C" fn brain_composition(handle: *mut Brain) -> *mut c_char {
     answering(handle, "composition", |brain| brain_wire::composition(&brain.session))
 }
 
-/// Builds the op carrying the bands a reader wants on Today - ADR-0081.
-///
-/// `bands` is a comma-separated list in draw order. An empty string is a legal
-/// composition and is not the same as never having chosen.
+/// Builds the op carrying the reader's Edit Today - ADR-0195. See
+/// `brain_wire::today_set_op`.
 ///
 /// # Safety
-/// `handle` must be live; `op_id` and `bands` must be NUL-terminated or null.
+/// `handle` must be live; `op_id`, `setup`, `bands` and `tiles` must be
+/// NUL-terminated or null.
 #[no_mangle]
-pub unsafe extern "C" fn brain_today_composed_op(
+pub unsafe extern "C" fn brain_today_set_op(
     handle: *mut Brain,
     op_id: *const c_char,
     at_ms: f64,
+    setup: *const c_char,
     bands: *const c_char,
+    tiles: *const c_char,
 ) -> *mut c_char {
     let op_id = borrow(op_id).map(str::to_owned);
+    let setup = borrow(setup).map(str::to_owned);
     let bands = borrow(bands).map(str::to_owned);
+    let tiles = borrow(tiles).map(str::to_owned);
 
-    answering(handle, "today_composed_op", move |_| {
-        brain_wire::today_composed_op(
+    answering(handle, "today_set_op", move |_| {
+        brain_wire::today_set_op(
             &op_id.ok_or("op_id was null or not valid UTF-8")?,
             at_ms,
+            &setup.ok_or("setup was null or not valid UTF-8")?,
             &bands.ok_or("bands was null or not valid UTF-8")?,
+            &tiles.ok_or("tiles was null or not valid UTF-8")?,
         )
     })
 }
@@ -5664,13 +5669,16 @@ mod tests {
                 )),
             );
             same(
-                "a Today composition",
-                brain_wasm::today_composed_op("op-b", now, "waiting,next").expect("b"),
-                take(brain_today_composed_op(
+                "an Edit Today",
+                brain_wasm::today_set_op("op-b", now, "learner", "review,next,money", "money")
+                    .expect("b"),
+                take(brain_today_set_op(
                     ffi,
                     c("op-b").as_ptr(),
                     now,
-                    c("waiting,next").as_ptr(),
+                    c("learner").as_ptr(),
+                    c("review,next,money").as_ptr(),
+                    c("money").as_ptr(),
                 )),
             );
 

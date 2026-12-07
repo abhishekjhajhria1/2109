@@ -65,9 +65,18 @@ import '../design/paper/type.dart';
 import '../sheets/block.dart';
 import '../sheets/concept.dart';
 import '../sheets/due.dart';
+import '../sheets/edit_today.dart';
+import '../sheets/goals.dart' show showGoalForm;
+import '../sheets/health.dart' show showHealth;
+import '../sheets/life.dart' show showLife;
+import '../sheets/money.dart' show showMoney;
+import '../sheets/note.dart' show showNote;
+import '../sheets/week.dart' show showWeek;
 import '../sheets/get_back.dart';
 import '../sheets/practice.dart';
 import '../shell/prefs.dart';
+import 'day_tiles.dart';
+import 'desk.dart' show openResurfaced;
 import 'first_steps.dart';
 import 'needs_you.dart';
 import 'your_week.dart';
@@ -656,7 +665,7 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
         _later(
           upto,
           Padding(
-            padding: const EdgeInsets.only(top: 24),
+            padding: EdgeInsets.only(top: rowsOf(context).gap),
             child: PaperLabel('Later today', gutter: gutter),
           ),
         ),
@@ -700,104 +709,99 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
       }
     }
 
-    // The people to get back to (ADR-0194), under the day and above Due
-    // soon - where the owner chose (q-replies-look, 7 Dec 2026) - the one
-    // who has waited longest first. Drawn as a Due soon row is: the time
-    // they wrote, who, the core's line, a tick for Replied.
-    final List<GetBack> replies = day.getBackTo;
-    if (replies.isNotEmpty) {
-      rows.add(
-        _later(
-          upto,
-          Padding(
-            padding: const EdgeInsets.only(top: 24),
-            child: PaperLabel('Get back to', gutter: gutter),
-          ),
-        ),
-      );
-      final List<DueSoon> drawn = <DueSoon>[
-        for (final GetBack g in replies)
-          DueSoon(
-            task: g.task,
-            title: g.person,
-            due: DateTime.fromMillisecondsSinceEpoch(0),
-            when: g.when,
-            said: g.said,
-            fill: g.fill,
-            fillWord: g.fillWord,
-          ),
-      ];
-      final double? when = _whenWidth(context, drawn);
-      for (int i = 0; i < replies.length; i++) {
-        final GetBack g = replies[i];
-        final bool done = _ticking[g.task] ?? false;
+    // The sections the reader chose (ADR-0195), after the timeline, in
+    // their order. **The core has already left out the empty ones and the
+    // ones switched off**: every section here is drawn, and nothing on this
+    // side decides whether one appears - or how it looks: a section the
+    // core sends with a tile is a tile (§6), two in a row side by side.
+    // *Get back to* and *Due soon* as rows keep their own rows (ADR-0194,
+    // ADR-0193); every other section is the core's lines.
+    final List<DaySection> sections = day.sections;
+    bool afterTile = false;
+    for (int i = 0; i < sections.length; i++) {
+      final DaySection section = sections[i];
+      if (section.tile != null) {
+        final bool pair =
+            i + 1 < sections.length && sections[i + 1].tile != null;
         rows.add(
           _later(
             upto,
-            _DueRow(
-              item: drawn[i],
-              pastel: pastel,
-              gutter: gutter,
-              when: when,
-              done: done,
-              onTick: () => _tickDue(g.task, !done),
-              onOpen: (BuildContext c, Color? fill) => showGetBack(
-                c,
-                g,
-                from: fill,
-                write: widget.write == null
-                    ? null
-                    : (String kind, Map<String, Object?> f) =>
-                          widget.write!(kind, f),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                PaperSpace.fillInset,
+                afterTile ? PaperSpace.tileGap : rowsOf(context).gap,
+                PaperSpace.fillInset,
+                0,
+              ),
+              child: DayTiles(
+                sections: <DaySection>[section, if (pair) sections[i + 1]],
+                pastel: pastel,
+                onOpen: (BuildContext c, DayTile t) => _openTile(c, day, t),
+                onButton: (BuildContext c, DayTile t) => _tileButton(c, day, t),
+                onHold: (BuildContext c) => showEditToday(c),
               ),
             ),
           ),
         );
+        afterTile = true;
+        if (pair) i++;
+        continue;
+      }
+      afterTile = false;
+      rows.add(
+        _later(
+          upto,
+          Padding(
+            padding: EdgeInsets.only(top: rowsOf(context).gap),
+            child: _SectionName(
+              name: section.name,
+              gutter: gutter,
+              onHold: (BuildContext c) => showEditToday(c),
+            ),
+          ),
+        ),
+      );
+      switch (section.key) {
+        case 'get_back_to':
+          rows.addAll(
+            _getBackRows(context, day.getBackTo, upto, gutter, pastel),
+          );
+        case 'due_soon':
+          rows.addAll(_dueRows(context, day.dueSoon, upto, gutter, pastel));
+        default:
+          for (final DayLine line in section.lines) {
+            rows.add(
+              _later(
+                upto,
+                _SectionLine(
+                  line: line,
+                  gutter: gutter,
+                  onOpen: (BuildContext c) => _openLine(c, line),
+                ),
+              ),
+            );
+          }
       }
     }
 
-    // What is due in the week ahead, late first, at the foot of the day -
-    // where the owner chose (q-deadlines-look, 7 Dec 2026). Today's rows say
-    // their own due time, so the core leaves them out of this.
-    final List<DueSoon> due = day.dueSoon;
-    if (due.isNotEmpty) {
-      rows.add(
-        _later(
-          upto,
-          Padding(
-            padding: const EdgeInsets.only(top: 24),
-            child: PaperLabel('Due soon', gutter: gutter),
-          ),
-        ),
-      );
-      final double? when = _whenWidth(context, due);
-      for (final DueSoon d in due) {
-        final String? task = d.task;
-        final bool done = task != null && (_ticking[task] ?? false);
-        rows.add(
-          _later(
-            upto,
-            _DueRow(
-              item: d,
-              pastel: pastel,
-              gutter: gutter,
-              when: when,
-              done: done,
-              onTick: task == null ? null : () => _tickDue(task, !done),
-              onOpen: (BuildContext c, Color? fill) => showDue(
-                c,
-                d,
-                from: fill,
-                write: widget.write == null
-                    ? null
-                    : (String kind, Map<String, Object?> f) =>
-                          widget.write!(kind, f),
+    // The way into Edit Today, at the foot of the day (ADR-0195).
+    rows.add(
+      _later(
+        upto,
+        Padding(
+          padding: EdgeInsets.fromLTRB(gutter - 12, 20, gutter, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Builder(
+              builder: (BuildContext c) => WordButton(
+                label: 'Edit Today',
+                onTap: () => showEditToday(c),
               ),
             ),
           ),
-        );
-      }
-    }
+        ),
+      ),
+    );
 
     final List<FirstStep> steps = widget.view.firstSteps;
     return Stack(
@@ -841,6 +845,170 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
       ],
     );
   }
+
+  /// The people to get back to (ADR-0194), the one who has waited longest
+  /// first. Drawn as a Due soon row is: the time they wrote, who, the
+  /// core's line, a tick for Replied.
+  List<Widget> _getBackRows(
+    BuildContext context,
+    List<GetBack> replies,
+    int upto,
+    double gutter,
+    bool pastel,
+  ) {
+    final List<DueSoon> drawn = <DueSoon>[
+      for (final GetBack g in replies)
+        DueSoon(
+          task: g.task,
+          title: g.person,
+          due: DateTime.fromMillisecondsSinceEpoch(0),
+          when: g.when,
+          said: g.said,
+          fill: g.fill,
+          fillWord: g.fillWord,
+        ),
+    ];
+    final double? when = _whenWidth(context, drawn);
+    return <Widget>[
+      for (int i = 0; i < replies.length; i++)
+        _later(
+          upto,
+          _DueRow(
+            item: drawn[i],
+            pastel: pastel,
+            gutter: gutter,
+            when: when,
+            done: _ticking[replies[i].task] ?? false,
+            onTick: () => _tickDue(
+              replies[i].task,
+              !(_ticking[replies[i].task] ?? false),
+            ),
+            onOpen: (BuildContext c, Color? fill) => showGetBack(
+              c,
+              replies[i],
+              from: fill,
+              write: widget.write == null
+                  ? null
+                  : (String kind, Map<String, Object?> f) =>
+                        widget.write!(kind, f),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// What is due in the week ahead, late first (ADR-0193). Today's rows say
+  /// their own due time, so the core leaves them out of this.
+  List<Widget> _dueRows(
+    BuildContext context,
+    List<DueSoon> due,
+    int upto,
+    double gutter,
+    bool pastel,
+  ) {
+    final double? when = _whenWidth(context, due);
+    return <Widget>[
+      for (final DueSoon d in due)
+        _later(
+          upto,
+          _DueRow(
+            item: d,
+            pastel: pastel,
+            gutter: gutter,
+            when: when,
+            done: d.task != null && (_ticking[d.task!] ?? false),
+            onTick: d.task == null
+                ? null
+                : () => _tickDue(d.task!, !(_ticking[d.task!] ?? false)),
+            onOpen: (BuildContext c, Color? fill) => showDue(
+              c,
+              d,
+              from: fill,
+              write: widget.write == null
+                  ? null
+                  : (String kind, Map<String, Object?> f) =>
+                        widget.write!(kind, f),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// Opens what a section's line names, by the core's word for it. A word
+  /// this build does not know opens nothing: the line still reads.
+  void _openLine(BuildContext c, DayLine line) {
+    final String? id = line.id;
+    switch (line.open) {
+      case 'review':
+        widget.onReview?.call();
+      case 'timetable':
+        showLife(c);
+      case 'goals':
+        showWeek(c);
+      case 'add_goal':
+        showGoalForm(c);
+      case 'money':
+        showMoney(c);
+      case 'food_water':
+        showHealth(c);
+      case 'practice':
+        showSkillForm(c);
+      case 'skill':
+        if (id != null) showSkill(c, id);
+      case 'come_back':
+        final Resurfaced? back = widget.view.resurfaced;
+        if (back != null) openResurfaced(c, back);
+      case 'note':
+        if (id != null) showNote(c, id);
+      case 'concept':
+        if (id != null) showConcept(c, id);
+    }
+  }
+
+  /// Opens what a tile names: what its section's first line would open,
+  /// or, for *Get back to* and *Due soon*, the one person or deadline the
+  /// tile shows, found by the core's id.
+  void _openTile(BuildContext c, DayView day, DayTile tile) {
+    final Color? from = _fromFill(c, tile);
+    switch (tile.open) {
+      case 'get_back_to':
+        for (final GetBack g in day.getBackTo) {
+          if (g.task != tile.id) continue;
+          showGetBack(c, g, from: from, write: _sheetWrite);
+          return;
+        }
+      case 'due_soon':
+        for (final DueSoon d in day.dueSoon) {
+          if (d.task != tile.id) continue;
+          showDue(c, d, from: from, write: _sheetWrite);
+          return;
+        }
+      default:
+        _openLine(c, DayLine(title: tile.figure, open: tile.open, id: tile.id));
+    }
+  }
+
+  /// A tile's button: a glass of water is written at once, and the tile's
+  /// figure rolls up when the day comes back; anything else opens.
+  void _tileButton(BuildContext c, DayView day, DayTile tile) {
+    if (tile.button?.does == 'glass') {
+      if (_write('water', const <String, Object?>{'glasses': 1})) Feel.done();
+      return;
+    }
+    _openTile(c, day, tile);
+  }
+
+  /// The fill a sheet grows from, when the tile wears one.
+  Color? _fromFill(BuildContext c, DayTile tile) {
+    final bool pastel =
+        (SettingsHost.maybeOf(c)?.rows ?? RowColour.calm) == RowColour.pastel;
+    return pastel ? Paper.of(c).fill(tile.fill) : null;
+  }
+
+  /// The write a sheet is handed in a test; the real core otherwise.
+  DayWrite? get _sheetWrite => widget.write == null
+      ? null
+      : (String kind, Map<String, Object?> f) => widget.write!(kind, f);
 
   /// The tap on a held row's tick: an unmarked class or a passed row can be
   /// ticked from here; a done task can be taken back; a mark or a logged
@@ -954,6 +1122,7 @@ class _DueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
+    final PaperRows m = rowsOf(context);
     final Color? fill = p.fill(item.fill);
     final bool onFill = pastel && fill != null;
     final Color faint = onFill ? p.inkSoft : p.inkFaint;
@@ -1021,9 +1190,9 @@ class _DueRow extends StatelessWidget {
             onTap: () => onOpen(row, onFill ? fill : null),
             label: label,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: BoxConstraints(minHeight: m.min),
               child: Padding(
-                padding: EdgeInsets.fromLTRB(gutter, 14, gutter - 11, 14),
+                padding: EdgeInsets.fromLTRB(gutter, m.pad, gutter - 11, m.pad),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -1124,6 +1293,7 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
+    final PaperRows m = rowsOf(context);
     final Color? fill = p.fill(block.fill);
     final bool onFill = pastel && fill != null;
     final String time = focus && live ? 'Now' : _column(block.starts);
@@ -1191,13 +1361,13 @@ class _Row extends StatelessWidget {
             onTap: () => onOpen(row, onFill ? fill : null),
             label: label,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: BoxConstraints(minHeight: m.min),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   gutter,
-                  single ? 6 : (focus ? 17 : 14),
+                  single ? 6 : (focus ? m.pad + 3 : m.pad),
                   gutter - 11,
-                  single ? 6 : (focus ? 18 : 14),
+                  single ? 6 : (focus ? m.pad + 4 : m.pad),
                 ),
                 child: Row(
                   crossAxisAlignment: single
@@ -1425,7 +1595,7 @@ class _NeedsYou extends StatelessWidget {
       busy: busy,
     ).take(4).toList();
     return Padding(
-      padding: const EdgeInsets.only(top: 24),
+      padding: EdgeInsets.only(top: rowsOf(context).gap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -1503,3 +1673,126 @@ class _NeedsYou extends StatelessWidget {
     );
   }
 }
+
+/// A section's name, as Today's other labels are; held down, it opens Edit
+/// Today (ADR-0195).
+class _SectionName extends StatelessWidget {
+  const _SectionName({
+    required this.name,
+    required this.gutter,
+    required this.onHold,
+  });
+
+  final String name;
+  final double gutter;
+  final void Function(BuildContext) onHold;
+
+  @override
+  Widget build(BuildContext context) => Builder(
+    builder: (BuildContext c) => Semantics(
+      onLongPressHint: 'Edit Today',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: () {
+          Feel.star();
+          onHold(c);
+        },
+        child: PaperLabel(name, gutter: gutter),
+      ),
+    ),
+  );
+}
+
+/// One line of a section the core filled (ADR-0195): its words, and what a
+/// tap opens. A line with an action - *Start* on the review - carries an
+/// ink button at its end, which does what the line does.
+class _SectionLine extends StatelessWidget {
+  const _SectionLine({
+    required this.line,
+    required this.gutter,
+    required this.onOpen,
+  });
+
+  final DayLine line;
+  final double gutter;
+  final void Function(BuildContext row) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final PaperRows m = rowsOf(context);
+    final String? sub = line.sub;
+    final String? action = line.action;
+    final String label = <String>[line.title, ?sub].join(', ');
+    return Builder(
+      builder: (BuildContext row) => Stack(
+        children: <Widget>[
+          Positioned(
+            left: gutter,
+            right: gutter,
+            bottom: 0,
+            height: 1,
+            child: ColoredBox(color: p.hairline),
+          ),
+          PaperPress(
+            fill: true,
+            onTap: () => onOpen(row),
+            label: label,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: m.min),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(gutter, m.pad, gutter, m.pad),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              line.title,
+                              style: PaperType.body.copyWith(
+                                color: p.ink,
+                                fontWeight: FontWeight.w500,
+                                fontVariations: const <FontVariation>[
+                                  FontVariation('wght', 500),
+                                ],
+                              ),
+                            ),
+                            if (sub != null && sub.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Text(
+                                  sub,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: PaperType.small.copyWith(
+                                    color: p.inkFaint,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (action != null) ...<Widget>[
+                      const SizedBox(width: 12),
+                      InkButton(label: action, onTap: () => onOpen(row)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How tightly this phone packs Today's rows (ADR-0195 §5): Roomy unless
+/// the reader chose Compact.
+PaperRows rowsOf(BuildContext context) =>
+    SettingsHost.maybeOf(context)?.spacing == RowSpacing.compact
+    ? PaperRows.compact
+    : PaperRows.roomy;

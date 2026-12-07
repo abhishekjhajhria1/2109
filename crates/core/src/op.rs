@@ -758,9 +758,27 @@ pub enum OpKind {
     /// Absence is the default composition, which is what Today has always
     /// drawn. The hero, the lead and the foot are never in this list: they are
     /// the screen's spine and cannot be turned off (ADR-0081 section 2).
+    ///
+    /// **Since ADR-0195 an op carries the setup it started from**, and only an
+    /// op with one shapes the new Today: an op without one was written for
+    /// the old Today's bands and is ignored, so a reader who touched the old
+    /// switch in September does not get a strange new Today.
     TodayComposed {
         /// The bands wanted, in draw order.
         bands: Vec<Band>,
+        /// The setup the list started from (ADR-0195): a tap on a setup
+        /// writes its bands, and a switch or a drag writes the whole list
+        /// again with the same setup. Left out of the encoding when absent,
+        /// so an op written before schema 39 re-encodes byte for byte.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        setup: Option<Setup>,
+        /// The sections drawn as tiles (ADR-0195 §6), each one also in
+        /// `bands`; every other section draws as rows. Written whole with
+        /// the list every time, so a tap on a setup writes the setup's own
+        /// tiles. Left out of the encoding when empty, so an op written
+        /// before schema 39 re-encodes byte for byte.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tiles: Vec<Band>,
     },
 
     // ---- Ward, the butler (ADR-0138) ----
@@ -1879,6 +1897,46 @@ pub enum Band {
     Next,
     /// The way into the half nobody assigned.
     Curiosity,
+
+    // ---- The new Today's sections (ADR-0195) ----
+    //
+    // Appended, so every variant above keeps its place. `Notes` and `Next`
+    // above are reused; the other seven above decode and are never offered.
+    /// The people the reader means to answer (ADR-0194).
+    GetBackTo,
+    /// What falls due in the week ahead, and the exam in it (ADR-0193).
+    DueSoon,
+    /// Attendance, marks and a crowded week coming (M51, M52).
+    Timetable,
+    /// The reader's goals this week (ADR-0167).
+    Goals,
+    /// What was spent today (ADR-0168).
+    Money,
+    /// Today's food and water (ADR-0171).
+    FoodWater,
+    /// The skills the reader practises (ADR-0153).
+    Practice,
+    /// One of the reader's own things, back when it matters (ADR-0130).
+    ComeBack,
+    /// The review queue: how many cards, and how long.
+    Review,
+}
+
+/// Where Edit Today's list started from (ADR-0195): a preset, not a mode.
+///
+/// Recorded beside the bands so the screen can say *"Student, changed"* and
+/// offer the way back. The bands, not the setup, are what Today draws.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Setup {
+    /// Classes, deadlines and the review.
+    Student,
+    /// People to answer, deadlines, goals.
+    Work,
+    /// The review, what to learn next, practice.
+    Learner,
+    /// The day and nothing more: the Today of 7 Dec 2026.
+    JustTheDay,
 }
 
 /// A place in the app, as far as observing is concerned. ADR-0057.

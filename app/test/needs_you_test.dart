@@ -1,11 +1,10 @@
-// Needs you (ADR-0184): what waits on a tap leaves Today for one row, and the
-// row and the sheet read the same answer.
+// Needs you (ADR-0184): the sheet reads the same answer the row counts. The
+// row on the new Today is tested in your_day_test.dart.
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/needs_you.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
@@ -64,40 +63,10 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pump();
 }
 
-void _noop() {}
-
 void main() {
   test('the row counts in words', () {
     expect(NeedsYouRow.title(1), '1 thing needs you');
     expect(NeedsYouRow.title(3), '3 things need you');
-  });
-
-  testWidgets('a day with nothing waiting draws no row', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      Today(view: _view(), onOpenMap: _noop, onReview: _noop),
-    );
-    expect(find.textContaining('need you'), findsNothing);
-    expect(find.textContaining('needs you'), findsNothing);
-  });
-
-  testWidgets('offers wait behind one row on Today, not on it', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      Today(
-        view: _view(ready: Offer.parseAll(_offers)),
-        onOpenMap: _noop,
-        onReview: _noop,
-      ),
-    );
-    expect(find.text('2 things need you'), findsOneWidget);
-    expect(find.text('Ready for your go-ahead'), findsOneWidget);
-    // The offers themselves are in the sheet, not on Today.
-    expect(find.text('Send Riya the notes'), findsNothing);
   });
 
   testWidgets('the sheet holds the offers the row counted', (

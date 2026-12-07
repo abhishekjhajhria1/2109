@@ -169,10 +169,17 @@ List<Map<String, Object?>> getBackAnswer() => <Map<String, Object?>>[
 ];
 
 /// `brain_day` at 10:20, in its own field names.
+///
+/// [sections] is what the core sends for the reader's Today (ADR-0195).
+/// Left out, it is what the core answers a reader who never chose and never
+/// said what fills their days - *Just the day*: *Get back to*, then *Due
+/// soon*, each only when it holds anything. The core leaves an empty one
+/// out, and so does this.
 String dayAnswer({
   List<Map<String, Object?>>? earlier,
   List<Map<String, Object?>>? dueSoon,
   List<Map<String, Object?>> getBackTo = const <Map<String, Object?>>[],
+  List<Map<String, Object?>>? sections,
 }) => jsonEncode(<String, Object?>{
   'wake': 420,
   'bed': 1380,
@@ -281,7 +288,77 @@ String dayAnswer({
       ],
   'due_soon': dueSoon ?? dueSoonAnswer(),
   'get_back_to': getBackTo,
+  'sections':
+      sections ??
+      <Map<String, Object?>>[
+        if (getBackTo.isNotEmpty) section('get_back_to', 'Get back to'),
+        if ((dueSoon ?? dueSoonAnswer()).isNotEmpty)
+          section('due_soon', 'Due soon'),
+      ],
 });
+
+/// One section of the day as the core sends it (ADR-0195): its word, its
+/// name and its lines - and, given [tile], drawn as that tile (§6). *Get
+/// back to* and *Due soon* as rows carry no lines; their rows are the
+/// day's own.
+Map<String, Object?> section(
+  String key,
+  String name, [
+  List<Map<String, Object?>> lines = const <Map<String, Object?>>[],
+  Map<String, Object?>? tile,
+]) => <String, Object?>{
+  'key': key,
+  'name': name,
+  'look': tile == null ? 'rows' : 'tile',
+  'tile': ?tile,
+  'lines': lines,
+};
+
+/// A section's tile, as the core words it.
+Map<String, Object?> dayTile(
+  String figure,
+  String open, {
+  bool words = false,
+  String? line,
+  String? id,
+  Map<String, Object?>? button,
+  int? progress,
+  List<bool> days = const <bool>[],
+  String? fill,
+}) => <String, Object?>{
+  'figure': figure,
+  'words': words,
+  'line': line,
+  'open': open,
+  'id': id,
+  'button': button,
+  'progress': progress,
+  'days': days,
+  'fill': fill,
+};
+
+/// A tile's button: [said], drawn as a plus or as the word, and what it
+/// does (`open` or `glass`).
+Map<String, Object?> tileButton(
+  String said, {
+  bool plus = false,
+  String does = 'open',
+}) => <String, Object?>{'said': said, 'plus': plus, 'does': does};
+
+/// One line of a section, as the core words it.
+Map<String, Object?> sectionLine(
+  String title,
+  String open, {
+  String? sub,
+  String? id,
+  String? action,
+}) => <String, Object?>{
+  'title': title,
+  'sub': sub,
+  'open': open,
+  'id': id,
+  'action': action,
+};
 
 /// `brain_day_with` for a working day at 10:20 (ADR-0192), as the real core
 /// answered it on 6 Dec 2026: work hours Thursday 9 to 6, the calendar and
@@ -415,3 +492,274 @@ CoreView dayView(
     '"moves":[],"ask_mood":false},"paused":[],"helpful":1}',
   ),
 );
+
+/// Every section's name and line, as the core's `today::named` words them,
+/// in the core's own order (ADR-0195).
+const List<(String, String, String)> sectionNames = <(String, String, String)>[
+  ('get_back_to', 'Get back to', "People you said you'd reply to"),
+  ('due_soon', 'Due soon', 'Deadlines this week, and your exam'),
+  ('timetable', 'Timetable', 'Attendance, marks, a crowded week'),
+  ('review', 'Review', 'Cards due, and how long they take'),
+  ('goals', 'Goals', "How this week's goals stand"),
+  ('money', 'Money', 'What you spent today'),
+  ('food_water', 'Food and water', 'Water and meals today'),
+  ('practice', 'Practice', 'Hours on the skills you practise'),
+  ('come_back', 'Come back to', 'Your own notes and saves, when they matter'),
+  ('notes', 'Notes', 'Your pinned notes, then the newest'),
+  ('next', 'Next', 'What to learn next on your path'),
+];
+
+/// The four setups and their own sections, as the core sends them.
+const Map<String, (String, List<String>)> setupSections =
+    <String, (String, List<String>)>{
+      'student': (
+        'Student',
+        <String>['due_soon', 'timetable', 'get_back_to', 'review', 'money'],
+      ),
+      'work': ('Work', <String>['get_back_to', 'due_soon', 'goals', 'money']),
+      'learner': (
+        'Learner',
+        <String>[
+          'review',
+          'next',
+          'practice',
+          'due_soon',
+          'come_back',
+          'notes',
+          'goals',
+        ],
+      ),
+      'just_the_day': ('Just the day', <String>['get_back_to', 'due_soon']),
+    };
+
+/// The sections that are a tile until the reader says otherwise (ADR-0195
+/// §6): one number or one thing to do. A list to tick is rows.
+const Set<String> tileByDefault = <String>{
+  'timetable',
+  'review',
+  'goals',
+  'money',
+  'food_water',
+  'practice',
+  'next',
+};
+
+/// `brain_composition` (ADR-0195) for a reader in [setup] with [on] on
+/// Today, in that order - the setup's own sections when left out - and
+/// [tiles] shown as tiles - each on section's default look when left out.
+/// Shaped as the core answers it: the ones on first, the rest in the
+/// core's order.
+String compositionAnswer({
+  String setup = 'just_the_day',
+  List<String>? on,
+  List<String>? tiles,
+  bool chosen = false,
+}) {
+  final (String name, List<String> own) = setupSections[setup]!;
+  final List<String> wanted = on ?? own;
+  final Set<String> tiled =
+      (tiles ??
+              <String>[
+                for (final String k in wanted)
+                  if (tileByDefault.contains(k)) k,
+              ])
+          .toSet();
+  final bool changed =
+      !_same(wanted, own) ||
+      !_same(
+        <String>[
+          for (final String k in wanted)
+            if (tiled.contains(k)) k,
+        ],
+        <String>[
+          for (final String k in own)
+            if (tileByDefault.contains(k)) k,
+        ],
+      );
+  return jsonEncode(<String, Object?>{
+    'setup': setup,
+    'said': changed ? '$name, changed' : name,
+    'chosen': chosen,
+    'changed': changed,
+    'setups': <Object?>[
+      for (final MapEntry<String, (String, List<String>)> s
+          in setupSections.entries)
+        <String, Object?>{
+          'key': s.key,
+          'name': s.value.$1,
+          'sections': s.value.$2,
+          'tiles': <String>[
+            for (final String k in s.value.$2)
+              if (tileByDefault.contains(k)) k,
+          ],
+        },
+    ],
+    'sections': <Object?>[
+      for (final String key in wanted) _choice(key, true, tiled.contains(key)),
+      for (final (String key, _, _) in sectionNames)
+        if (!wanted.contains(key))
+          _choice(key, false, tileByDefault.contains(key)),
+    ],
+  });
+}
+
+Map<String, Object?> _choice(String key, bool on, bool tile) {
+  final (_, String name, String about) = sectionNames.firstWhere(
+    ((String, String, String) s) => s.$1 == key,
+  );
+  return <String, Object?>{
+    'key': key,
+    'name': name,
+    'about': about,
+    'on': on,
+    'tile': tile,
+  };
+}
+
+bool _same(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (int i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Today's sections for [setup] on [dayAnswer]'s Thursday, each in the look
+/// the setup gives it (ADR-0195 §6), worded as the core words them: the
+/// camera's Student, Work and Learner. *Just the day* is [dayAnswer] itself.
+List<Map<String, Object?>> setupDay(String setup) {
+  final Map<String, Object?> timetable = section(
+    'timetable',
+    'Timetable',
+    <Map<String, Object?>>[
+      sectionLine(
+        'Maths',
+        'timetable',
+        sub: '9 of 11 attended. You can miss 1 more class.',
+      ),
+    ],
+    dayTile(
+      '82%',
+      'timetable',
+      line: 'Maths: 9 of 11 attended. You can miss 1 more class.',
+      progress: 82,
+      fill: 'class',
+    ),
+  );
+  final Map<String, Object?> review = section(
+    'review',
+    'Review',
+    <Map<String, Object?>>[
+      sectionLine('12 cards · about 6 min', 'review', action: 'Start'),
+    ],
+    dayTile(
+      '12 cards',
+      'review',
+      line: 'About 6 min',
+      button: tileButton('Start'),
+      fill: 'study',
+    ),
+  );
+  final Map<String, Object?> money = section(
+    'money',
+    'Money',
+    <Map<String, Object?>>[
+      sectionLine('₹240 spent today', 'money', sub: '₹1,120 this week.'),
+    ],
+    dayTile(
+      '₹240',
+      'money',
+      line: 'spent today',
+      button: tileButton('Add what you spent', plus: true),
+      fill: 'personal',
+    ),
+  );
+  final Map<String, Object?> goals = section(
+    'goals',
+    'Goals',
+    <Map<String, Object?>>[
+      sectionLine('Run 3 times', 'goals', sub: '2 of 3 this week.'),
+    ],
+    dayTile(
+      '1 of 2',
+      'goals',
+      line: 'met this week',
+      progress: 50,
+      fill: 'personal',
+    ),
+  );
+  final Map<String, Object?> next = section(
+    'next',
+    'Next',
+    <Map<String, Object?>>[
+      sectionLine(
+        'Percentages',
+        'concept',
+        id: 'percentages',
+        sub: '3 other topics build on it',
+      ),
+    ],
+    dayTile(
+      'Percentages',
+      'concept',
+      words: true,
+      id: 'percentages',
+      line: '3 other topics build on it',
+      fill: 'study',
+    ),
+  );
+  final Map<String, Object?> practice = section(
+    'practice',
+    'Practice',
+    <Map<String, Object?>>[
+      sectionLine('Guitar', 'skill', id: 'guitar', sub: '2h 30m this week'),
+    ],
+    dayTile(
+      '2h 30m',
+      'skill',
+      id: 'guitar',
+      line: 'Guitar, this week',
+      button: tileButton('Start'),
+      days: const <bool>[true, false, true, true, false, true, false],
+      fill: 'study',
+    ),
+  );
+  final Map<String, Object?> comeBack =
+      section('come_back', 'Come back to', <Map<String, Object?>>[
+        sectionLine(
+          'Notes on ratios',
+          'come_back',
+          sub: 'Ratios is on your review today.',
+        ),
+      ]);
+  final Map<String, Object?> notes =
+      section('notes', 'Notes', <Map<String, Object?>>[
+        sectionLine('Essay outline', 'note', id: 'n-essay'),
+        sectionLine('Interview questions', 'note', id: 'n-interview'),
+      ]);
+  return switch (setup) {
+    'student' => <Map<String, Object?>>[
+      section('due_soon', 'Due soon'),
+      timetable,
+      section('get_back_to', 'Get back to'),
+      review,
+      money,
+    ],
+    'work' => <Map<String, Object?>>[
+      section('get_back_to', 'Get back to'),
+      section('due_soon', 'Due soon'),
+      goals,
+      money,
+    ],
+    'learner' => <Map<String, Object?>>[
+      review,
+      next,
+      practice,
+      section('due_soon', 'Due soon'),
+      comeBack,
+      notes,
+      goals,
+    ],
+    _ => throw ArgumentError.value(setup, 'setup'),
+  };
+}

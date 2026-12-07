@@ -14,7 +14,6 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/path.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
@@ -72,13 +71,6 @@ CoreView _view({int? sitting}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{'gmat': 'GMAT Focus', 'gre': 'GRE Quant'},
   examGroups: const <String, String>{},
-  // Off the default Today since ADR-0158; on here, as a reader would
-  // switch it on in What Today shows.
-  composition: const CompositionView(
-    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
-    isDefault: false,
-    offerable: <BandChoice>[],
-  ),
 );
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -151,41 +143,5 @@ void main() {
     await tester.tap(find.text('Both'));
     await tester.pump();
     expect(find.text('Gamma'), findsOneWidget);
-  });
-
-  testWidgets('Today says which path leads, in the core\'s own sentence', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      Today(view: _view(), onOpenMap: () {}, onReview: () {}),
-    );
-
-    expect(find.text(_mixSaid), findsOneWidget);
-    expect(find.text('unlocks 8 · both paths'), findsOneWidget);
-    // Unlit is the default on Next and goes unsaid; the path is what is said.
-    expect(find.text('GRE Quant'), findsOneWidget);
-    expect(find.textContaining('Unlit'), findsNothing);
-  });
-
-  testWidgets('Today offers a run once the core knows how long one is', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      Today(view: _view(sitting: 14), onOpenMap: () {}, onReview: () {}),
-    );
-    // The headline already said forty, so the capsule says only the run.
-    expect(find.text('A run of 14'), findsOneWidget);
-
-    await _pump(
-      tester,
-      Today(view: _view(), onOpenMap: () {}, onReview: () {}),
-    );
-    expect(
-      find.text('A run of 14'),
-      findsNothing,
-      reason: 'no run without one',
-    );
   });
 }

@@ -44,7 +44,6 @@ import 'package:constellation/screens/chat.dart';
 import 'package:constellation/sheets/plus.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/your_day.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/settings.dart'
@@ -52,6 +51,7 @@ import 'package:constellation/sheets/settings.dart'
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/doors.dart';
+import 'package:constellation/sheets/edit_today.dart' show EditTodaySheet;
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
@@ -144,195 +144,6 @@ void main() {
           );
         }
       }
-    }
-  });
-
-  testWidgets('today', (WidgetTester tester) async {
-    // A real reader a week in: GMAT chosen, seven cards reviewed, three
-    // concepts lit. Every number on the screen was computed by the core.
-    final CoreView view = CoreView(
-      today: TodayView.parse(jsonEncode(weekIn['today'])),
-      scene: SceneView.parse(jsonEncode(weekIn['scene'])),
-      exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
-      nodes: MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
-      roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
-      ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
-      titles: parseTitles(jsonEncode(weekIn['titles'])),
-      // Nothing set, which is what the core answers for a reader who has not
-      // chosen one - and the state worth photographing, since it is the one
-      // every reader starts in.
-      routine: RoutineView.parse('{}'),
-      kept: null,
-      // **The state worth photographing**: the companion with one thing to say
-      // and a plan sized to twenty minutes. Both come from the core in the app;
-      // here they stand in for it, in exactly the shape it answers.
-      checkIn: CheckIn.parse(
-        '{"tone":"plain",'
-        '"said":"Fractions keeps coming back right, and slowly. '
-        'That is the one these exams punish hardest.",'
-        '"notice":"known_but_slow",'
-        '"plan":[{"kind":"review","said":"Review 10 cards — about 5 minutes.",'
-        '"minutes":5,"capture":null,"url":null,"concept":null},'
-        '{"kind":"wander","said":"Or just look at how ratio and proportion '
-        'works. No reason needed.","minutes":4,"capture":null,"url":null,'
-        '"concept":"quant/arithmetic/ratio-proportion"}]}',
-      ),
-      outlook: Outlook.parse(
-        '{"has_date":true,"day_ms":1793491200000,"days_left":38.0,'
-        '"holding":14,"at_risk":12,"cold":6,"untouched":17,"covered":0.42,'
-        '"at_risk_weight":0.19,"curve":[{"days":0.0,"holding":26},'
-        '{"days":6.3,"holding":24},{"days":12.7,"holding":21},'
-        '{"days":19.0,"holding":19},{"days":25.3,"holding":17},'
-        '{"days":31.7,"holding":15},{"days":38.0,"holding":14}]}',
-      ),
-      // **The sentence this product exists to say**, in the shape
-      // `brain_diagnose` answers. Photographed because it is the highest-stakes
-      // block on any screen: it names a specific thing about a specific person
-      // and offers to send them somewhere, and it had no camera at all until
-      // 6 Sep 2026 because it had no boundary call.
-      diagnoses: Diagnosis.parseAll(
-        '[{"card":"gq-fac-01","concept":"quant/arithmetic/factors-multiples",'
-        '"lapses":4,"missing":["quant/arithmetic/integers"],'
-        '"verdict":"missing_foundation"}]',
-      ),
-      opCount: 12,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-      // **A student's day** (ADR-0158): a class on now, then study, the
-      // review, a task from a note and the gym - so the Now card, the review
-      // riding in it and the timeline under it are all photographed.
-      day: DayView(
-        said: null,
-        quiet: false,
-        minutes: 90,
-        nudges: const <Nudge>[],
-        blocks: <DayBlock>[
-          DayBlock(
-            kind: 'class',
-            starts: DateTime(2026, 9, 2, 10),
-            ends: DateTime(2026, 9, 2, 11),
-            minutes: 60,
-            title: 'Physics',
-            why: 'Room 204, with Dr Rao',
-            chosen: false,
-            from: 'Your timetable',
-          ),
-          DayBlock(
-            kind: 'learn',
-            starts: DateTime(2026, 9, 2, 11, 30),
-            ends: DateTime(2026, 9, 2, 12, 15),
-            minutes: 45,
-            title: 'Integers',
-            why: '38 other topics build on it',
-            chosen: false,
-            concept: 'quant/arithmetic/integers',
-            from: 'Your path',
-          ),
-          DayBlock(
-            kind: 'review',
-            starts: DateTime(2026, 9, 2, 14),
-            ends: DateTime(2026, 9, 2, 14, 5),
-            minutes: 5,
-            title: 'Review 10 cards',
-            why: 'Before they fade',
-            chosen: false,
-            from: 'Cards due',
-          ),
-          DayBlock(
-            kind: 'task',
-            starts: DateTime(2026, 9, 2, 16),
-            ends: DateTime(2026, 9, 2, 16, 30),
-            minutes: 30,
-            title: 'Send Riya the lab notes',
-            why: 'Due today',
-            chosen: false,
-            task: 'task-notes',
-            from: 'From a note',
-          ),
-          DayBlock(
-            kind: 'exercise',
-            starts: DateTime(2026, 9, 2, 18),
-            ends: DateTime(2026, 9, 2, 19),
-            minutes: 60,
-            title: 'Gym',
-            why: 'Third of four this week',
-            chosen: false,
-            from: 'Your gym plan',
-          ),
-        ],
-      ),
-      // **Ready for your go-ahead** (ADR-0157): a class to mark and a note's
-      // line, in the shape `brain_ready_with` answers - the two answers and
-      // *Not now* are what grow tallest at 200%.
-      ready: Offer.parseAll(
-        '[{"key":"class:chem:20396","helper":"Planner","title":"Chemistry",'
-        '"said":"Ended at 9 am. Did you make it?","go":"I was there",'
-        '"other":"Missed it","kind":"class","task":null,"course":"chem"},'
-        '{"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",'
-        '"said":"From your note Lab partners","go":"Add to my list",'
-        '"other":null,"kind":"note","task":null,"course":null}]',
-      ),
-      // The shipped content, so the hero draws the reader's whole path as it
-      // does on a phone (ADR-0058) rather than only the three stars touched.
-      territory: _shippedWorld(),
-    );
-
-    for (final Phone phone in phones) {
-      for (final bool dark in [false, true]) {
-        for (final double scale in scales) {
-          await _shoot(
-            tester,
-            phone: phone,
-            dark: dark,
-            scale: scale,
-            name: 'today',
-            child: Shell(
-              // **The bar the app ships**, from the app's own rule. This said
-              // `[today, path, you]` until 23 Sep 2026 - a bar the app never
-              // draws - so four labels on a 360pt phone at 200% had never been
-              // photographed.
-              destinations: barFor(chosen: true, arriving: false),
-              build: (BuildContext context, Dest dest) => Today(
-                view: view,
-                onOpenMap: () {},
-                onReview: () {},
-                // The Ask box at the foot, as the app draws it (ADR-0156).
-                onAsk: () {},
-                // Fixed, or the eyebrow's date makes a golden that fails
-                // every morning - and **the fixture's own day**, 2 Sep 2026:
-                // the season beside the date is the core's answer for that
-                // instant, and any other day would photograph a label that was
-                // never true (ADR-0092). At 10:20, so the class is on now.
-                now: DateTime(2026, 9, 2, 10, 20),
-              ),
-            ),
-          );
-        }
-      }
-    }
-    // **The whole page** (ADR-0158): a phone as tall as Today, so what is
-    // below the first screen - the go-ahead list, the timeline - is
-    // photographed too. Until now the camera had only ever seen the top.
-    const Phone whole = Phone('whole', Size(412, 2200), top: 48, bottom: 24);
-    for (final bool dark in [false, true]) {
-      await _shoot(
-        tester,
-        phone: whole,
-        dark: dark,
-        scale: 1.0,
-        name: 'today-whole',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => Today(
-            view: view,
-            onOpenMap: () {},
-            onReview: () {},
-            onAsk: () {},
-            now: DateTime(2026, 9, 2, 10, 20),
-          ),
-        ),
-      );
     }
   });
 
@@ -577,6 +388,108 @@ void main() {
     );
   });
 
+  testWidgets('setups and tiles', (WidgetTester tester) async {
+    // **Edit Today's setups, with their tiles** (ADR-0195 §6): a number or
+    // one thing to do as a tile, two in a row side by side, a list to tick
+    // as rows - Student in both row colours, both themes and both widths,
+    // and at 200% where a pair stacks; Work and Learner; and the sheet,
+    // with Tile or Row beside each section on Today. *Just the day* is the
+    // `day-` shots above, unchanged.
+    // Under an Overlay and the widgets' localizations, as WidgetsApp and
+    // main.dart put the app: the sheet's list lifts a section into one and
+    // reads its screen-reader words from the other.
+    Widget today(String setup, {RowColour rows = RowColour.calm}) =>
+        Localizations(
+          locale: const Locale('en'),
+          delegates: const <LocalizationsDelegate<Object?>>[
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: Overlay(
+            initialEntries: <OverlayEntry>[
+              OverlayEntry(builder: (BuildContext _) => _today(setup, rows)),
+            ],
+          ),
+        );
+    // The first section a little under the top, as a reader scrolls to it.
+    Future<void> Function(WidgetTester) toSections(String first) =>
+        (WidgetTester t) async {
+          await Scrollable.ensureVisible(
+            t.element(find.text(first).last),
+            alignment: 0.08,
+          );
+          await t.pumpAndSettle();
+        };
+    Future<void> edit(WidgetTester t) async {
+      showGrown(
+        t.element(find.text('Edit Today')),
+        title: 'Edit Today',
+        body: (BuildContext _) => EditTodaySheet(
+          composition: CompositionView.parse(
+            compositionAnswer(setup: 'student', chosen: true),
+          ),
+          write: (String _, List<String> _, List<String> _) {},
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'today-student-${rows.name}',
+            child: today('student', rows: rows),
+            drive: toSections('Timetable'),
+          );
+        }
+      }
+      for (final String setup in <String>['work', 'learner']) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: false,
+          scale: 1.0,
+          name: 'today-$setup-pastel',
+          child: today(setup, rows: RowColour.pastel),
+          drive: toSections(setup == 'work' ? 'Due soon' : 'Review'),
+        );
+      }
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'today-student-calm',
+      child: today('student'),
+      drive: toSections('Timetable'),
+    );
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'edit-today',
+        child: today('student'),
+        drive: edit,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'edit-today',
+      child: today('student'),
+      drive: edit,
+    );
+  });
+
   testWidgets('work day', (WidgetTester tester) async {
     // **A working day** (ADR-0192), from the literal answer its tests read:
     // work hours 9 to 6 as a faint line, *Design review* by its name (the
@@ -693,52 +606,6 @@ void main() {
     }
   });
 
-  testWidgets('landscape', (WidgetTester tester) async {
-    // **The scene with everything in it** (ADR-0094): two paths, eight held,
-    // eleven learned, three slipping under a little mist, three only saved
-    // about, and this morning's four lanterns - a real core's answer for a
-    // scripted reader (`cargo run -p brain-wire --example landscape`).
-    final Map<String, dynamic> land = _fixture('landscape.json');
-    final CoreView view = CoreView(
-      today: TodayView.parse(jsonEncode(land['today'])),
-      scene: SceneView.parse(jsonEncode(land['scene'])),
-      exams: ExamStanding.parseAll(jsonEncode(land['exams'])),
-      nodes: MapNode.parseAll(jsonEncode(land['mapNodes'])),
-      roadmap: RoadmapView.parse('{}'),
-      ladder: const <LadderRung>[],
-      titles: const <String, String>{},
-      routine: RoutineView.parse('{}'),
-      kept: null,
-      checkIn: null,
-      outlook: null,
-      opCount: 40,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-    );
-    for (final Phone phone in phones) {
-      for (final bool dark in [false, true]) {
-        await _shoot(
-          tester,
-          phone: phone,
-          dark: dark,
-          scale: 1.0,
-          name: 'landscape',
-          child: Shell(
-            destinations: barFor(chosen: true, arriving: false),
-            build: (BuildContext context, Dest dest) => Today(
-              view: view,
-              onOpenMap: () {},
-              onReview: () {},
-              // The fixture's own day: Sat 26 Sep 2026, Autumn Equinox.
-              now: DateTime(2026, 9, 26),
-            ),
-          ),
-        );
-      }
-    }
-  });
-
   testWidgets('hours', (WidgetTester tester) async {
     // **The same reader's landscape at five hours of one day** (ADR-0095):
     // first light, the morning's golden hour, noon, sunset, night. The lights
@@ -847,13 +714,10 @@ void main() {
         name: 'today-day-one',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => Today(
-            view: view,
-            onOpenMap: () {},
-            onReview: () {},
-            // Day one's own instant, 4 Sep 2025, for the season (ADR-0092).
-            now: DateTime(2025, 9, 4),
-          ),
+          // The new Today on day one (ADR-0191, ADR-0195): the first steps,
+          // and Edit Today at the foot.
+          build: (BuildContext context, Dest dest) =>
+              YourDay(view: view, clock: () => DateTime(2025, 9, 4, 10)),
         ),
       );
       await _shoot(
@@ -1574,46 +1438,10 @@ void main() {
   testWidgets('dusk', (WidgetTester tester) async {
     // **The in-between theme** (ADR-0098), which no reader reaches by accident:
     // `Automatic` only ever lands on light or dark, so every one of these is a
-    // screen somebody chose. One of each kind of surface - the landscape, the
-    // map, a settings page, a lesson - rather than the whole camera a third
+    // screen somebody chose. One of each kind of surface - the map, a
+    // settings page, a lesson - rather than the whole camera a third
     // time; the palette is one set of tokens and these are the places it meets
     // something other than a panel of text.
-    final Map<String, dynamic> land = _fixture('landscape.json');
-    final CoreView scenic = CoreView(
-      today: TodayView.parse(jsonEncode(land['today'])),
-      scene: SceneView.parse(jsonEncode(land['scene'])),
-      exams: ExamStanding.parseAll(jsonEncode(land['exams'])),
-      nodes: MapNode.parseAll(jsonEncode(land['mapNodes'])),
-      roadmap: RoadmapView.parse('{}'),
-      ladder: const <LadderRung>[],
-      titles: const <String, String>{},
-      routine: RoutineView.parse('{}'),
-      kept: null,
-      checkIn: null,
-      outlook: null,
-      opCount: 40,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-    );
-    await _shoot(
-      tester,
-      phone: phones.first,
-      dark: true,
-      scale: 1.0,
-      name: 'landscape',
-      palette: Palette.dusk,
-      child: Shell(
-        destinations: barFor(chosen: true, arriving: false),
-        build: (BuildContext context, Dest dest) => Today(
-          view: scenic,
-          onOpenMap: () {},
-          onReview: () {},
-          now: DateTime(2026, 9, 26),
-        ),
-      ),
-    );
-
     final Territory world = _shippedWorld();
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView view = _weekView(
@@ -1726,11 +1554,9 @@ void main() {
               destinations: barFor(chosen: true, arriving: false),
               build: (BuildContext context, Dest dest) {
                 inner = context;
-                return Today(
+                return YourDay(
                   view: view,
-                  onOpenMap: () {},
-                  onReview: () {},
-                  now: DateTime(2026, 9, 2),
+                  clock: () => DateTime(2026, 9, 2, 10),
                 );
               },
             ),
@@ -1860,27 +1686,6 @@ void main() {
         scale: 1.0,
         name: 'path-two',
         child: PathScreen(view: two, onOpenAtlas: () {}),
-      );
-      // Today for the same reader: the lead path in the core's sentence, the
-      // tag on each Next row, and a review offered as a run.
-      await _shoot(
-        tester,
-        phone: phones.first,
-        dark: dark,
-        scale: 1.0,
-        name: 'today-two',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => Today(
-            view: two,
-            onOpenMap: () {},
-            onReview: () {},
-            // The week-in fixture's own day, for the season (ADR-0092).
-            now: DateTime(2026, 9, 2),
-          ),
-        ),
-        // No scroll: which path leads is said under the lead since
-        // ADR-0158, in the first screen; Next is off the default Today.
       );
       // The pause at the end of a run of three, reached by grading three.
       await _shoot(
@@ -2269,6 +2074,24 @@ List<MapNode> _fullSky(CoreView base) {
   }
   return nodes;
 }
+
+/// Today in [setup] with [rows], for the camera's setups and tiles.
+Widget _today(String setup, RowColour rows) => SettingsHost(
+  initial: Settings(rows: rows),
+  child: Shell(
+    destinations: barFor(chosen: true, arriving: false),
+    onAsk: (BuildContext _) {},
+    paper: const <Dest>{Dest.today},
+    build: (BuildContext context, Dest dest) => dest == Dest.today
+        ? YourDay(
+            view: dayView(
+              dayAnswer(getBackTo: getBackAnswer(), sections: setupDay(setup)),
+            ),
+            clock: () => dayNow,
+          )
+        : const SizedBox.shrink(),
+  ),
+);
 
 Future<void> _shoot(
   WidgetTester tester, {

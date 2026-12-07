@@ -558,17 +558,21 @@ char *brain_day_copy(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
  * items by title and address only, never a page's body. */
 char *brain_written(BrainHandle *handle, double now_ms);
 
-/* What Today draws and what the composer offers (ADR-0081), as JSON:
- * {bands, is_default, offerable}. Both lists are already filtered by what has
- * arrived, so a surface cannot draw a row for something it cannot have. */
+/* What Edit Today shows (ADR-0195), as JSON: {setup, said, chosen, changed,
+ * setups: [{key, name}], sections: [{key, name, about, on}]} - the sections
+ * switched on in the reader's order, then the rest. */
 char *brain_composition(BrainHandle *handle);
 
-/* Builds the TodayComposed op (ADR-0081). `bands` is a comma-separated list in
- * draw order from: noticed, missing, fading, asked, waiting, next, curiosity.
- * An empty string is a legal composition and is not the same as never having
- * chosen. */
-char *brain_today_composed_op(BrainHandle *handle, const char *op_id, double at_ms,
-                              const char *bands);
+/* Builds the reader's Edit Today (ADR-0195). `setup` is student, work,
+ * learner or just_the_day; `bands` a comma-separated list in draw order from:
+ * get_back_to, due_soon, timetable, review, goals, money, food_water,
+ * practice, come_back, notes, next. An empty string is a legal list. Refuses
+ * an unknown word, an old band and a band named twice. `tiles` is the
+ * comma-separated sections of `bands` drawn as tiles (empty: all rows);
+ * one not in `bands`, or named twice, is refused. */
+char *brain_today_set_op(BrainHandle *handle, const char *op_id, double at_ms,
+                         const char *setup, const char *bands,
+                         const char *tiles);
 
 /* Builds the AdaptingAllowed op (ADR-0056): false returns the plain plan -
  * no lead path, no pacing of new concepts, no sized runs. On with no op. */

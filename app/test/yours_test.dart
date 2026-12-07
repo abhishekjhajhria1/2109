@@ -15,12 +15,10 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/kit.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/card.dart';
 import 'package:constellation/sheets/yours.dart';
 import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -140,24 +138,6 @@ void main() {
     expect(find.text('A new topic'), findsOneWidget);
   });
 
-  testWidgets('a next step the reader has material on says so', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      MapTarget(
-        target: ValueNotifier<String?>(null),
-        child: Today(
-          view: _view(next: 'prob/bayes', counts: _counts),
-          onReview: () {},
-          onOpenMap: () {},
-        ),
-      ),
-    );
-    expect(find.text("Bayes' theorem"), findsOneWidget);
-    expect(find.textContaining('2 of yours on it'), findsOneWidget);
-  });
-
   testWidgets('a card cannot be kept until it has a question and an answer', (
     WidgetTester tester,
   ) async {
@@ -257,13 +237,6 @@ CoreView _view({String? yours, String? next, String counts = '{}'}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
-  // Off the default Today since ADR-0158; on here, as a reader would
-  // switch it on in What Today shows.
-  composition: const CompositionView(
-    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
-    isDefault: false,
-    offerable: <BandChoice>[],
-  ),
   sources: parseSourceCounts(counts),
   yours: yours == null ? const <OwnConcept>[] : OwnConcept.parseAll(yours),
 );

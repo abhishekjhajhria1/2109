@@ -299,6 +299,9 @@ pub struct Plan {
     /// The people to get back to (ADR-0194), the one who has waited longest
     /// first: Today's *Get back to* group, worded.
     pub get_back_to: Vec<crate::get_back::Row>,
+    /// Today's sections, in the reader's order (ADR-0195): only the wanted
+    /// ones, and only those with something to draw. Set by `Session`.
+    pub sections: Vec<crate::today::Section>,
 }
 
 /// One stretch of the reader's work hours that falls in the planned day
@@ -1229,6 +1232,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         due_soon: Vec::new(),
         work_hours: known.work_hours.clone(),
         get_back_to,
+        sections: Vec::new(),
     }
 }
 

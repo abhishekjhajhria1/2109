@@ -37,6 +37,32 @@ List<String> _strings(Map<String, dynamic> m, String key) =>
 /// draw; it is wrong for a title, because **an untitled note and a note titled
 /// with a space are different things** and only one of them should be drawn as
 /// "Untitled".
+/// A tile from the core, or null when there is none or it has no figure.
+DayTile? _tile(Object? raw) {
+  if (raw is! Map<String, dynamic> || _str(raw, 'figure').isEmpty) return null;
+  final Object? button = raw['button'];
+  return DayTile(
+    figure: _str(raw, 'figure'),
+    words: raw['words'] == true,
+    line: _maybe(raw, 'line'),
+    open: _str(raw, 'open'),
+    id: _maybe(raw, 'id'),
+    button: button is Map<String, dynamic> && _str(button, 'said').isNotEmpty
+        ? DayButton(
+            said: _str(button, 'said'),
+            plus: button['plus'] == true,
+            does: _str(button, 'does'),
+          )
+        : null,
+    progress: (raw['progress'] as num?)?.toInt(),
+    days: <bool>[
+      for (final Object? day in (raw['days'] as List?) ?? const <Object?>[])
+        day == true,
+    ],
+    fill: _maybe(raw, 'fill'),
+  );
+}
+
 String? _maybe(Map<String, dynamic> m, String key) {
   final Object? held = m[key];
   return held is String && held.trim().isNotEmpty ? held : null;
@@ -530,78 +556,259 @@ class ConnectorsView {
   };
 }
 
-/// One band the composer can offer.
-class BandChoice {
-  const BandChoice({required this.band, required this.wanted});
-
-  /// The core's own name for it, which is also what is sent back.
-  final String band;
-
-  /// Whether the reader currently wants it on Today.
-  final bool wanted;
-}
-
-/// What Today draws, and what the composer offers (ADR-0081).
-///
-/// **Both lists have already been filtered by what has arrived**, so nothing
-/// on this side decides whether a band may appear. A screen iterates [bands]
-/// in order and asks no questions — which is the rule that keeps the policy in
-/// the core where all three surfaces read the same one.
-class CompositionView {
-  const CompositionView({
-    required this.bands,
-    required this.isDefault,
-    required this.offerable,
+/// One setup Edit Today offers (ADR-0195): its wire key and its name.
+class SetupChoice {
+  const SetupChoice({
+    required this.key,
+    required this.name,
+    this.sections = const <String>[],
+    this.tiles = const <String>[],
   });
 
-  /// What a core that has never been asked answers, and what a screen draws
-  /// before the first reply arrives: the default Today, in its usual order.
+  /// What is sent back: `student`, `work`, `learner`, `just_the_day`.
+  final String key;
+
+  /// *Student*, *Just the day* - the core's words.
+  final String name;
+
+  /// The setup's own sections, in order: what a tap on it sends back. The
+  /// core's list, so the phone keeps no copy of a preset.
+  final List<String> sections;
+
+  /// Which of [sections] the setup draws as tiles, sent back with them.
+  final List<String> tiles;
+}
+
+/// One row of Edit Today: a section, the line saying what it is, and
+/// whether it is on.
+class SectionChoice {
+  const SectionChoice({
+    required this.key,
+    required this.name,
+    required this.about,
+    required this.on,
+    this.tile = false,
+  });
+
+  /// The core's word for it, which is also what is sent back.
+  final String key;
+
+  /// *Get back to*.
+  final String name;
+
+  /// *People you said you'd reply to*.
+  final String about;
+
+  /// Whether Today carries it.
+  final bool on;
+
+  /// Whether it draws as a tile (ADR-0195 §6): on Today, the reader's look;
+  /// off it, the look the core gives it once switched on.
+  final bool tile;
+}
+
+/// What Edit Today shows (ADR-0195): the setup in force, and all eleven
+/// sections, the ones on in the reader's order and the rest after them.
+///
+/// **Nothing on this side decides what Today draws** - that is
+/// `DayView.sections`, filled by the core. This is the list the reader
+/// edits, and every word of it is the core's.
+class CompositionView {
+  const CompositionView({
+    required this.setup,
+    required this.said,
+    required this.chosen,
+    required this.changed,
+    required this.setups,
+    required this.sections,
+  });
+
+  /// What a screen draws before the first reply: a reader who never chose,
+  /// with nothing to offer yet.
   static const CompositionView none = CompositionView(
-    // The core's `DEFAULT_BANDS` (ADR-0158): what to do now, and only that.
-    bands: <String>['noticed', 'missing', 'day', 'asked'],
-    isDefault: true,
-    offerable: <BandChoice>[],
+    setup: 'just_the_day',
+    said: '',
+    chosen: false,
+    changed: false,
+    setups: <SetupChoice>[],
+    sections: <SectionChoice>[],
   );
 
   static CompositionView parse(String json) {
     final Map<String, dynamic> m = _obj(json);
-    final List<BandChoice> offerable = <BandChoice>[];
-    final Object? rows = m['offerable'];
-    if (rows is List) {
-      for (final Object? row in rows) {
-        if (row is Map && row['band'] is String) {
-          offerable.add(
-            BandChoice(
-              band: row['band'] as String,
-              wanted: row['wanted'] == true,
-            ),
-          );
-        }
-      }
-    }
     return CompositionView(
-      bands: _strings(m, 'bands'),
-      isDefault: m['is_default'] == true,
-      offerable: offerable,
+      setup: _str(m, 'setup'),
+      said: _str(m, 'said'),
+      chosen: m['chosen'] == true,
+      changed: m['changed'] == true,
+      setups: <SetupChoice>[
+        for (final Object? row in (m['setups'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'key').isNotEmpty)
+            SetupChoice(
+              key: _str(row, 'key'),
+              name: _str(row, 'name'),
+              sections: _strings(row, 'sections'),
+              tiles: _strings(row, 'tiles'),
+            ),
+      ],
+      sections: <SectionChoice>[
+        for (final Object? row in (m['sections'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'key').isNotEmpty)
+            SectionChoice(
+              key: _str(row, 'key'),
+              name: _str(row, 'name'),
+              about: _str(row, 'about'),
+              on: row['on'] == true,
+              tile: row['tile'] == true,
+            ),
+      ],
     );
   }
 
-  /// What to draw, in order.
-  final List<String> bands;
+  /// The setup in force, as its key.
+  final String setup;
 
-  /// Whether the reader has never chosen. The composer says so in a line
-  /// rather than drawing switches that all happen to be on.
-  final bool isDefault;
+  /// *Student*, or *Student, changed*.
+  final String said;
 
-  /// Every band that has arrived, in one fixed order, with whether it is
-  /// wanted.
-  ///
-  /// Always sent — the composer needs no second call — and empty only on day
-  /// one, when nothing has arrived for anybody to choose between.
-  final List<BandChoice> offerable;
+  /// Whether the reader ever picked on the new Today. Until they do, the
+  /// setup follows what they said fills their days.
+  final bool chosen;
 
-  /// Whether a band should be drawn.
-  bool has(String band) => bands.contains(band);
+  /// Whether the sections differ from the setup's own.
+  final bool changed;
+
+  /// The four setups, in the order Edit Today shows them.
+  final List<SetupChoice> setups;
+
+  /// Every section, the ones on first in the reader's order.
+  final List<SectionChoice> sections;
+
+  /// The keys that are on, in order: what is sent back after a change.
+  List<String> get on => <String>[
+    for (final SectionChoice s in sections)
+      if (s.on) s.key,
+  ];
+
+  /// The keys on Today drawn as tiles, in order: sent back with [on].
+  List<String> get tiles => <String>[
+    for (final SectionChoice s in sections)
+      if (s.on && s.tile) s.key,
+  ];
+}
+
+/// One section Today draws (ADR-0195): a name and its lines, all the core's.
+///
+/// *Get back to* and *Due soon* have their own rows on [DayView]; their
+/// section carries no lines and only says where they go.
+///
+/// **A section the reader shows as a tile carries [tile]** (ADR-0195 §6),
+/// and is drawn as that tile alone; one shown as rows carries none. The
+/// look is the core's answer, never decided here.
+class DaySection {
+  const DaySection({
+    required this.key,
+    required this.name,
+    this.lines = const <DayLine>[],
+    this.tile,
+  });
+
+  /// The section's word: `money`, `due_soon`.
+  final String key;
+
+  /// *Money*.
+  final String name;
+
+  final List<DayLine> lines;
+
+  /// The tile, when the section is drawn as one.
+  final DayTile? tile;
+}
+
+/// A section drawn as one tile, as the core words it: the section's name,
+/// then [figure], then [line], and at most one [button].
+class DayTile {
+  const DayTile({
+    required this.figure,
+    required this.open,
+    this.words = false,
+    this.line,
+    this.id,
+    this.button,
+    this.progress,
+    this.days = const <bool>[],
+    this.fill,
+  });
+
+  /// *12 cards*, *₹240*, *4 of 8* - or a name: *Aman*, *Percentages*.
+  final String figure;
+
+  /// Whether [figure] is words: drawn smaller, on up to two lines.
+  final bool words;
+
+  /// The line under the figure.
+  final String? line;
+
+  /// What a tap on the tile opens, as [DayLine.open] does, plus
+  /// `get_back_to` and `due_soon`.
+  final String open;
+
+  /// Which one, where [open] names a thing.
+  final String? id;
+
+  final DayButton? button;
+
+  /// How far along, 0 to 100, drawn as a bar.
+  final int? progress;
+
+  /// The last seven days, oldest first, drawn as dots: Practice only.
+  final List<bool> days;
+
+  /// Its colour under Pastel rows (`study`, `personal`, ...).
+  final String? fill;
+}
+
+/// A tile's one button.
+class DayButton {
+  const DayButton({required this.said, required this.does, this.plus = false});
+
+  /// Its word, *Start* - or, for a plus, what a screen reader says.
+  final String said;
+
+  /// Drawn as a plus rather than its word.
+  final bool plus;
+
+  /// `open` - what the tile opens - or `glass`, which records a glass of
+  /// water at once.
+  final String does;
+}
+
+/// One line of a section, and what a tap on it opens.
+class DayLine {
+  const DayLine({
+    required this.title,
+    required this.open,
+    this.sub,
+    this.id,
+    this.action,
+  });
+
+  /// *₹240 spent today*.
+  final String title;
+
+  /// The quieter second line, or null.
+  final String? sub;
+
+  /// What a tap opens, as the core's word: `review`, `timetable`, `goals`,
+  /// `add_goal`, `money`, `food_water`, `skill`, `practice`, `come_back`,
+  /// `note`, `concept`.
+  final String open;
+
+  /// Which one, where [open] names a thing: a skill, a note, a concept.
+  final String? id;
+
+  /// A word for a button at the line's end, *Start*, or null.
+  final String? action;
 }
 
 class UsageView {
@@ -3369,6 +3576,7 @@ class DayView {
     this.earlier = const <Earlier>[],
     this.dueSoon = const <DueSoon>[],
     this.getBackTo = const <GetBack>[],
+    this.sections = const <DaySection>[],
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3490,8 +3698,35 @@ class DayView {
               fillWord: _maybe(row, 'fill_word'),
             ),
       ],
+      sections: <DaySection>[
+        for (final Object? row in (m['sections'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'key').isNotEmpty)
+            DaySection(
+              key: _str(row, 'key'),
+              name: _str(row, 'name'),
+              lines: <DayLine>[
+                for (final Object? line
+                    in (row['lines'] as List?) ?? const <Object?>[])
+                  if (line is Map<String, dynamic> &&
+                      _str(line, 'title').isNotEmpty)
+                    DayLine(
+                      title: _str(line, 'title'),
+                      sub: _maybe(line, 'sub'),
+                      open: _str(line, 'open'),
+                      id: _maybe(line, 'id'),
+                      action: _maybe(line, 'action'),
+                    ),
+              ],
+              tile: row['look'] == 'tile' ? _tile(row['tile']) : null,
+            ),
+      ],
     );
   }
+
+  /// The sections Today draws after the timeline, in the reader's order
+  /// (ADR-0195). **The core has already left out the empty ones and the
+  /// ones switched off**: a screen draws every one, and asks nothing.
+  final List<DaySection> sections;
 
   /// What is on now and what comes next, from each instant it changes
   /// (ADR-0191), in time order.

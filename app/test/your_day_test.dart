@@ -12,6 +12,10 @@ import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/paper/type.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/your_day.dart';
+import 'package:constellation/screens/day_tiles.dart';
+import 'package:constellation/sheets/due.dart' show DueSheet;
+import 'package:constellation/sheets/edit_today.dart' show EditTodaySheet;
+import 'package:constellation/sheets/get_back.dart' show GetBackSheet;
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
@@ -26,26 +30,30 @@ Future<List<(String, Map<String, Object?>)>> _pump(
   DateTime? at,
   String? day,
   RowColour rows = RowColour.calm,
+  RowSpacing spacing = RowSpacing.roomy,
   bool still = false,
   CoreView? view,
   VoidCallback? onReview,
+  Size size = const Size(390, 1400),
+  double scale = 1.0,
 }) async {
   final List<(String, Map<String, Object?>)> written =
       <(String, Map<String, Object?>)>[];
-  await tester.binding.setSurfaceSize(const Size(390, 1400));
+  await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(
-        size: const Size(390, 1400),
+        size: size,
         disableAnimations: still,
+        textScaler: TextScaler.linear(scale),
       ),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: SettingsHost(
           // Keyed by the setting: the host reads `initial` once.
-          key: ValueKey<RowColour>(rows),
-          initial: Settings(rows: rows),
+          key: ValueKey<(RowColour, RowSpacing)>((rows, spacing)),
+          initial: Settings(rows: rows, spacing: spacing),
           child: Chrome(
             palette: Palette.light,
             child: Shell(
@@ -727,6 +735,376 @@ void main() {
     ) async {
       await _pump(tester);
       expect(find.text('Get back to'), findsNothing);
+    });
+  });
+
+  group('Sections (ADR-0195)', () {
+    String withSections(List<Map<String, Object?>> sections) =>
+        dayAnswer(getBackTo: getBackAnswer(), sections: sections);
+
+    testWidgets('draws the core\'s sections in its order, and nothing it '
+        'left out', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        day: withSections(<Map<String, Object?>>[
+          section('money', 'Money', <Map<String, Object?>>[
+            sectionLine('₹240 spent today', 'money', sub: '₹1,120 this week'),
+          ]),
+          section('due_soon', 'Due soon'),
+          section('review', 'Review', <Map<String, Object?>>[
+            sectionLine('12 cards · about 6 min', 'review', action: 'Start'),
+          ]),
+        ]),
+      );
+      double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+      expect(find.text('₹240 spent today'), findsOneWidget);
+      expect(find.text('₹1,120 this week'), findsOneWidget);
+      expect(top('Money'), lessThan(top('Due soon')));
+      expect(top('Due soon'), lessThan(top('Review')));
+      expect(
+        top('Money'),
+        greaterThan(top('DBMS assignment')),
+        reason: 'after the timeline',
+      );
+      // The day holds three people to get back to, and the reader took the
+      // section off: neither its name nor its rows are drawn.
+      expect(find.text('Get back to'), findsNothing);
+      expect(find.text('Riya'), findsNothing);
+    });
+
+    testWidgets('with every section off, the timeline stands alone', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester, day: withSections(<Map<String, Object?>>[]));
+      expect(find.text('Due soon'), findsNothing);
+      expect(find.text('Get back to'), findsNothing);
+      expect(find.text('DBMS assignment'), findsOneWidget);
+      expect(find.text('Edit Today'), findsOneWidget, reason: 'the way back');
+    });
+
+    testWidgets('Start on the review line starts the review', (
+      WidgetTester tester,
+    ) async {
+      int started = 0;
+      await _pump(
+        tester,
+        onReview: () => started++,
+        day: withSections(<Map<String, Object?>>[
+          section('review', 'Review', <Map<String, Object?>>[
+            sectionLine('12 cards · about 6 min', 'review', action: 'Start'),
+          ]),
+        ]),
+      );
+      await tester.tap(find.text('Start').last);
+      await tester.pump();
+      expect(started, 1);
+      await tester.tap(find.text('12 cards · about 6 min'));
+      await tester.pump();
+      expect(started, 2, reason: 'the line does what its button does');
+    });
+
+    testWidgets('Edit Today stands at the foot, and a held name opens it', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester);
+      await tester.ensureVisible(find.text('Edit Today'));
+      await tester.tap(find.text('Edit Today'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditTodaySheet), findsOneWidget);
+      // Closed, then opened again from a section's name.
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditTodaySheet), findsNothing);
+      await tester.longPress(find.text('Due soon'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditTodaySheet), findsOneWidget);
+    });
+  });
+
+  group('Tiles (ADR-0195 §6)', () {
+    String withSections(List<Map<String, Object?>> sections) =>
+        dayAnswer(getBackTo: getBackAnswer(), sections: sections);
+
+    final Map<String, Object?> review = section(
+      'review',
+      'Review',
+      <Map<String, Object?>>[
+        sectionLine('12 cards · about 6 min', 'review', action: 'Start'),
+      ],
+      dayTile(
+        '12 cards',
+        'review',
+        line: 'About 6 min',
+        button: tileButton('Start'),
+        fill: 'study',
+      ),
+    );
+    final Map<String, Object?> water = section(
+      'food_water',
+      'Food and water',
+      <Map<String, Object?>>[sectionLine('2 glasses of water', 'food_water')],
+      dayTile(
+        '2 of 8',
+        'food_water',
+        line: 'glasses of water today',
+        progress: 25,
+        button: tileButton('Add a glass', plus: true, does: 'glass'),
+        fill: 'exercise',
+      ),
+    );
+    final Map<String, Object?> money = section(
+      'money',
+      'Money',
+      <Map<String, Object?>>[sectionLine('₹240 spent today', 'money')],
+      dayTile(
+        '₹240',
+        'money',
+        line: 'spent today',
+        button: tileButton('Add what you spent', plus: true),
+        fill: 'personal',
+      ),
+    );
+
+    testWidgets('two tiles in a row sit side by side, a third stands alone, '
+        'and a list stays rows', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        day: withSections(<Map<String, Object?>>[
+          review,
+          water,
+          money,
+          section('due_soon', 'Due soon'),
+        ]),
+      );
+      final Finder reviewTile = find.byKey(
+        const ValueKey<String>('tile-review'),
+      );
+      final Finder waterTile = find.byKey(
+        const ValueKey<String>('tile-food_water'),
+      );
+      final Finder moneyTile = find.byKey(const ValueKey<String>('tile-money'));
+      expect(find.byType(DayTileCard), findsNWidgets(3));
+      expect(
+        tester.getTopLeft(reviewTile).dy,
+        tester.getTopLeft(waterTile).dy,
+        reason: 'a pair shares a top',
+      );
+      expect(
+        tester.getSize(reviewTile).height,
+        tester.getSize(waterTile).height,
+        reason: 'and a height',
+      );
+      expect(tester.getTopLeft(waterTile).dx, greaterThan(150));
+      expect(
+        tester.getSize(moneyTile).width,
+        greaterThan(tester.getSize(reviewTile).width * 1.8),
+        reason: 'the lone tile takes the whole width',
+      );
+      expect(
+        tester.getTopLeft(moneyTile).dy,
+        greaterThan(tester.getBottomLeft(reviewTile).dy),
+      );
+      // Every word is the core's; a tile's lines are not drawn as rows too.
+      expect(find.text('12 cards'), findsOneWidget);
+      expect(find.text('About 6 min'), findsOneWidget);
+      expect(find.text('glasses of water today'), findsOneWidget);
+      expect(find.text('12 cards · about 6 min'), findsNothing);
+      expect(find.text('₹240 spent today'), findsNothing);
+      // Due soon is a list to tick, so its rows are the day's own.
+      expect(find.text('Lab report'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Due soon')).dy,
+        greaterThan(tester.getBottomLeft(moneyTile).dy),
+      );
+      expect(
+        tester.getSemantics(reviewTile),
+        matchesSemantics(
+          label: 'Review, 12 cards, About 6 min',
+          isButton: true,
+          hasTapAction: true,
+          hasLongPressAction: true,
+          onLongPressHint: 'Edit Today',
+          children: <Matcher>[
+            matchesSemantics(
+              label: 'Start',
+              isButton: true,
+              hasTapAction: true,
+            ),
+          ],
+        ),
+      );
+    });
+
+    testWidgets('a tap opens what the tile names; Start starts the review', (
+      WidgetTester tester,
+    ) async {
+      int started = 0;
+      await _pump(
+        tester,
+        onReview: () => started++,
+        day: withSections(<Map<String, Object?>>[review]),
+      );
+      await tester.tap(find.text('12 cards'));
+      await tester.pump();
+      expect(started, 1);
+      await tester.tap(find.bySemanticsLabel('Start').last);
+      await tester.pump();
+      expect(started, 2);
+    });
+
+    testWidgets('the plus on the water tile records a glass, nothing else', (
+      WidgetTester tester,
+    ) async {
+      final List<(String, Map<String, Object?>)> written = await _pump(
+        tester,
+        day: withSections(<Map<String, Object?>>[water]),
+      );
+      await tester.tap(find.bySemanticsLabel('Add a glass'));
+      await tester.pumpAndSettle();
+      expect(written.single.$1, 'water');
+      expect(written.single.$2, <String, Object?>{'glasses': 1});
+      expect(find.byType(EditTodaySheet), findsNothing);
+    });
+
+    testWidgets('the person on a Get back to tile, and the deadline on a Due '
+        'soon tile, open their own sheets', (WidgetTester tester) async {
+      await _pump(
+        tester,
+        day: withSections(<Map<String, Object?>>[
+          section(
+            'get_back_to',
+            'Get back to',
+            const <Map<String, Object?>>[],
+            dayTile(
+              'Aman',
+              'get_back_to',
+              words: true,
+              id: 't-aman',
+              line: 'and 1 more',
+              fill: 'personal',
+            ),
+          ),
+          section(
+            'due_soon',
+            'Due soon',
+            const <Map<String, Object?>>[],
+            dayTile(
+              'Lab report',
+              'due_soon',
+              words: true,
+              id: 't-lab',
+              line: 'Tomorrow, and 2 more',
+              fill: 'deadline',
+            ),
+          ),
+        ]),
+      );
+      await tester.tap(find.text('Aman'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<GetBackSheet>(find.byType(GetBackSheet)).item.task,
+        't-aman',
+      );
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lab report'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<DueSheet>(find.byType(DueSheet)).item.task, 't-lab');
+    });
+
+    testWidgets('a held tile opens Edit Today', (WidgetTester tester) async {
+      await _pump(tester, day: withSections(<Map<String, Object?>>[money]));
+      await tester.longPress(find.text('₹240'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EditTodaySheet), findsOneWidget);
+    });
+
+    testWidgets('at 200% on the narrowest phone a pair stacks, whole', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        size: const Size(360, 2400),
+        scale: 2.0,
+        day: withSections(<Map<String, Object?>>[review, water]),
+      );
+      expect(tester.takeException(), isNull);
+      final Finder reviewTile = find.byKey(
+        const ValueKey<String>('tile-review'),
+      );
+      final Finder waterTile = find.byKey(
+        const ValueKey<String>('tile-food_water'),
+      );
+      expect(
+        tester.getTopLeft(waterTile).dy,
+        greaterThan(tester.getBottomLeft(reviewTile).dy),
+        reason: 'each half would be under 150 at twice the size',
+      );
+      expect(
+        tester.getSize(reviewTile).width,
+        closeTo(360 - 2 * PaperSpace.fillInset, 0.5),
+      );
+    });
+
+    testWidgets('a figure that changes rolls up, and simply changes under '
+        'Reduce Motion', (WidgetTester tester) async {
+      String withGlasses(String figure) => withSections(<Map<String, Object?>>[
+        section(
+          'food_water',
+          'Food and water',
+          const <Map<String, Object?>>[],
+          dayTile(figure, 'food_water', fill: 'exercise'),
+        ),
+      ]);
+      await _pump(tester, day: withGlasses('2 glasses'));
+      await _pump(tester, day: withGlasses('3 glasses'));
+      await tester.pump(const Duration(milliseconds: 1));
+      expect(find.text('3 glasses'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('2 glasses'), findsNothing);
+
+      await _pump(tester, still: true, day: withGlasses('4 glasses'));
+      expect(find.byType(SlideTransition), findsNothing);
+      expect(find.text('4 glasses'), findsOneWidget);
+    });
+  });
+
+  group('Row spacing (ADR-0195 §5)', () {
+    test('Roomy is where everyone starts, and the choice survives a '
+        'restart', () {
+      expect(const Settings().spacing, RowSpacing.roomy);
+      expect(Settings.fromJson('{}').spacing, RowSpacing.roomy);
+      for (final RowSpacing r in RowSpacing.values) {
+        expect(
+          Settings.fromJson(Settings(spacing: r).toJson()).spacing,
+          r,
+          reason: '${r.label} survives a restart',
+        );
+      }
+    });
+
+    testWidgets('Compact packs the day closer, and no row drops under 48', (
+      WidgetTester tester,
+    ) async {
+      await _pump(tester);
+      final double roomy = tester.getTopLeft(find.text('Due soon')).dy;
+      await _pump(tester, spacing: RowSpacing.compact);
+      final double compact = tester.getTopLeft(find.text('Due soon')).dy;
+      expect(compact, lessThan(roomy), reason: 'the same day, closer');
+      for (final Element row in find.byType(PaperPress).evaluate()) {
+        final double h = row.size!.height;
+        if (h > 0) expect(h, greaterThanOrEqualTo(44));
+      }
+      for (final String title in <String>['Physics', 'DBMS assignment']) {
+        final Finder press = find
+            .ancestor(of: find.text(title), matching: find.byType(PaperPress))
+            .first;
+        expect(
+          tester.getSize(press).height,
+          greaterThanOrEqualTo(48),
+          reason: '$title keeps a finger\'s room',
+        );
+      }
     });
   });
 }

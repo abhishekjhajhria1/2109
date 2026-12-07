@@ -463,6 +463,17 @@ pub const STEPS: &[Step] = &[
                  app and when they wrote, never what they wrote - kept only on the \
                  reader's tap (ADR-0194)",
     },
+    Step {
+        from: 38,
+        to: 39,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Edit Today: nine new Band variants (get back to, due soon, timetable, \
+                 goals, money, food and water, practice, come back to, review), an \
+                 optional setup and the sections drawn as tiles on TodayComposed; an op \
+                 without a setup keeps its old meaning and shapes nothing on the new \
+                 Today (ADR-0195)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

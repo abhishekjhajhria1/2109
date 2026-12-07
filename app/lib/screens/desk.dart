@@ -31,7 +31,6 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/when.dart';
-import 'today.dart' show openResurfaced;
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
@@ -856,5 +855,14 @@ class _WantedRow extends StatelessWidget {
           ? writeNote(context, titled: title)
           : showConcept(context, concept),
     );
+  }
+}
+
+/// Opens what the core brought back: the note, or the kept page.
+void openResurfaced(BuildContext context, Resurfaced back) {
+  if (back.kind == 'note') {
+    showNote(context, back.id);
+  } else {
+    showKeptPage(context, capture: back.id, title: back.title);
   }
 }

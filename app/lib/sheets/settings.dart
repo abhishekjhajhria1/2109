@@ -68,7 +68,7 @@ import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
 import 'roadmaps.dart';
 import 'devices.dart';
-import 'compose.dart';
+import 'edit_today.dart' show showEditToday;
 import 'share.dart';
 import 'assistant.dart';
 import 'words.dart';
@@ -226,9 +226,18 @@ const List<(String, SettingsGroup, String)> settingsIndex =
       ('Adapting to you', SettingsGroup.learns, 'observing fit curve model'),
       ('Theme', SettingsGroup.look, 'dark light dusk night colour'),
       ('Row colour', SettingsGroup.look, 'calm pastel fill rows day colour'),
+      (
+        'Row spacing',
+        SettingsGroup.look,
+        'roomy compact dense tight rows spacing',
+      ),
       ('The sky', SettingsGroup.look, 'stars constellation stream'),
       ('How it speaks', SettingsGroup.look, 'tone plain warm roast voice'),
-      ('What Today shows', SettingsGroup.look, 'bands compose today'),
+      (
+        'Edit Today',
+        SettingsGroup.look,
+        'today sections setup student work learner customise order',
+      ),
       ('Words to listen for', SettingsGroup.ways, 'keywords transcript'),
       ('Quick Settings tile', SettingsGroup.ways, 'tile capture keep screen'),
       ('Phone assistant', SettingsGroup.ways, 'long press power assistant'),
@@ -526,6 +535,14 @@ class SettingsGroupBody extends StatelessWidget {
             child: RowColourPicker(),
           ),
           const SizedBox(height: 16),
+          // **Roomy or Compact** (ADR-0195 §5): how tightly Today is
+          // packed, a fact about this screen, so a setting and not an op.
+          const _Field(
+            label: 'Row spacing',
+            note: 'Compact fits more of a long day on the screen.',
+            child: RowSpacingPicker(),
+          ),
+          const SizedBox(height: 16),
           const _Field(
             label: 'Background',
             // The pictures say what each is (ADR-0179); the note keeps only
@@ -548,9 +565,8 @@ class SettingsGroupBody extends StatelessWidget {
             child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
           ),
           const SizedBox(height: 16),
-          // **What Today shows, chosen by the reader** (ADR-0081). Here
-          // rather than on Today itself: a control that reshapes a screen does
-          // not belong on that screen.
+          // **What Today shows, chosen by the reader** (ADR-0195). On Today
+          // too, at its foot; here because Settings is where people look.
           _Composition(composition: view.composition),
         ],
         // **How something made elsewhere gets in here**: the words to listen
@@ -1547,16 +1563,9 @@ class _Refused extends StatelessWidget {
   );
 }
 
-/// The way into the composer (ADR-0081).
-///
-/// One row, because the choosing is a sheet's worth of rows and putting them
-/// inline here would make *Look and voice* the longest section on a screen
-/// that is already long.
-///
-/// **The subtitle is a fact, not a score.** It says whether the reader has
-/// changed anything and how much is hidden; it is not a fraction, nothing
-/// counts up, and having hidden nothing is not drawn as better than having
-/// hidden something.
+/// The way into Edit Today (ADR-0195) from here as well as from Today's
+/// foot: a reader looking for how to change Today looks in Settings first.
+/// The subtitle is the core's: *Student*, or *Student, changed*.
 class _Composition extends StatelessWidget {
   const _Composition({required this.composition});
 
@@ -1567,26 +1576,12 @@ class _Composition extends StatelessWidget {
     children: <Widget>[
       AppRow(
         flat: true,
-        title: 'What Today shows',
-        subtitle: _said(composition),
-        onTap: () => showCompose(context),
+        title: 'Edit Today',
+        subtitle: composition.said.isEmpty ? null : composition.said,
+        onTap: () => showEditToday(context),
       ),
     ],
   );
-
-  static String _said(CompositionView c) {
-    if (c.isDefault) return 'Everything, in the order it was designed in';
-
-    final int hidden = c.offerable.where((BandChoice b) => !b.wanted).length;
-    return switch (hidden) {
-      // Chosen, and they chose all of it. Not the same as never having chosen
-      // - the log keeps both - but the same screen, so it says the same thing
-      // without the word "default", which would be untrue here.
-      0 => 'Everything',
-      1 => 'One section hidden',
-      _ => '$hidden sections hidden',
-    };
-  }
 }
 
 /// One day of the week, on or off: the routine's days here, and the days of

@@ -12,10 +12,8 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/core/when.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/sheets/tasks.dart';
 import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -115,43 +113,6 @@ void main() {
     });
   });
 
-  group('the band on Today', () {
-    testWidgets('draws every block the core planned, worded as sent', (
-      WidgetTester tester,
-    ) async {
-      await _pump(
-        tester,
-        _view(day: DayView.parse(_day), tasks: TasksView.parse(_tasks)),
-      );
-
-      expect(find.text('Your day'), findsOneWidget);
-      expect(
-        find.text('A short night, so a lighter day: 36 minutes of study.'),
-        findsOneWidget,
-      );
-      expect(find.text('Hand in the essay'), findsOneWidget);
-      expect(
-        find.textContaining('Task · 30 min'),
-        findsOneWidget,
-        reason: 'the kind and the length',
-      );
-      expect(
-        find.textContaining('Due today'),
-        findsOneWidget,
-        reason: 'and the core’s reason, under them (ADR-0158)',
-      );
-      expect(find.text('Things to do'), findsOneWidget, reason: 'the door');
-    });
-
-    testWidgets('is absent with no plan and nothing on the list', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _view());
-      expect(find.text('Things to do'), findsNothing);
-      expect(find.text('Your day'), findsNothing);
-    });
-  });
-
   group('the list of things to do', () {
     testWidgets('lists what is open, and never counts what is done', (
       WidgetTester tester,
@@ -176,32 +137,6 @@ void main() {
 String _doneRow() =>
     '{"task":"task-lab","title":"Booked the lab","due_ms":null,"planned_ms":null,"minutes":null,"concept":null,"note":null,"note_title":null,"line":null,"done":true,"made_ms":1788300000000}';
 
-Future<void> _pump(WidgetTester tester, CoreView view) async {
-  tester.view
-    ..physicalSize = const Size(412, 2000)
-    ..devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-
-  final ValueNotifier<String?> channel = ValueNotifier<String?>(null);
-  addTearDown(channel.dispose);
-
-  await tester.pumpWidget(
-    Directionality(
-      textDirection: TextDirection.ltr,
-      child: Chrome(
-        palette: Palette.dark,
-        child: SettingsHost(
-          child: MapTarget(
-            target: channel,
-            child: Today(view: view, onOpenMap: _noop, onReview: _noop),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pump();
-}
-
 Future<void> _pumpSheet(WidgetTester tester, Widget sheet) async {
   tester.view
     ..physicalSize = const Size(412, 2000)
@@ -218,8 +153,6 @@ Future<void> _pumpSheet(WidgetTester tester, Widget sheet) async {
   );
   await tester.pump();
 }
-
-void _noop() {}
 
 CoreView _view({
   DayView day = DayView.none,

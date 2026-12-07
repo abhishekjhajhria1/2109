@@ -21,14 +21,11 @@ import 'package:constellation/core/rest.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/add_row.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/sheets/settings.dart';
 import 'package:constellation/sheets/capture.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
-import 'package:constellation/shell/target.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,121 +35,6 @@ import 'fonts.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   loadShippedFonts();
-
-  group('the Add row (ADR-0177)', () {
-    testWidgets('four labelled ways in on a day with nothing due', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _TodayUnder(view: _view(due: 0)));
-
-      // One tap from launch, on the screen the app opens on, each saying
-      // what it is - the round key that said nothing is gone.
-      for (final String word in <String>[
-        'Note',
-        'Reminder',
-        'Photo',
-        'Speak',
-      ]) {
-        expect(find.text(word), findsOneWidget, reason: word);
-      }
-      expect(_key, findsNothing);
-      expect(find.text('Begin review'), findsNothing);
-      expect(find.text('Nothing due.'), findsOneWidget);
-    });
-
-    testWidgets('and on a day with a queue, beside the review', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _TodayUnder(view: _view(due: 10)));
-
-      expect(find.bySemanticsLabel('Write a note'), findsOneWidget);
-      expect(find.text('Begin review'), findsOneWidget);
-    });
-
-    testWidgets('the four are one row, the same size, at least 64 tall', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _TodayUnder(view: _view(due: 0)));
-      final List<Rect> keys = <Rect>[
-        for (final String spoken in <String>[
-          'Write a note',
-          'Add a reminder or a thing to do',
-          'Keep the words in a photo',
-          'Say something to keep',
-        ])
-          tester.getRect(find.bySemanticsLabel(spoken)),
-      ];
-      for (final Rect key in keys) {
-        expect(key.top, keys.first.top, reason: 'one row on a phone');
-        expect(key.size, keys.first.size);
-        expect(key.height, greaterThanOrEqualTo(64));
-      }
-    });
-
-    testWidgets('at 200% on a small phone, two by two, never cut', (
-      WidgetTester tester,
-    ) async {
-      tester.view
-        ..physicalSize = const Size(360, 780)
-        ..devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(
-            size: Size(360, 780),
-            textScaler: TextScaler.linear(2),
-          ),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: SettingsHost(
-              child: Chrome(
-                palette: Palette.light,
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: AddRow(
-                      ways: <AddWay>[
-                        for (final AddWay way in addWays)
-                          AddWay(way.label, way.glyph, way.spoken, (_) {}),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      final double note = tester.getTopLeft(find.text('Note')).dy;
-      final double photo = tester.getTopLeft(find.text('Photo')).dy;
-      expect(photo, greaterThan(note), reason: 'a second row');
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('a tap opens what the button names', (
-      WidgetTester tester,
-    ) async {
-      final List<String> opened = <String>[];
-      await _pump(
-        tester,
-        AddRow(
-          ways: <AddWay>[
-            for (final AddWay way in addWays)
-              AddWay(
-                way.label,
-                way.glyph,
-                way.spoken,
-                (_) => opened.add(way.label),
-              ),
-          ],
-        ),
-      );
-      await tester.tap(find.text('Reminder'));
-      await tester.tap(find.text('Speak'));
-      await tester.pump();
-      expect(opened, <String>['Reminder', 'Speak']);
-    });
-  });
 
   group('the sheet', () {
     testWidgets('three ways in, and speaking leads', (
@@ -417,10 +299,6 @@ void main() {
   });
 }
 
-/// The capture key, found the way a screen reader finds it — a glyph on its own
-/// says nothing, so the label is the contract.
-final Finder _key = find.bySemanticsLabel('Capture something');
-
 const Map<String, bool> _sleepOn = <String, bool>{'sleep': true};
 
 CoreView _view({
@@ -453,19 +331,6 @@ CoreView _view({
   wanted: const <String>[],
   signals: signals,
 );
-
-/// Today, with the map-target channel it expects above it.
-class _TodayUnder extends StatelessWidget {
-  const _TodayUnder({required this.view});
-
-  final CoreView view;
-
-  @override
-  Widget build(BuildContext context) => MapTarget(
-    target: ValueNotifier<String?>(null),
-    child: Today(view: view, onReview: () {}, onOpenMap: () {}),
-  );
-}
 
 /// The capture sheet, told what the phone holds rather than asking it.
 class _SheetUnder extends StatelessWidget {

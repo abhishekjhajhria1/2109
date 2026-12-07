@@ -115,7 +115,13 @@ void main() {
       await walk.tap('Log it');
       expect(find.text("Logged in this week's spending."), findsOneWidget);
       await walk.ask('how much did I spend this week');
+      // Ask answers in its thread; and Today, behind it, carries the day's
+      // spend in its Money tile, because a student's Today has one and a
+      // number is a tile until the reader says otherwise (ADR-0195 §6).
       expect(find.text('₹120 spent this week.'), findsOneWidget);
+      expect(find.text('₹120'), findsOneWidget);
+      expect(find.text('spent today'), findsOneWidget);
+      expect(find.text('₹120 spent today'), findsNothing, reason: 'not rows');
       expect(find.text('Most on food: ₹120.'), findsOneWidget);
 
       // **Food and water, said** (ADR-0171): offered, logged on the tap,

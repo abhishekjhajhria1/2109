@@ -42,7 +42,7 @@ import 'answers.dart' show TaskReply;
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 38;
+const int expectedSchema = 39;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -210,6 +210,27 @@ typedef _ThreeTextAtD =
       Pointer<Utf8>,
       Pointer<Utf8>,
       double,
+    );
+
+/// `(handle, op_id, at_ms, a, b, c)` — an op built from three texts: Edit
+/// Today's setup, sections and tiles. ADR-0195.
+typedef _ThreeTextOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _ThreeTextOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
     );
 
 /// `(handle, op_id, at_ms, card, concept, prompt, answer)` — a card.
@@ -1787,12 +1808,13 @@ class Brain {
     }
   }
 
-  /// What Today draws and what the composer offers (ADR-0081), as JSON:
-  /// `{bands, is_default, offerable}`.
+  /// What Edit Today shows (ADR-0195), as JSON: `{setup, said, chosen,
+  /// changed, setups: [{key, name, sections}], sections: [{key, name, about,
+  /// on}]}`.
   ///
-  /// **Both lists are already filtered by what has arrived**, so a screen
-  /// iterates them and asks no questions. There is no list of what you cannot
-  /// have, so the surface cannot draw one by mistake.
+  /// Every section is listed, the ones on first in the reader's order, so a
+  /// screen iterates and asks no questions. What Today *draws* is the day's
+  /// own `sections`, never this.
   String composition() => _plain('brain_composition');
 
   /// Which connectors are open (ADR-0089), as JSON: `{studied, notes}`.
@@ -1854,13 +1876,32 @@ class Brain {
   String lendSeal(String secretHex, String nonceHex, String copy) =>
       _threeText('brain_lend_seal', secretHex, nonceHex, copy);
 
-  /// Records the bands the reader wants on Today, in draw order.
+  /// Records the shape of Today (ADR-0195): a setup, and the sections the
+  /// reader wants after the timeline, in order.
   ///
-  /// The whole composition every time — a later op supersedes entirely, the
-  /// way a routine does. An empty list is legal and means the lead and the
-  /// capture key and nothing else; it is not the same as never having chosen.
-  void composeToday(List<String> bands, DateTime at) {
-    append(_buildOp('brain_today_composed_op', bands.join(','), at));
+  /// The whole list every time - a later op supersedes entirely. A tap on a
+  /// setup sends that setup's own sections; a switch or a drag sends the
+  /// list again with the same setup. An empty list is legal: the timeline
+  /// and nothing after it, which is not the same as never having chosen.
+  ///
+  /// [tiles] are the sections drawn as tiles (ADR-0195 §6), each also in
+  /// [sections]: the core's own looks, handed back, so this side decides
+  /// none of them.
+  void setToday(
+    String setup,
+    List<String> sections,
+    List<String> tiles,
+    DateTime at,
+  ) {
+    append(
+      _threeTextOp(
+        'brain_today_set_op',
+        setup,
+        sections.join(','),
+        tiles.join(','),
+        at,
+      ),
+    );
   }
 
   /// Chooses an exam, and appends it.
@@ -3956,6 +3997,31 @@ class Brain {
       calloc.free(opId);
       calloc.free(first);
       calloc.free(second);
+    }
+  }
+
+  String _threeTextOp(String name, String a, String b, String c, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    final Pointer<Utf8> third = c.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_ThreeTextOpC, _ThreeTextOpD>(name)(
+          _handle,
+          opId,
+          at.millisecondsSinceEpoch.toDouble(),
+          first,
+          second,
+          third,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(first);
+      calloc.free(second);
+      calloc.free(third);
     }
   }
 

@@ -37,9 +37,27 @@ const Map<String, Set<String>> _interface = <String, Set<String>>{
     '…, mark as done',
     // The fold, for a screen reader.
     'Earlier: …. Show them',
-    // The people to get back to (ADR-0194), a section's name as drawn.
-    'Get back to',
   },
+  // Edit Today (ADR-0195): the setups, the sections and every line under
+  // them are the core's; these are the sheet's own few.
+  'lib/sheets/edit_today.dart': <String>{
+    'Back to the setup',
+    'Not on Today',
+    'After the day, in this order. Tap Tile or Row to change how one '
+        'looks. The day itself and Needs you always stay.',
+    'Nothing after the day. Tick a section below to add it.',
+    // What a tap does, for a screen reader.
+    'take it off Today',
+    'add it to Today',
+    // The Tile or Row word (ADR-0195 §6), for a screen reader: the
+    // section's name, then its look, then what a tap turns it into.
+    '… shows as a tile',
+    '… shows as rows',
+    'show it as rows',
+    'show it as a tile',
+  },
+  // Today's tiles (ADR-0195 §6): every word on a tile is the core's.
+  'lib/screens/day_tiles.dart': <String>{},
   'lib/screens/your_week.dart': <String>{},
   'lib/sheets/block.dart': <String>{'I was there', 'Open your list'},
   // A deadline's sheet (feat-deadlines): every line on it is the core's.

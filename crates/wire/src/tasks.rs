@@ -426,6 +426,44 @@ fn day_dto(plan: &Plan, now: Now) -> DayDto {
                 untick: e.mark == brain_core::day::Mark::Done && e.block.task.is_some(),
             })
             .collect(),
+        sections: plan
+            .sections
+            .iter()
+            .map(|section| SectionDto {
+                key: crate::name_of(section.band),
+                name: section.name,
+                look: section.look.word(),
+                tile: (section.look == brain_core::today::Look::Tile).then(|| {
+                    let tile = &section.tile;
+                    TileDto {
+                        figure: tile.figure.clone(),
+                        words: tile.words,
+                        line: tile.line.clone(),
+                        open: tile.open.word(),
+                        id: tile.open.id().map(str::to_owned),
+                        button: tile.button.map(|b| ButtonDto {
+                            said: b.said,
+                            plus: b.plus,
+                            does: b.does.word(),
+                        }),
+                        progress: tile.progress,
+                        days: tile.days.clone(),
+                        fill: tile.fill.name(),
+                    }
+                }),
+                lines: section
+                    .lines
+                    .iter()
+                    .map(|line| LineDto {
+                        title: line.title.clone(),
+                        sub: line.sub.clone(),
+                        open: line.open.word(),
+                        id: line.open.id().map(str::to_owned),
+                        action: line.action,
+                    })
+                    .collect(),
+            })
+            .collect(),
         nudges: plan
             .nudges
             .iter()
@@ -576,6 +614,67 @@ struct DayDto {
     /// `mark` (`done`, `marked`, `asked` - *"Did you go?"* - or `passed`) and
     /// `untick`, whether a tick on it can be taken back.
     earlier: Vec<EarlierDto>,
+    /// Today's sections in the reader's order (ADR-0195): `[{key, name,
+    /// lines: [{title, sub, open, id, action}]}]`. Only the wanted ones with
+    /// something to draw, so a surface draws each as it comes and decides
+    /// nothing. `get_back_to` and `due_soon` carry no lines: their rows are
+    /// `get_back_to` and `due_soon` above. `open` says what a tap opens
+    /// (`review`, `timetable`, `goals`, `money`, `food_water`, `skill`,
+    /// `practice`, `come_back`, `note`, `concept`), with `id` for a skill, a
+    /// note or a concept; `action` is a button's word, *"Start"*, or null.
+    /// `look` is `rows` or `tile` (ADR-0195 §6): a section that is a tile
+    /// carries `tile` and is drawn as that alone; one that is rows carries
+    /// no tile. A tile also opens `get_back_to` or `due_soon`, with the task
+    /// as `id` (none for the exam).
+    sections: Vec<SectionDto>,
+}
+
+/// One of Today's sections.
+#[derive(Serialize)]
+struct SectionDto {
+    key: &'static str,
+    name: &'static str,
+    look: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tile: Option<TileDto>,
+    lines: Vec<LineDto>,
+}
+
+/// A section drawn as one tile: its name (the section's), then `figure` -
+/// smaller and on up to two lines when `words` - then `line`, and at most
+/// one button. `progress` (0-100) draws a bar; `days`, oldest first, draws
+/// seven dots; `fill` is its colour under Pastel rows.
+#[derive(Serialize)]
+struct TileDto {
+    figure: String,
+    words: bool,
+    line: Option<String>,
+    open: &'static str,
+    id: Option<String>,
+    button: Option<ButtonDto>,
+    progress: Option<u8>,
+    days: Vec<bool>,
+    fill: &'static str,
+}
+
+/// A tile's one button: `said` is its word (or, with `plus`, what a screen
+/// reader says for the plus); `does` is `open` - what the tile opens - or
+/// `glass`, which records a glass of water at once.
+#[derive(Serialize)]
+struct ButtonDto {
+    said: &'static str,
+    plus: bool,
+    does: &'static str,
+}
+
+/// One line of a section.
+#[derive(Serialize)]
+struct LineDto {
+    title: String,
+    sub: Option<String>,
+    open: &'static str,
+    id: Option<String>,
+    action: Option<&'static str>,
 }
 
 /// One sentence, and when it starts to hold.

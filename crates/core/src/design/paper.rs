@@ -295,6 +295,11 @@ pub mod size {
     pub const PROMPT: f64 = 26.0;
     /// A card's answer.
     pub const ANSWER: f64 = 34.0;
+    /// A tile's figure on Today (ADR-0195 §6): *12 cards*, *₹240*.
+    pub const FIGURE: f64 = 26.0;
+    /// A tile's figure when it is words - a name, a title - which may take
+    /// two lines.
+    pub const FIGURE_WORDS: f64 = 19.0;
 }
 
 /// Space, in logical pixels.
@@ -336,6 +341,29 @@ pub mod space {
     pub const BAR: f64 = 64.0;
     /// The page left showing above a tall sheet.
     pub const SHEET_GAP: f64 = 56.0;
+    /// A Today row's padding above and below its words, Roomy (ADR-0195).
+    pub const ROW_PAD: f64 = 14.0;
+    /// The same, Compact: the rows of a long day closer together.
+    pub const ROW_PAD_COMPACT: f64 = 8.0;
+    /// A Today row's least height, Roomy.
+    pub const ROW_MIN: f64 = 56.0;
+    /// The same, Compact. Never under 48, the least a finger is given.
+    pub const ROW_MIN_COMPACT: f64 = 48.0;
+    /// Above a section's name on Today, Roomy.
+    pub const SECTION_GAP: f64 = 24.0;
+    /// The same, Compact.
+    pub const SECTION_GAP_COMPACT: f64 = 16.0;
+    /// Between two tiles side by side, and between a tile and the next
+    /// (ADR-0195 §6). A tile stands [`FILL_INSET`] from the screen's edge, as
+    /// a Pastel fill does, so the two line up.
+    pub const TILE_GAP: f64 = 10.0;
+    /// A tile's padding around its words.
+    pub const TILE_PAD: f64 = 14.0;
+    /// A tile's least width, at 100% text: where two would be narrower than
+    /// this times the reader's text size, each stands alone, full width.
+    pub const TILE_MIN: f64 = 150.0;
+    /// A tile's least height beside another, so a pair lines up.
+    pub const TILE_HEIGHT: f64 = 118.0;
 }
 
 /// Corner radii, by role.
@@ -352,4 +380,6 @@ pub mod radius {
     pub const PRESS: f64 = 12.0;
     /// A review card.
     pub const CARD: f64 = 24.0;
+    /// A tile on Today.
+    pub const TILE: f64 = 22.0;
 }

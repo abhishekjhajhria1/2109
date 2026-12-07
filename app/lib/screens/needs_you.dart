@@ -20,20 +20,28 @@ library;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/brain.dart';
 import '../core/messages.dart';
 import '../core/view.dart';
 import '../design/atmosphere.dart';
 import '../design/glyph.dart';
 import '../design/hue.dart';
+import '../design/instrument.dart' show Ledger, SectionLabel;
 import '../design/kit.dart';
+import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
+import '../sheets/look_back.dart' show showLookBack;
+import '../sheets/settings.dart' show SettingsGroup, showSettings;
+import '../sheets/ward.dart' show kindSaid;
+import '../sheets/week.dart' show showWeek;
 import '../shell/sheet.dart';
+import '../shell/shell.dart' show ShellScope;
 import 'can_wait.dart';
+import 'desk.dart' show openResurfaced;
 import 'ready.dart';
-import 'today.dart' show WardCard;
 import 'today_life.dart';
 import 'watching.dart';
 import 'while_busy.dart';
@@ -169,4 +177,146 @@ class NeedsYouSheet extends StatelessWidget {
       );
     });
   }
+}
+
+/// Ward (ADR-0138): only what it has to offer now. In *Needs you* since
+/// ADR-0184.
+///
+/// **Absent beats empty.** Set up, in the morning and the afternoon, with
+/// nothing paused, this draws nothing - the day below is the brief.
+class WardCard extends StatelessWidget {
+  const WardCard({
+    super.key,
+    required this.ward,
+    this.back,
+    this.week = WeekView.none,
+  });
+
+  /// How many things this card offers - the rows *Needs you* counts
+  /// (ADR-0184). The week's offer and its *Not now* are one thing.
+  static int count(
+    WardView ward, {
+    Resurfaced? back,
+    WeekView week = WeekView.none,
+  }) =>
+      (back != null ? 1 : 0) +
+      (ward.setting == null && ward.hello.isNotEmpty ? 1 : 0) +
+      (week.offer ? 1 : 0) +
+      (week.due ? 1 : 0) +
+      (ward.part == 'evening' && ward.setting != null ? 1 : 0) +
+      ward.paused.length;
+
+  final WardView ward;
+
+  /// The week, offered all of its review day (ADR-0131).
+  final WeekView week;
+
+  /// One of the reader's own things, back when it matters (ADR-0130).
+  final Resurfaced? back;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool meet = ward.setting == null && ward.hello.isNotEmpty;
+    final bool evening = ward.part == 'evening' && ward.setting != null;
+    final Resurfaced? back = this.back;
+    final bool weekly = week.due;
+    final bool offerWeek = week.offer;
+    if (!meet &&
+        !evening &&
+        !weekly &&
+        !offerWeek &&
+        ward.paused.isEmpty &&
+        back == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: M.blockGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SectionLabel(ward.name),
+          Ledger(
+            children: <Widget>[
+              if (back != null)
+                AppRow(
+                  flat: true,
+                  title: back.title,
+                  subtitle: 'Back to this · ${back.why}',
+                  subtitleLines: 2,
+                  onTap: () => openResurfaced(context, back),
+                ),
+              if (meet)
+                AppRow(
+                  flat: true,
+                  title: 'A brief each morning, a look back each evening',
+                  subtitle: '${ward.name} says nothing until you choose when',
+                  subtitleLines: 2,
+                  onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+              // **Offered once**, after two weeks of use (ADR-0131): either
+              // answer is remembered and the row does not come back.
+              if (offerWeek) ...<Widget>[
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'A quiet look back at your week',
+                  subtitle:
+                      'Each ${week.day}: what you kept, did and practised, by '
+                      'name. Tap to turn it on',
+                  subtitleLines: 2,
+                  onTap: () => _answerWeek(context, true),
+                ),
+                AppRow(
+                  flat: true,
+                  chevron: false,
+                  title: 'Not now',
+                  subtitle: 'It stays in Settings if you want it later',
+                  onTap: () => _answerWeek(context, false),
+                ),
+              ],
+              if (weekly)
+                AppRow(
+                  flat: true,
+                  leading: HueTile(hue: Hue.cyan, glyph: Glyphs.bars),
+                  title: 'Look back at your week',
+                  subtitle: week.said,
+                  subtitleLines: 2,
+                  onTap: () => showWeek(context),
+                ),
+              if (evening)
+                AppRow(
+                  flat: true,
+                  leading: HueTile(hue: Hue.indigo, glyph: Glyphs.moon),
+                  title: 'Look back at today',
+                  subtitle: ward.lookBack.said,
+                  subtitleLines: 2,
+                  onTap: () => showLookBack(context),
+                ),
+              for (final String kind in ward.paused)
+                AppRow(
+                  flat: true,
+                  title: '${kindSaid[kind] ?? kind} stopped',
+                  subtitle:
+                      'The last five went unopened. Start it again in '
+                      'Settings',
+                  subtitleLines: 2,
+                  onTap: () => showSettings(context, at: SettingsGroup.butler),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The reader's answer to the week's one offer (ADR-0131).
+void _answerWeek(BuildContext context, bool on) {
+  final DateTime now = DateTime.now();
+  CoreHost.actOn(context).act(
+    (Brain brain) => on
+        ? brain.enableFeature('weekly_review', now)
+        : brain.dismissFeature('weekly_review', now),
+  );
+  if (on) ShellScope.of(context).say?.call('Your week is on.');
 }

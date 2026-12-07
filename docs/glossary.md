@@ -102,6 +102,32 @@ alone: every row says its kind in words (I-35). Not the **background**
 (ADR-0161), whose own *Calm* is a different thing: the background is what
 stands behind the old look's pages, and the new look has none.
 
+**Setup** *(ADR-0195)*
+One of four starting shapes for Today - **Student**, **Work**, **Learner**,
+**Just the day** - each a list of sections in order, with its own tiles. A
+preset, not an op of its own: a tap on one writes `TodayComposed` with its
+list and its `setup`. Until the reader picks, the setup follows what fills
+their days (ADR-0185). *"Student, changed"* once the list or a look differs.
+Not a **mode** (ADR-0145), which changes what the phone does for a while.
+
+**Section** *(ADR-0195)*
+A part of Today under the timeline that the reader switches on in Edit
+Today: Get back to, Due soon, Timetable, Review, Goals, Money, Food and
+water, Practice, Come back to, Notes, Next. In code a `Band` (the old word,
+kept because the op stores it). The core fills each one and leaves out the
+empty ones; the date, the sentence, Day | Week, the timeline and Needs you
+are never sections and never switch off. Not a **block** (a row of the
+day's plan).
+
+**Tile** *(ADR-0195 §6)*
+A section drawn like a home-screen widget, on Today: its name, one figure,
+a line, at most one button (*Start*, or a plus). A number or one thing to
+do is a tile by default; a list to tick is **rows**. The reader turns any
+section either way with *Tile* or *Row* in Edit Today, recorded in the same
+op as the list (`TodayComposed.tiles`). Every word on a tile is the core's.
+Not a **widget** (on the phone's home screen, outside the app) - though
+the two show the same figure for the same section.
+
 **The new look** / **Paper** *(ADR-0191)*
 The October look made better, chosen on 5 Dec 2026: one sentence per screen
 in Bricolage, everything else in IBM Plex Sans, no colour but the **row
