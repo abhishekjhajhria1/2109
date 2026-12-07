@@ -400,6 +400,15 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**Deadline** *(feat-deadlines, ADR-0193)*
+A task's `due` - when it must be done by - and nothing else: there is no
+deadline op. A `due` at 23:59 local means *by the end of the day* and has no
+time of its own (`life::due_minute`). **Not the reminder**: that is the
+task's `planned`, the reader's own ring. A deadline with no `planned` gets
+two rings the core derives - the evening before, in free time, and the
+morning of - and none of them is recorded. Today's **Due soon** is the week
+ahead of deadlines, with the exam among them.
+
 **Skill** *(ADR-0153)*
 Something the reader practises towards hours - guitar, code, drawing - with a
 goal (10,000 hours unless they chose another) and a plan (days a week,

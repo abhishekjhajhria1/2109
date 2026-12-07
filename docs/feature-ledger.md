@@ -313,6 +313,18 @@ same list as the first eight groups, in a reader's words.
   off nothing changes. The week counts meetings without naming one.
   Hidden calendars no longer count as busy
   Path and You are in the old look until the owner says yes on the phone
+- **Deadlines** (7 Dec 2026, ADR-0193, plan Part 6c item 2, tested and
+  shot by the camera, not yet on a phone): Today ends with **Due soon** -
+  the week ahead of deadlines, late first, each with its day and time
+  (*Mon 10:00*, *By the end of the day*), the exam among them with no
+  tick; a deadline placed today says *Due 5:00 pm* on its row and the week
+  says *Lab report due 5:00 pm*. Tapping one shows when it is due, where it
+  came from and when the phone will ring, with Done and Later. **Every
+  deadline with no reminder of its own rings twice**: at 8 the evening
+  before, moved past the gym, a class or work to the first free minute,
+  and at 9 (or waking) on the day - never in sleep hours or after it is
+  due; a time the reader set is the one ring. A deadline found in a shared
+  page with no time is due at the end of its day, not at midnight
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question
@@ -490,7 +502,8 @@ number says where it sits in the plan.
 11b. The rest of a working day (plan Part 6c): days off and holidays (work
     hours still apply on a day off, since all-day events are skipped),
     *"I work 9 to 6"* told to + Ask, opening a meeting in the calendar,
-    deadlines from meetings, and people owed a reply
+    action items from meetings, and people owed a reply (deadlines on
+    Today were built 7 Dec 2026, ADR-0193)
 
 **Doing your best and improving**
 12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -
