@@ -1595,11 +1595,21 @@ moving.
 Three rules: **on the state change, never on touch-down; never on scroll; never
 for something the person did not cause.**
 
-Grade picked → `selectionClick`. Star tapped → `selectionClick`. Capture commits
-→ `lightImpact`. Voice starts/stops → `lightImpact`. End of queue →
-`mediumImpact`. **A feature arrives → nothing** — they did not do it.
-`Feel.arrived()` exists and is empty on purpose, so the next person to wonder
-finds the answer rather than the silence.
+Six moments since ADR-0197, one method each on `Feel` and nothing else calls
+`HapticFeedback`:
+
+| Moment | `Feel` | Android |
+|---|---|---|
+| A tick, a keep, a commit | `done()` | `CONFIRM` |
+| The core refusing a write | `refused()` | `REJECT` |
+| A switch | `toggle(on)` | `TOGGLE_ON`/`TOGGLE_OFF` (API 34+), clock tick on 33 |
+| Day/Week, a setup, a picker, a drag lifting or dropping | `step()` | `SEGMENT_TICK` (API 34+), clock tick on 33 |
+| A card graded | `graded()` | `selectionClick` |
+| The end of a review | `finished()` | `mediumImpact` |
+
+**A feature arrives → nothing** — they did not do it. Settings › Look and voice
+› **Vibration** silences all six (a preference in `settings.json`, not an op),
+and the phone's own touch-feedback setting still wins.
 
 ### Numbers
 

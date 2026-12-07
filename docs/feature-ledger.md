@@ -355,6 +355,17 @@ same list as the first eight groups, in a reader's words.
   plus records a glass at once. Every word on a section and a tile is the
   core's (I-89). *Row spacing* (Roomy or Compact) is a phone setting. The
   old Today, its composer and the Settings row that did nothing went
+- **One name per thing, thirteen doors, six haptics** (7 Dec 2026,
+  ADR-0197, M2 of the simple-first plan, tested, not yet on a phone): the
+  list is **To do** everywhere (*Added to To do.*), the sheet that was
+  *Classes and gym* is **Timetable**, the week looked back on is **Look
+  back**, and *Week* is left to Today's Day | Week; the old words still find
+  each place. + Ask's **Go to** offers thirteen doors, then Settings' own
+  rows with the room they are in (*rules* finds *Your rules, in Your
+  rhythm*). Touch is felt six ways, each Android's own: a tick or a keep, a
+  refusal, a switch, a step (Day/Week, a setup, a picker, a drag), a grade,
+  the end of a review; **Vibration** in Look and voice turns all six off,
+  and the phone's own touch setting still wins
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question

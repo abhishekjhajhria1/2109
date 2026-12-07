@@ -426,6 +426,24 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**To do** *(ADR-0197)*
+The reader's name for their tasks, everywhere: the sheet's title, a task's
+block source, every sentence (*Added to To do.*, *Nothing in To do.*, *Take
+it off To do?*). It replaced *Your list*, *Things to do* and *Something to
+do*. Not `ToDo` in code, which is *Waiting on you*.
+
+**Timetable** *(ADR-0197)*
+The sheet of what repeats every week - classes, the gym plan, shifts,
+coaching - with attendance, and the next three months. It was *Classes and
+gym* and was titled *Your week*; its weekly section is *Every week*. A
+class's or a gym session's block source reads *Timetable*.
+
+**Look back** *(ADR-0197)*
+The week looked back on (`showWeek`): the door that was *Week in review* and
+the sheets that were titled *Your week*. The evening one stays *Look back at
+today*; the month stays *Your letter*. **Week** alone is left to Today's
+*Day | Week*.
+
 **Deadline** *(feat-deadlines, ADR-0193)*
 A task's `due` - when it must be done by - and nothing else: there is no
 deadline op. A `due` at 23:59 local means *by the end of the day* and has no
@@ -546,7 +564,9 @@ What is on the reader today, as one list both devices compute from the same ops
 saves left a week or more. **Not a Plan.** A Plan fits the minutes somebody has
 and leaves out what does not fit; this fits nothing and leaves nothing out, and
 what happens to each row is the reader's to say. In code it is `ToDo`, because
-the type name had to be short - the product never says "to-do".
+the type name had to be short. **Not the reader's *To do***, which since
+ADR-0197 is the name of the list of tasks; until then the product never said
+"to-do", and `ToDo` keeps its old meaning in code.
 
 ## The assistant (Ward, in code)
 
@@ -591,19 +611,24 @@ The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
 a full screen inside a destination, entered from a row, left by the back
 arrow, system back or an edge swipe. Settings and its groups are rooms.
 
-**Door** *(ADR-0154, ADR-0155)*
-One place in the app - the list, classes and the gym, a skill, Settings'
-rhythm - with a name, the other words it is found by, a **hue tile** and
-what it opens (`sheets/doors.dart`). Typed in Ask, a door is offered under
-*Go to* above the box. A door to a destination closes any sheet; one to a
-sheet or room opens it. (ADR-0154's Everything sheet and *All* button are
-gone.)
+**Door** *(ADR-0154, ADR-0155, ADR-0197)*
+One place in the app with a name, the other words it is found by and what it
+opens (`sheets/doors.dart`). Typed in + Ask, a door is offered under *Go to*.
+Since ADR-0197 there are **thirteen**, one flat list - To do, Timetable,
+Money, Food and water, Look back, Review, Atlas, Roadmaps, Add a skill, Keep
+something, Make a card, Study together, Settings - and each of the reader's
+skills by name. Each keeps its old names among its words, so *your list*
+still finds To do. After the doors, *Go to* offers **Settings' own rows**,
+each with the room it is in (*Your rules, in Your rhythm*), at most three in
+all. A door to a destination closes any sheet; one to a sheet or room opens
+it. (ADR-0154's Everything sheet and *All* button are gone, and a door has
+had no glyph or hue since ADR-0197.)
 
 **Hue tile** *(ADR-0154 to ADR-0156)*
-A small sunk square with one ink mark - how a door is drawn beside a
-Settings group, the rows on Today and Grow that open a place, and in Ask's
-*Go to*. Each door still carries a hue (its family), which is not painted
-since ADR-0156. Never without its word beside it (I-35).
+A small sunk square with one ink mark - how a place is drawn beside a
+Settings group and on the rows on Today and Grow that open it. Its hue (the
+family) is not painted since ADR-0156. Never without its word beside it
+(I-35). Ask's *Go to* has shown names alone since ADR-0197.
 
 **Day one** *(ADR-0156)*
 The first launch: four questions, one to a page - what the reader is
@@ -660,14 +685,23 @@ copied and handed to the share sheet on a tap; a request also offers its
 line for the list, a meeting at a time the calendar. Never for what was
 copied.
 
-**Block source** *(ADR-0157)*
-Where a block of the day came from, in the core's words: *Your timetable*,
-*Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
+**Block source** *(ADR-0157, ADR-0197)*
+Where a block of the day came from, in the core's words: *Timetable*, *Your
+calendar*, *From a note*, *To do*... Drawn beside the block's time.
 
 **Meter** *(ADR-0160)*
 The stopwatch in the FFI boundary that times every call into the core: how
 often, how long in all, the slowest run. Read with `brain_costs`; shown in
 Settings as **Speed on this phone**. Not in the core, never in the log.
+
+**Haptic** *(ADR-0197)*
+One of six moments the phone is felt, each a method on `Feel`
+(`design/feel.dart`) and nothing else: **done** (a tick, a keep, a commit),
+**refused** (the core refusing a write), **toggle** (a switch), **step**
+(Day/Week, a setup, a picker, a drag lifting or dropping), **graded** and
+**finished** (the end of a review). Never on scroll, open or arrival, never
+for what the reader did not do. **Vibration** in Look and voice silences all
+six; it is a preference of this phone in `settings.json`, not an op.
 
 **Memo** *(ADR-0160)*
 What a query read out of a text - a note's dates, the concepts it names, a
