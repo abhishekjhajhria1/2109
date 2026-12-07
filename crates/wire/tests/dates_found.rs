@@ -243,3 +243,30 @@ fn coming_up_holds_dates_and_timed_tasks_in_one_order_and_a_reminder_once() {
     assert_eq!(kinds, vec!["task", "date"], "today's call before Friday's session: {coming}");
     assert_eq!(coming["total"], 2);
 }
+
+/// A deadline in a shared screenshot or PDF with no time is due at the last
+/// minute of its day, as one said in + Ask is - not at the midnight it
+/// begins, which read "Was due earlier today" all that day (7 Dec 2026).
+#[test]
+fn a_deadline_found_in_a_shared_page_is_due_at_the_end_of_its_day() {
+    let read = json(
+        &brain_wire::facts::facts("Hostel fee Rs. 12,500 by 30 Oct 2026", MONDAY, IST)
+            .expect("facts"),
+    );
+    let date = &read["dates"][0];
+    assert_eq!(date["deadline"], true);
+    let start = date["start_ms"].as_f64().expect("a start");
+    assert_eq!(
+        date["due_ms"].as_f64(),
+        Some(start + 24.0 * HOUR - 60_000.0),
+        "the last minute of 30 Oct, not its first"
+    );
+
+    let timed = json(
+        &brain_wire::facts::facts("Submit the form by 30 Oct 2026, 5 pm", MONDAY, IST)
+            .expect("facts"),
+    );
+    let date = &timed["dates"][0];
+    assert_eq!(date["deadline"], true);
+    assert_eq!(date["due_ms"].as_f64(), date["start_ms"].as_f64(), "the time said");
+}

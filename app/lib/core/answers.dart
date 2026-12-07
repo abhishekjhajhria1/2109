@@ -2427,6 +2427,7 @@ class FoundDate {
     required this.title,
     required this.line,
     required this.start,
+    required this.due,
     required this.begins,
     required this.ends,
     required this.days,
@@ -2453,6 +2454,11 @@ class FoundDate {
 
   /// When it begins: the time said, or the start of its first day.
   final DateTime start;
+
+  /// What a task made from it is due by: the time said, or the last minute
+  /// of its last day. A deadline's due is this, never [start], which is
+  /// midnight at the start of a day with no time.
+  final DateTime due;
 
   /// Where a calendar entry for it begins and ends.
   final DateTime begins;
@@ -2591,6 +2597,10 @@ class FoundDates {
               title: _str(m, 'title'),
               line: _str(m, 'line'),
               start: _instant(m['start_ms']) ?? epoch,
+              due:
+                  _instant(m['due_ms']) ??
+                  _instant(m['start_ms']) ??
+                  epoch,
               begins: _instant(m['begins_ms']) ?? epoch,
               ends: _instant(m['end_ms']) ?? epoch,
               days: math.max(1, _int(m, 'days')),

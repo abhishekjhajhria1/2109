@@ -256,7 +256,7 @@ class _DateChoices extends StatelessWidget {
         host.act(
           (Brain brain) => made = brain.setTask(
             title: date.title,
-            due: date.deadline ? date.start : null,
+            due: date.deadline ? date.due : null,
             planned: planned,
             line: date.line,
             at: DateTime.now(),
