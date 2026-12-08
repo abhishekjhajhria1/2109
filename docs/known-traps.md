@@ -3548,6 +3548,20 @@ directly. A new FFI entry point that takes a handle must enter the gate
 (`crates/ffi/tests/gate.rs` fails otherwise).
 **See:** ADR-0199 §6, I-91.
 
+### A refit holds the gate for the whole replay
+**Looks like:** a tap that writes, made just as the app goes to the
+background, can wait a moment before its tick shows.
+**Actually:** `_fit` runs `refit()` / `refitAll()` on the core's isolate,
+and each is one call into the library: one turn of the gate, held for a
+replay of the whole log (twice for the weights). The screen keeps drawing
+meanwhile, which it did not when the fit ran on it; a write waits its turn,
+as it always waited for the fit to end. Fits run when the app leaves the
+front, so this is rare by design.
+**If you change it:** do not split a fit into many calls to share the gate
+- a write landing between two halves of a fit would be fitted against half
+a log. Do not move fits back onto the UI isolate either.
+**See:** ADR-0199, `core/view.dart` (`_fit`), `core/worker.dart` (`fit`).
+
 ### `cargo test --workspace` fills a cloud session's disk
 **Looks like:** the suite fails to link with *No space left on device*, or
 `could not compile` for a test nobody touched.

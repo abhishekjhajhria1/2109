@@ -856,17 +856,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (!fit.ready || fit.have < _fittedAt + _refitEvery) return;
     _fittedAt = fit.have;
 
-    try {
-      // `null` is the ordinary answer and is not a failure: it means the fit
-      // landed on the curve already in use, so nothing was rebuilt.
-      final String fitted = brain.refit();
-      _changes += 1;
-      if (fitted.trim() != 'null' && mounted) _reread();
-    } on Object catch (error) {
-      // A fit that could not run leaves the reader on the population default,
-      // which is a working app rather than a broken one.
-      debugPrint('[constellation] the curve was not refitted: $error');
-    }
+    // `null` is the ordinary answer and is not a failure: it means the fit
+    // landed on the curve already in use, so nothing was rebuilt. A fit that
+    // could not run leaves the reader on the population default, which is a
+    // working app rather than a broken one.
+    unawaited(_fit(brain, all: false));
 
     _fitTheWholeModel();
   }
@@ -904,16 +898,45 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (weights.reviews < _weightsFittedAt + _refitAllEvery) return;
     _weightsFittedAt = weights.reviews;
 
+    // `null` is the ordinary answer here too, and it covers the case that
+    // matters most: a fit that did not beat the population default on chains
+    // it never saw. Nothing is rebuilt and nobody is rescheduled (I-25).
+    unawaited(_fit(brain, all: true));
+  }
+
+  /// Runs a fit - the curve's shape, or with [all] every weight - on the
+  /// core's isolate when it is up (ADR-0199), here otherwise, then shows what
+  /// it rebuilt.
+  ///
+  /// A fit is a replay of the whole log, at least once, and it runs when the
+  /// app leaves the front - which includes the shade pulled down over a
+  /// screen still showing. On the core's isolate it holds no frame.
+  Future<void> _fit(Brain brain, {required bool all}) async {
+    final String what = all ? 'weights' : 'curve';
+    final CoreWorker? worker = _worker;
+    final String? fitted;
     try {
-      // `null` is the ordinary answer here too, and it covers the case that
-      // matters most: a fit that did not beat the population default on chains
-      // it never saw. Nothing is rebuilt and nobody is rescheduled (I-25).
-      final String fitted = brain.refitAll();
-      _changes += 1;
-      if (fitted.trim() != 'null' && mounted) _reread();
+      if (worker != null && !worker.stopped) {
+        fitted = await worker.fit(brain.address, all: all);
+        _retired();
+      } else {
+        fitted = all ? brain.refitAll() : brain.refit();
+      }
     } on Object catch (error) {
-      debugPrint('[constellation] the weights were not refitted: $error');
+      debugPrint('[constellation] the $what was not refitted: $error');
+      return;
     }
+    // Replaced or gone meanwhile: the new handle replays what is on disk.
+    if (fitted == null || !mounted || !identical(_brain, brain)) {
+      if (fitted == null) {
+        debugPrint('[constellation] the $what was not refitted');
+      }
+      return;
+    }
+    // `null`: the fit landed on the curve in use and nothing was rebuilt.
+    if (fitted.trim() == 'null') return;
+    _changes += 1;
+    _reread();
   }
 
   /// An exchange changed the log, a device is waiting to be compared, or a
@@ -941,11 +964,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     _survival?.cancel();
     unawaited(_link?.stop() ?? Future<void>.value());
     _caller?.stop();
-    // A read in flight frees it, and ends the core's isolate, on its way
+    // Something in flight frees it, and ends the core's isolate, on its way
     // back ([_retired]); otherwise both go now.
     _retire(_brain);
     _brain = null;
-    if (!_reading) {
+    if (!(_worker?.busy ?? false)) {
       _worker?.stop();
       _worker = null;
     }
@@ -1523,7 +1546,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// one landed in is not whole, though the log's count did not move.
   int _changes = 0;
 
-  /// Handles replaced while a read was in flight, freed once it is not.
+  /// Handles replaced while something was in flight on the core's isolate,
+  /// freed once nothing is.
   final List<Brain> _toFree = <Brain>[];
 
   static final bool _offThread = offThreadAllowed(Platform.environment);
@@ -1549,7 +1573,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// between two of them would be read after it was gone.
   void _retire(Brain? brain) {
     if (brain == null) return;
-    if (_reading) {
+    if (_worker?.busy ?? false) {
       _toFree.add(brain);
     } else {
       brain.close();
@@ -1557,8 +1581,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   }
 
   /// Frees what [_retire] held back, and ends the core's isolate if the host
-  /// went while a read was in flight.
+  /// went meanwhile - once nothing at all is in flight on it: a refit is a
+  /// run of calls too.
   void _retired() {
+    if (_worker?.busy ?? false) return;
     for (final Brain brain in _toFree) {
       brain.close();
     }

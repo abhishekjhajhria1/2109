@@ -162,7 +162,10 @@ class CoreWorker {
   final Isolate _isolate;
   final SendPort _asks;
   final ReceivePort _replies;
-  final Map<int, Completer<Reading?>> _waiting = <int, Completer<Reading?>>{};
+
+  /// Each ask in flight, answered with the isolate's raw reply - or null.
+  final Map<int, Completer<List<Object?>?>> _waiting =
+      <int, Completer<List<Object?>?>>{};
   int _next = 0;
   bool _stopped = false;
 
@@ -181,7 +184,7 @@ class CoreWorker {
           ready.completeError(StateError('the core isolate ended'));
         }
       } else {
-        worker?._answered(message);
+        worker?._answered(message as List<Object?>);
       }
     });
     final Isolate isolate;
@@ -202,56 +205,73 @@ class CoreWorker {
     return worker = CoreWorker._(isolate, asks, replies);
   }
 
+  /// Whether anything asked of the isolate has not come back yet. The host
+  /// frees no handle while it has (ADR-0199 §6).
+  bool get busy => _waiting.isNotEmpty;
+
+  /// Sends [ask] - `[kind, address, ...]` - and waits for the raw reply.
+  Future<List<Object?>?> _ask(List<Object?> ask) {
+    if (_stopped) return Future<List<Object?>?>.value();
+    final int id = _next++;
+    final Completer<List<Object?>?> done = Completer<List<Object?>?>();
+    _waiting[id] = done;
+    _asks.send(<Object?>[id, ...ask]);
+    return done.future;
+  }
+
   /// Reads one refresh on the core's isolate. Null when it could not be read
   /// there - a handle that panicked, a failed call - so the host reads it
   /// itself and meets the same failure the way it always has.
-  Future<Reading?> read(ReadAsk ask) {
-    if (_stopped) return Future<Reading?>.value();
-    final int id = _next++;
-    final Completer<Reading?> done = Completer<Reading?>();
-    _waiting[id] = done;
-    _asks.send(<Object?>[
-      id,
+  Future<Reading?> read(ReadAsk ask) async {
+    final List<Object?>? m = await _ask(<Object?>[
+      'read',
       ask.address,
       ask.now.microsecondsSinceEpoch,
       ask.phone,
       ask.kept,
     ]);
-    return done.future;
+    final Object? answers = m?[1];
+    return answers is Map
+        ? Reading(
+            answers: answers.cast<String, String>(),
+            opsBefore: m![2]! as int,
+            opsAfter: m[3]! as int,
+            watching: m[4]! as bool,
+          )
+        : null;
   }
 
-  void _answered(Object? message) {
-    final List<Object?> m = message! as List<Object?>;
-    final Completer<Reading?>? done = _waiting.remove(m[0]! as int);
-    if (done == null) return;
-    final Object? answers = m[1];
-    done.complete(
-      answers is Map
-          ? Reading(
-              answers: answers.cast<String, String>(),
-              opsBefore: m[2]! as int,
-              opsAfter: m[3]! as int,
-              watching: m[4]! as bool,
-            )
-          : null,
-    );
+  /// Fits the reader's forgetting curve - or, with [all], every weight - on
+  /// the core's isolate: a replay of the whole log, at least once, which
+  /// must never hold the screen (ADR-0199). The core's answer, `null` when
+  /// nothing was rebuilt; a Dart null when it could not be run there.
+  Future<String?> fit(int address, {required bool all}) async {
+    final List<Object?>? m = await _ask(<Object?>[
+      all ? 'fitAll' : 'fit',
+      address,
+    ]);
+    return m?[1] as String?;
   }
 
-  /// Whether it has stopped or ended. A stopped worker answers every read
+  void _answered(List<Object?> m) {
+    _waiting.remove(m[0]! as int)?.complete(m);
+  }
+
+  /// Whether it has stopped or ended. A stopped worker answers every ask
   /// with null at once.
   bool get stopped => _stopped;
 
   void _ended() {
     _stopped = true;
     _replies.close();
-    for (final Completer<Reading?> done in _waiting.values) {
+    for (final Completer<List<Object?>?> done in _waiting.values) {
       done.complete();
     }
     _waiting.clear();
   }
 
-  /// Ends the isolate. Only once no read is in flight - the host's to see to
-  /// - or one could still be inside a handle being freed.
+  /// Ends the isolate. Only once nothing is in flight ([busy]) - the host's
+  /// to see to - or a call could still be inside a handle being freed.
   void stop() {
     if (_stopped) return;
     _isolate.kill(priority: Isolate.immediate);
@@ -259,7 +279,7 @@ class CoreWorker {
   }
 }
 
-/// The isolate's side: borrow the handle each ask names, read, answer.
+/// The isolate's side: borrow the handle each ask names, do it, answer.
 void _serve(SendPort replies) {
   final ReceivePort asks = ReceivePort('core asks');
   replies.send(asks.sendPort);
@@ -268,26 +288,36 @@ void _serve(SendPort replies) {
     final List<Object?> m = message! as List<Object?>;
     final int id = m[0]! as int;
     try {
-      final int address = m[1]! as int;
+      final String kind = m[1]! as String;
+      final int address = m[2]! as int;
       final Brain held = brain?.address == address
           ? brain!
           : brain = Brain.borrow(address);
-      final Reading r = readAll(
-        held,
-        ReadAsk(
-          address: address,
-          now: DateTime.fromMicrosecondsSinceEpoch(m[2]! as int),
-          phone: m[3]! as String,
-          kept: m[4]! as String,
-        ),
-      );
-      replies.send(<Object?>[
-        id,
-        r.answers,
-        r.opsBefore,
-        r.opsAfter,
-        r.watching,
-      ]);
+      switch (kind) {
+        case 'read':
+          final Reading r = readAll(
+            held,
+            ReadAsk(
+              address: address,
+              now: DateTime.fromMicrosecondsSinceEpoch(m[3]! as int),
+              phone: m[4]! as String,
+              kept: m[5]! as String,
+            ),
+          );
+          replies.send(<Object?>[
+            id,
+            r.answers,
+            r.opsBefore,
+            r.opsAfter,
+            r.watching,
+          ]);
+        case 'fit':
+          replies.send(<Object?>[id, held.refit()]);
+        case 'fitAll':
+          replies.send(<Object?>[id, held.refitAll()]);
+        default:
+          replies.send(<Object?>[id, null]);
+      }
     } on Object {
       replies.send(<Object?>[id, null]);
     }
