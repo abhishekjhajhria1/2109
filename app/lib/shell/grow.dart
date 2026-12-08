@@ -368,6 +368,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
   void _throwAway(double velocity) {
     if (_closing) return;
     _closing = true;
+    _letGoOfTheKeyboard();
     final double end = _height + 48;
     _drop.animateWith(
       SpringSimulation(
@@ -409,6 +410,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     // contents stop taking taps for the whole way home. A second tap on
     // *Log it* during the close spring logged the spend twice.
     setState(() => _closing = true);
+    _letGoOfTheKeyboard();
     // A pane leaves the way it came: it fades. Nothing threw it.
     if (_reduced || _pane != null) {
       _fade.reverse().whenComplete(_pop);
@@ -430,6 +432,19 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     }
 
     _t.addListener(watch);
+  }
+
+  /// Lets go of a field inside as the sheet starts to go, not once it is
+  /// gone. Until its node is disposed a focused field keeps the keyboard up
+  /// over a sheet already closing and blinks its cursor - a frame twice a
+  /// second - so the keyboard now leaves with the sheet (the 8 Dec plan,
+  /// step 6). A field anywhere else keeps its focus.
+  void _letGoOfTheKeyboard() {
+    final FocusNode? focused = FocusManager.instance.primaryFocus;
+    final BuildContext? at = focused?.context;
+    if (focused == null || at == null || !at.mounted) return;
+    if (at.findAncestorStateOfType<_GrownState>() != this) return;
+    focused.unfocus();
   }
 
   void _pop() {

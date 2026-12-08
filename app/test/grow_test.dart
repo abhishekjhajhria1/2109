@@ -1,8 +1,9 @@
 /// The grown sheet as the templates' sheet (ADR-0198), driven through the
 /// real shell: stacked, it darkens the page once - and still darkens a
 /// room, lays its own shade as the one under it leaves, and lays no second
-/// over a pane that became a sheet; a closing sheet takes no second tap; a
-/// hand-off two panes wide still opens the next sheet; with nothing tapped -
+/// over a pane that became a sheet; a closing sheet takes no second tap,
+/// and lets go of a field inside it as it starts to go; a hand-off two
+/// panes wide still opens the next sheet; with nothing tapped -
 /// or handed a whole page as its origin - it rises from the window's foot;
 /// its foot stays above the keyboard; and Ask opens with its key not drawn.
 /// Its pane is in `panes_test.dart`.
@@ -27,6 +28,9 @@ const Size _tablet = Size(1194, 834);
 
 /// How many times the counting form's *Save* ran.
 int _saves = 0;
+
+/// A field inside the typing sheet.
+FocusNode? _inside;
 
 void main() {
   setUpAll(loadShippedFonts);
@@ -123,6 +127,26 @@ void main() {
     await tester.tap(find.text('Save it'), warnIfMissed: false);
     await tester.pumpAndSettle();
     expect(_saves, 1);
+  });
+
+  testWidgets('a closing sheet lets go of the keyboard as it starts to go', (
+    WidgetTester tester,
+  ) async {
+    // Until its node was disposed, a field inside kept the keyboard up over
+    // a sheet already on its way home, and blinked its cursor (the 8 Dec
+    // plan, step 6).
+    final FocusNode inside = _inside = FocusNode(debugLabel: 'inside');
+    await _mount(tester);
+    await tester.tap(find.text('type'));
+    await tester.pumpAndSettle();
+    expect(inside.hasPrimaryFocus, isTrue, reason: 'it took the focus');
+    await tester.tap(find.text('shut'));
+    await tester.pump();
+    expect(find.text('typing'), findsOneWidget, reason: 'still going home');
+    expect(inside.hasFocus, isFalse, reason: 'the keyboard leaves with it');
+    await tester.pumpAndSettle();
+    _inside = null;
+    inside.dispose();
   });
 
   testWidgets('two panes wide, a hand-off opens the next sheet', (
@@ -423,6 +447,23 @@ class _Page extends StatelessWidget {
                   Grown.close(foot);
                 },
                 child: const SizedBox(height: 48, child: Text('Save it')),
+              ),
+            ),
+          ),
+          row(
+            'type',
+            (BuildContext r) => showGrown(
+              r,
+              title: 'Typing',
+              body: (_) => Column(
+                children: <Widget>[
+                  Focus(
+                    focusNode: _inside,
+                    autofocus: true,
+                    child: const Text('typing'),
+                  ),
+                  row('shut', Grown.close),
+                ],
               ),
             ),
           ),
