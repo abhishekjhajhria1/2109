@@ -131,9 +131,10 @@ pub fn read(
             // set them: a night shift is Monday's work, though it runs into
             // Tuesday, and Tuesday's own shift is said on Tuesday even where
             // the plan joins the two into one stretch.
+            // A day off (ADR-0203) has no shift of its own to say.
             let weekday = crate::butler::weekday_of(*day);
             let mut starting: Vec<&crate::op::WorkSlot> =
-                slots.iter().filter(|s| s.day as usize == weekday).collect();
+                slots.iter().filter(|s| s.day as usize == weekday && !plan.off).collect();
             starting.sort_by_key(|s| s.start);
             let shifts: Vec<String> =
                 starting.iter().map(|s| crate::life::shift_said(s.start, s.minutes)).collect();

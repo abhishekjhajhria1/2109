@@ -924,6 +924,17 @@ pub enum OpKind {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         at: Option<Timestamp>,
     },
+    /// A day the reader is off (ADR-0203): a holiday, a day of leave, a
+    /// college closed. On it there are no work hours, no classes kept as
+    /// `class` and no study; a weekly slot (the gym, coaching) still stands.
+    DayOffSet {
+        /// The day, in the reader's own calendar, counted in days from 1
+        /// January 1970. Not an instant: Friday 11 December stays that
+        /// Friday if the reader's time zone changes.
+        date: i64,
+        /// Whether it is off. `false` takes it back.
+        off: bool,
+    },
     // ---- Practice (ADR-0153) ----
     /// A skill the reader practises - guitar, speaking, drawing, a sport -
     /// and how: the hours they are working towards, and the sessions a week
@@ -1264,6 +1275,7 @@ impl OpKind {
             | OpKind::ExercisePlanSet { .. }
             | OpKind::CourseSet { .. }
             | OpKind::CourseExamSet { .. }
+            | OpKind::DayOffSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
@@ -1405,6 +1417,7 @@ impl OpKind {
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
             | OpKind::CourseExamSet { .. }
+            | OpKind::DayOffSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::Practised { .. }
             | OpKind::ObstacleNoted { .. }
@@ -1517,6 +1530,7 @@ impl OpKind {
             | OpKind::ExerciseSkipped
             | OpKind::CourseSet { .. }
             | OpKind::CourseExamSet { .. }
+            | OpKind::DayOffSet { .. }
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
             | OpKind::SkillSet { .. }

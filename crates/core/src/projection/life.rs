@@ -246,6 +246,9 @@ pub struct Life {
     /// The reader's rules for their days (ADR-0183), with their own words,
     /// the last `RuleSet` of each, until `RuleDropped`.
     rules: BTreeMap<crate::ids::RuleId, (String, crate::op::Rule)>,
+    /// Days the reader is off (ADR-0203), as local days, the last
+    /// `DayOffSet` of each.
+    days_off: std::collections::BTreeSet<i64>,
     /// Offers the reader said "Not now" to (ADR-0157), by key.
     declined: std::collections::BTreeSet<String>,
     /// The scroll watch: minutes in one app, and which apps (ADR-0157).
@@ -371,6 +374,13 @@ impl Projection for Life {
                     if *attended {
                         c.attended += 1;
                     }
+                }
+            }
+            OpKind::DayOffSet { date, off } => {
+                if *off {
+                    self.days_off.insert(*date);
+                } else {
+                    self.days_off.remove(date);
                 }
             }
             OpKind::CourseExamSet { course, at } => {
@@ -715,6 +725,11 @@ impl Life {
     /// What fills the reader's days, if they said (ADR-0185).
     pub fn days(&self) -> Option<crate::op::Days> {
         self.days
+    }
+
+    /// Whether the reader said local day `day` is off (ADR-0203).
+    pub fn is_off(&self, day: i64) -> bool {
+        self.days_off.contains(&day)
     }
 
     /// When the reader works, if they said (ADR-0192): empty for "no fixed

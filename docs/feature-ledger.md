@@ -468,6 +468,13 @@ same list as the first eight groups, in a reader's words.
   rather than rereading in the last week. "How many days to my exam?"
   names each course's exam. Not yet: a date row on the course sheet (drawn
   first), ticking a session done, a date sheet read from a photo
+- **A day off on one date** (8 Dec 2026, ADR-0203): "I'm off tomorrow",
+  "holiday on Friday", "college is closed on Monday" or "kal chhutti hai"
+  said to + Ask clears that day's work hours, classes and study on Today,
+  in the week ahead and in Ask's answers, and stops "were you in class?"
+  for it - for one tap. "Saturdays off" stays the weekly rule. Not yet: a
+  Days off list in Work hours to see and take them back (drawn first),
+  half days, ranges
 - **Waiting on** (8 Dec 2026, ADR-0202): "Arjun owes me the deck by
   Thursday", "waiting on Priya for the numbers by Friday" or "Kabir will
   share the mocks on Monday" said to + Ask is kept as *Did Arjun send the

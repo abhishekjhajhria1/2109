@@ -364,7 +364,10 @@ pub fn work_stretches(life: &Life, day: i64, offset: i16) -> Vec<crate::day::Wor
     };
     let midnight = local_instant(day, 0, offset).as_millis();
     let next = local_instant(day + 1, 0, offset).as_millis();
+    // A day off (ADR-0203) has no work of its own; a night shift from the
+    // evening before still runs into its morning.
     let mut spans: Vec<(i64, i64)> = (day - 1..=day)
+        .filter(|d| !life.is_off(*d))
         .flat_map(|d| {
             let weekday = weekday_of(d);
             slots.iter().filter(move |s| s.day as usize == weekday).map(move |s| {
@@ -787,8 +790,11 @@ pub fn taken(
 /// The classes on local day `day`, by start: each course with its slot.
 pub fn classes_on(life: &Life, day: i64) -> Vec<(&Course, ClassSlot)> {
     let weekday = weekday_of(day);
+    // On a day off (ADR-0203) college is not on; a weekly slot still is.
+    let off = life.is_off(day);
     let mut out: Vec<(&Course, ClassSlot)> = life
         .courses()
+        .filter(|course| !(off && course.kind.is_class()))
         .flat_map(|course| {
             course
                 .slots

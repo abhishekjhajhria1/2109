@@ -40,43 +40,42 @@ void main() {
     return TaskRow.from(open.single as Map<String, dynamic>);
   }
 
-  test(
-    'what someone owes is offered as a question, kept with who owes it, '
-    'and stays theirs when the task is rewritten',
-    () {
-      const String said = 'Arjun owes me the deck by Friday';
-      final IntentionRead? read = IntentionRead.parse(
-        brain.intentionRead(said, now: now),
-      );
-      expect(read?.title, 'Did Arjun send the deck?');
-      expect(read?.offered, isTrue);
-      expect(Told.parse(brain.aboutWith(now, '{}', said)), isNull,
-          reason: 'a thing to keep, not a question about Friday');
+  test('what someone owes is offered as a question, kept with who owes it, '
+      'and stays theirs when the task is rewritten', () {
+    const String said = 'Arjun owes me the deck by Friday';
+    final IntentionRead? read = IntentionRead.parse(
+      brain.intentionRead(said, now: now),
+    );
+    expect(read?.title, 'Did Arjun send the deck?');
+    expect(read?.offered, isTrue);
+    expect(
+      Told.parse(brain.aboutWith(now, '{}', said)),
+      isNull,
+      reason: 'a thing to keep, not a question about Friday',
+    );
 
-      final String id = brain.addIntention(said, now);
-      final TaskRow kept = onlyTask();
-      expect(kept.task, id);
-      expect(kept.reply?.person, 'Arjun');
-      expect(kept.reply?.via, 'owed');
+    final String id = brain.addIntention(said, now);
+    final TaskRow kept = onlyTask();
+    expect(kept.task, id);
+    expect(kept.reply?.person, 'Arjun');
+    expect(kept.reply?.via, 'owed');
 
-      // The task sheet sends the reply back when it renames a task.
-      brain.setTask(
-        task: id,
-        title: 'Did Arjun send the final deck?',
-        due: kept.due,
-        reply: kept.reply,
-        at: now.add(const Duration(minutes: 1)),
-      );
-      final TaskRow renamed = onlyTask();
-      expect(renamed.title, 'Did Arjun send the final deck?');
-      expect(renamed.reply?.via, 'owed');
+    // The task sheet sends the reply back when it renames a task.
+    brain.setTask(
+      task: id,
+      title: 'Did Arjun send the final deck?',
+      due: kept.due,
+      reply: kept.reply,
+      at: now.add(const Duration(minutes: 1)),
+    );
+    final TaskRow renamed = onlyTask();
+    expect(renamed.title, 'Did Arjun send the final deck?');
+    expect(renamed.reply?.via, 'owed');
 
-      final Told? told = Told.parse(
-        brain.aboutWith(now, '{}', 'What am I waiting on?'),
-      );
-      expect(told?.said, "You're waiting on Arjun. Due Friday 6 November.");
-      expect(told?.door, 'list');
-    },
-    skip: hostCore ? false : noHostCore,
-  );
+    final Told? told = Told.parse(
+      brain.aboutWith(now, '{}', 'What am I waiting on?'),
+    );
+    expect(told?.said, "You're waiting on Arjun. Due Friday 6 November.");
+    expect(told?.door, 'list');
+  }, skip: hostCore ? false : noHostCore);
 }

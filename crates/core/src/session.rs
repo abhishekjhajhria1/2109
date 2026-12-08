@@ -2680,6 +2680,26 @@ impl Session {
                 },
             });
         }
+        // A day off on one date (ADR-0203): "I'm off tomorrow", "holiday on
+        // Friday", "kal chhutti hai". Its words are a closed list, so
+        // "apply for leave on Monday" stays a reminder.
+        if let Some(day) = crate::off::heard(text, now, utc_offset_minutes) {
+            if self.life().is_off(day) {
+                return None;
+            }
+            let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+            let named = match day - today {
+                0 => "Today".to_owned(),
+                1 => "Tomorrow".to_owned(),
+                _ => crate::butler::date_words(day),
+            };
+            return Some(Proposed {
+                said: format!("{named} off? No work, classes or study planned that day."),
+                go: "Take the day off",
+                done: "Done. Nothing is planned that day but what you timed yourself.",
+                kind: OpKind::DayOffSet { date: day, off: true },
+            });
+        }
         // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
         // says a number and a thing, as practice does; the money reader
         // refuses a number followed by a length of time.
@@ -2988,6 +3008,7 @@ impl Session {
             tasks: &open,
             replies: &replies,
             owed: &owed,
+            off_today: self.life().is_off(today),
             due_cards: agenda.due.len(),
             review_minutes: agenda.review_minutes,
             slipping: self.forgetting(now).first().map(|(concept, _)| lexicon.title(concept)),

@@ -1675,6 +1675,7 @@ mod tests {
             due_today: Vec::new(),
             due_soon: Vec::new(),
             work_hours: Vec::new(),
+            off: false,
             get_back_to: Vec::new(),
             sections: Vec::new(),
         }

@@ -1095,6 +1095,75 @@ mod tests {
     }
 
     #[test]
+    fn a_day_off_said_to_ask_clears_that_days_classes_and_work_hours() {
+        let mut session = Session::new();
+        // Wednesday 4 November, 11:30: Physics at 3, the gym at 7 (a weekly
+        // slot), and work from 12 to 6.
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":900,"minutes":60}]}"#,
+            NOW - 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "work_hours",
+            r#"{"slots":[{"day":"wed","start":720,"end":1080}]}"#,
+            NOW - 86_400_000.0,
+        );
+        let day = |session: &Session| -> Value {
+            serde_json::from_str(
+                &super::super::signals::day_with(session, NOW, 330, "{}").unwrap(),
+            )
+            .unwrap()
+        };
+        let before = day(&session);
+        assert!(before["blocks"].as_array().unwrap().iter().any(|b| b["kind"] == "class"));
+        assert!(!before["work_hours"].as_array().unwrap().is_empty());
+
+        let text = "holiday today";
+        assert_eq!(
+            super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+            "null",
+            "one day, not a weekly rule"
+        );
+        assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        assert_eq!(about_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        let offer: Value =
+            serde_json::from_str(&deed_with(&session, "op-x", NOW, 330, text).unwrap())
+                .unwrap();
+        assert_eq!(offer["said"], "Today off? No work, classes or study planned that day.");
+        assert_eq!(offer["go"], "Take the day off");
+        let monday: Value = serde_json::from_str(
+            &deed_with(&session, "op-y", NOW, 330, "I'm on leave on Monday").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            monday["said"],
+            "Monday 9 November off? No work, classes or study planned that day."
+        );
+        assert_eq!(session.op_count(), 2, "offering writes nothing");
+
+        let op: PendingOp = serde_json::from_str(offer["op"].as_str().unwrap()).unwrap();
+        session.record(op).unwrap();
+        let after = day(&session);
+        assert!(
+            after["blocks"].as_array().unwrap().iter().all(|b| b["kind"] != "class"),
+            "college is not on"
+        );
+        assert!(after["work_hours"].as_array().unwrap().is_empty(), "nor is work");
+        // Said again, it is already off: nothing to offer.
+        assert_eq!(deed_with(&session, "op-z", NOW, 330, text).unwrap(), "null");
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "do I have class today?").unwrap(),
+        )
+        .unwrap();
+        assert!(told["said"].as_str().unwrap().starts_with("No class"), "{told}");
+    }
+
+    #[test]
     fn what_someone_owes_said_to_ask_is_kept_asked_about_on_its_day_and_listed() {
         let mut session = Session::new();
         let text = "Arjun owes me the deck by Friday";

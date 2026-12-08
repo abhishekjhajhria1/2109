@@ -491,6 +491,14 @@ pub const STEPS: &[Step] = &[
                  asked about on its day and never placed as the reader's work; a new \
                  variant, and no older op changes meaning (ADR-0202)",
     },
+    Step {
+        from: 41,
+        to: 42,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DayOffSet: a day the reader is off, so its work hours, classes and study \
+                 are cleared; a new variant, and no older op changes meaning (ADR-0203)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

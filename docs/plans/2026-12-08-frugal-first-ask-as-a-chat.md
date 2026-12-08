@@ -148,7 +148,7 @@ The 5 Dec targets still stand: cold start ≤ 0.7 s, a tap shows its change in �
    - An old chat shows what was asked and answered then, with its time. Tapping an old question asks it again now, because answers are about the moment.
    - Accessibility: a live region on the completed answer only; 48 dp targets; 200% text.
 3. **History follows the reader's paired devices** (the owner's answer), so it lives in the op log.
-   - **Schema 41 to 42 (40 and 41 went to the goldmine plan's steps 3 and 4), via the `new-op` skill and an ADR superseding ADR-0150 §3.**
+   - **Schema 42 to 43 (40 and 41 went to the goldmine plan's steps 3 and 4, 42 to gap (a2)), via the `new-op` skill and an ADR superseding ADR-0150 §3.**
    - **New ops:**
      - a said line (chat id, the reader's words);
      - Saekhi's answer as a reference (kind plus the id of the task, note or concept it touched), not a copy of derived text, so rule 2 holds;
@@ -170,7 +170,7 @@ The 5 Dec targets still stand: cold start ≤ 0.7 s, a tap shows its change in �
    - Enter still writes nothing;
    - idle with the keyboard down = 0 frames;
    - goldens at 2 widths × 2 themes × 3 sizes;
-   - an old log replays unchanged at schema 42.
+   - an old log replays unchanged at schema 43.
 
 **Where it stands, 8 Dec 2026:** step 1 is drawn, at
 `docs/prototypes/ask-chat.html` (https://claude.ai/artifact/WL7252aY8FDTzvjFm1cmU1).
@@ -205,7 +205,7 @@ Nothing else is built until the owner answers `q-ask-chat-look`.
   hours, and a weekly day off from work is already a day with no work
   slot. What is left is a one-date day off (a holiday, leave) and the
   all-day event offered as *Day off?*. That is a schema step with its own
-  ADR, after Phase 2's schema 42.
+  ADR, after Phase 2's schema 43. **Built 8 Dec 2026 at schema 42 instead** (ADR-0203, `feat-day-off-once`), while Phase 2 waits on the owner's drawing; the chat takes 43.
 - **(e) is done.** All 139 concepts now carry an example and a hook
   (tech-roles 53, study 86), so every one of the 2,045 does. Each batch was
   checked by `tools/check-content.cjs` and read for accuracy. Writing them

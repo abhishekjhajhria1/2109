@@ -274,7 +274,8 @@ pub fn offers(inputs: &Inputs<'_>, now: Now, utc_offset_minutes: i16) -> Vec<Off
     let mut out: Vec<Offer> = Vec::new();
 
     // ---- the Planner: classes that ended and are not marked ----
-    for course in life.courses().filter(|c| c.kind.is_class()) {
+    // Not on a day off (ADR-0203): college was not on.
+    for course in life.courses().filter(|c| c.kind.is_class() && !life.is_off(today)) {
         let marked_today =
             course.last_marked.is_some_and(|at| local_day(at, utc_offset_minutes) == today);
         if marked_today {

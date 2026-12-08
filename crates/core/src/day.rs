@@ -326,6 +326,9 @@ pub struct Plan {
     /// The reader's work hours that fall in the day (ADR-0192), in time
     /// order: drawn as a line, never a row.
     pub work_hours: Vec<WorkStretch>,
+    /// Whether the reader said this day is off (ADR-0203): its own work
+    /// hours and classes are gone, and the week does not say them.
+    pub off: bool,
     /// The people to get back to (ADR-0194), the one who has waited longest
     /// first: Today's *Get back to* group, worded.
     pub get_back_to: Vec<crate::get_back::Row>,
@@ -392,6 +395,10 @@ pub struct Known<'a> {
     /// What someone owes the reader, not yet come (ADR-0202): never placed,
     /// rung once on its day.
     pub owed: &'a [&'a Task],
+    /// Whether the reader said today is a day off (ADR-0203): nothing is
+    /// sized into it and no study is placed, as on a weekly day off. Work
+    /// hours and classes are already gone from `work_hours` and `fixed`.
+    pub off_today: bool,
     /// Cards due, counted as Today counts them.
     pub due_cards: usize,
     /// Roughly how long they take.
@@ -596,6 +603,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         return Plan {
             said: Some(late(tone)),
             quiet: true,
+            off: known.off_today,
             // Tonight is over, and tomorrow's times still ring (ADR-0189),
             // with the reminders before a deadline (ADR-0193).
             nudges: {
@@ -643,8 +651,9 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     // ---- how much the day holds ----
     let routine_today =
         known.routine.filter(|routine| routine.days.contains(&weekday_of(today)));
-    let day_off = known.routine.is_some() && routine_today.is_none();
+    let day_off = (known.routine.is_some() && routine_today.is_none()) || known.off_today;
     let mut capacity = match (known.routine, routine_today) {
+        _ if known.off_today => 0,
         (_, Some(routine)) => u32::from(routine.minutes),
         (None, _) => NO_ROUTINE_MINUTES,
         (Some(_), None) => 0,
@@ -689,7 +698,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         // The reader's rules (ADR-0183): study placed only inside them.
         study_from: known.limits.from.map(|m| local(i64::from(m))),
         study_until: known.limits.until.map(|m| local(i64::from(m))),
-        study_off: known.limits.off.contains(&weekday_of(today)),
+        study_off: known.limits.off.contains(&weekday_of(today)) || known.off_today,
         held: None,
     };
 
@@ -1284,6 +1293,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
     let said = day_said(&blocks, short, low, long_screen, exam_close, day_off, capacity, tone);
 
     Plan {
+        off: known.off_today,
         blocks,
         said,
         nudges,
@@ -2494,6 +2504,7 @@ mod tests {
             tasks,
             replies: &[],
             owed: &[],
+            off_today: false,
             due_cards: 20,
             review_minutes: 10,
             slipping: None,

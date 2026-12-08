@@ -1096,6 +1096,15 @@ far off. Practice questions in the last 7 days. Study, so Study mode and the
 reader's limits on study apply; nothing to press, because a session done is
 not recorded. Not **review**, which is cards due.
 
+**Day off** (on one date) *(ADR-0203)*
+One date the reader is off - a holiday, a day of leave, a college closed -
+kept by `DayOffSet { date, off }`, where `date` is a day of the reader's own
+calendar (days from 1 January 1970), never an instant. On it there are no
+work hours, no classes kept as `class`, no study and no "were you in class?";
+a `weekly` slot (the gym, coaching) still stands. Not the **weekly day off**,
+the rule `DayOff` (ADR-0183), which is a weekday kept free of study every
+week: *"Saturdays off"* is the rule, *"holiday on Saturday"* is one date.
+
 **Later** *(ADR-0145)*
 A task's planned time moving later. Counted from `TaskSet`, never written as
 its own op. Three of them on one task bring the question "What's in the way?".
