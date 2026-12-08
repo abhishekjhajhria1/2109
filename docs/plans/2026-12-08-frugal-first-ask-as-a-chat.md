@@ -206,8 +206,13 @@ Nothing else is built until the owner answers `q-ask-chat-look`.
   slot. What is left is a one-date day off (a holiday, leave) and the
   all-day event offered as *Day off?*. That is a schema step with its own
   ADR, after Phase 2's schema 40.
+- **(e) is done.** All 139 concepts now carry an example and a hook
+  (tech-roles 53, study 86), so every one of the 2,045 does. Each batch was
+  checked by `tools/check-content.cjs` and read for accuracy. Writing them
+  found one wrong explanation (`tech/dsa/amortised`), now corrected.
+  Diagrams stay where a real structure exists.
 - **(b) waits on the owner** (`q-new-card-ceiling`); **(c) waits on the
-  drawing's** question 3; **(e) and (g)** are content tracks.
+  drawing's** question 3; **(g)** is a content track.
 
 ### Phase 4 - Simple first M4-M9 (about 3 weeks; already approved)
 - **M4:** the rest of the sheets.

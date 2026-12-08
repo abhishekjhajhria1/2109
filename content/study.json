@@ -377,7 +377,9 @@
         "cloud vs on-prem",
         "elasticity"
       ],
-      "explanation": "What you are renting is elasticity and somebody else's operations, not cheapness. A machine you own is cheaper per hour and cannot be returned at 3am. The shared responsibility model is the fine print: the provider secures the infrastructure, and everything you configure on top of it is yours, which is where nearly every publicised cloud breach has lived."
+      "explanation": "What you are renting is elasticity and somebody else's operations, not cheapness. A machine you own is cheaper per hour and cannot be returned at 3am. The shared responsibility model is the fine print: the provider secures the infrastructure, and everything you configure on top of it is yours, which is where nearly every publicised cloud breach has lived.",
+      "example": "A board exam results site sits nearly idle all year, then gets millions of visitors in one morning. Owning enough servers for that morning means paying for them all year; renting lets the site grow for a day and hand the capacity back. Renting also divides the guarding: the provider secures the buildings and hardware, but a storage bucket the team left public, full of students' marks, is entirely the team's mistake. That is shared responsibility.",
+      "hook": "You rent elasticity and somebody else's operations, not cheapness. The provider secures the cloud; what you configure on it is yours."
     },
     {
       "id": "tech/cloud/compute",
@@ -389,7 +391,9 @@
         "lambda",
         "cold start"
       ],
-      "explanation": "Three shapes with different unit costs and different assumptions. A virtual machine is yours and idles at full price; a container is a process with dependencies packaged, scheduled onto machines you may not see; a function is billed per invocation and has to start cold, which makes it wrong for long-running, latency-sensitive or stateful work."
+      "explanation": "Three shapes with different unit costs and different assumptions. A virtual machine is yours and idles at full price; a container is a process with dependencies packaged, scheduled onto machines you may not see; a function is billed per invocation and has to start cold, which makes it wrong for long-running, latency-sensitive or stateful work.",
+      "example": "A college fest site uses all three. The main database runs on a virtual machine, rented around the clock whether busy or idle. The registration service runs in containers, so more copies start when entries open. Each uploaded photo is resized by a function, billed per call and free while idle. Moving the live commentary feed, which holds connections open for hours, onto functions would be the mistake: they hit time limits and start cold.",
+      "hook": "VM: always on, always billed. Container: a packaged process, placed for you. Function: billed per call, starts cold, wrong for long or stateful work."
     },
     {
       "id": "tech/cloud/storage",
@@ -400,7 +404,9 @@
         "block storage",
         "buckets"
       ],
-      "explanation": "Object storage is a key-value store for large blobs with an HTTP interface. There are no directories, no partial writes and no rename, which is why mounting it as a file system is a trap: the operations a file system assumes are cheap are network calls here. In exchange it is durable, effectively unlimited and very cheap per gigabyte."
+      "explanation": "Object storage is a key-value store for large blobs with an HTTP interface. There are no directories, no partial writes and no rename, which is why mounting it as a file system is a trap: the operations a file system assumes are cheap are network calls here. In exchange it is durable, effectively unlimited and very cheap per gigabyte.",
+      "example": "A wedding photographer's app keeps photos in object storage under keys like sharma-wedding/day2/IMG_4411.jpg. The slashes look like folders but are only characters in a name. Renaming the album means copying each of 3,000 photos to a new key and deleting the old one: thousands of operations, not one. Changing one line in a stored text file means uploading the whole file again. In return, the photos are kept durably and cheaply, with no disk to fill.",
+      "hook": "Object storage is a huge key-value store over HTTP: no real folders, no rename, no editing in place. Cheap and durable instead."
     },
     {
       "id": "tech/cloud/network",
@@ -411,7 +417,9 @@
         "security groups",
         "firewall rules"
       ],
-      "explanation": "A private subnet is private from the internet, not from everything: anything inside the network can still reach it, which is why segmentation matters more than the label. A security group open to the whole internet is usually a debugging step that was never reverted, and it is the most common way a database ends up public."
+      "explanation": "A private subnet is private from the internet, not from everything: anything inside the network can still reach it, which is why segmentation matters more than the label. A security group open to the whole internet is usually a debugging step that was never reverted, and it is the most common way a database ends up public.",
+      "example": "A housing society's gym has no lock because it is inside the gate. Yet every resident, guest and delivery rider inside the compound can walk in: inside the gate is not the same as invited. A database in a private subnet is that gym, hidden from the internet but open to every server in the network. And a security group opened to 0.0.0.0/0 to debug a connection one Friday is the gate propped open and never shut.",
+      "hook": "Private means hidden from the internet, not safe from your own network. An open-to-everyone rule is a gate someone forgot to shut."
     },
     {
       "id": "tech/cloud/iam",
@@ -422,7 +430,9 @@
         "roles",
         "access keys"
       ],
-      "explanation": "Least privilege is granting exactly the permissions needed to do the job and no more, so a compromise is contained. Long-lived access keys are the liability because they end up in a repository, a laptop or a CI log and remain valid until somebody notices; short-lived credentials issued to a role expire on their own."
+      "explanation": "Least privilege is granting exactly the permissions needed to do the job and no more, so a compromise is contained. Long-lived access keys are the liability because they end up in a repository, a laptop or a CI log and remain valid until somebody notices; short-lived credentials issued to a role expire on their own.",
+      "example": "A developer pastes an access key with full admin rights into a script so a nightly backup can upload files, and the script ends up in a public repository. Within hours someone finds the key and starts mining cryptocurrency on the account. Had the backup run under a role allowed only to write to one bucket, with credentials that expire within the hour, the leaked key would have been both small and already dead.",
+      "hook": "Grant only what the job needs. A key that never expires will leak one day; a role's credentials expire on their own."
     },
     {
       "id": "tech/cloud/cost",
@@ -433,7 +443,9 @@
         "FinOps",
         "idle cost"
       ],
-      "explanation": "The surprises are rarely compute. Egress, the charge for data leaving the provider, is the one people meet first and is nearly invisible until the bill. Idle environments cost because you are renting reserved capacity rather than usage: a stopped instance still has a disk, an idle load balancer still has an hourly rate."
+      "explanation": "The surprises are rarely compute. Egress, the charge for data leaving the provider, is the one people meet first and is nearly invisible until the bill. Idle environments cost because you are renting reserved capacity rather than usage: a stopped instance still has a disk, an idle load balancer still has an hourly rate.",
+      "example": "A student's side project costs almost nothing for months. Then a 300 MB demo video on it goes viral and is downloaded 20,000 times, and the bill arrives for 6 terabytes of data leaving the provider: egress, charged per gigabyte, which she never looked at until then. The same bill includes a test server she stopped in June, which still pays for its disk, and an unused load balancer that still charges by the hour.",
+      "hook": "The surprise is rarely compute. Data leaving the cloud costs per gigabyte, and stopped things still pay for their disks."
     },
     {
       "id": "tech/data-eng/sources",
@@ -444,7 +456,9 @@
         "change data capture",
         "CDC"
       ],
-      "explanation": "Every pipeline starts by reading something somebody else owns, and the shape of that thing decides most of the work. A database you can query, a file drop you must poll, an API with a rate limit and a page size, an event stream that never ends. The question to ask first is not how to read it but how you will know when it changed, because a source with no change marker forces you to reload everything, forever."
+      "explanation": "Every pipeline starts by reading something somebody else owns, and the shape of that thing decides most of the work. A database you can query, a file drop you must poll, an API with a rate limit and a page size, an event stream that never ends. The question to ask first is not how to read it but how you will know when it changed, because a source with no change marker forces you to reload everything, forever.",
+      "example": "A pharmacy chain copies its suppliers' price lists every night. One supplier's database has an updated_at column on each row, so the job asks only for rows changed since yesterday: a few hundred. Another supplier emails a full spreadsheet with no change dates, so every night the job must reload all 80,000 rows and compare them to find what moved. Same task, very different work, decided by the shape of the source and its change marker.",
+      "hook": "First question about any source: how will I know what changed? No change marker means reloading everything, forever."
     },
     {
       "id": "tech/data-eng/modelling",
@@ -454,7 +468,9 @@
         "normalisation",
         "denormalisation"
       ],
-      "explanation": "A schema is a promise about what a row means. Normalising splits facts so each is stored once, which keeps writes honest; denormalising copies them so reads are one query, which keeps dashboards fast. Warehouses lean towards the second because they are read far more than written. The mistake either way is a column whose meaning depends on another column's value."
+      "explanation": "A schema is a promise about what a row means. Normalising splits facts so each is stored once, which keeps writes honest; denormalising copies them so reads are one query, which keeps dashboards fast. Warehouses lean towards the second because they are read far more than written. The mistake either way is a column whose meaning depends on another column's value.",
+      "example": "An online shop keeps each customer's city once, in a customers table, and every order points to its customer, so there is one place to update when somebody moves. That is normalised. The sales dashboard reads a table where the city is copied onto every order row, so sales by city is one scan with no join: denormalised. The trap either way is a column such as amount that means rupees when country is IN and dollars otherwise.",
+      "hook": "Normalise to store each fact once; denormalise to read it in one go. A column whose meaning depends on another column is a bug."
     },
     {
       "id": "tech/data-eng/pipelines",
@@ -465,7 +481,9 @@
         "batch job",
         "idempotence"
       ],
-      "explanation": "A batch job reads a window of data, transforms it, and writes it somewhere. The property worth building for is idempotence: running it twice produces the same result as running it once. Without that, a retry after a half-finished run doubles your numbers, and retries are not optional because networks fail."
+      "explanation": "A batch job reads a window of data, transforms it, and writes it somewhere. The property worth building for is idempotence: running it twice produces the same result as running it once. Without that, a retry after a half-finished run doubles your numbers, and retries are not optional because networks fail.",
+      "example": "Pressing a lift's call button five times still brings one lift; tapping Pay five times on a frozen payment screen might pay five times. A nightly job that appends yesterday's sales to a totals table is the Pay button: it crashes after half the stores, the scheduler retries, and those stores are counted twice. Rewriting it to replace yesterday's partition whole makes it the lift button. Run twice, same result: that is idempotence.",
+      "hook": "Build every job like a lift button, not a Pay button: pressing it twice must change nothing."
     },
     {
       "id": "tech/data-eng/streaming",
@@ -476,7 +494,9 @@
         "windowing",
         "watermark"
       ],
-      "explanation": "A stream is unbounded, so there is no moment when the data is complete and you can compute the answer. Everything hard follows from that: windows to make finite pieces, watermarks to decide how long to wait for stragglers, and a choice about late records. Batch is easier and nearly always sufficient; reach for streaming when a delayed answer is a wrong answer."
+      "explanation": "A stream is unbounded, so there is no moment when the data is complete and you can compute the answer. Everything hard follows from that: windows to make finite pieces, watermarks to decide how long to wait for stragglers, and a choice about late records. Batch is easier and nearly always sufficient; reach for streaming when a delayed answer is a wrong answer.",
+      "example": "A ride app counts bookings per minute for a live demand map. Bookings never stop, so the data is never complete; the count is made in one-minute windows. Phones in a monsoon dead zone send their bookings late, so the system waits, say, thirty seconds past each minute before closing it, which is what a watermark decides. A booking that arrives after that is late, and you choose to drop it or correct the count. That is stream processing.",
+      "hook": "A stream never ends, so cut it into windows, decide how long to wait for stragglers, and choose what late data does."
     },
     {
       "id": "tech/data-eng/quality",
@@ -486,7 +506,9 @@
         "data contracts",
         "freshness checks"
       ],
-      "explanation": "Data breaks silently. Code that breaks throws; a pipeline that breaks writes nulls, or yesterday's numbers again, and the dashboard still renders. So the tests are assertions about the data itself: this column is never null, this key is unique, this count is within range of yesterday's. Run them where the data lands, and fail loudly rather than publishing."
+      "explanation": "Data breaks silently. Code that breaks throws; a pipeline that breaks writes nulls, or yesterday's numbers again, and the dashboard still renders. So the tests are assertions about the data itself: this column is never null, this key is unique, this count is within range of yesterday's. Run them where the data lands, and fail loudly rather than publishing.",
+      "example": "On Monday morning the sales dashboard shows numbers that look fine. They are Sunday's: the supplier's file never arrived, the job found nothing new, and the table kept yesterday's rows. No step failed, so nobody was alerted. Three assertions where the data lands would have caught it: the load date is today, order_id is unique, and the row count is within a sensible range of last Monday's. Refusing to publish when one fails is data quality testing.",
+      "hook": "Broken data does not crash; it looks plausible. Assert on the data itself, and refuse to publish when a check fails."
     },
     {
       "id": "tech/data-eng/warehouse",
@@ -496,7 +518,9 @@
         "columnar storage",
         "data mart"
       ],
-      "explanation": "A warehouse stores columns rather than rows, which is why it can scan a billion records for one field cheaply and why it is bad at single-row lookups. A mart is a curated slice of it shaped for one team's questions. Column storage is also why selecting everything is expensive here when it was free in your application database."
+      "explanation": "A warehouse stores columns rather than rows, which is why it can scan a billion records for one field cheaply and why it is bad at single-row lookups. A mart is a curated slice of it shaped for one team's questions. Column storage is also why selecting everything is expensive here when it was free in your application database.",
+      "example": "A school can file marks two ways: one report card per student, or one sheet per subject listing every student. For the class average in maths, the subject sheets win: pull out one sheet and ignore the rest. To see everything about Ravi, the report cards win; with subject sheets you must open every one. A warehouse files by column, like the subject sheets, which is why asking it for every column of every row costs the most.",
+      "hook": "A warehouse files by column: one field across a billion rows is cheap, one whole row is not. Select only what you need."
     },
     {
       "id": "tech/data-eng/orchestration",
@@ -507,7 +531,9 @@
         "scheduling",
         "backfill"
       ],
-      "explanation": "Something has to decide what runs, in what order, and what happens when a step fails. That is a directed graph of tasks with dependencies, retries and alerting, not a cron entry per job. The reason cron stops working is not scheduling, it is failure: cron cannot know that step four should not run because step two produced nothing."
+      "explanation": "Something has to decide what runs, in what order, and what happens when a step fails. That is a directed graph of tasks with dependencies, retries and alerting, not a cron entry per job. The reason cron stops working is not scheduling, it is failure: cron cannot know that step four should not run because step two produced nothing.",
+      "example": "Three cron entries run each night at 1, 2 and 3 a.m.: download the bank statements, clean them, email the finance report. One night the download fails. Cron does not know, so the cleaning runs on nothing at 2 and at 3 the report goes out showing zero spending. An orchestrator treats the three as a graph: cleaning waits for the download, the download is retried, and if it still fails, everything after it stops and someone is alerted.",
+      "hook": "Cron knows the time, not the outcome. Chain steps as a graph, so a failed step stops the steps that depend on it."
     },
     {
       "id": "tech/llm/tokens",
@@ -616,7 +642,9 @@
         "regression safety",
         "test value"
       ],
-      "explanation": "A test exists so you can change the code without fear. That is the whole purpose, and it explains what makes a good one: it pins down behaviour someone depends on, not the way the behaviour is currently implemented. A test that breaks every time you rename a private method is a tax on refactoring, which is the opposite of the job."
+      "explanation": "A test exists so you can change the code without fear. That is the whole purpose, and it explains what makes a good one: it pins down behaviour someone depends on, not the way the behaviour is currently implemented. A test that breaks every time you rename a private method is a tax on refactoring, which is the opposite of the job.",
+      "example": "A bill-splitting app has two tests. One checks that ₹1,000 split three ways gives ₹333.34, ₹333.33 and ₹333.33, adding back to exactly ₹1,000. The other checks that a private helper called roundShare ran three times. A developer rewrites the rounding more cleanly and every bill is still right. The first test passes and earns its place; the second fails over a rename and teaches the team to fear cleaning up. Pin behaviour, not implementation.",
+      "hook": "Test what people depend on, not how it is done today. A good test lets you change the code without fear."
     },
     {
       "id": "tech/testing/unit",
@@ -626,7 +654,9 @@
         "test naming",
         "arrange act assert"
       ],
-      "explanation": "Small, fast, and about one behaviour, so a failure tells you where to look. The name should say what is expected rather than what is called, because you read it at the moment it fails, not the moment you write it. If setting one up takes twenty lines of scaffolding, the design is telling you something about the code, not the test."
+      "explanation": "Small, fast, and about one behaviour, so a failure tells you where to look. The name should say what is expected rather than what is called, because you read it at the moment it fails, not the moment you write it. If setting one up takes twenty lines of scaffolding, the design is telling you something about the code, not the test.",
+      "example": "A library app's test fails at midnight before a release. It is called test_fees_2, so someone reads forty lines to learn what broke. A test named late fee is zero within the three-day grace period, checking that one rule with one book and one date, says what was expected at the moment it fails. If writing it needs a database, a clock server and a mock printer, the fee code is tangled with things it should not know about.",
+      "hook": "One behaviour per test, named for what should happen. Heavy setup means the code needs fixing, not the test."
     },
     {
       "id": "tech/testing/fixtures",
@@ -637,7 +667,9 @@
         "factories",
         "builders"
       ],
-      "explanation": "Test data is code and rots like code. A shared fixture that every test mutates becomes the thing tests fail because of; builders that make exactly the object one test needs stay readable for years. The other rule is that a test should state the values its assertion depends on, so the reason it passes is visible in the test itself."
+      "explanation": "Test data is code and rots like code. A shared fixture that every test mutates becomes the thing tests fail because of; builders that make exactly the object one test needs stay readable for years. The other rule is that a test should state the values its assertion depends on, so the reason it passes is visible in the test itself.",
+      "example": "Two hundred tests share one fixture called standard_customer. A developer changes its city to Chennai for a new delivery test, and fourteen unrelated tests fail, because they had silently depended on it being Pune. The fix is a builder: each test asks for a fresh customer and states only what it relies on, such as a customer in Pune with a ₹2,000 order, so the reason the assertion holds is written right there in the test.",
+      "hook": "Each test should show the values its assertion depends on. A shared fixture that tests change is where unrelated tests fail together."
     },
     {
       "id": "tech/testing/integration",
@@ -647,7 +679,9 @@
         "mocks",
         "test doubles"
       ],
-      "explanation": "The seams between components are where the bugs live, because each side was tested against its own idea of the other. An integration test runs the real pieces together, so it catches the mismatch that mocks agree to ignore. It is slower and rightly less numerous, but a suite of only unit tests can be green on software that does not work."
+      "explanation": "The seams between components are where the bugs live, because each side was tested against its own idea of the other. An integration test runs the real pieces together, so it catches the mismatch that mocks agree to ignore. It is slower and rightly less numerous, but a suite of only unit tests can be green on software that does not work.",
+      "example": "The checkout team sends the order amount in rupees; the payment gateway expects paise, its smallest unit. Each side passes its unit tests, because each was tested against a mock that shared its own assumption. In production, a ₹500 order is charged ₹5. One integration test running checkout against the gateway's real test environment would have failed on the first day. The bug lived at the seam, where the mocks had politely agreed.",
+      "hook": "Bugs live at the seams. Mocks agree with whatever you assumed; only the real pieces together can disagree."
     },
     {
       "id": "tech/testing/e2e",
@@ -658,7 +692,9 @@
         "UI test",
         "Playwright"
       ],
-      "explanation": "Driving the real interface proves the whole thing works, which nothing else does, at a cost in time and stability nothing else matches. So keep a handful covering the paths that would embarrass you if they broke, and resist growing the set. Ten end-to-end tests people trust beat two hundred that get rerun until green."
+      "explanation": "Driving the real interface proves the whole thing works, which nothing else does, at a cost in time and stability nothing else matches. So keep a handful covering the paths that would embarrass you if they broke, and resist growing the set. Ten end-to-end tests people trust beat two hundred that get rerun until green.",
+      "example": "A bus-booking app keeps five end-to-end tests that drive the real app on a phone: search a route, pick a seat, pay, see the ticket, and cancel for a refund. If any of those broke, customers would be stranded at the bus stand, so the five run before every release. The colour of the filter chips is checked by smaller, faster tests. Five slow tests the team trusts beat two hundred they rerun until green.",
+      "hook": "End-to-end tests only for the paths that would embarrass you: a handful, trusted, never rerun until green."
     },
     {
       "id": "tech/testing/flakes",
@@ -668,7 +704,9 @@
         "intermittent failure",
         "retries"
       ],
-      "explanation": "A test that passes sometimes teaches people to ignore failures, which is worse than not having it. The causes are almost always the same three: real time, shared state between tests, and waiting a fixed number of milliseconds instead of for a condition. Quarantine it immediately, then fix the cause; retrying until green is how a suite dies."
+      "explanation": "A test that passes sometimes teaches people to ignore failures, which is worse than not having it. The causes are almost always the same three: real time, shared state between tests, and waiting a fixed number of milliseconds instead of for a condition. Quarantine it immediately, then fix the cause; retrying until green is how a suite dies.",
+      "example": "A login test waits a fixed 500 milliseconds for the dashboard, then checks it. On a laptop the dashboard appears in 300 and the test passes; on a busy build server it sometimes takes 700 and the test fails. People learn to press rerun, and one day a real login bug gets rerun into green too. Waiting until the dashboard actually appears, with a generous timeout, is what fixes this flaky test.",
+      "hook": "Flakes come from real time, shared state and fixed sleeps. Wait for a condition, never for a number of milliseconds."
     },
     {
       "id": "tech/testing/coverage",
@@ -678,7 +716,9 @@
         "line coverage",
         "coverage targets"
       ],
-      "explanation": "Coverage measures which lines ran, not whether anything was checked. A suite with no assertions can reach a hundred percent. It is useful in one direction only: low coverage reliably shows you where nothing is tested, while high coverage proves nothing about whether the behaviour is right."
+      "explanation": "Coverage measures which lines ran, not whether anything was checked. A suite with no assertions can reach a hundred percent. It is useful in one direction only: low coverage reliably shows you where nothing is tested, while high coverage proves nothing about whether the behaviour is right.",
+      "example": "A test suite for a GST calculator calls every function with sample bills and checks nothing about the results. The coverage report says 100%: every line ran. Meanwhile the rate for one category of goods is wrong, and no test notices, because running a line is not checking its answer. The report's real use is the opposite case: a file at 0% is certainly untested, and that is worth knowing.",
+      "hook": "Coverage counts lines that ran, not answers that were checked. Low coverage is a warning; high coverage is no guarantee."
     },
     {
       "id": "design/ux/users",
@@ -688,7 +728,9 @@
         "audience",
         "user research"
       ],
-      "explanation": "Designing for everyone produces something that fits nobody. What makes a design decidable is knowing who is on the other side, what they came to do, and what they already know. Most disagreements about an interface are disagreements about the user that neither side has said out loud."
+      "explanation": "Designing for everyone produces something that fits nobody. What makes a design decidable is knowing who is on the other side, what they came to do, and what they already know. Most disagreements about an interface are disagreements about the user that neither side has said out loud.",
+      "example": "A team building a medicine-reminder app argues for a week about whether the home screen should show one big Taken button or a detailed schedule with settings. Then someone asks who is holding the phone. One designer had pictured a seventy-year-old taking four tablets a day; the other, a nurse tracking thirty patients. Once they agreed it was the seventy-year-old at home, the argument ended in ten minutes.",
+      "hook": "No design fits everyone. Most interface arguments are hidden arguments about the user, so say out loud who it is for."
     },
     {
       "id": "design/ux/flows",
@@ -698,7 +740,9 @@
         "journey",
         "task analysis"
       ],
-      "explanation": "People arrive with a task, not with an appetite for your navigation. Mapping the path from intent to done, step by step, exposes the steps that exist for the system's convenience rather than theirs. Every screen on that path is a chance to lose someone, so the count of screens is a real cost."
+      "explanation": "People arrive with a task, not with an appetite for your navigation. Mapping the path from intent to done, step by step, exposes the steps that exist for the system's convenience rather than theirs. Every screen on that path is a chance to lose someone, so the count of screens is a real cost.",
+      "example": "Paying an electricity bill in one app takes eight screens: log in, home, Services, Payments, Bill payment, choose your connection, confirm the amount, pay. Mapping it from the customer's side, starting from I want to pay this month's bill, shows that three of those screens exist because of how the board's systems are organised, and that most customers have only one connection to choose. Every extra screen is a place someone gives up.",
+      "hook": "Map the steps from intent to done. Every screen that serves the system rather than the person is a place to lose them."
     },
     {
       "id": "design/ux/hierarchy",
@@ -709,7 +753,9 @@
         "whitespace",
         "layout"
       ],
-      "explanation": "The eye is guided by size, weight, spacing and contrast, in that order, and it reads the arrangement before it reads a word. If everything is emphasised, nothing is, which is why adding emphasis to fix a design usually makes it worse. Space is the cheapest tool and the one people reach for last."
+      "explanation": "The eye is guided by size, weight, spacing and contrast, in that order, and it reads the arrangement before it reads a word. If everything is emphasised, nothing is, which is why adding emphasis to fix a design usually makes it worse. Space is the cheapest tool and the one people reach for last.",
+      "example": "A restaurant menu prints every dish in bold red capitals, with a Chef's special star beside half of them. A hungry customer's eye finds nowhere to land, so they order what they had last time. The redesign makes dish names a little larger than their descriptions, prices lighter, leaves generous space between sections, and marks one dish as special. Now the eye reads the page in order before reading a word. That is visual hierarchy.",
+      "hook": "Size, weight, space, contrast. If everything shouts, nothing is heard: add space before you add emphasis."
     },
     {
       "id": "design/ux/type",
@@ -720,7 +766,9 @@
         "line length",
         "readability"
       ],
-      "explanation": "Type is for reading, and the settings that decide whether reading is comfortable are line length, line height and size, roughly in that order. Around sixty to seventy characters a line is comfortable because the eye finds the next line without effort. Choosing a typeface matters far less than people expect; setting it well matters far more."
+      "explanation": "Type is for reading, and the settings that decide whether reading is comfortable are line length, line height and size, roughly in that order. Around sixty to seventy characters a line is comfortable because the eye finds the next line without effort. Choosing a typeface matters far less than people expect; setting it well matters far more.",
+      "example": "On a wide monitor, a news site lets its articles run edge to edge, about 180 characters a line. Readers lose their place each time the eye swings back to find the next line, and many give up halfway. A printed newspaper uses narrow columns for the same reason. Limiting the text to around 65 characters a line, with a little more space between lines, makes the same typeface, unchanged, comfortable to read.",
+      "hook": "Line length, line height, size, in that order. About sixty-five characters a line; set the type well before choosing a new one."
     },
     {
       "id": "design/ux/colour",
@@ -731,7 +779,9 @@
         "colour blindness",
         "WCAG"
       ],
-      "explanation": "Colour is decoration on top of a design that must already work without it. Roughly one man in twelve cannot distinguish some pairs, screens are used in sunlight, and colour alone is invisible to a screen reader, so anything meaningful needs a second signal: a label, a shape, a position. Contrast is the part you can measure, and it is not optional."
+      "explanation": "Colour is decoration on top of a design that must already work without it. Roughly one man in twelve cannot distinguish some pairs, screens are used in sunlight, and colour alone is invisible to a screen reader, so anything meaningful needs a second signal: a label, a shape, a position. Contrast is the part you can measure, and it is not optional.",
+      "example": "An exam results portal shows passed subjects in green and failed ones in red, with no other mark. A student with red-green colour blindness, a common condition in men, may see the two as nearly the same; a student reading in bright sunlight struggles too, and a screen reader says nothing about colour at all. Adding the words Pass and Fail beside each subject, and checking the contrast, fixes it for every one of them.",
+      "hook": "Colour may add meaning but never carry it alone. Give it a second signal: a word, a shape or a position."
     },
     {
       "id": "design/ux/research",
@@ -741,7 +791,9 @@
         "user testing",
         "five users"
       ],
-      "explanation": "Five people trying the real thing find most of what is wrong, and it is never what the team argued about. The skill is asking them to do a task rather than asking whether they like it: people are generous about opinions and accurate about behaviour. Watch where they hesitate; that hesitation is the finding."
+      "explanation": "Five people trying the real thing find most of what is wrong, and it is never what the team argued about. The skill is asking them to do a task rather than asking whether they like it: people are generous about opinions and accurate about behaviour. Watch where they hesitate; that hesitation is the finding.",
+      "example": "A team shows five people its new food app and asks if they like it; everyone says it looks great. Then they ask five others to order a masala dosa to their office, and watch without helping. Three pause at the address screen, unsure whether the saved address is home or work, and one gives up. Nobody on the team had argued about that screen. The pause, not the praise, was the finding.",
+      "hook": "Ask people to do a task, not to give an opinion. Watch where they hesitate; that pause is the finding."
     },
     {
       "id": "math/stats/data",
@@ -852,7 +904,9 @@
         "spending tracking",
         "cash flow"
       ],
-      "explanation": "You cannot decide anything about money until you know where it currently goes, and almost nobody's guess matches their statement. The useful split is fixed commitments, variable spending and what is left, because only the last two are actually yours to move this month. Tracking beats budgeting for the first three months."
+      "explanation": "You cannot decide anything about money until you know where it currently goes, and almost nobody's guess matches their statement. The useful split is fixed commitments, variable spending and what is left, because only the last two are actually yours to move this month. Tracking beats budgeting for the first three months.",
+      "example": "Priya earns ₹45,000 a month and guesses she spends about ₹3,000 on food delivery. Her UPI history for last month shows twenty-six orders and ₹7,800. Sorting the month into fixed commitments (rent, phone, a loan EMI), variable spending (food, cabs, shopping) and what is left shows that only the last two can change before next month. Three months of tracking like this tells her more than any budget she could have guessed at.",
+      "hook": "Track before you budget, because your guess is wrong. Fixed, variable, left over: only the last two move this month."
     },
     {
       "id": "life/money/buffer",
@@ -862,7 +916,9 @@
         "rainy day fund",
         "savings buffer"
       ],
-      "explanation": "Cash held for the specific job of absorbing a shock — a lost job, a broken car — so that the shock does not become debt at twenty percent. It is not an investment and is not supposed to grow; its job is to be there. Three to six months of essential spending is the usual target, and the first thousand does most of the work."
+      "explanation": "Cash held for the specific job of absorbing a shock — a lost job, a broken car — so that the shock does not become debt at twenty percent. It is not an investment and is not supposed to grow; its job is to be there. Three to six months of essential spending is the usual target, and the first thousand does most of the work.",
+      "example": "Ankit's bike needs a ₹25,000 repair in the same month his company delays salaries. He keeps ₹1.5 lakh in a savings account he never touches, about four months of rent, food and bills, so he pays and moves on. Without it, the repair goes on a credit card charging 3% or more a month, and one bad month becomes a year of interest. The buffer earned almost nothing, and did exactly its job.",
+      "hook": "A buffer's job is to exist, not to grow. Three to six months of essentials keeps a shock from becoming debt."
     },
     {
       "id": "life/money/debt",
@@ -873,7 +929,9 @@
         "snowball",
         "interest rate"
       ],
-      "explanation": "Order matters and there are two defensible orders. Highest rate first costs the least in total, which is arithmetic. Smallest balance first pays off sooner in a visible way, which some people need to keep going. Either beats no order; what does not work is paying the minimum on everything while the expensive balance compounds."
+      "explanation": "Order matters and there are two defensible orders. Highest rate first costs the least in total, which is arithmetic. Smallest balance first pays off sooner in a visible way, which some people need to keep going. Either beats no order; what does not work is paying the minimum on everything while the expensive balance compounds.",
+      "example": "Neha owes ₹60,000 on a credit card at 40% a year, ₹2 lakh on a personal loan at 14%, and ₹15,000 on a pay-later app at 24%. Paying off the card first, the highest rate, costs her the least interest overall. Paying off the ₹15,000 first, the smallest balance, clears a whole debt soonest, which may keep her going. Either order beats paying the minimum on all three while the card's 40% compounds.",
+      "hook": "Highest rate first is cheapest; smallest balance first is the quickest win. Any order beats minimums everywhere."
     },
     {
       "id": "life/money/compound",
@@ -882,7 +940,9 @@
         "compound interest",
         "compounding returns"
       ],
-      "explanation": "Returns earned on returns, which is why the curve bends upward late and why time in the market beats the amount. The same mechanism runs in reverse on debt: a balance at twenty percent doubles in under four years if untouched. Understanding this one idea changes more decisions than any other in personal finance."
+      "explanation": "Returns earned on returns, which is why the curve bends upward late and why time in the market beats the amount. The same mechanism runs in reverse on debt: a balance at twenty percent doubles in under four years if untouched. Understanding this one idea changes more decisions than any other in personal finance.",
+      "example": "Kavya invests ₹5,000 a month from 25 to 35 and then stops; Rahul invests the same from 35 to 60. Assume both earn 10% a year. Kavya puts in ₹6 lakh and Rahul ₹15 lakh, yet at 60 Kavya has over ₹1 crore and Rahul roughly ₹65 lakh, because her early money had decades longer to earn returns on its returns. That is compounding, and why starting early beats putting in more.",
+      "hook": "Returns earn returns, so time does the heavy lifting. Divide 72 by the yearly rate to get the years it takes to double."
     },
     {
       "id": "life/money/invest",
@@ -893,7 +953,9 @@
         "expense ratio",
         "ETFs"
       ],
-      "explanation": "Buying the whole market cheaply, on a schedule, and not touching it. It works because costs are certain and returns are not: a fee of one percent a year is roughly a quarter of the final pot over a working life, and most active funds do not beat the index after fees. The hard part is behavioural, not technical."
+      "explanation": "Buying the whole market cheaply, on a schedule, and not touching it. It works because costs are certain and returns are not: a fee of one percent a year is roughly a quarter of the final pot over a working life, and most active funds do not beat the index after fees. The hard part is behavioural, not technical.",
+      "example": "Meera and Sameer each invest ₹10,000 a month for thirty years, in funds that earn the same before costs, say 11% a year. Meera's index fund simply holds the whole market and charges 0.2% a year; Sameer's actively managed fund charges 1.2%. Sameer ends up over ₹40 lakh poorer, close to a fifth less. The fee was certain; the extra return Sameer hoped his manager would find was not. That is the case for index investing.",
+      "hook": "Costs are certain, returns are not. Buy the whole market cheaply, on a schedule, and leave it alone."
     },
     {
       "id": "life/money/risk",
@@ -903,7 +965,9 @@
         "time horizon",
         "asset allocation"
       ],
-      "explanation": "Risk here means how much the value moves, and how long you can leave it alone decides how much you can tolerate. Money needed in two years does not belong in shares, however good the long-run average, because you may be forced to sell at the bottom. Horizon, not appetite, is the honest input."
+      "explanation": "Risk here means how much the value moves, and how long you can leave it alone decides how much you can tolerate. Money needed in two years does not belong in shares, however good the long-run average, because you may be forced to sell at the bottom. Horizon, not appetite, is the honest input.",
+      "example": "Riya will pay ₹3 lakh in fees for a master's course in eighteen months. Shares have grown well over decades, but in early 2020 the Nifty 50 fell by more than a third in about two months. Had her fee been due then, she would have sold at the bottom. A fixed deposit suits that money. Her retirement savings, thirty years away, can ride out such falls. Horizon, not courage, sets the risk.",
+      "hook": "Money you need within a few years does not belong in shares. Ask when you need it, not how brave you feel."
     },
     {
       "id": "life/money/tax",
@@ -915,7 +979,9 @@
         "ISA",
         "401k"
       ],
-      "explanation": "The account you hold an investment in changes the return as much as the investment does, because tax is a certain drag while returns are a guess. Sheltered accounts and any employer match are the closest thing to free money in this subject. The details are country-specific; the principle is not."
+      "explanation": "The account you hold an investment in changes the return as much as the investment does, because tax is a certain drag while returns are a guess. Sheltered accounts and any employer match are the closest thing to free money in this subject. The details are country-specific; the principle is not.",
+      "example": "Arun, in the 30% tax slab, puts ₹1.5 lakh a year in a bank fixed deposit at 7%. After tax on the interest he keeps roughly 4.8%. The same money in the Public Provident Fund, paying 7.1% as of 2024, earns interest that is tax-free, so he keeps all of it, in exchange for a fifteen-year lock-in. Same saver, similar rate, very different result: the account changed the return more than the investment did.",
+      "hook": "Tax is certain; returns are a guess. Fill the sheltered accounts and take every employer match before anything else."
     },
     {
       "id": "life/writing/reader",
@@ -925,7 +991,9 @@
         "writing for readers",
         "reader context"
       ],
-      "explanation": "Writing is a transaction with somebody who has other things to do. What they already know sets where you start, and what they need from the page sets what you keep. Most unclear writing is not badly written; it is written for a reader the author never pictured."
+      "explanation": "Writing is a transaction with somebody who has other things to do. What they already know sets where you start, and what they need from the page sets what you keep. Most unclear writing is not badly written; it is written for a reader the author never pictured.",
+      "example": "After a night outage, an engineer emails the hospital's administrator: the pods hit their memory limit and restarted in a loop. Every word is correct, and the administrator learns nothing she can act on. What she needed was this: patient records were unavailable from 2:10 to 2:50 a.m., no data was lost, and a fix is in place. Same facts, but the second version was written for the person actually reading it.",
+      "hook": "Picture one real reader: what do they already know, and what must they do after reading? Write for them."
     },
     {
       "id": "life/writing/structure",
@@ -935,7 +1003,9 @@
         "structure",
         "argument order"
       ],
-      "explanation": "Order is a bigger lever than wording, and it is cheaper to fix. Deciding what the piece claims, then what supports it, then in what sequence, prevents the commonest failure: a well-polished paragraph that should not exist. If the outline does not make sense in one line each, no amount of sentence work rescues it."
+      "explanation": "Order is a bigger lever than wording, and it is cheaper to fix. Deciding what the piece claims, then what supports it, then in what sequence, prevents the commonest failure: a well-polished paragraph that should not exist. If the outline does not make sense in one line each, no amount of sentence work rescues it.",
+      "example": "A student spends an evening polishing the first page of a project report, a careful history of the topic. Writing the rest, she sees that the report's real claim is that the canteen queue is slow because of payment, not cooking, and the history supports none of it. The page goes. Five lines of outline written first, one for the claim and one for each piece of support, would have shown that in ten minutes.",
+      "hook": "Decide the claim, the support and the order before polishing a word. If the outline fails, sentences will not save it."
     },
     {
       "id": "life/writing/sentences",
@@ -945,7 +1015,9 @@
         "active voice",
         "nominalisation"
       ],
-      "explanation": "A sentence carries when the subject does the verb and the two are near each other. Most fog comes from turning actions into nouns and then needing a weak verb to attach them, which also hides who acted. Varying length is what makes prose readable aloud, and reading aloud is the only reliable test."
+      "explanation": "A sentence carries when the subject does the verb and the two are near each other. Most fog comes from turning actions into nouns and then needing a weak verb to attach them, which also hides who acted. Varying length is what makes prose readable aloud, and reading aloud is the only reliable test.",
+      "example": "A college notice reads: Implementation of a revision of the fee structure was undertaken following a review of expenditure. Who did what? Rewritten: After reviewing its costs, the governing council raised the fees. The first version turned the actions, revise and implement, into nouns, then needed the limp verb undertaken to hold them together, and hid the council completely. Read both aloud: the first runs out of breath, the second sounds like a person.",
+      "hook": "Put the doer first and the action in a verb, close together. If reading it aloud leaves you breathless, rewrite it."
     },
     {
       "id": "life/writing/concrete",
@@ -955,7 +1027,9 @@
         "concrete detail",
         "examples"
       ],
-      "explanation": "Specifics are easier to understand and harder to write, which is why abstract prose is the default. A number, a name or an example gives the reader something to hold, and it also disciplines the writer: you cannot give an example of a claim you have not thought through."
+      "explanation": "Specifics are easier to understand and harder to write, which is why abstract prose is the default. A number, a name or an example gives the reader something to hold, and it also disciplines the writer: you cannot give an example of a claim you have not thought through.",
+      "example": "Two lines from two pitches. One says: we streamline operational efficiency for small retailers. The other says: a kirana owner in Indore spends forty minutes every night matching cash, UPI payments and credit in a notebook, and our app does it in two. The second is easier to understand, easier to check and easier to remember. It was also harder to write, because the founder had to know a real shop.",
+      "hook": "A number, a name or an example beats an adjective. If you cannot give an example, you have not finished thinking."
     },
     {
       "id": "life/writing/cut",
@@ -965,7 +1039,9 @@
         "concision",
         "cutting words"
       ],
-      "explanation": "Almost every first draft is a quarter too long, and the cut improves it. The reliable targets are hedges, throat-clearing before the point, and the sentence that restates the previous one. The test for any sentence is whether the piece is worse without it; if you cannot tell, it goes."
+      "explanation": "Almost every first draft is a quarter too long, and the cut improves it. The reliable targets are hedges, throat-clearing before the point, and the sentence that restates the previous one. The test for any sentence is whether the piece is worse without it; if you cannot tell, it goes.",
+      "example": "A first-draft email reads: I hope you are doing well. I just wanted to reach out to check whether you might perhaps have had a chance to look at the report I sent last week. As I mentioned, the report is attached. Cut the throat-clearing, the hedges and the repeat, and it says: Have you had a chance to read last week's report? It is attached again. Nothing was lost except the reader's wait.",
+      "hook": "First drafts run a quarter too long. If the piece is not worse without a sentence, the sentence goes."
     },
     {
       "id": "life/writing/evidence",
@@ -975,7 +1051,9 @@
         "claims and evidence",
         "hedging"
       ],
-      "explanation": "A claim without support is an opinion, and readers grade opinions harshly. Naming the source and being explicit about how strong it is buys more trust than confident language does, and stating the limits of your evidence buys more still. Certainty you have not earned is the fastest way to lose a sceptical reader."
+      "explanation": "A claim without support is an opinion, and readers grade opinions harshly. Naming the source and being explicit about how strong it is buys more trust than confident language does, and stating the limits of your evidence buys more still. Certainty you have not earned is the fastest way to lose a sceptical reader.",
+      "example": "Two versions of a line in a product review. One says: users clearly love the new checkout. The other says: in a survey of 120 people who finished a purchase with the new checkout, 74% called it easier than the old one; people who gave up halfway were not asked, so this probably flatters it. The second sounds less confident and is far more believable, because it names the source, its size and its limit.",
+      "hook": "Name the source, say how strong it is, and state its limits. Unearned certainty loses more trust than it wins."
     },
     {
       "id": "life/writing/revise",
@@ -985,7 +1063,9 @@
         "drafting",
         "self-editing"
       ],
-      "explanation": "Writing and editing are different jobs and go badly at the same time. Drafting wants speed and no judgement; revising wants distance, which usually means time. The order that works is structure first, then paragraphs, then sentences, then words — because fixing words in a section you later delete is wasted work."
+      "explanation": "Writing and editing are different jobs and go badly at the same time. Drafting wants speed and no judgement; revising wants distance, which usually means time. The order that works is structure first, then paragraphs, then sentences, then words — because fixing words in a section you later delete is wasted work.",
+      "example": "Writing a statement of purpose at night, Arjun stops after every sentence to hunt for a better word, and after two hours has one paragraph. Next time he drafts the whole thing in forty minutes without fixing anything, and sleeps. In the morning he moves his strongest story to the top, cuts a paragraph, then tightens the sentences, then the words. The word he would have polished at midnight was in the paragraph he cut.",
+      "hook": "Draft fast, revise cold. Fix the order first, then paragraphs, sentences and words, so you never polish what you later delete."
     }
   ],
   "edges": [
