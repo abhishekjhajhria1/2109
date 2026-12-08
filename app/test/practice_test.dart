@@ -229,7 +229,8 @@ void main() {
       tester,
       SkillSheet(skill: 'guitar', practice: PracticeView.parse(_answer)),
     );
-    expect(find.text('Guitar'), findsOneWidget);
+    // The name is the grown sheet's title, so the body never says it twice.
+    expect(find.text('Guitar'), findsNothing);
     expect(find.text('Beginner'), findsOneWidget);
     expect(find.text('Next time: F major'), findsOneWidget);
     expect(find.textContaining('to Apprentice'), findsOneWidget);

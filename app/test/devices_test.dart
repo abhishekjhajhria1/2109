@@ -114,7 +114,10 @@ Future<(_Device, _Device, String)> _toTheDigits(WidgetTester tester) async {
       ),
     ),
   );
-  expect(_on(_showing, find.text('Your devices')), findsOneWidget);
+  expect(
+    _on(_showing, find.textContaining('Once paired, two apps catch up')),
+    findsOneWidget,
+  );
 
   // The phone shows its code; the listener comes up in real time.
   await tester.runAsync(() async {

@@ -24,11 +24,9 @@ import '../core/ai.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/horizon.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import 'assistant.dart';
 
 /// What is being asked about.
@@ -96,7 +94,7 @@ class _AiSaidState extends State<AiSaid> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String? said = _said;
 
     if (said != null) {
@@ -104,8 +102,11 @@ class _AiSaidState extends State<AiSaid> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Text(said, style: Typo.body.copyWith(color: p.ink, height: 1.55)),
-          const SizedBox(height: 6),
+          Text(
+            said,
+            style: PaperType.body.copyWith(color: p.ink, height: 1.55),
+          ),
+          const SizedBox(height: PaperSpace.s2),
           Text(switch (widget.about) {
             Asking.concept =>
               '$_who, using the syllabus and what you already hold',
@@ -113,7 +114,7 @@ class _AiSaidState extends State<AiSaid> {
               '$_who, from its title — it has not read the page',
             Asking.question =>
               '$_who, from only the passages above — check them',
-          }, style: Typo.caption.copyWith(color: p.inkFaint)),
+          }, style: PaperType.small.copyWith(color: p.inkFaint)),
           // Play's rule for generative AI (M06): a report from right here.
           if (horizonBuilt) ReportAnswer(answer: said, purpose: _purpose),
         ],
@@ -124,28 +125,22 @@ class _AiSaidState extends State<AiSaid> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: _asking ? 'Asking…' : widget.offer,
-              subtitle: _subtitle(context),
-              onTap: _asking ? null : _ask,
-            ),
-          ],
+        PaperRow(
+          title: _asking ? 'Asking…' : widget.offer,
+          sub: _subtitle(context),
+          subLines: 2,
+          onTap: _asking ? null : (BuildContext _) => _ask(),
         ),
         if (_trouble != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(_trouble!, style: Typo.sub.copyWith(color: p.inkSoft)),
+          const SizedBox(height: PaperSpace.s2),
+          Text(_trouble!, style: PaperType.small.copyWith(color: p.inkSoft)),
         ],
       ],
     );
   }
 
   /// Who answered: Saekhi Horizon, or the reader's own AI.
-  String get _who =>
-      CoreHost.maybeActOn(context)?.assistant?.onHorizon == true
+  String get _who => CoreHost.maybeActOn(context)?.assistant?.onHorizon == true
       ? 'Saekhi Horizon'
       : 'Your AI';
 
@@ -160,7 +155,6 @@ class _AiSaidState extends State<AiSaid> {
     if (assistant!.onHorizon) return 'One answer from Saekhi Horizon';
     return 'One call, on your own key';
   }
-
 
   Future<void> _ask() async {
     final CoreHostState? host = CoreHost.maybeActOn(context);
@@ -268,46 +262,35 @@ class _ReportAnswerState extends State<ReportAnswer> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String? said = _said;
+    void open() => setState(() => _open = true);
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: PaperSpace.s2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (said != null)
-            Text(said, style: Typo.caption.copyWith(color: p.inkSoft))
+            Text(said, style: PaperType.small.copyWith(color: p.inkSoft))
           else if (!_open)
             Align(
               alignment: Alignment.centerLeft,
-              child: Pressable(
-                onTap: () => setState(() => _open = true),
-                builder: (BuildContext context, bool down, Duration follow) =>
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                        'Report this answer',
-                        style: Typo.caption.copyWith(
-                          color: p.inkSoft,
-                          decoration: TextDecoration.underline,
-                        ),
-                      ),
-                    ),
+              child: Semantics(
+                container: true,
+                button: true,
+                label: 'Report this answer',
+                onTap: open,
+                excludeSemantics: true,
+                child: WordButton(label: 'Report this answer', onTap: open),
               ),
             )
           else
-            Ledger(
-              children: <Widget>[
-                for (final ReportReason reason in ReportReason.values)
-                  AppRow(
-                    flat: true,
-                    chevron: false,
-                    title: _sending ? 'Sending…' : reason.label,
-                    onTap: _sending ? null : () => _send(reason),
-                  ),
-              ],
-            ),
+            for (final ReportReason reason in ReportReason.values)
+              PaperRow(
+                title: _sending ? 'Sending…' : reason.label,
+                onTap: _sending ? null : (BuildContext _) => _send(reason),
+              ),
         ],
       ),
     );

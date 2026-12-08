@@ -11,16 +11,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 
-/// Opens the sheet for [connector]: `day`, `studied` or `notes`.
-void showConnector(BuildContext context, String connector) {
-  showSheet(context, (BuildContext c) => ConnectorSheet(connector: connector));
+/// Opens the sheet for [connector]: `day`, `studied` or `notes`, grown out
+/// of [origin].
+void showConnector(BuildContext origin, String connector) {
+  showGrown(
+    origin,
+    title: connectorTitle(connector),
+    body: (BuildContext c) => ConnectorSheet(connector: connector),
+  );
 }
 
 /// What the reader calls each connector.
@@ -132,7 +135,7 @@ class _ConnectorSheetState extends State<ConnectorSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final bool open =
         widget.open ??
         CoreHost.maybeOf(context)?.connectors.open(widget.connector) ??
@@ -145,125 +148,114 @@ class _ConnectorSheetState extends State<ConnectorSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Heading(connectorTitle(widget.connector)),
         Text(
           _connectorSays(widget.connector).$1,
-          style: Typo.body.copyWith(color: p.ink),
+          style: PaperType.body.copyWith(color: p.ink),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: PaperSpace.s2),
         Text(
           _connectorSays(widget.connector).$2,
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.small.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: PaperSpace.s5),
         if (!open) ..._off(p) else ..._on(p, address),
       ],
     );
   }
 
-  List<Widget> _off(Palette p) => <Widget>[
-    Ledger(
-      children: <Widget>[
-        AppRow(
-          flat: true,
-          chevron: false,
-          title: 'Turn on',
-          subtitle: _busy
-              ? 'Making the address'
-              : 'Makes an address on this phone',
-          onTap: _connect,
-        ),
-      ],
+  static Widget _faint(Paper p, String words) => Padding(
+    padding: const EdgeInsets.only(top: PaperSpace.s3),
+    child: Text(words, style: PaperType.small.copyWith(color: p.inkFaint)),
+  );
+
+  static Widget _buttons(List<Widget> buttons) => Wrap(
+    spacing: PaperSpace.s2,
+    runSpacing: PaperSpace.s2,
+    children: buttons,
+  );
+
+  List<Widget> _off(Paper p) => <Widget>[
+    InkButton(
+      label: _busy ? 'Making the address…' : 'Turn on',
+      onTap: _busy ? null : _connect,
+      wide: true,
     ),
     if (_unreached) ...<Widget>[
-      const SizedBox(height: 10),
+      const SizedBox(height: PaperSpace.s3),
       Text(
         'The server could not be reached, so nothing was turned on. Try again '
         'with a connection.',
-        style: Typo.body.copyWith(color: p.inkSoft),
+        style: PaperType.small.copyWith(color: p.ink),
       ),
     ],
-    const SizedBox(height: 12),
-    Text(
-      'While it is on, each time you open the app a copy goes to Saekhi\'s '
-      'server, sealed so the server cannot read it. Only the address opens it, '
-      'and the address exists only here and in your AI app.',
-      style: Typo.caption.copyWith(color: p.inkFaint),
+    _faint(
+      p,
+      'Turning it on makes an address on this phone. While it is on, each '
+      'time you open the app a copy goes to Saekhi\'s server, sealed so the '
+      'server cannot read it. Only the address opens it, and the address '
+      'exists only here and in your AI app.',
     ),
   ];
 
-  List<Widget> _on(Palette p, String? address) {
+  List<Widget> _on(Paper p, String? address) {
     if (address == null) {
       return <Widget>[
         Text(
           'On, but this phone holds no address for it: it was turned on on '
           'another device, or this phone was restored.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.small.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Make an address here',
-              subtitle: 'A new address, from this phone',
-              onTap: _connect,
-            ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Turn off',
-              subtitle: 'Closes it in your log',
-              onTap: _disconnect,
-            ),
-          ],
-        ),
+        const SizedBox(height: PaperSpace.s4),
+        _buttons(<Widget>[
+          InkButton(label: 'Make an address here', onTap: _connect),
+          QuietButton(label: 'Turn off', onTap: _disconnect),
+        ]),
+        _faint(p, 'Turn off closes it in your log.'),
       ];
     }
     return <Widget>[
-      const SectionLabel('Your address'),
+      const PaperLabel('Your address', gutter: 0),
+      const SizedBox(height: PaperSpace.s3),
       // An address is one unbroken word; at 200% on a small phone it has to
       // wrap anywhere rather than run off the sheet.
-      Text(
-        address,
-        style: Typo.caption.copyWith(color: p.ink, height: 1.5),
-        softWrap: true,
-      ),
-      const SizedBox(height: 14),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _copied ? 'Copied' : 'Copy the address',
-            subtitle: 'Then paste it into your AI app',
-            onTap: () => _copy(address),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.sunk,
+          borderRadius: BorderRadius.circular(PaperRadius.field),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(PaperSpace.s3),
+          child: Text(
+            address,
+            style: PaperType.small.copyWith(color: p.ink, height: 1.5),
+            softWrap: true,
           ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Turn off',
-            subtitle: _busy
-                ? 'Deleting the copy'
-                : 'Deletes the copy. This address stops working',
-            onTap: _disconnect,
-          ),
-        ],
+        ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: PaperSpace.s4),
+      _buttons(<Widget>[
+        InkButton(
+          label: _copied ? 'Copied' : 'Copy the address',
+          onTap: () => _copy(address),
+        ),
+        QuietButton(
+          label: _busy ? 'Deleting the copy…' : 'Turn off',
+          onTap: _disconnect,
+        ),
+      ]),
+      _faint(p, 'Turn off deletes the copy, and this address stops working.'),
+      const SizedBox(height: PaperSpace.s4),
       Text(
         'In Claude: Settings, then Connectors, then Add custom connector. Paste '
         'the address and save, then ask it about your studying. ChatGPT in '
         'developer mode, Gemini\'s command line and other apps that take a '
         'connector address work the same way.',
-        style: Typo.body.copyWith(color: p.inkSoft),
+        style: PaperType.small.copyWith(color: p.inkSoft),
       ),
-      const SizedBox(height: 10),
-      Text(
+      _faint(
+        p,
         'Anyone you give this address to can read it until you turn it off. '
         'Turning it off and on again makes a new one.',
-        style: Typo.caption.copyWith(color: p.inkFaint),
       ),
     ];
   }

@@ -24,18 +24,24 @@ import 'package:flutter/widgets.dart';
 
 import '../core/party.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/qr.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../shell/grow.dart';
 
-/// Opens the party sheet, with [code] ready to look up when a link opened
-/// the app on one.
-void showParty(BuildContext context, {String? code}) {
-  showSheet(context, (BuildContext c) => PartySheet(code: code));
+/// What the party sheet is called, above it.
+const String partyTitle = 'Study with someone';
+
+/// Opens the party sheet out of [origin], with [code] ready to look up when
+/// a link opened the app on one - then it rises, since nothing was tapped.
+void showParty(BuildContext origin, {String? code, bool rise = false}) {
+  showGrown(
+    origin,
+    title: partyTitle,
+    rise: rise,
+    body: (BuildContext c) => PartySheet(code: code),
+  );
 }
 
 /// What a grain is called where the reader chooses it.
@@ -246,7 +252,7 @@ class _PartySheetState extends State<PartySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Party? party = _party;
     final Widget body = party == null
         ? const SizedBox.shrink()
@@ -265,21 +271,16 @@ class _PartySheetState extends State<PartySheet> {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
-          'Study with someone',
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 6),
-        Text(
           'People you study with see the shape of what you learn: which '
           'concepts, and how they connect. Never a number, a streak or a time '
           'of day. Either of you can stop, whenever you like.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft, height: 1.5),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: PaperSpace.s5),
         if (party != null && !party.configured)
           Text(
             'This build of Saekhi has no party server yet.',
-            style: Typo.body.copyWith(color: p.ink),
+            style: PaperType.body.copyWith(color: p.ink),
           )
         else
           body,
@@ -287,234 +288,207 @@ class _PartySheetState extends State<PartySheet> {
     );
   }
 
-  List<Widget> _signedOut(Palette p) => <Widget>[
+  static Widget _gap() => const SizedBox(height: PaperSpace.s5);
+
+  static Widget _faint(Paper p, String words) => Padding(
+    padding: const EdgeInsets.only(top: PaperSpace.s2),
+    child: Text(words, style: PaperType.small.copyWith(color: p.inkFaint)),
+  );
+
+  static Widget _buttons(List<Widget> buttons) => Padding(
+    padding: const EdgeInsets.only(top: PaperSpace.s3),
+    child: Wrap(
+      spacing: PaperSpace.s2,
+      runSpacing: PaperSpace.s2,
+      children: buttons,
+    ),
+  );
+
+  List<Widget> _signedOut(Paper p) => <Widget>[
     Text(
       'Sign in with your email, so the people you study with can find this '
       'phone, and your next one. Nobody you study with ever sees your email, '
       'and nobody can look you up by it.',
-      style: Typo.body.copyWith(color: p.ink),
+      style: PaperType.body.copyWith(color: p.ink),
     ),
-    const SizedBox(height: 16),
-    Writing(
+    const SizedBox(height: PaperSpace.s4),
+    PaperField(
       controller: _email,
       hint: 'Your email',
+      keyboard: TextInputType.emailAddress,
       action: TextInputAction.send,
       capitalization: TextCapitalization.none,
     ),
     if (_sent) ...<Widget>[
-      const SizedBox(height: 10),
-      Writing(
+      const SizedBox(height: PaperSpace.s3),
+      PaperField(
         controller: _code,
         hint: 'The six digits we sent',
+        keyboard: TextInputType.number,
         action: TextInputAction.done,
         capitalization: TextCapitalization.none,
         autofocus: true,
       ),
     ],
-    const SizedBox(height: 16),
-    Ledger(
-      children: <Widget>[
-        if (!_sent)
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _busy ? 'Sending…' : 'Send me a code',
-            subtitle: 'Six digits, to your email. It works for ten minutes',
-            onTap: _busy ? null : _askForCode,
-          )
-        else ...<Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _busy ? 'Signing in…' : 'Sign in',
-            subtitle: 'With the code from the email',
-            onTap: _busy ? null : _signIn,
-          ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Send another code',
-            subtitle: 'If it did not arrive, or ran out',
-            onTap: _busy ? null : _askForCode,
-          ),
-        ],
-      ],
-    ),
+    if (!_sent) ...<Widget>[
+      _buttons(<Widget>[
+        InkButton(
+          label: _busy ? 'Sending…' : 'Send me a code',
+          onTap: _busy ? null : _askForCode,
+        ),
+      ]),
+      _faint(p, 'Six digits, to your email. It works for ten minutes.'),
+    ] else ...<Widget>[
+      _buttons(<Widget>[
+        InkButton(
+          label: _busy ? 'Signing in…' : 'Sign in',
+          onTap: _busy ? null : _signIn,
+        ),
+        QuietButton(
+          label: 'Send another code',
+          onTap: _busy ? null : _askForCode,
+        ),
+      ]),
+      _faint(p, 'If the code did not arrive, or ran out, send another.'),
+    ],
     ..._saying(p),
   ];
 
-  List<Widget> _signedIn(BuildContext context, Palette p, Party party) {
+  List<Widget> _signedIn(BuildContext context, Paper p, Party party) {
     final String grain =
         widget.grain ?? CoreHost.maybeOf(context)?.party.grain ?? 'nothing';
     final Preview? preview = _preview;
     final Invitation? invitation = _invitation;
     return <Widget>[
-      if (preview != null) ...<Widget>[
-        ..._previewing(p, preview),
-        const SizedBox(height: 30),
-      ],
-      const SectionLabel('Your name, as they will see it'),
-      Writing(
+      if (preview != null) ...<Widget>[..._previewing(p, preview), _gap()],
+      const PaperLabel('Your name, as they will see it', gutter: 0),
+      PaperField(
         controller: _name,
         hint: 'A first name, or what your friends call you',
         action: TextInputAction.done,
       ),
-      const SizedBox(height: 26),
-      const SectionLabel('Show your code'),
+      _gap(),
+      const PaperLabel('Show your code', gutter: 0),
       if (invitation != null)
         ..._showing(p, invitation)
-      else ...<Widget>[
-        if (_choosingGroup) ...<Widget>[
-          Writing(
-            controller: _circle,
-            hint: "The group's name, like GMAT October",
-            action: TextInputAction.done,
-            autofocus: true,
+      else if (_choosingGroup) ...<Widget>[
+        PaperField(
+          controller: _circle,
+          hint: "The group's name, like GMAT October",
+          action: TextInputAction.done,
+          autofocus: true,
+        ),
+        _buttons(<Widget>[
+          InkButton(
+            label: "Make the group's code",
+            onTap: _busy ? null : () => _invite('group'),
           ),
-          const SizedBox(height: 12),
-        ],
-        Ledger(
-          children: <Widget>[
-            if (!_choosingGroup) ...<Widget>[
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'For one person',
-                subtitle: "You each see the other's shape",
-                onTap: _busy ? null : () => _invite('pair'),
-              ),
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'For a guardian',
-                subtitle: 'They see your shape; you see nothing of theirs',
-                onTap: _busy ? null : () => _invite('guardian'),
-              ),
-            ],
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: _choosingGroup ? "Make the group's code" : 'For a group',
-              subtitle: 'Everyone in it sees everyone',
-              onTap: _busy ? null : () => _invite('group'),
-            ),
-          ],
+          QuietButton(
+            label: 'Not a group',
+            onTap: () => setState(() => _choosingGroup = false),
+          ),
+        ]),
+        _faint(p, 'Everyone in it sees everyone.'),
+      ] else ...<Widget>[
+        PaperRow(
+          title: 'For one person',
+          sub: "You each see the other's shape",
+          subLines: 2,
+          onTap: _busy ? null : (BuildContext _) => _invite('pair'),
+        ),
+        PaperRow(
+          title: 'For a guardian',
+          sub: 'They see your shape; you see nothing of theirs',
+          subLines: 2,
+          onTap: _busy ? null : (BuildContext _) => _invite('guardian'),
+        ),
+        PaperRow(
+          title: 'For a group',
+          sub: 'Everyone in it sees everyone',
+          subLines: 2,
+          onTap: _busy ? null : (BuildContext _) => _invite('group'),
         ),
       ],
-      const SizedBox(height: 26),
-      const SectionLabel('Enter their code'),
-      Writing(
+      _gap(),
+      const PaperLabel('Enter their code', gutter: 0),
+      PaperField(
         controller: _typed,
         hint: 'Eight letters and numbers, like 7K2M-9QXD',
         action: TextInputAction.search,
         capitalization: TextCapitalization.characters,
+        onSubmitted: (_) => _lookUp(),
       ),
-      const SizedBox(height: 12),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _busy ? 'Looking…' : 'Look it up',
-            subtitle: 'Nothing happens until you say yes',
-            onTap: _busy ? null : _lookUp,
-          ),
-        ],
-      ),
-      ..._saying(p),
-      const SizedBox(height: 26),
-      const SectionLabel('What they see of you'),
-      Ledger(
-        children: <Widget>[
-          for (final (String g, String says) in <(String, String)>[
-            (
-              'nothing',
-              'Nothing leaves this phone, and what did is taken back',
-            ),
-            ('shape', 'Which concepts you have met, and how they connect'),
-            ('warmth', 'And how well you hold each, in the words the map uses'),
-          ])
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: grainTitle(g),
-              subtitle: says,
-              subtitleLines: 2,
-              trailing: g == grain
-                  ? Text('ON', style: Typo.section.copyWith(color: p.ink))
-                  : null,
-              onTap: g == grain || _busy ? null : () => _share(g),
-            ),
-        ],
-      ),
-      if (party.circles.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 26),
-        const SectionLabel('Your groups'),
-        Ledger(
-          children: <Widget>[
-            for (final Circle c in party.circles)
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Leave ${c.name}',
-                subtitle:
-                    'And everyone it brought, unless you study with '
-                    'them otherwise',
-                subtitleLines: 2,
-                onTap: _busy
-                    ? null
-                    : () => _run(
-                        (Party p, PartyCore core) => p.leave(core, c, _now),
-                      ),
-              ),
-          ],
+      _buttons(<Widget>[
+        InkButton(
+          label: _busy ? 'Looking…' : 'Look it up',
+          onTap: _busy ? null : _lookUp,
         ),
+      ]),
+      _faint(p, 'Nothing happens until you say yes.'),
+      ..._saying(p),
+      _gap(),
+      const PaperLabel('What they see of you', gutter: 0),
+      for (final (String g, String says) in <(String, String)>[
+        ('nothing', 'Nothing leaves this phone, and what did is taken back'),
+        ('shape', 'Which concepts you have met, and how they connect'),
+        ('warmth', 'And how well you hold each, in the words the map uses'),
+      ])
+        PaperRow(
+          title: grainTitle(g),
+          sub: says,
+          subLines: 2,
+          value: g == grain ? 'On' : null,
+          onTap: g == grain || _busy ? null : (BuildContext _) => _share(g),
+        ),
+      if (party.circles.isNotEmpty) ...<Widget>[
+        _gap(),
+        const PaperLabel('Your groups', gutter: 0),
+        for (final Circle c in party.circles)
+          PaperRow(
+            title: 'Leave ${c.name}',
+            sub:
+                'And everyone it brought, unless you study with them '
+                'otherwise',
+            subLines: 2,
+            onTap: _busy
+                ? null
+                : (BuildContext _) =>
+                      _run((Party p, PartyCore core) => p.leave(core, c, _now)),
+          ),
       ],
-      const SizedBox(height: 26),
-      const SectionLabel('This phone'),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            title: party.email ?? 'Signed in',
-            subtitle: 'Only you see your email',
-          ),
-          if (widget.core != null || CoreHost.maybeActOn(context) != null)
-            AppRow(
-              flat: true,
-              title: 'Your key',
-              subtitle: _fingerprint(party) ?? 'Made when you signed in',
-            ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Sign out',
-            subtitle: 'The people you study with stay here',
-            onTap: _busy
-                ? null
-                : () => _run((Party p, PartyCore core) async {
-                    await p.signOut();
-                    return null;
-                  }),
-          ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _deleting ? 'Tap again to delete it' : 'Delete your account',
-            subtitle: 'Everything about you on the server, for good',
-            onTap: _busy
-                ? null
-                : () {
-                    if (!_deleting) {
-                      setState(() => _deleting = true);
-                      return;
-                    }
-                    _run(
-                      (Party p, PartyCore core) => p.deleteAccount(core, _now),
-                    );
-                  },
-          ),
-        ],
+      _gap(),
+      const PaperLabel('This phone', gutter: 0),
+      PaperRow(
+        title: party.email ?? 'Signed in',
+        sub: 'Only you see your email',
+      ),
+      if (widget.core != null || CoreHost.maybeActOn(context) != null)
+        PaperRow(
+          title: 'Your key',
+          sub: _fingerprint(party) ?? 'Made when you signed in',
+        ),
+      PaperRow(
+        title: 'Sign out',
+        sub: 'The people you study with stay here',
+        onTap: _busy
+            ? null
+            : (BuildContext _) => _run((Party p, PartyCore core) async {
+                await p.signOut();
+                return null;
+              }),
+      ),
+      PaperRow(
+        title: _deleting ? 'Tap again to delete it' : 'Delete your account',
+        sub: 'Everything about you on the server, for good',
+        onTap: _busy
+            ? null
+            : (BuildContext _) {
+                if (!_deleting) {
+                  setState(() => _deleting = true);
+                  return;
+                }
+                _run((Party p, PartyCore core) => p.deleteAccount(core, _now));
+              },
       ),
     ];
   }
@@ -527,7 +501,7 @@ class _PartySheetState extends State<PartySheet> {
     return brain == null ? null : party.fingerprint(BrainParty(brain));
   }
 
-  List<Widget> _showing(Palette p, Invitation invitation) {
+  List<Widget> _showing(Paper p, Invitation invitation) {
     final List<String> rows = _rows(invitation.link);
     final String lasts = invitation.kind == 'group'
         ? 'for a week, for anyone you show it to'
@@ -538,6 +512,7 @@ class _PartySheetState extends State<PartySheet> {
       _ => 'them',
     };
     return <Widget>[
+      const SizedBox(height: PaperSpace.s3),
       Center(
         child: QrCode(
           rows: rows,
@@ -546,43 +521,38 @@ class _PartySheetState extends State<PartySheet> {
               '${invitation.shown.split('').join(' ')}',
         ),
       ),
-      const SizedBox(height: 16),
+      const SizedBox(height: PaperSpace.s4),
       Center(
         child: Text(
           invitation.shown,
-          style: Typo.title(context).copyWith(
+          style: PaperType.sheet.copyWith(
             color: p.ink,
             letterSpacing: 3,
             fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
           ),
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: PaperSpace.s3),
       Text(
         'Show this to $who. Their phone camera opens Saekhi on it, or they can '
         'type the code under Study with someone. It works $lasts.',
-        style: Typo.body.copyWith(color: p.inkSoft),
+        style: PaperType.small.copyWith(color: p.inkSoft),
         textAlign: TextAlign.center,
       ),
-      const SizedBox(height: 14),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Copy the link',
-            subtitle: 'To send it in a message instead',
-            onTap: () =>
-                Clipboard.setData(ClipboardData(text: invitation.link)),
-          ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Done',
-            subtitle: 'They appear here when they have entered it',
-            onTap: () => setState(() => _invitation = null),
-          ),
-        ],
+      _buttons(<Widget>[
+        InkButton(
+          label: 'Copy the link',
+          onTap: () => Clipboard.setData(ClipboardData(text: invitation.link)),
+        ),
+        QuietButton(
+          label: 'Done',
+          onTap: () => setState(() => _invitation = null),
+        ),
+      ]),
+      _faint(
+        p,
+        'Copy the link to send it in a message instead. They appear here '
+        'when they have entered it.',
       ),
     ];
   }
@@ -604,7 +574,7 @@ class _PartySheetState extends State<PartySheet> {
     }
   }
 
-  List<Widget> _previewing(Palette p, Preview preview) {
+  List<Widget> _previewing(Paper p, Preview preview) {
     final String sentence = switch (preview.kind) {
       'guardian' =>
         '${preview.name} asks you to be their guardian. You will see the '
@@ -623,26 +593,18 @@ class _PartySheetState extends State<PartySheet> {
       _ => 'Study with ${preview.name}',
     };
     return <Widget>[
-      Text(sentence, style: Typo.body.copyWith(color: p.ink)),
-      const SizedBox(height: 12),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _busy ? 'Joining…' : verb,
-            subtitle: 'Under the name below',
-            onTap: _busy ? null : () => _accept(preview),
-          ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Not now',
-            subtitle: 'Nothing is joined',
-            onTap: () => setState(() => _preview = null),
-          ),
-        ],
-      ),
+      Text(sentence, style: PaperType.body.copyWith(color: p.ink)),
+      _buttons(<Widget>[
+        InkButton(
+          label: _busy ? 'Joining…' : verb,
+          onTap: _busy ? null : () => _accept(preview),
+        ),
+        QuietButton(
+          label: 'Not now',
+          onTap: () => setState(() => _preview = null),
+        ),
+      ]),
+      _faint(p, 'Under the name below. Not now joins nothing.'),
     ];
   }
 
@@ -651,13 +613,12 @@ class _PartySheetState extends State<PartySheet> {
     return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
   }
 
-  List<Widget> _saying(Palette p) {
+  List<Widget> _saying(Paper p) {
     final String? said = _said;
     if (said == null) return const <Widget>[];
     return <Widget>[
-      const SizedBox(height: 10),
-      Text(said, style: Typo.body.copyWith(color: p.ink)),
+      const SizedBox(height: PaperSpace.s3),
+      Text(said, style: PaperType.body.copyWith(color: p.ink)),
     ];
   }
 }
-

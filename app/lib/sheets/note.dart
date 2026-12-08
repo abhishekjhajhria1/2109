@@ -38,15 +38,12 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
-import '../shell/sheet.dart';
 import 'card.dart';
 import 'come_back.dart';
 import 'concept.dart';
@@ -58,11 +55,17 @@ import 'tasks.dart';
 /// How long a pause counts as having stopped typing.
 const Duration _idleFor = Duration(seconds: 5);
 
-/// Opens one note.
-void showNote(BuildContext context, String noteId) {
-  showSheet(
-    context,
-    (BuildContext c) => NoteSheet(noteId: noteId, view: CoreHost.of(c)),
+/// What the note sheet is called, above it: its name is the first field
+/// in it, written there rather than said twice.
+const String noteTitle = 'Note';
+
+/// Opens one note, grown out of [origin]: a form, with *Save* in
+/// reach above the keyboard.
+void showNote(BuildContext origin, String noteId) {
+  showFormSheet(
+    origin,
+    title: noteTitle,
+    form: (BuildContext c) => NoteSheet(noteId: noteId, view: CoreHost.of(c)),
   );
 }
 
@@ -233,11 +236,11 @@ class _NoteSheetState extends State<NoteSheet> {
 
   /// Opens the card maker on this note, saving first so the drafts and the
   /// topics are drawn from what is on the page rather than what was.
-  void _makeCards() {
+  void _makeCards(BuildContext row) {
     _save();
     final String title = _title.text.trim();
     showCardMaker(
-      context,
+      row,
       note: widget.noteId,
       candidates: _named,
       suggested: title.isEmpty ? null : title,
@@ -282,7 +285,7 @@ class _NoteSheetState extends State<NoteSheet> {
   /// Saves, then leaves.
   void _done() {
     _save();
-    ShellScope.of(context).dismissTop();
+    Grown.close(context);
   }
 
   /// Follows a link, saving first so the note being left is on disk.
@@ -338,13 +341,18 @@ class _NoteSheetState extends State<NoteSheet> {
     final CoreHostState? host = _host;
     if (host == null) return;
     final String note = widget.noteId;
-    host.act((Brain brain) => brain.archiveNote(note, true, DateTime.now()));
-    final ShellScope? shell = ShellScope.maybeOf(context);
-    shell?.dismissTop();
-    shell?.say?.call(
+    if (!sheetWrite(
+      host,
+      (Brain brain) => brain.archiveNote(note, true, DateTime.now()),
+    )) {
+      return;
+    }
+    sheetDone(
+      context,
       'Put away',
       action: 'Undo',
-      onAction: () => host.act(
+      onAction: () => sheetWrite(
+        host,
         (Brain brain) => brain.archiveNote(note, false, DateTime.now()),
       ),
     );
@@ -361,7 +369,7 @@ class _NoteSheetState extends State<NoteSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreView view = widget.view;
     final NotePage? page = _page;
     final bool dirty =
@@ -373,40 +381,53 @@ class _NoteSheetState extends State<NoteSheet> {
         ? FoundDates.none
         : FoundDates.parse(brain.foundDates(note: widget.noteId));
 
-    return Column(
+    Widget section(String label, List<Widget> rows) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[PaperLabel(label, gutter: 0), ...rows],
+    );
+
+    final bool kept = page != null && (page.words > 0 || page.title != null);
+    return FormSheet(
+      // *Save* as every form has it: ready while something is not written
+      // down, and closing once it is. Leaving without it saves too - the
+      // title's *Close*, back, a flick - so it is never the only way out.
+      foot: FormFoot(save: 'Save', onSave: dirty ? _done : null),
       children: <Widget>[
-        Writing(
-          controller: _title,
-          hint: 'Untitled',
-          style: Typo.title(context),
-          capitalization: TextCapitalization.sentences,
-        ),
-        const SizedBox(height: 10),
-        Writing(
-          controller: _body,
-          hint: 'Write. [[Link]] to another note, #tag it, - list it.',
-          rows: 9,
-          autofocus: page == null || page.source.isEmpty,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          _standing(page: page, dirty: dirty),
-          style: Typo.caption.copyWith(color: p.inkFaint),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            PaperField(
+              controller: _title,
+              hint: 'Untitled',
+              style: PaperType.sheet,
+              capitalization: TextCapitalization.sentences,
+            ),
+            const SizedBox(height: PaperSpace.s3),
+            PaperField(
+              controller: _body,
+              hint: 'Write. [[Link]] to another note, #tag it, - list it.',
+              rows: 9,
+              autofocus: page == null || page.source.isEmpty,
+            ),
+            const SizedBox(height: PaperSpace.s2),
+            Text(
+              _standing(page: page, dirty: dirty),
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+          ],
         ),
         // **The dates in it** (ADR-0111): read out of what was saved, each one
         // tap from the calendar or a reminder. This is also what a screenshot
         // or a message offers the moment it is kept, because keeping one
         // opens this.
-        if (found.dates.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 18),
-          Heading(
+        if (found.dates.isNotEmpty)
+          section(
             found.total == 1
                 ? 'A date in this note'
                 : 'Dates in this note · ${found.total}',
-          ),
-          Ledger(
-            children: <Widget>[
+            <Widget>[
               for (final FoundDate date in found.dates)
                 FoundDateRow(
                   date: date,
@@ -417,187 +438,145 @@ class _NoteSheetState extends State<NoteSheet> {
                 ),
             ],
           ),
-        ],
         // **The note's boxes, to tick** (ADR-0110). The core found them and
         // says which line each one is; a tap rewrites that line and nothing
         // else, so a card made from it survives.
-        if (page != null && page.boxes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 18),
-          Heading(
+        if (page != null && page.boxes.isNotEmpty)
+          section(
             'To tick · ${page.boxes.where((NoteBox b) => b.done).length} of '
             '${page.boxes.length} done',
-          ),
-          Ledger(
-            children: <Widget>[
+            <Widget>[
               for (final NoteBox box in page.boxes)
                 _BoxRow(box: box, onTap: () => _tick(box)),
             ],
           ),
-        ],
         // **What the note says to do** (ADR-0116): its lines that open with
         // *remember to* and the like, and its boxes with a date - each one tap
         // from the list, and the phone's reminder.
-        if (_intentions.intentions.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 18),
-          const Heading('To do in this note'),
-          Ledger(
+        if (_intentions.intentions.isNotEmpty)
+          section('To do in this note', <Widget>[
+            for (final NoteIntention found in _intentions.intentions)
+              _IntentionRow(
+                found: found,
+                onAdd: () => _take(found),
+                onOpen: (BuildContext row, String task) =>
+                    _follow(() => showTask(row, task)),
+              ),
+          ]),
+        // **Kept like Keep** (ADR-0110): first on Today and in the grid, a
+        // time to come back, and put away - each one tap, each undone the
+        // same way. Offered once there is something to keep; and what turns
+        // writing into practice (ADR-0090), once there is something written.
+        if (kept)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              for (final NoteIntention found in _intentions.intentions)
-                _IntentionRow(
-                  found: found,
-                  onAdd: () => _take(found),
-                  onOpen: (String task) =>
-                      _follow(() => showTask(context, task)),
-                ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: dirty ? 'Save and close' : 'Close',
-              subtitle: 'Saved on the phone, in your own log',
-              onTap: _done,
-              chevron: false,
-            ),
-            // **Kept like Keep** (ADR-0110): first on Today and in the grid,
-            // a time to come back, and put away - each one tap, each undone
-            // the same way. Offered once there is something to keep.
-            if (page != null &&
-                (page.words > 0 || page.title != null)) ...<Widget>[
               if (!page.archived)
-                AppRow(
-                  flat: true,
+                PaperRow(
                   title: page.pinned ? 'Unpin' : 'Pin to the top',
-                  subtitle: page.pinned
+                  sub: page.pinned
                       ? 'Back in its place by when you wrote it'
                       : 'First in your notes and on Today',
-                  onTap: () => _pin(!page.pinned),
-                  chevron: false,
+                  onTap: (BuildContext _) => _pin(!page.pinned),
                 ),
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Remind me',
-                subtitle: 'Come back to it at a time you pick',
-                onTap: () => _follow(
+                sub: 'Come back to it at a time you pick',
+                onTap: (BuildContext row) => _follow(
                   () => showComeBack(
-                    context,
+                    row,
                     note: widget.noteId,
                     line: _title.text.trim().isNotEmpty
                         ? _title.text.trim()
                         : page.name,
                   ),
                 ),
-                chevron: false,
               ),
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: page.archived ? 'Bring it back' : 'Archive',
-                subtitle: page.archived
+                sub: page.archived
                     ? 'Back with your notes'
                     : 'Off Today and your notes. Still searched, still asked',
-                onTap: page.archived ? _restore : _archive,
-                chevron: false,
+                subLines: 2,
+                onTap: (BuildContext _) =>
+                    page.archived ? _restore() : _archive(),
               ),
+              if (page.words > 0)
+                PaperRow(
+                  title: 'Make cards from this',
+                  sub: _named.isEmpty
+                      ? 'About a topic of your own'
+                      : 'About ${_named.first.title}'
+                            '${_named.length > 1 ? ' or ${_named.length - 1} more' : ''}',
+                  chevron: true,
+                  onTap: (BuildContext row) => _makeCards(row),
+                ),
             ],
-            // What turns writing into practice (ADR-0090). Offered once there
-            // is something written to practise.
-            if (page != null && page.words > 0)
-              AppRow(
-                flat: true,
-                title: 'Make cards from this',
-                subtitle: _named.isEmpty
-                    ? 'About a topic of your own'
-                    : 'About ${_named.first.title}'
-                          '${_named.length > 1 ? ' or ${_named.length - 1} more' : ''}',
-                onTap: _makeCards,
-                chevron: false,
-              ),
-          ],
-        ),
+          ),
         // **Where this note sits on the map**: every concept it names, each a
         // door to that concept's page. The core's reading, refreshed on save.
-        if (_named.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const Heading('On your map'),
-          Ledger(
-            children: <Widget>[
-              for (final NamedConcept c in _named)
-                AppRow(
-                  flat: true,
-                  title: c.title,
-                  subtitle: isOwnConcept(c.concept)
-                      ? 'Your own topic'
-                      : 'Named in this note',
-                  onTap: () => _follow(() => showConcept(context, c.concept)),
-                ),
-            ],
-          ),
-        ],
-        // **The lines that hold the reader's words** (ADR-0104) — in a
+        if (_named.isNotEmpty)
+          section('On your map', <Widget>[
+            for (final NamedConcept c in _named)
+              PaperRow(
+                title: c.title,
+                sub: isOwnConcept(c.concept)
+                    ? 'Your own topic'
+                    : 'Named in this note',
+                chevron: true,
+                onTap: (BuildContext row) =>
+                    _follow(() => showConcept(row, c.concept)),
+              ),
+          ]),
+        // **The lines that hold the reader's words** (ADR-0104) - in a
         // lecture recorded in the room, the three places that matter in forty
         // minutes. Each is a line to come back to, at a time the reader picks.
-        if (_hits.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const Heading('Lines with your words'),
-          Ledger(
-            children: <Widget>[
-              for (final KeywordHit hit in _hits)
-                AppRow(
-                  flat: true,
-                  title: hit.text,
-                  subtitle: '${hit.words.join(', ')} · come back to it',
-                  onTap: () => _follow(
-                    () => showComeBack(
-                      context,
-                      note: widget.noteId,
-                      line: hit.text,
-                      words: hit.words,
-                    ),
+        if (_hits.isNotEmpty)
+          section('Lines with your words', <Widget>[
+            for (final KeywordHit hit in _hits)
+              PaperRow(
+                title: hit.text,
+                titleLines: 2,
+                sub: '${hit.words.join(', ')} · come back to it',
+                onTap: (BuildContext row) => _follow(
+                  () => showComeBack(
+                    row,
+                    note: widget.noteId,
+                    line: hit.text,
+                    words: hit.words,
                   ),
                 ),
-            ],
-          ),
-        ],
-        if (page != null) ...<Widget>[
-          if (page.tags.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 26),
-            const Heading('Tags'),
+              ),
+          ]),
+        if (page != null && page.tags.isNotEmpty)
+          section('Tags', <Widget>[
+            const SizedBox(height: PaperSpace.s3),
             _Tags(tags: page.tags),
-          ],
-          if (page.links.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 26),
-            const Heading('Links out'),
-            Ledger(
-              children: <Widget>[
-                for (final String link in page.links)
-                  _LinkRow(title: link, view: view, onGo: _follow),
-              ],
+          ]),
+        if (page != null && page.links.isNotEmpty)
+          section('Links out', <Widget>[
+            for (final String link in page.links)
+              _LinkRow(title: link, view: view, onGo: _follow),
+          ]),
+        if (page != null && page.backlinks.isNotEmpty)
+          section('Links in', <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: PaperSpace.s2),
+              child: Text(
+                'Notes that point here. Nobody edited this one to make that '
+                'true.',
+                style: PaperType.small.copyWith(color: p.inkFaint),
+              ),
             ),
-          ],
-          if (page.backlinks.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 26),
-            const Heading('Links in'),
-            Text(
-              'Notes that point here. Nobody edited this one to make that '
-              'true.',
-              style: Typo.caption.copyWith(color: p.inkFaint),
-            ),
-            const SizedBox(height: 10),
-            Ledger(
-              children: <Widget>[
-                for (final NoteRef back in page.backlinks)
-                  AppRow(
-                    flat: true,
-                    title: back.name,
-                    onTap: () => _follow(() => showNote(context, back.id)),
-                  ),
-              ],
-            ),
-          ],
-        ],
+            for (final NoteRef back in page.backlinks)
+              PaperRow(
+                title: back.name,
+                chevron: true,
+                onTap: (BuildContext row) =>
+                    _follow(() => showNote(row, back.id)),
+              ),
+          ]),
         // **What else is about this** (ADR-0115): notes and kept pages the core
         // finds by the words this one says most, each with why.
         RelatedSection(
@@ -634,34 +613,30 @@ class _IntentionRow extends StatelessWidget {
 
   final NoteIntention found;
   final VoidCallback onAdd;
-  final void Function(String task) onOpen;
+  final void Function(BuildContext row, String task) onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final String? task = found.task;
     final DateTime now = DateTime.now();
-    return AppRow(
-      flat: true,
-      chevron: task != null,
+    return PaperRow(
       title: found.read.title,
-      subtitle: <String>[
+      sub: <String>[
         if (found.read.timed) intentionSaid(found.read, now),
         if (task != null) 'In To do',
         if (task == null && !found.read.timed) 'No date',
       ].join(' · '),
-      trailing: task == null
-          ? Text('Add', style: Typo.sub.copyWith(color: p.ink))
-          : null,
-      onTap: task == null ? onAdd : () => onOpen(task),
+      value: task == null ? 'Add' : null,
+      chevron: task != null,
+      onTap: (BuildContext row) => task == null ? onAdd() : onOpen(row, task),
     );
   }
 }
 
 /// One box in the note, drawn as a box and tapped to tick (ADR-0110).
 ///
-/// **Shape and words say ticked, never colour**: the box gains a tick and the
-/// words a line through them (I-35). A screen reader hears the state first.
+/// **Shape and words say ticked, never colour**: the pen ticks the box and
+/// strikes the words through (I-35). A screen reader hears the state first.
 class _BoxRow extends StatelessWidget {
   const _BoxRow({required this.box, required this.onTap});
 
@@ -670,47 +645,40 @@ class _BoxRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
+    final Paper p = Paper.of(context);
     return Semantics(
+      container: true,
       button: true,
       checked: box.done,
       label: box.text,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Pressable(
+      child: PaperPress(
+        fill: true,
+        button: false,
         onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) =>
-            AnimatedContainer(
-              duration: follow,
-              color: down ? p.surfaceHover : const Color(0x00000000),
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Padding(
-                    padding: EdgeInsets.only(right: 12, top: 1 * k),
-                    child: Glyph(
-                      box.done ? Glyphs.ticked : Glyphs.box,
-                      size: 20 * k,
+        fillAt: const EdgeInsets.symmetric(vertical: PaperSpace.fillGap),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: PaperSpace.rowMin),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: PaperSpace.s3),
+            child: Row(
+              children: <Widget>[
+                PenTick(done: box.done, onTap: null, label: box.text),
+                const SizedBox(width: PaperSpace.s3),
+                Expanded(
+                  child: StruckTitle(
+                    text: box.text,
+                    struck: box.done,
+                    style: PaperType.body.copyWith(
                       color: box.done ? p.inkFaint : p.ink,
                     ),
                   ),
-                  Expanded(
-                    child: Text(
-                      box.text,
-                      style: Typo.body.copyWith(
-                        color: box.done ? p.inkFaint : p.ink,
-                        decoration: box.done
-                            ? TextDecoration.lineThrough
-                            : null,
-                        decorationColor: p.inkFaint,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
+        ),
       ),
     );
   }
@@ -735,10 +703,9 @@ class _LinkRow extends StatelessWidget {
     final NoteRow? note = _noteTitled(view, title);
     final String? concept = note == null ? conceptNamed(view, title) : null;
 
-    return AppRow(
-      flat: true,
+    return PaperRow(
       title: title,
-      subtitle: switch ((note, concept)) {
+      sub: switch ((note, concept)) {
         // A note that exists but holds nothing says so. "0 words" reads as a
         // failure to write; "Empty" is a page waiting, which is what it is.
         (final NoteRow found, _) =>
@@ -748,13 +715,14 @@ class _LinkRow extends StatelessWidget {
         (_, final String _) => 'A concept on your map',
         _ => 'Not written yet · tap to start it',
       },
-      onTap: () => onGo(() {
+      chevron: true,
+      onTap: (BuildContext row) => onGo(() {
         if (note != null) {
-          showNote(context, note.id);
+          showNote(row, note.id);
         } else if (concept != null) {
-          showConcept(context, concept);
+          showConcept(row, concept);
         } else {
-          writeNote(context, titled: title);
+          writeNote(row, titled: title);
         }
       }),
     );
@@ -786,20 +754,22 @@ class _Tags extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: PaperSpace.s2,
+      runSpacing: PaperSpace.s2,
       children: <Widget>[
         for (final String tag in tags)
-          Squircle(
-            radius: R.chip,
-            child: Container(
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.sunk,
+              borderRadius: BorderRadius.circular(PaperRadius.action),
+            ),
+            child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-              color: p.surfaceSunk,
               child: Text(
                 '#$tag',
-                style: Typo.caption.copyWith(color: p.inkSoft),
+                style: PaperType.small.copyWith(color: p.inkSoft),
               ),
             ),
           ),
@@ -844,34 +814,28 @@ class RelatedSection extends StatelessWidget {
     if (rows.isEmpty) return const SizedBox.shrink();
     final void Function(void Function()) go =
         onGo ?? (void Function() open) => open();
-    return Padding(
-      padding: const EdgeInsets.only(top: 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const Heading('About the same thing'),
-          Ledger(
-            children: <Widget>[
-              for (final RelatedRow row in rows)
-                AppRow(
-                  flat: true,
-                  title: row.title.isEmpty ? 'Untitled' : row.title,
-                  subtitle: row.why,
-                  onTap: () => go(
-                    () => row.isNote
-                        ? showNote(context, row.id)
-                        : showKeptPage(
-                            context,
-                            capture: row.id,
-                            title: row.title,
-                            url: row.url,
-                          ),
-                  ),
-                ),
-            ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const PaperLabel('About the same thing', gutter: 0),
+        for (final RelatedRow row in rows)
+          PaperRow(
+            title: row.title.isEmpty ? 'Untitled' : row.title,
+            sub: row.why,
+            chevron: true,
+            onTap: (BuildContext at) => go(
+              () => row.isNote
+                  ? showNote(at, row.id)
+                  : showKeptPage(
+                      at,
+                      capture: row.id,
+                      title: row.title,
+                      url: row.url,
+                    ),
+            ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -890,10 +854,11 @@ class FoundDateRow extends StatelessWidget {
   final VoidCallback? after;
 
   @override
-  Widget build(BuildContext context) => AppRow(
-    flat: true,
+  Widget build(BuildContext context) => PaperRow(
     title: date.title,
-    subtitle: foundDateSaid(date, DateTime.now()),
-    onTap: () => showFoundDate(context, date, inNote: inNote, after: after),
+    sub: foundDateSaid(date, DateTime.now()),
+    chevron: true,
+    onTap: (BuildContext row) =>
+        showFoundDate(row, date, inNote: inNote, after: after),
   );
 }

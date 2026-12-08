@@ -11,6 +11,9 @@
 /// (`brain_practice`); this file draws them and records two taps: a skill
 /// set, and a session practised. A session running now is a start time in a
 /// file (`core/practice_clock.dart`), recorded only when it is stopped.
+///
+/// Drawn in paper since 8 Dec 2026 (ADR-0205): the heat and the calendar are
+/// ink at four depths, as a pencil shades, beside their words.
 library;
 
 import 'dart:math' as math;
@@ -22,23 +25,23 @@ import '../core/beat.dart';
 import '../core/brain.dart';
 import '../core/practice_clock.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/kit.dart' show Heading, drawScale;
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act, Choice;
+import 'life.dart' show Choice;
 import 'skill_form.dart' show showSkillForm;
 
-/// Opens a skill's own sheet.
-void showSkill(BuildContext context, String skill) {
-  showSheet(context, (BuildContext c) => SkillSheet(skill: skill));
+/// Opens a skill's own sheet, grown out of [origin], under the skill's name.
+void showSkill(BuildContext origin, String skill) {
+  showGrown(
+    origin,
+    title: CoreHost.maybeOf(origin)?.practice.find(skill)?.name ?? 'Your skill',
+    body: (BuildContext c) => SkillSheet(skill: skill),
+  );
 }
 
 /// Writes one of ADR-0153's ops: its kind, its fields, and when.
@@ -84,18 +87,16 @@ const List<String> _months = <String>[
 
 String _date(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
-/// The colour a heat is drawn in, always beside its word (I-35).
-Color heatTint(BuildContext context, String heat) {
-  final Palette p = Skin.of(context);
-  final bool dark = p.isDark;
-  return switch (heat) {
-    'cool' => dark ? const Color(0xFF7FB2F0) : const Color(0xFF2F6FC2),
-    'warm' => kindTint(context, 'practice') ?? p.accent,
-    'hot' => dark ? const Color(0xFFF29B6B) : const Color(0xFFB4501C),
-    'glowing' => dark ? const Color(0xFFFF8A80) : const Color(0xFFC0322B),
-    _ => p.inkFaint,
-  };
-}
+/// How deep a heat is drawn, from an empty ring (0) to solid ink (1). Ink,
+/// not colour: colour means a learning temperature and a day's kind, and a
+/// skill's heat is neither, so its word always travels beside the mark (I-35).
+double heatDepth(String heat) => switch (heat) {
+  'glowing' => 1,
+  'hot' => 0.78,
+  'warm' => 0.55,
+  'cool' => 0.32,
+  _ => 0,
+};
 
 /// What a heat means, in a few words.
 String heatSaid(String heat) => switch (heat) {
@@ -109,7 +110,7 @@ String heatSaid(String heat) => switch (heat) {
 // ---------------------------------------------------------------------------
 // On Path
 
-/// "Your skills" on Path: each skill on a pane, with its level, hours and
+/// "Your skills" on Path: each skill on a card, with its level, hours and
 /// heat, and the way to start a session; then the way to add one.
 class SkillsBlock extends StatelessWidget {
   const SkillsBlock({super.key, required this.practice});
@@ -118,39 +119,53 @@ class SkillsBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const SizedBox(height: 22),
+        // Path's own section heading, until Path itself is redrawn (M5).
         const Heading('Your skills'),
         for (final SkillStanding s in practice.skills) ...<Widget>[
-          _SkillPane(standing: s),
-          const SizedBox(height: 10),
+          _SkillCard(standing: s),
+          const SizedBox(height: PaperSpace.tileGap),
         ],
         if (practice.skills.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 2),
+            // Under Path's heading, on its 2 pt inset.
+            padding: const EdgeInsets.only(left: 2, bottom: PaperSpace.s1),
             child: Text(
               'Guitar, code, drawing, a language - count the hours and watch '
               'it warm up.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
+              style: PaperType.small.copyWith(color: p.inkSoft),
             ),
           ),
-        _AddSkill(onTap: () => showSkillForm(context)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Transform.translate(
+            // The word's own edge lines up with the cards', not its pad's.
+            offset: const Offset(-12, 0),
+            child: Builder(
+              builder: (BuildContext word) => WordButton(
+                label: '+  Add a skill',
+                onTap: () => showSkillForm(word),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
-class _SkillPane extends StatelessWidget {
-  const _SkillPane({required this.standing});
+class _SkillCard extends StatelessWidget {
+  const _SkillCard({required this.standing});
 
   final SkillStanding standing;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final SkillStanding s = standing;
     return ValueListenableBuilder<Running?>(
       valueListenable: PracticeClock.running,
@@ -159,75 +174,77 @@ class _SkillPane extends StatelessWidget {
         final String line = mine
             ? 'Practising now'
             : '${s.level} · ${s.hours} h';
+        // The card opens the skill; Start is its own button beside the
+        // words, so a screen reader reaches both.
         return Semantics(
-          button: true,
-          label: '${s.name}. $line. ${s.heat}. Open',
-          excludeSemantics: true,
-          child: Pressable(
+          container: true,
+          child: PaperPress(
+            squish: true,
+            label: '${s.name}. $line. ${_capital(s.heat)}. Open',
             onTap: () => showSkill(context, s.skill),
-            builder: (BuildContext context, bool down, Duration follow) =>
-                Pressed(
-                  down: down,
-                  follow: follow,
-                  child: Frost(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-                    child: Row(
-                      children: <Widget>[
-                        // The skill's door, in its own soft tint (ADR-0155).
-                        HueTile(hue: Hue.orange, glyph: Glyphs.flame, size: 40),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                s.name,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: weighted(
-                                  Typo.row,
-                                  600,
-                                ).copyWith(color: p.ink),
-                              ),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 4,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: <Widget>[
-                                  Text(
-                                    line,
-                                    style: Typo.sub.copyWith(
-                                      color: mine ? p.accent : p.inkSoft,
-                                    ),
-                                  ),
-                                  _HeatMark(heat: s.heat),
-                                ],
-                              ),
-                            ],
-                          ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.sheet,
+                borderRadius: BorderRadius.circular(PaperRadius.tile),
+                border: Border.all(color: p.hairline),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(PaperSpace.tilePad),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: ExcludeSemantics(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              s.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: PaperType.focus.copyWith(color: p.ink),
+                            ),
+                            const SizedBox(height: PaperSpace.s1),
+                            Wrap(
+                              spacing: PaperSpace.s2,
+                              runSpacing: PaperSpace.s1,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: <Widget>[
+                                Text(
+                                  line,
+                                  style:
+                                      (mine ? PaperType.label : PaperType.small)
+                                          .copyWith(
+                                            color: mine ? p.ink : p.inkSoft,
+                                          ),
+                                ),
+                                _HeatMark(heat: s.heat),
+                              ],
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        if (mine)
-                          _Small(
-                            label: 'Stop',
-                            onTap: () => showSkill(context, s.skill),
-                          )
-                        else if (running == null)
-                          _Small(
-                            label: 'Start',
-                            onTap: () {
-                              PracticeClock.start(s.skill, s.name);
-                              Feel.done();
-                              ShellScope.maybeOf(
-                                context,
-                              )?.say?.call('${s.name} - the clock is running');
-                            },
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: PaperSpace.s3),
+                    if (mine)
+                      InkButton(
+                        label: 'Stop',
+                        onTap: () => showSkill(context, s.skill),
+                      )
+                    else if (running == null)
+                      InkButton(
+                        label: 'Start',
+                        onTap: () {
+                          PracticeClock.start(s.skill, s.name);
+                          Feel.done();
+                          ShellScope.maybeOf(
+                            context,
+                          )?.say?.call('${s.name} - the clock is running');
+                        },
+                      ),
+                  ],
                 ),
+              ),
+            ),
           ),
         );
       },
@@ -235,7 +252,7 @@ class _SkillPane extends StatelessWidget {
   }
 }
 
-/// A heat's word in its colour, with a small mark of the same colour.
+/// A heat's word, with a small mark shaded to its depth.
 class _HeatMark extends StatelessWidget {
   const _HeatMark({required this.heat});
 
@@ -243,88 +260,24 @@ class _HeatMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color tint = heatTint(context, heat);
+    final Paper p = Paper.of(context);
+    final double size = 8 * drawScale(context);
+    final double depth = heatDepth(heat);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: depth == 0 ? null : p.ink.withValues(alpha: depth),
+            border: depth == 0 ? Border.all(color: p.rule, width: 1.5) : null,
+          ),
         ),
-        const SizedBox(width: 5),
-        Text(
-          heat.isEmpty ? '' : '${heat[0].toUpperCase()}${heat.substring(1)}',
-          style: weighted(Typo.label, 600).copyWith(color: tint),
-        ),
+        const SizedBox(width: 6),
+        Text(_capital(heat), style: PaperType.label.copyWith(color: p.ink)),
       ],
-    );
-  }
-}
-
-/// A small button inside a pane.
-class _Small extends StatelessWidget {
-  const _Small({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) => Pressed(
-          down: down,
-          follow: follow,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: M.touch, minWidth: 64),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: p.accent,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              label,
-              style: weighted(Typo.label, 600).copyWith(color: p.onAccent),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AddSkill extends StatelessWidget {
-  const _AddSkill({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    return Semantics(
-      button: true,
-      label: 'Add a skill',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: M.touch * k),
-          alignment: Alignment.centerLeft,
-          child: Text(
-            '+  Add a skill',
-            style: weighted(Typo.body, 600).copyWith(color: p.accent),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -332,7 +285,8 @@ class _AddSkill extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // A skill's own sheet
 
-/// One skill: where it stands, the clock, the calendar, what it earned.
+/// One skill: where it stands, the clock, the calendar, what it earned. Its
+/// name is the grown sheet's title.
 class SkillSheet extends StatelessWidget {
   const SkillSheet({
     super.key,
@@ -353,7 +307,7 @@ class SkillSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final PracticeView practice =
         this.practice ?? CoreHost.of(context).practice;
     final SkillStanding? s = practice.find(skill);
@@ -362,55 +316,57 @@ class SkillSheet extends StatelessWidget {
       // drawing a skill with no name.
       return Text(
         'This skill is no longer here.',
-        style: Typo.body.copyWith(color: p.inkSoft),
+        style: PaperType.body.copyWith(color: p.inkSoft),
       );
     }
+    Widget label(String words) => Padding(
+      padding: const EdgeInsets.only(bottom: PaperSpace.s3),
+      child: PaperLabel(words, gutter: 0),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text(s.name, style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 14),
         _Standing(standing: s),
-        const SizedBox(height: 22),
+        const SizedBox(height: PaperSpace.s5),
         _Clock(standing: s, record: record),
-        const SizedBox(height: 26),
-        const Heading('The last 26 weeks'),
+        const SizedBox(height: PaperSpace.s6),
+        label('The last 26 weeks'),
         Heatmap(calendar: s.calendar, practice: practice, now: DateTime.now()),
         if (s.achievements.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const Heading('Earned'),
+          const SizedBox(height: PaperSpace.s6),
+          label('Earned'),
           _Earned(achievements: s.achievements),
         ],
         // **The skill's journal** (ADR-0159, from Goated): each session's own
         // words - what it worked on, what is next - and a saved lesson that
         // was counted as the practice.
         if (s.journal.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const Heading('Journal'),
+          const SizedBox(height: PaperSpace.s6),
+          label('Journal'),
           _Journal(entries: s.journal),
         ],
-        const SizedBox(height: 26),
-        const Heading('Your plan'),
+        const SizedBox(height: PaperSpace.s6),
+        label('Your plan'),
         Text(
           '${s.perWeek == 0 ? 'Whenever you can' : '${s.perWeek} '
                     '${s.perWeek == 1 ? 'day' : 'days'} a week'}'
           '${s.sessionMinutes == 0 ? '' : ', ${spanOf(s.sessionMinutes)} a session'}'
           ' · aiming for ${thousands(s.targetHours)} hours',
-          style: Typo.body.copyWith(color: p.ink),
+          style: PaperType.body.copyWith(color: p.ink),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: PaperSpace.s3),
         Align(
           alignment: Alignment.centerLeft,
           child: Builder(
-            builder: (BuildContext button) => Act(
+            builder: (BuildContext button) => QuietButton(
               label: 'Change the plan',
               onTap: () => showSkillForm(
                 button,
                 editing: s,
                 // Stopped from its own sheet, that sheet has nothing left
                 // to show: it goes too, once the form has.
-                onRemoved: () => ShellScope.maybeOf(context)?.dismissTop(),
+                onRemoved: () => Grown.close(context),
               ),
             ),
           ),
@@ -428,82 +384,125 @@ class _Standing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final SkillStanding s = standing;
-    final Color tint = heatTint(context, s.heat);
-    return Frost(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Wrap(
-            spacing: 18,
-            runSpacing: 10,
-            children: <Widget>[
-              Figure(value: s.hours, label: 'hours'),
-              Figure(value: s.level, label: 'level'),
-              Figure(value: spanOf(s.weekMinutes), label: 'this week'),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.sunk,
+        borderRadius: BorderRadius.circular(PaperRadius.field),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(PaperSpace.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Wrap(
+              spacing: PaperSpace.s5,
+              runSpacing: PaperSpace.s3,
+              children: <Widget>[
+                _Figure(value: s.hours, label: 'hours'),
+                _Figure(value: s.level, label: 'level'),
+                _Figure(value: spanOf(s.weekMinutes), label: 'this week'),
+              ],
+            ),
+            const SizedBox(height: PaperSpace.s4),
+            // Towards the reader's goal: a thin line, the figure above says it.
+            Semantics(
+              label:
+                  '${s.hours} of ${thousands(s.targetHours)} hours towards your goal',
+              excludeSemantics: true,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(PaperRadius.action),
+                child: SizedBox(
+                  height: 6,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      ColoredBox(color: p.hairline),
+                      FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        // At least a sliver once anything is practised, so
+                        // the first hour of ten thousand is not drawn as
+                        // nothing.
+                        widthFactor: s.minutes == 0
+                            ? 0
+                            : math.max(0.015, s.towardGoal),
+                        child: ColoredBox(color: p.ink),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: PaperSpace.s2),
+            Text(
+              s.nextLevel == null
+                  ? '${thousands(s.targetHours)} hours is the goal'
+                  : '${spanOf(s.nextLevelMinutes)} to ${s.nextLevel} · '
+                        'goal ${thousands(s.targetHours)} h',
+              style: PaperType.small.copyWith(color: p.inkSoft),
+            ),
+            const SizedBox(height: PaperSpace.s4),
+            Row(
+              children: <Widget>[
+                _HeatMark(heat: s.heat),
+                const SizedBox(width: PaperSpace.s2),
+                Flexible(
+                  child: Text(
+                    _capital(heatSaid(s.heat).split(' - ').last),
+                    style: PaperType.small.copyWith(color: p.inkSoft),
+                  ),
+                ),
+              ],
+            ),
+            if (s.pace != null) ...<Widget>[
+              const SizedBox(height: PaperSpace.s2),
+              Text(s.pace!, style: PaperType.small.copyWith(color: p.inkSoft)),
             ],
-          ),
-          const SizedBox(height: 14),
-          // Towards the reader's goal: a thin line, the figure above says it.
-          Semantics(
-            label:
-                '${s.hours} of ${thousands(s.targetHours)} hours towards your goal',
-            excludeSemantics: true,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                height: 6,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    ColoredBox(color: p.ruleSoft),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      // At least a sliver once anything is practised, so the
-                      // first hour of ten thousand is not drawn as nothing.
-                      widthFactor: s.minutes == 0
-                          ? 0
-                          : math.max(0.015, s.towardGoal),
-                      child: ColoredBox(color: tint),
-                    ),
+            if (s.next != null) ...<Widget>[
+              const SizedBox(height: PaperSpace.s3),
+              Text(
+                'Next time: ${s.next}',
+                style: PaperType.body.copyWith(
+                  color: p.ink,
+                  fontWeight: FontWeight.w600,
+                  fontVariations: const <FontVariation>[
+                    FontVariation('wght', 600),
                   ],
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            s.nextLevel == null
-                ? '${thousands(s.targetHours)} hours is the goal'
-                : '${spanOf(s.nextLevelMinutes)} to ${s.nextLevel} · '
-                      'goal ${thousands(s.targetHours)} h',
-            style: Typo.sub.copyWith(color: p.inkSoft),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: <Widget>[
-              _HeatMark(heat: s.heat),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  _capital(heatSaid(s.heat).split(' - ').last),
-                  style: Typo.sub.copyWith(color: p.inkSoft),
-                ),
-              ),
             ],
-          ),
-          if (s.pace != null) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(s.pace!, style: Typo.sub.copyWith(color: p.inkSoft)),
           ],
-          if (s.next != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Text(
-              'Next time: ${s.next}',
-              style: weighted(Typo.body, 600).copyWith(color: p.ink),
+        ),
+      ),
+    );
+  }
+}
+
+/// A figure and what it counts.
+class _Figure extends StatelessWidget {
+  const _Figure({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            value,
+            style: PaperType.sheet.copyWith(
+              color: p.ink,
+              fontSize: PaperSize.figure,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
             ),
-          ],
+          ),
+          Text(label, style: PaperType.small.copyWith(color: p.inkSoft)),
         ],
       ),
     );
@@ -626,7 +625,7 @@ class _ClockState extends State<_Clock> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Running? running = PracticeClock.running.value;
     final bool mine = running?.skill == s.skill;
 
@@ -651,19 +650,24 @@ class _ClockState extends State<_Clock> {
             child: Text(
               clock,
               textAlign: TextAlign.center,
-              style: Typo.readout.copyWith(color: p.ink, fontSize: 44),
+              style: PaperType.sheet.copyWith(
+                color: p.ink,
+                fontSize: 44,
+                height: 1.1,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: PaperSpace.s1),
           Text(
             'Since ${_clockTime(running.since)}',
             textAlign: TextAlign.center,
-            style: Typo.sub.copyWith(color: p.inkSoft),
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
-          const SizedBox(height: 14),
-          Act(label: 'Stop', main: true, onTap: _stop),
-          const SizedBox(height: 8),
-          Act(
+          const SizedBox(height: PaperSpace.s4),
+          InkButton(label: 'Stop', wide: true, onTap: _stop),
+          const SizedBox(height: PaperSpace.s2),
+          QuietButton(
             label: 'Cancel - keep nothing',
             onTap: () {
               PracticeClock.clear();
@@ -680,12 +684,12 @@ class _ClockState extends State<_Clock> {
         children: <Widget>[
           Text(
             'How long did you practise?',
-            style: Typo.sub.copyWith(color: p.inkSoft),
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: PaperSpace.s2),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: PaperSpace.s2,
+            runSpacing: PaperSpace.s2,
             children: <Widget>[
               for (final int n in <int>[15, 30, 45, 60, 90, 120])
                 Choice(
@@ -698,10 +702,10 @@ class _ClockState extends State<_Clock> {
                 ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: PaperSpace.s3),
           Align(
             alignment: Alignment.centerLeft,
-            child: Act(label: 'Cancel', onTap: _cancel),
+            child: QuietButton(label: 'Cancel', onTap: _cancel),
           ),
         ],
       );
@@ -712,17 +716,17 @@ class _ClockState extends State<_Clock> {
       children: <Widget>[
         if (running != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: PaperSpace.s3),
             child: Text(
               '${running.name.isEmpty ? 'Another skill' : running.name} is '
               'running. Stop it first.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
+              style: PaperType.small.copyWith(color: p.inkSoft),
             ),
           )
         else
-          Act(label: 'Start practising', main: true, onTap: _start),
-        const SizedBox(height: 8),
-        Act(
+          InkButton(label: 'Start practising', wide: true, onTap: _start),
+        const SizedBox(height: PaperSpace.s2),
+        QuietButton(
           label: 'Log time you already did',
           onTap: () => setState(() => _logging = true),
         ),
@@ -731,19 +735,16 @@ class _ClockState extends State<_Clock> {
   }
 
   Widget _keepForm(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final int minutes = _minutes!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text(
-          spanOf(minutes),
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 4),
+        Text(spanOf(minutes), style: PaperType.sheet.copyWith(color: p.ink)),
+        const SizedBox(height: PaperSpace.s2),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: PaperSpace.s2,
+          runSpacing: PaperSpace.s2,
           children: <Widget>[
             Choice(
               label: '- 5 min',
@@ -758,14 +759,17 @@ class _ClockState extends State<_Clock> {
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        Writing(controller: _focus, hint: 'What did you work on? (optional)'),
-        const SizedBox(height: 10),
-        Writing(controller: _next, hint: 'Next time, work on… (optional)'),
-        const SizedBox(height: 14),
-        Act(label: 'Keep ${spanOf(minutes)}', main: true, onTap: _keep),
-        const SizedBox(height: 8),
-        Act(label: 'Keep nothing', onTap: _cancel),
+        const SizedBox(height: PaperSpace.s4),
+        PaperField(
+          controller: _focus,
+          hint: 'What did you work on? (optional)',
+        ),
+        const SizedBox(height: PaperSpace.s3),
+        PaperField(controller: _next, hint: 'Next time, work on… (optional)'),
+        const SizedBox(height: PaperSpace.s4),
+        InkButton(label: 'Keep ${spanOf(minutes)}', wide: true, onTap: _keep),
+        const SizedBox(height: PaperSpace.s2),
+        QuietButton(label: 'Keep nothing', onTap: _cancel),
       ],
     );
   }
@@ -787,11 +791,10 @@ class _Earned extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final Color tint = kindTint(context, 'practice') ?? p.accent;
+    final Paper p = Paper.of(context);
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: PaperSpace.s2,
+      runSpacing: PaperSpace.s2,
       children: <Widget>[
         // Newest first: what was just earned is what the reader came to see.
         for (final Achievement a in achievements.reversed)
@@ -799,24 +802,23 @@ class _Earned extends StatelessWidget {
             label: '${a.name}${a.at == null ? '' : ', ${_date(a.at!)}'}',
             excludeSemantics: true,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(
+                horizontal: PaperSpace.s3,
+                vertical: PaperSpace.s2,
+              ),
               decoration: BoxDecoration(
-                color: tint.withAlpha(p.isDark ? 40 : 28),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: tint.withAlpha(90), width: M.hair),
+                color: p.sunk,
+                borderRadius: BorderRadius.circular(PaperRadius.press),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    a.name,
-                    style: weighted(Typo.label, 600).copyWith(color: p.ink),
-                  ),
+                  Text(a.name, style: PaperType.label.copyWith(color: p.ink)),
                   if (a.at != null)
                     Text(
                       _date(a.at!),
-                      style: Typo.caption.copyWith(color: p.inkSoft),
+                      style: PaperType.small.copyWith(color: p.inkSoft),
                     ),
                 ],
               ),
@@ -831,7 +833,7 @@ class _Earned extends StatelessWidget {
 // The calendar
 
 /// The last 26 weeks, one square a day, a column a week, Monday at the top:
-/// the deeper the colour, the more minutes. Days still to come this week are
+/// the deeper the ink, the more minutes. Days still to come this week are
 /// left out rather than drawn empty, so an empty square always means a day
 /// that passed without practice.
 class Heatmap extends StatelessWidget {
@@ -848,8 +850,7 @@ class Heatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final Color tint = kindTint(context, 'practice') ?? p.accent;
+    final Paper p = Paper.of(context);
     final int today = practice.todayIndex(now);
     final int total = calendar.fold(0, (int a, int b) => a + b);
     final int days = calendar.where((int m) => m > 0).length;
@@ -861,6 +862,13 @@ class Heatmap extends StatelessWidget {
                 practice.dayOf(w * 7).month != practice.dayOf(w * 7 - 7).month))
           (w, _months[practice.dayOf(w * 7).month - 1]),
     ];
+    // The calendar's axis is part of the picture: like the squares, it keeps
+    // its size whatever the reader's text size is.
+    final TextStyle axis = PaperType.small.copyWith(
+      color: p.inkFaint,
+      fontSize: 12,
+      height: 1.2,
+    );
     return Semantics(
       label: total == 0
           ? 'No practice in the last 26 weeks yet'
@@ -896,16 +904,13 @@ class Heatmap extends StatelessWidget {
                           child: Text(
                             name,
                             textScaler: TextScaler.noScaling,
-                            style: Typo.caption.copyWith(
-                              color: p.inkFaint,
-                              fontSize: 11,
-                            ),
+                            style: axis,
                           ),
                         ),
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: PaperSpace.s1),
               CustomPaint(
                 size: Size(box.maxWidth, cell * 7 + gap * 6),
                 painter: _HeatPainter(
@@ -913,13 +918,11 @@ class Heatmap extends StatelessWidget {
                   today: today,
                   cell: cell,
                   gap: gap,
-                  empty: p.isDark
-                      ? const Color(0x1AFFFFFF)
-                      : p.ink.withAlpha(16),
-                  tint: tint,
+                  empty: p.sunk,
+                  ink: p.ink,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: PaperSpace.s2),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -928,13 +931,10 @@ class Heatmap extends StatelessWidget {
                           ? 'Each square is a day.'
                           : '${spanOf(total)} on $days '
                                 '${days == 1 ? 'day' : 'days'}',
-                      style: Typo.caption.copyWith(color: p.inkSoft),
+                      style: PaperType.small.copyWith(color: p.inkSoft),
                     ),
                   ),
-                  Text(
-                    'Less ',
-                    style: Typo.caption.copyWith(color: p.inkFaint),
-                  ),
+                  Text('Less ', textScaler: TextScaler.noScaling, style: axis),
                   for (final int level in <int>[0, 1, 2, 3, 4])
                     Container(
                       width: 10,
@@ -942,17 +942,12 @@ class Heatmap extends StatelessWidget {
                       margin: const EdgeInsets.only(left: 2),
                       decoration: BoxDecoration(
                         color: level == 0
-                            ? (p.isDark
-                                  ? const Color(0x1AFFFFFF)
-                                  : p.ink.withAlpha(16))
-                            : tint.withAlpha(_alphaFor(level)),
+                            ? p.sunk
+                            : p.ink.withValues(alpha: _depthFor(level)),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  Text(
-                    ' More',
-                    style: Typo.caption.copyWith(color: p.inkFaint),
-                  ),
+                  Text(' More', textScaler: TextScaler.noScaling, style: axis),
                 ],
               ),
             ],
@@ -972,11 +967,11 @@ int _levelFor(int minutes) => switch (minutes) {
   _ => 4,
 };
 
-int _alphaFor(int level) => switch (level) {
-  1 => 80,
-  2 => 140,
-  3 => 200,
-  _ => 255,
+double _depthFor(int level) => switch (level) {
+  1 => 0.28,
+  2 => 0.5,
+  3 => 0.75,
+  _ => 1,
 };
 
 class _HeatPainter extends CustomPainter {
@@ -986,7 +981,7 @@ class _HeatPainter extends CustomPainter {
     required this.cell,
     required this.gap,
     required this.empty,
-    required this.tint,
+    required this.ink,
   });
 
   final List<int> calendar;
@@ -994,21 +989,24 @@ class _HeatPainter extends CustomPainter {
   final double cell;
   final double gap;
   final Color empty;
-  final Color tint;
+  final Color ink;
+
+  final Paint _paint = Paint();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Paint paint = Paint();
     final Radius corner = Radius.circular(math.min(3, cell / 4));
     for (int i = 0; i < calendar.length; i++) {
       if (i > today) break;
       final int level = _levelFor(calendar[i]);
-      paint.color = level == 0 ? empty : tint.withAlpha(_alphaFor(level));
+      _paint.color = level == 0
+          ? empty
+          : ink.withValues(alpha: _depthFor(level));
       final double x = (i ~/ 7) * (cell + gap);
       final double y = (i % 7) * (cell + gap);
       canvas.drawRRect(
         RRect.fromRectAndRadius(Rect.fromLTWH(x, y, cell, cell), corner),
-        paint,
+        _paint,
       );
     }
   }
@@ -1017,7 +1015,7 @@ class _HeatPainter extends CustomPainter {
   bool shouldRepaint(_HeatPainter old) =>
       old.today != today ||
       old.cell != cell ||
-      old.tint != tint ||
+      old.ink != ink ||
       old.empty != empty ||
       !_same(old.calendar, calendar);
 
@@ -1049,53 +1047,55 @@ class _Journal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Frost(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (int i = 0; i < entries.length; i++) ...<Widget>[
-            if (i > 0) Container(height: M.hair * 2, color: p.rim),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          entries[i].focus ??
-                              entries[i].lessonTitle ??
-                              'A session',
-                          style: Typo.row.copyWith(color: p.ink),
-                        ),
-                      ),
-                      Text(
-                        '${_days[entries[i].at.weekday - 1]} · '
-                        '${spanOf(entries[i].minutes)}',
-                        style: Typo.sub.copyWith(color: p.inkSoft),
-                      ),
-                    ],
-                  ),
-                  if (entries[i].next case final String next)
-                    Text(
-                      'Next time: $next',
-                      style: Typo.sub.copyWith(color: p.inkFaint),
-                    ),
-                  if (entries[i].lessonTitle case final String lesson)
-                    if (entries[i].focus != null)
-                      Text(
-                        'Counted from a lesson: $lesson',
-                        style: Typo.sub.copyWith(color: p.inkFaint),
-                      ),
-                ],
-              ),
+    final Paper p = Paper.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        for (int i = 0; i < entries.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: PaperSpace.s3),
+            decoration: BoxDecoration(
+              border: i == entries.length - 1
+                  ? null
+                  : Border(bottom: BorderSide(color: p.hairline)),
             ),
-          ],
-        ],
-      ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        entries[i].focus ??
+                            entries[i].lessonTitle ??
+                            'A session',
+                        style: PaperType.body.copyWith(color: p.ink),
+                      ),
+                    ),
+                    const SizedBox(width: PaperSpace.s3),
+                    Text(
+                      '${_days[entries[i].at.weekday - 1]} · '
+                      '${spanOf(entries[i].minutes)}',
+                      style: PaperType.small.copyWith(color: p.inkSoft),
+                    ),
+                  ],
+                ),
+                if (entries[i].next case final String next)
+                  Text(
+                    'Next time: $next',
+                    style: PaperType.small.copyWith(color: p.inkFaint),
+                  ),
+                if (entries[i].lessonTitle case final String lesson)
+                  if (entries[i].focus != null)
+                    Text(
+                      'Counted from a lesson: $lesson',
+                      style: PaperType.small.copyWith(color: p.inkFaint),
+                    ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

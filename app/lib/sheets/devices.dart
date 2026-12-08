@@ -30,17 +30,41 @@ import 'package:flutter/widgets.dart';
 import '../core/link.dart';
 import '../core/view.dart';
 import '../core/when.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 
-/// Opens it.
-void showDevices(BuildContext context) {
-  showSheet(context, (BuildContext c) => const DevicesSheet());
+/// Opens it, grown out of [origin].
+void showDevices(BuildContext origin) {
+  showGrown(
+    origin,
+    title: 'Your devices',
+    body: (BuildContext c) => const DevicesSheet(),
+  );
 }
+
+/// A code or six digits, read character by character against another
+/// screen: wide-spaced, with figures that line up.
+TextStyle _readout(Paper p) => PaperType.sheet.copyWith(
+  color: p.ink,
+  letterSpacing: 5,
+  fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+);
+
+Widget _faint(Paper p, String words) => Padding(
+  padding: const EdgeInsets.only(top: PaperSpace.s2),
+  child: Text(words, style: PaperType.small.copyWith(color: p.inkFaint)),
+);
+
+Widget _buttons(List<Widget> buttons) => Padding(
+  padding: const EdgeInsets.only(top: PaperSpace.s4),
+  child: Wrap(
+    spacing: PaperSpace.s2,
+    runSpacing: PaperSpace.s2,
+    children: buttons,
+  ),
+);
 
 /// What joining two apps means, said on both screens before *They match*.
 const String joinedForGood = "Both records become one. This can't be undone.";
@@ -241,7 +265,7 @@ class _DevicesSheetState extends State<DevicesSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     // Read through the inherited view as well, so an exchange or a device
     // asking to pair rebuilds this sheet.
     CoreHost.maybeOf(context);
@@ -253,18 +277,17 @@ class _DevicesSheetState extends State<DevicesSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Your devices'),
         Text(
           'Your phones, tablets and laptops, and the browser extension. Once '
           'paired, two apps catch up when you tap Catch up. The browser '
           'catches up on its own while Saekhi is open here.',
-          style: Typo.caption.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft, height: 1.5),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PaperSpace.s4),
         if (link == null)
           Text(
             'The core is not open yet.',
-            style: Typo.body.copyWith(color: p.inkSoft),
+            style: PaperType.body.copyWith(color: p.inkSoft),
           )
         else
           ...switch (_mode) {
@@ -273,18 +296,17 @@ class _DevicesSheetState extends State<DevicesSheet> {
             _Mode.joining => _typing(p),
           },
         if (said != null && said.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
-          Text(said, style: Typo.caption.copyWith(color: p.inkSoft)),
+          const SizedBox(height: PaperSpace.s3),
+          Text(said, style: PaperType.body.copyWith(color: p.ink)),
         ],
         if (peers.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 28),
-          const SectionLabel('Paired'),
+          const SizedBox(height: PaperSpace.s6),
+          const PaperLabel('Paired', gutter: 0),
           for (final Peer peer in peers) ..._peer(p, peer),
-          const SizedBox(height: 8),
-          Text(
+          _faint(
+            p,
             'Nothing moves until the other device answers, so a catch-up cut '
             'off half way loses nothing. Tap it again.',
-            style: Typo.caption.copyWith(color: p.inkFaint),
           ),
         ],
       ],
@@ -293,85 +315,64 @@ class _DevicesSheetState extends State<DevicesSheet> {
 
   /// Nothing under way: the two ways to begin.
   List<Widget> _choose() => <Widget>[
-    Ledger(
-      children: <Widget>[
-        AppRow(
-          flat: true,
-          chevron: false,
-          title: 'Show my code',
-          subtitle: 'For a browser or another device to join this one',
-          onTap: _showCode,
-        ),
-        AppRow(
-          flat: true,
-          chevron: false,
-          title: 'Join a device',
-          subtitle: 'Type the code another device is showing',
-          onTap: () => setState(() {
-            _mode = _Mode.joining;
-            _said = null;
-          }),
-        ),
-      ],
+    PaperRow(
+      title: 'Show my code',
+      sub: 'For a browser or another device to join this one',
+      subLines: 2,
+      onTap: (BuildContext _) => _showCode(),
+    ),
+    PaperRow(
+      title: 'Join a device',
+      sub: 'Type the code another device is showing',
+      subLines: 2,
+      onTap: (BuildContext _) => setState(() {
+        _mode = _Mode.joining;
+        _said = null;
+      }),
     ),
   ];
 
   /// Listening: the code, or a device asking with six digits.
-  List<Widget> _showing(Palette p, LinkListener link) {
+  List<Widget> _showing(Paper p, LinkListener link) {
     final LinkState state = link.state;
     final String? fault = state.fault;
     final String? digits = state.digits;
     return <Widget>[
       if (fault != null)
-        Text(fault, style: Typo.body.copyWith(color: p.inkSoft))
+        Text(fault, style: PaperType.body.copyWith(color: p.inkSoft))
       else if (digits != null)
         ..._asking(p, link, state, digits)
-      else
+      else ...<Widget>[
         ..._where(p, link, state),
-      const SizedBox(height: 16),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Hide my code',
-            subtitle: 'Nothing can ask to pair while it is hidden',
-            onTap: _rest,
-          ),
-        ],
-      ),
+        _buttons(<Widget>[QuietButton(label: 'Hide my code', onTap: _rest)]),
+        _faint(p, 'Nothing can ask to pair while it is hidden.'),
+      ],
+      if (fault != null || digits != null)
+        _buttons(<Widget>[QuietButton(label: 'Hide my code', onTap: _rest)]),
     ];
   }
 
   /// Nothing is asking: show where this device is.
-  List<Widget> _where(
-    Palette p,
-    LinkListener link,
-    LinkState state,
-  ) => <Widget>[
-    Text(
-      state.code ?? '',
-      style: Typo.readout.copyWith(color: p.ink, letterSpacing: 5),
-    ),
-    const SizedBox(height: 8),
+  List<Widget> _where(Paper p, LinkListener link, LinkState state) => <Widget>[
+    Text(state.code ?? '', style: _readout(p)),
+    const SizedBox(height: PaperSpace.s2),
     Text(
       'On the other device, open Your devices, tap Join a device and type '
       'this code. In the browser, open Saekhi, then Tune this, then Your '
       'phone. This ${link.keeper.kind} is at ${state.host ?? ''}.',
-      style: Typo.caption.copyWith(color: p.inkSoft),
+      style: PaperType.small.copyWith(color: p.inkSoft),
     ),
-    const SizedBox(height: 6),
-    Text(
+    _faint(
+      p,
       'The code is an address, not a secret — it is worth nothing to anybody '
       'who is not already on this network. Nothing is accepted from a device '
       'until six digits match on both screens.',
-      style: Typo.caption.copyWith(color: p.inkFaint),
     ),
   ];
 
   /// A device is waiting, and only a person can finish this.
   List<Widget> _asking(
-    Palette p,
+    Paper p,
     LinkListener link,
     LinkState state,
     String digits,
@@ -379,156 +380,125 @@ class _DevicesSheetState extends State<DevicesSheet> {
     Text(
       '${aKind(state.askingKind ?? browserKind)} is asking'
       '${_calls(state.asking, state.askingKind)}.',
-      style: Typo.body.copyWith(color: p.ink),
+      style: PaperType.body.copyWith(color: p.ink),
     ),
-    const SizedBox(height: 12),
-    Text(digits, style: Typo.readout.copyWith(color: p.ink, letterSpacing: 5)),
-    const SizedBox(height: 8),
+    const SizedBox(height: PaperSpace.s3),
+    Text(digits, style: _readout(p)),
+    const SizedBox(height: PaperSpace.s2),
     Text(
       'It is showing six digits too. They have to be these, character for '
       'character. If they are not, something else answered.',
-      style: Typo.caption.copyWith(color: p.inkSoft),
+      style: PaperType.small.copyWith(color: p.inkSoft),
     ),
     if (state.askingIsApp) ...<Widget>[
-      const SizedBox(height: 12),
-      Text(joinedForGood, style: Typo.body.copyWith(color: p.ink)),
+      const SizedBox(height: PaperSpace.s3),
+      Text(joinedForGood, style: PaperType.body.copyWith(color: p.ink)),
     ],
-    const SizedBox(height: 16),
-    Ledger(
-      children: <Widget>[
-        AppRow(
-          flat: true,
-          chevron: false,
-          title: 'They match',
-          subtitle: state.askingIsApp
-              ? 'Join the two records'
-              : 'Pair this browser',
-          onTap: () {
-            final String other = theKind(state.askingKind ?? browserKind);
-            final bool app = state.askingIsApp;
-            // The digits and the key this row was drawn with. A device that
-            // said hello since that frame is not the one the reader compared,
-            // and is not pinned: the code stays up and the sheet redraws to
-            // what is asking now.
-            if (!link.confirm(
-              digits: digits,
-              public: state.askingPublic ?? '',
-            )) {
-              setState(
-                () => _said =
-                    'Nothing was paired: a device asked again as you tapped. '
-                    'Check the digits once more.',
-              );
-              return;
-            }
-            // Done with the code: hidden, so nothing else can ask.
-            _rest();
-            // True whichever reader tapped first: the other may still be on
-            // its digits, or may already have tapped and been told to wait.
+    _buttons(<Widget>[
+      InkButton(
+        label: 'They match',
+        onTap: () {
+          final String other = theKind(state.askingKind ?? browserKind);
+          final bool app = state.askingIsApp;
+          // The digits and the key this button was drawn with. A device
+          // that said hello since that frame is not the one the reader
+          // compared, and is not pinned: the code stays up and the sheet
+          // redraws to what is asking now.
+          if (!link.confirm(digits: digits, public: state.askingPublic ?? '')) {
             setState(
-              () => _said = app
-                  ? 'Paired with $other. Tap They match there, or Catch up if '
-                        'you already have.'
-                  : 'Paired with $other. It catches up on its own while '
-                        'Saekhi is open here.',
+              () => _said =
+                  'Nothing was paired: a device asked again as you tapped. '
+                  'Check the digits once more.',
             );
-          },
-        ),
-        AppRow(
-          flat: true,
-          chevron: false,
-          title: 'They do not',
-          subtitle: 'Nothing is paired',
-          onTap: () {
-            link.refuse();
-            setState(() {});
-          },
-        ),
-      ],
+            return;
+          }
+          // Done with the code: hidden, so nothing else can ask.
+          _rest();
+          // True whichever reader tapped first: the other may still be on
+          // its digits, or may already have tapped and been told to wait.
+          setState(
+            () => _said = app
+                ? 'Paired with $other. Tap They match there, or Catch up if '
+                      'you already have.'
+                : 'Paired with $other. It catches up on its own while '
+                      'Saekhi is open here.',
+          );
+        },
+      ),
+      QuietButton(
+        label: 'They do not',
+        onTap: () {
+          link.refuse();
+          setState(() {});
+        },
+      ),
+    ]),
+    _faint(
+      p,
+      state.askingIsApp
+          ? 'They match joins the two records. They do not pairs nothing.'
+          : 'They match pairs this browser. They do not pairs nothing.',
     ),
   ];
 
   /// Joining: type the code, then compare the digits.
-  List<Widget> _typing(Palette p) {
+  List<Widget> _typing(Paper p) {
     final Joining? joining = _joining;
     if (joining != null) {
       return <Widget>[
         Text(
           '${_opened(theKind(joining.kind))} at ${joining.host} is showing '
           'six digits.',
-          style: Typo.body.copyWith(color: p.ink),
+          style: PaperType.body.copyWith(color: p.ink),
         ),
-        const SizedBox(height: 12),
-        Text(
-          joining.digits,
-          style: Typo.readout.copyWith(color: p.ink, letterSpacing: 5),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: PaperSpace.s3),
+        Text(joining.digits, style: _readout(p)),
+        const SizedBox(height: PaperSpace.s2),
         Text(
           'They have to be these, character for character. If they are not, '
           'something else answered.',
-          style: Typo.caption.copyWith(color: p.inkSoft),
+          style: PaperType.small.copyWith(color: p.inkSoft),
         ),
         if (joining.isApp) ...<Widget>[
-          const SizedBox(height: 12),
-          Text(joinedForGood, style: Typo.body.copyWith(color: p.ink)),
+          const SizedBox(height: PaperSpace.s3),
+          Text(joinedForGood, style: PaperType.body.copyWith(color: p.ink)),
         ],
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'They match',
-              subtitle: joining.isApp
-                  ? 'Join the two records, then catch up'
-                  : 'Pair, then catch up',
-              onTap: () => _theyMatch(joining),
-            ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'They do not',
-              subtitle: 'Nothing is paired',
-              onTap: _rest,
-            ),
-          ],
+        _buttons(<Widget>[
+          InkButton(label: 'They match', onTap: () => _theyMatch(joining)),
+          QuietButton(label: 'They do not', onTap: _rest),
+        ]),
+        _faint(
+          p,
+          joining.isApp
+              ? 'They match joins the two records, then catches up. They do '
+                    'not pairs nothing.'
+              : 'They match pairs, then catches up. They do not pairs '
+                    'nothing.',
         ),
       ];
     }
     return <Widget>[
-      Writing(
+      PaperField(
         controller: _code,
         hint: 'Its code, like 7K2M-9QXD',
         action: TextInputAction.go,
         capitalization: TextCapitalization.characters,
         onSubmitted: (_) => _find(),
       ),
-      const SizedBox(height: 12),
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: _finding ? 'Finding it…' : 'Find it',
-            subtitle: 'Nothing is paired until you say the digits match',
-            onTap: _finding ? null : _find,
-          ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Not now',
-            subtitle: 'Back to your devices',
-            onTap: _rest,
-          ),
-        ],
-      ),
+      _buttons(<Widget>[
+        InkButton(
+          label: _finding ? 'Finding it…' : 'Find it',
+          onTap: _finding ? null : _find,
+        ),
+        QuietButton(label: 'Not now', onTap: _rest),
+      ]),
+      _faint(p, 'Nothing is paired until you say the digits match.'),
     ];
   }
 
   /// One paired device: what it is, when it was last reached, and what can be
   /// done with it.
-  List<Widget> _peer(Palette p, Peer peer) {
+  List<Widget> _peer(Paper p, Peer peer) {
     final bool reaching = _caller?.reaching(peer.public) ?? false;
     final String? news = _news[peer.public];
     // A new code is the answer when there is no address, or when the last
@@ -537,47 +507,33 @@ class _DevicesSheetState extends State<DevicesSheet> {
     // older build, a full disk or a busy device.
     final bool lost = peer.isApp && (!peer.addressed || peer.unreachable);
     return <Widget>[
-      Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: peer.name,
-            subtitle: _about(peer, news),
-            subtitleLines: 6,
-          ),
-          if (peer.isApp && peer.addressed)
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: reaching ? 'Catching up…' : 'Catch up',
-              subtitle: 'Bring both up to date now',
-              onTap: reaching ? null : () => _catchUp(peer),
-            ),
-          if (lost && _readdressing != peer.public)
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: peer.addressed ? 'Type its new code' : 'Type its code',
-              subtitle:
-                  'Tap Show my code on ${theKind(peer.kind)}. Nothing is '
-                  'paired again',
-              onTap: reaching
-                  ? null
-                  : () => setState(() => _readdressing = peer.public),
-            ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'Forget it',
-            subtitle: 'Its key goes. What it brought stays here',
-            onTap: () => _forget(peer),
-          ),
-        ],
+      PaperRow(title: peer.name, sub: _about(peer, news), subLines: 6),
+      if (peer.isApp && peer.addressed)
+        PaperRow(
+          title: reaching ? 'Catching up…' : 'Catch up',
+          sub: 'Bring both up to date now',
+          onTap: reaching ? null : (BuildContext _) => _catchUp(peer),
+        ),
+      if (lost && _readdressing != peer.public)
+        PaperRow(
+          title: peer.addressed ? 'Type its new code' : 'Type its code',
+          sub:
+              'Tap Show my code on ${theKind(peer.kind)}. Nothing is paired '
+              'again',
+          subLines: 2,
+          onTap: reaching
+              ? null
+              : (BuildContext _) => setState(() => _readdressing = peer.public),
+        ),
+      PaperRow(
+        title: 'Forget it',
+        sub: 'Its key goes. What it brought stays here',
+        subLines: 2,
+        onTap: (BuildContext _) => _forget(peer),
       ),
       if (_readdressing == peer.public) ...<Widget>[
-        const SizedBox(height: 12),
-        Writing(
+        const SizedBox(height: PaperSpace.s3),
+        PaperField(
           controller: _newCode,
           hint: 'Its code, like 7K2M-9QXD',
           action: TextInputAction.go,
@@ -585,20 +541,12 @@ class _DevicesSheetState extends State<DevicesSheet> {
           autofocus: true,
           onSubmitted: (_) => _reachAt(peer),
         ),
-        const SizedBox(height: 12),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Reach it',
-              subtitle: 'At the new address, with the same key',
-              onTap: () => _reachAt(peer),
-            ),
-          ],
-        ),
+        _buttons(<Widget>[
+          InkButton(label: 'Reach it', onTap: () => _reachAt(peer)),
+        ]),
+        _faint(p, 'At the new address, with the same key.'),
       ],
-      const SizedBox(height: 16),
+      const SizedBox(height: PaperSpace.s4),
     ];
   }
 

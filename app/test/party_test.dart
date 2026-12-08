@@ -290,7 +290,7 @@ void main() {
         ),
       );
       expect(find.text('Your shape'), findsOneWidget);
-      expect(find.text('ON'), findsOneWidget, reason: 'on the grain in force');
+      expect(find.text('On'), findsOneWidget, reason: 'on the grain in force');
       await tester.enterText(find.byType(EditableText).first, 'Bilal');
       // The keyring writes a real file, which only finishes in real time.
       await tester.runAsync(() async {

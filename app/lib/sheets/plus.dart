@@ -35,7 +35,7 @@ import '../core/brain.dart';
 import '../core/shot.dart' as edge;
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/motion.dart' show reduced;
+import '../design/motion.dart' show ease, reduced;
 import '../design/paper/kit.dart';
 import '../design/paper/pict.dart';
 import '../design/paper/tokens.dart';
@@ -619,7 +619,7 @@ class _Rise extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: animation,
     builder: (BuildContext context, Widget? child) {
-      final double t = Curves.easeOut.transform(animation.value);
+      final double t = ease.transform(animation.value);
       return Opacity(
         opacity: t,
         child: still

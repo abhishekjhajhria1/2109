@@ -18,21 +18,20 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/party.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/scene.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart' show ShellScope;
+import '../shell/grow.dart';
 import 'party.dart' show grainTitle;
 
-/// Opens [partner]'s sheet.
-void showPartner(BuildContext context, String partner, String name) {
-  showSheet(
-    context,
-    (BuildContext c) => PartnerSheet(partner: partner, name: name),
+/// Opens [partner]'s sheet, grown out of [origin] - their name in the list.
+void showPartner(BuildContext origin, String partner, String name) {
+  showGrown(
+    origin,
+    title: name,
+    body: (BuildContext c) => PartnerSheet(partner: partner, name: name),
   );
 }
 
@@ -96,7 +95,7 @@ class _PartnerSheetState extends State<PartnerSheet> {
           );
     if (!mounted) return;
     if (said == null) {
-      context.getInheritedWidgetOfExactType<ShellScope>()?.dismissTop();
+      sheetDone(context, 'You no longer study with ${widget.name}');
       return;
     }
     setState(() {
@@ -107,7 +106,7 @@ class _PartnerSheetState extends State<PartnerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final Party? party = host?.party;
     final Person? person = widget.person ?? party?.person(widget.partner);
@@ -122,69 +121,76 @@ class _PartnerSheetState extends State<PartnerSheet> {
       for (final String c in person?.circles ?? const <String>[]) 'in $c',
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(widget.name, style: Typo.title(context).copyWith(color: p.ink)),
-        if (about.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 4),
-          Text(about.join(' · '), style: Typo.body.copyWith(color: p.inkSoft)),
-        ],
-        const SizedBox(height: 18),
-        if (scene != null && !scene.isEmpty) ...<Widget>[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              height: 190,
-              child: Semantics(
-                image: true,
-                label: _spoken(widget.name, theirs),
-                child: SceneCanvas(scene: scene, stageTop: 22),
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (about.isNotEmpty) ...<Widget>[
+            Text(
+              about.join(' · '),
+              style: PaperType.small.copyWith(color: p.inkSoft),
+            ),
+            const SizedBox(height: PaperSpace.s4),
+          ],
+          if (scene != null && !scene.isEmpty) ...<Widget>[
+            // A picture, so its height is the picture's and not the text's.
+            ClipRRect(
+              borderRadius: BorderRadius.circular(PaperRadius.field),
+              child: SizedBox(
+                height: 190,
+                child: Semantics(
+                  image: true,
+                  label: _spoken(widget.name, theirs),
+                  child: SceneCanvas(scene: scene, stageTop: 22),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            theirs == 'warmth'
-                ? 'Their shape, and how warm it is: a tree for each concept '
-                      'they have met, at the temperature they hold it.'
-                : 'Their shape: a tree for each concept they have met, drawn '
-                      'in ink. They share which, not how well.',
-            style: Typo.caption.copyWith(color: p.inkFaint),
-          ),
-        ] else
-          Text(_nothing(person), style: Typo.body.copyWith(color: p.ink)),
-        const SizedBox(height: 26),
-        const SectionLabel('What they see of you'),
-        Text(
-          person != null && !person.iShareWith
-              ? 'Nothing: you are not sharing with them. They look after you '
-                    'only if you ask them to.'
-              : mine == 'nothing'
-              ? 'Nothing: you share with nobody right now.'
-              : grainTitle(mine),
-          style: Typo.body.copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 22),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: _stopping
-                  ? 'Tap again to stop'
-                  : 'Stop studying with ${widget.name}',
-              subtitle: 'Neither of you sees the other any more',
-              onTap: _busy ? null : _release,
+            const SizedBox(height: PaperSpace.s3),
+            Text(
+              theirs == 'warmth'
+                  ? 'Their shape, and how warm it is: a tree for each concept '
+                        'they have met, at the temperature they hold it.'
+                  : 'Their shape: a tree for each concept they have met, '
+                        'drawn in ink. They share which, not how well.',
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+          ] else
+            Text(
+              _nothing(person),
+              style: PaperType.body.copyWith(color: p.ink),
+            ),
+        ],
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          label: 'What they see of you',
+          rows: <Widget>[
+            Text(
+              person != null && !person.iShareWith
+                  ? 'Nothing: you are not sharing with them. They look after '
+                        'you only if you ask them to.'
+                  : mine == 'nothing'
+                  ? 'Nothing: you share with nobody right now.'
+                  : grainTitle(mine),
+              style: PaperType.body.copyWith(color: p.ink),
             ),
           ],
         ),
-        if (_said != null) ...<Widget>[
-          const SizedBox(height: 10),
-          Text(_said!, style: Typo.body.copyWith(color: p.ink)),
-        ],
       ],
+      end: <Widget>[
+        QuietButton(
+          label: _stopping
+              ? 'Tap again to stop'
+              : 'Stop studying with ${widget.name}',
+          onTap: _busy ? null : _release,
+        ),
+      ],
+      note:
+          _said ??
+          (_stopping
+              ? 'Neither of you sees the other any more.'
+              : 'Either of you can stop, whenever you like.'),
     );
   }
 

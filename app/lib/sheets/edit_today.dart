@@ -25,7 +25,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/motion.dart' show reduced;
+import '../design/motion.dart' show ease, reduced;
 import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
@@ -463,7 +463,7 @@ class _Lifted extends StatelessWidget {
     return AnimatedBuilder(
       animation: lift,
       builder: (BuildContext context, Widget? child) {
-        final double t = still ? 0 : Curves.easeOut.transform(lift.value);
+        final double t = still ? 0 : ease.transform(lift.value);
         return Transform.scale(
           scale: 1 + 0.02 * t,
           child: DecoratedBox(

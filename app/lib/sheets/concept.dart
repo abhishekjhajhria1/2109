@@ -20,15 +20,15 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
-import '../design/instrument.dart';
 import '../design/diagram.dart';
-import '../design/kit.dart';
+import '../design/glyph.dart';
+import '../design/kit.dart' show Pip, drawScale, heatToken;
 import '../design/metrics.dart';
 import '../design/motion.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../design/tokens.dart' show Temperature;
 import '../shell/sheet.dart';
 import '../shell/shell.dart';
 import 'ask.dart';
@@ -308,7 +308,7 @@ class _TrailBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double k = drawScale(context);
     final int behind = names.length - 1;
     return Padding(
@@ -374,7 +374,7 @@ class _TrailBar extends StatelessWidget {
                                 child: Text(
                                   names[i],
                                   maxLines: 1,
-                                  style: Typo.sub.copyWith(
+                                  style: PaperType.small.copyWith(
                                     // The step back reads as ink, the older road as
                                     // the softer grey it is.
                                     color: i == behind - 1 ? p.ink : p.inkSoft,
@@ -417,7 +417,7 @@ class _TrailTapState extends State<_TrailTap> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Semantics(
       button: true,
       label: widget.label,
@@ -435,8 +435,8 @@ class _TrailTapState extends State<_TrailTap> {
           constraints: const BoxConstraints(minHeight: M.touch),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: _down ? p.surfaceHover : const Color(0x00000000),
-            borderRadius: BorderRadius.circular(R.field),
+            color: _down ? p.press : const Color(0x00000000),
+            borderRadius: BorderRadius.circular(PaperRadius.press),
           ),
           child: widget.child,
         ),
@@ -516,7 +516,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreView core = widget.view ?? CoreHost.of(context);
     final ConceptView? v = _view;
 
@@ -524,12 +524,12 @@ class _ConceptSheetState extends State<ConceptSheet> {
       // Only reachable if the core refused the read — a real line, never a
       // spinner that never resolves.
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
+        padding: const EdgeInsets.symmetric(vertical: PaperSpace.s5),
         child: Text(
           _failed == null
               ? 'Nothing to show here yet.'
               : 'This concept could not be opened.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft),
         ),
       );
     }
@@ -537,6 +537,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
     final Temperature token = heatToken(v.heat);
     final List<Widget> figures = _figures(v);
     final WorkingsView? w = _workings;
+    final double pip = 6 * drawScale(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -545,25 +546,28 @@ class _ConceptSheetState extends State<ConceptSheet> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Pip(token),
-            const SizedBox(width: 8),
-            Text(token.word, style: Typo.caption.copyWith(color: p.inkSoft)),
+            Pip(token, size: pip + 2),
+            const SizedBox(width: PaperSpace.s2),
+            Text(token.word, style: PaperType.small.copyWith(color: p.inkSoft)),
           ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          core.nameOf(v.concept),
-          style: Typo.title(context).copyWith(color: p.ink),
+        const SizedBox(height: PaperSpace.s2),
+        Semantics(
+          header: true,
+          child: Text(
+            core.nameOf(v.concept),
+            style: PaperType.sheet.copyWith(color: p.ink),
+          ),
         ),
         // **What it is, before how the reader is doing at it.** A definition
         // read after a recall percentage is a percentage about a word you did
         // not know. Absent for most concepts, and the sheet closes up rather
         // than leaving a gap — ADR-0034.
         if (v.explanation != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: PaperSpace.s3),
           Text(
             v.explanation!,
-            style: Typo.body.copyWith(color: p.inkSoft, height: 1.55),
+            style: PaperType.body.copyWith(color: p.ink, height: 1.55),
           ),
         ],
         // **The lesson, in the order a good teacher gives it** (ADR-0097):
@@ -571,37 +575,38 @@ class _ConceptSheetState extends State<ConceptSheet> {
         // the picture, then one line to carry away. Each is absent where the
         // bundle has none, and the page closes up rather than leaving a gap.
         if (v.example != null) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: PaperSpace.s5),
           _Aside(label: 'In daily life', text: v.example!),
         ],
         if (v.diagram != null) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: PaperSpace.s5),
           DrawingView(drawing: v.diagram!),
         ],
         if (v.hook != null) ...[
-          const SizedBox(height: 22),
+          const SizedBox(height: PaperSpace.s5),
           _Hook(text: v.hook!),
         ],
         // **Try it before you leave the page**: recalling it now is what makes
         // it stay, and a question answered here counts as a review like any
         // other. The syllabus's own questions, and the reader's own first.
         if (v.questions.isNotEmpty) ...[
-          const SizedBox(height: 26),
-          const _Label('Test yourself'),
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('Test yourself', gutter: 0),
+          const SizedBox(height: PaperSpace.s3),
           _TryIt(questions: v.questions, live: widget.read == null),
         ],
         if (figures.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          Wrap(spacing: 26, runSpacing: 16, children: figures),
+          const SizedBox(height: PaperSpace.s4),
+          Wrap(spacing: 26, runSpacing: PaperSpace.s4, children: figures),
         ],
         if (v.verdict != null) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: PaperSpace.s4),
           _Verdict(verdict: v.verdict!),
         ],
         // The reader's own AI on the concept in front of them — offered, never
         // taken: it spends their key only when they tap (ADR-0070). It sits
         // below the syllabus's own words on purpose, and says whose words it is.
-        const SizedBox(height: 20),
+        const SizedBox(height: PaperSpace.s5),
         AiSaid(
           about: Asking.concept,
           subject: v.concept,
@@ -610,94 +615,85 @@ class _ConceptSheetState extends State<ConceptSheet> {
         // **Turning it into something to practise** (ADR-0090). The reader's
         // own question about the thing in front of them, which joins their
         // reviews ahead of anything new from the syllabus.
-        Ledger(
-          children: [
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Make a card about this',
-              subtitle: v.cards > 0
-                  ? 'Your own question, beside the ${v.cards} here'
-                  : 'Your own question, asked in your reviews',
-              onTap: () => showCardMaker(context, concept: v.concept),
-            ),
-          ],
+        PaperRow(
+          title: 'Make a card about this',
+          sub: v.cards > 0
+              ? 'Your own question, beside the ${v.cards} here'
+              : 'Your own question, asked in your reviews',
+          subLines: 2,
+          chevron: true,
+          onTap: (BuildContext row) => showCardMaker(row, concept: v.concept),
         ),
         // **What of the reader's own speaks of this** - pages saved about it
         // and notes that name it. The syllabus says what the idea is; this
         // says where the reader has already met it. Absent, never empty.
         if (!_sources.isEmpty) ...[
-          const SizedBox(height: 26),
-          const _Label('What you kept and wrote'),
-          Ledger(
-            children: [
-              for (final SavedSource saved in _sources.saved)
-                AppRow(
-                  flat: true,
-                  title: saved.name,
-                  subtitle: _savedLine(saved),
-                  // The page itself, as every other door to a kept page
-                  // opens it (ADR-0115) - not the reminder picker, which
-                  // was a dead end for somebody who wanted to read it.
-                  onTap: () => showKeptPage(
-                    context,
-                    capture: saved.capture,
-                    title: saved.title,
-                    url: saved.url.isEmpty ? null : saved.url,
-                  ),
-                ),
-              for (final WrittenSource note in _sources.notes)
-                AppRow(
-                  flat: true,
-                  title: note.name,
-                  subtitle: 'Your note',
-                  onTap: () => showNote(context, note.note),
-                ),
-            ],
-          ),
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('What you kept and wrote', gutter: 0),
+          for (final SavedSource saved in _sources.saved)
+            PaperRow(
+              title: saved.name,
+              sub: _savedLine(saved),
+              chevron: true,
+              // The page itself, as every other door to a kept page opens it
+              // (ADR-0115) - not the reminder picker, which was a dead end
+              // for somebody who wanted to read it.
+              onTap: (BuildContext row) => showKeptPage(
+                row,
+                capture: saved.capture,
+                title: saved.title,
+                url: saved.url.isEmpty ? null : saved.url,
+              ),
+            ),
+          for (final WrittenSource note in _sources.notes)
+            PaperRow(
+              title: note.name,
+              sub: 'Your note',
+              chevron: true,
+              onTap: (BuildContext row) => showNote(row, note.note),
+            ),
         ],
         if (v.builtOn.isNotEmpty) ...[
-          const SizedBox(height: 26),
-          const _Label('Built on'),
-          Ledger(
-            children: [
-              for (final BuiltOn under in v.builtOn)
-                _PrereqRow(
-                  prereq: under,
-                  name: core.nameOf(under.concept),
-                  missing: v.missing.contains(under.concept),
-                ),
-            ],
-          ),
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('Built on', gutter: 0),
+          for (final BuiltOn under in v.builtOn)
+            _PrereqRow(
+              prereq: under,
+              name: core.nameOf(under.concept),
+              missing: v.missing.contains(under.concept),
+              pip: pip,
+            ),
         ],
         // The cutaway: what this thing is made from. A root concept has none
         // and the section is absent rather than empty.
         if (w != null && w.madeOf.isNotEmpty)
-          _Related(title: 'Made of', lit: w.madeOf, core: core),
+          _Related(title: 'Made of', lit: w.madeOf, core: core, pip: pip),
         // What illustrates it.
         if (w != null && w.shownBy.isNotEmpty)
-          _Related(title: 'Shown by', lit: w.shownBy, core: core),
+          _Related(title: 'Shown by', lit: w.shownBy, core: core, pip: pip),
         // **The only section a root concept has**, and the reason its page is
         // worth opening: what learning this buys you.
         if (w != null && w.leadsTo.isNotEmpty)
-          _Related(title: 'Leads to', lit: w.leadsTo, core: core),
+          _Related(title: 'Leads to', lit: w.leadsTo, core: core, pip: pip),
         // Other things standing on the same principles. The core sorts
         // most-recognisable first and caps the list, so the head is the good
         // part and the total says how much was left.
         if (w != null && w.samePrinciples.isNotEmpty)
           _Related(
             title: w.samePrinciplesTotal > w.samePrinciples.length
-                ? 'On the same principles \u00b7 ${w.samePrinciplesTotal}'
+                ? 'On the same principles · ${w.samePrinciplesTotal}'
                 : 'On the same principles',
             lit: w.samePrinciples,
             core: core,
+            pip: pip,
           ),
         if (v.examinedBy.isNotEmpty) ...[
-          const SizedBox(height: 26),
-          const _Label('Examined by'),
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('Examined by', gutter: 0),
+          const SizedBox(height: PaperSpace.s3),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: PaperSpace.s2,
+            runSpacing: PaperSpace.s2,
             children: [
               for (final ExaminedBy e in v.examinedBy)
                 _Chip('${core.examName(e.exam)} · ${e.weight}'),
@@ -712,12 +708,12 @@ class _ConceptSheetState extends State<ConceptSheet> {
   /// appear only once a card here has been answered — see the library header.
   List<Widget> _figures(ConceptView v) => [
     if (v.tested)
-      Figure(value: '${(v.recall! * 100).round()}%', label: 'recall'),
+      _Figure(value: '${(v.recall! * 100).round()}%', label: 'recall'),
     if (v.tested)
-      Figure(value: _lastSeen(v.daysSinceSeen!), label: 'last seen'),
-    if (v.unlocks > 0) Figure(value: '${v.unlocks}', label: 'unlocks'),
+      _Figure(value: _lastSeen(v.daysSinceSeen!), label: 'last seen'),
+    if (v.unlocks > 0) _Figure(value: '${v.unlocks}', label: 'unlocks'),
     if (v.cards > 0)
-      Figure(value: '${v.cards}', label: v.due > 0 ? '${v.due} due' : 'cards'),
+      _Figure(value: '${v.cards}', label: v.due > 0 ? '${v.due} due' : 'cards'),
   ];
 
   /// A saved page's second line: what kind of thing, and where from.
@@ -741,6 +737,38 @@ class _ConceptSheetState extends State<ConceptSheet> {
   };
 }
 
+/// One figure worth stating: the number large, in figures that line up,
+/// and what it counts under it.
+class _Figure extends StatelessWidget {
+  const _Figure({required this.value, required this.label});
+
+  /// The figure, already formatted from a core number.
+  final String value;
+
+  /// What it counts. A few words, never a sentence.
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: PaperType.sheet.copyWith(
+            color: p.ink,
+            fontSize: PaperSize.figure,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+        Text(label, style: PaperType.small.copyWith(color: p.inkSoft)),
+      ],
+    );
+  }
+}
+
 /// A daily-life example, set apart as an aside: a rule down its side, a small
 /// label, and the words in ink.
 class _Aside extends StatelessWidget {
@@ -751,7 +779,7 @@ class _Aside extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Container(
       padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
@@ -760,19 +788,16 @@ class _Aside extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            label,
-            style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.6),
-          ),
-          const SizedBox(height: 6),
-          Text(text, style: Typo.body.copyWith(color: p.ink, height: 1.5)),
+          Text(label, style: PaperType.label.copyWith(color: p.inkSoft)),
+          const SizedBox(height: PaperSpace.s1),
+          Text(text, style: PaperType.body.copyWith(color: p.ink, height: 1.5)),
         ],
       ),
     );
   }
 }
 
-/// The line to remember it by, set in the display voice so it reads as the
+/// The line to remember it by, set larger and heavier so it reads as the
 /// thing to carry away.
 class _Hook extends StatelessWidget {
   const _Hook({required this.text});
@@ -781,21 +806,13 @@ class _Hook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          'Remember it',
-          style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.6),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          text,
-          style: Typo.question(
-            context,
-          ).copyWith(color: p.ink, fontSize: 19, height: 1.35),
-        ),
+        Text('Remember it', style: PaperType.label.copyWith(color: p.inkSoft)),
+        const SizedBox(height: PaperSpace.s1),
+        Text(text, style: PaperType.focus.copyWith(color: p.ink, height: 1.35)),
       ],
     );
   }
@@ -848,58 +865,75 @@ class _TryItState extends State<_TryIt> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         for (final Question q in widget.questions)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: PaperSpace.s3),
             child: _question(p, q),
           ),
       ],
     );
   }
 
-  Widget _question(Palette p, Question q) {
+  Widget _question(Paper p, Question q) {
     _clocks.putIfAbsent(q.card, () => Stopwatch()..start());
     final bool shown = _shown.contains(q.card);
     final bool? graded = _graded[q.card];
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surfaceSunk,
-        borderRadius: BorderRadius.circular(14),
+        color: p.sunk,
+        borderRadius: BorderRadius.circular(PaperRadius.field),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        padding: const EdgeInsets.fromLTRB(
+          PaperSpace.tilePad,
+          PaperSpace.s3,
+          PaperSpace.tilePad,
+          PaperSpace.s3,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (q.mine)
               Padding(
-                padding: const EdgeInsets.only(bottom: 4),
+                padding: const EdgeInsets.only(bottom: PaperSpace.s1),
                 child: Text(
                   'Yours',
-                  style: Typo.section.copyWith(color: p.inkSoft),
+                  style: PaperType.label.copyWith(color: p.inkSoft),
                   semanticsLabel: 'Your own question',
                 ),
               ),
-            Text(q.prompt, style: Typo.body.copyWith(color: p.ink)),
-            const SizedBox(height: 10),
+            Text(q.prompt, style: PaperType.body.copyWith(color: p.ink)),
+            const SizedBox(height: PaperSpace.s2),
             if (!shown)
-              _Tap(label: 'Show the answer', onTap: () => _show(q))
+              // The word's own target overhangs the card's inset, so the word
+              // lines up with the question above it.
+              Transform.translate(
+                offset: const Offset(-12, 0),
+                child: _Word(label: 'Show the answer', onTap: () => _show(q)),
+              )
             else ...<Widget>[
               Text(
                 q.answer,
-                style: Typo.body.copyWith(color: p.inkSoft, height: 1.45),
+                style: PaperType.body.copyWith(color: p.inkSoft, height: 1.45),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: PaperSpace.s3),
               if (graded == null)
-                Row(
+                Wrap(
+                  spacing: PaperSpace.s2,
+                  runSpacing: PaperSpace.s2,
                   children: <Widget>[
-                    _Tap(label: 'I knew it', onTap: () => _grade(q, true)),
-                    const SizedBox(width: 18),
-                    _Tap(label: 'Not yet', onTap: () => _grade(q, false)),
+                    QuietButton(
+                      label: 'I knew it',
+                      onTap: () => _grade(q, true),
+                    ),
+                    QuietButton(
+                      label: 'Not yet',
+                      onTap: () => _grade(q, false),
+                    ),
                   ],
                 )
               else
@@ -907,7 +941,7 @@ class _TryItState extends State<_TryIt> {
                   graded
                       ? 'Counted. It will come back when it is about to fade.'
                       : 'Counted. It comes back soon, while it is still new.',
-                  style: Typo.caption.copyWith(color: p.inkFaint),
+                  style: PaperType.small.copyWith(color: p.inkFaint),
                 ),
             ],
           ],
@@ -917,35 +951,22 @@ class _TryItState extends State<_TryIt> {
   }
 }
 
-/// A word that is a button: the row's own voice, with room for a thumb.
-class _Tap extends StatelessWidget {
-  const _Tap({required this.label, required this.onTap});
+/// A word that is a button, heard as one: 44pt whatever the text size.
+class _Word extends StatelessWidget {
+  const _Word({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 36),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            widthFactor: 1,
-            child: Text(
-              label,
-              style: weighted(Typo.body, 600).copyWith(color: p.ink),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: WordButton(label: label, onTap: onTap),
+  );
 }
 
 /// The core's diagnosis, worded as the core words it — and shown at all only for
@@ -958,7 +979,7 @@ class _Verdict extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String text = switch (verdict) {
       // The prerequisites underneath are already listed and the missing ones
       // already flagged; this says why that list is the thing to read.
@@ -968,7 +989,7 @@ class _Verdict extends StatelessWidget {
       Verdict.needsRepetition =>
         'The foundation is solid — this just has not stuck yet. Keep going.',
     };
-    return Text(text, style: Typo.body.copyWith(color: p.inkSoft));
+    return Text(text, style: PaperType.body.copyWith(color: p.inkSoft));
   }
 }
 
@@ -979,26 +1000,28 @@ class _PrereqRow extends StatelessWidget {
     required this.prereq,
     required this.name,
     required this.missing,
+    required this.pip,
   });
 
   final BuiltOn prereq;
   final String name;
   final bool missing;
+  final double pip;
 
   @override
   Widget build(BuildContext context) {
     final Temperature token = heatToken(prereq.heat);
-    return AppRow(
-      flat: true,
+    return PaperRow(
       title: name,
       // A missing prerequisite is not cold by accident; naming it as not-ready
       // is what makes the "built on" list also the "go here first" list.
-      subtitle: missing ? 'Not ready yet' : token.word,
+      sub: missing ? 'Not ready yet' : token.word,
       // No pip on a prerequisite that is not ready: the subline there is a
       // readiness, not a temperature, and a dot beside it would be colour
       // qualifying a word it does not belong to.
-      temperature: missing ? null : token,
-      onTap: () => showConcept(context, prereq.concept),
+      mark: missing ? null : Pip(token, size: pip),
+      chevron: true,
+      onTap: (BuildContext row) => showConcept(row, prereq.concept),
     );
   }
 }
@@ -1011,53 +1034,34 @@ class _PrereqRow extends StatelessWidget {
 /// be honest, because each level is a real projection rather than a drawing of
 /// one. It stays in one sheet however far it goes (ADR-0088).
 class _Related extends StatelessWidget {
-  const _Related({required this.title, required this.lit, required this.core});
+  const _Related({
+    required this.title,
+    required this.lit,
+    required this.core,
+    required this.pip,
+  });
 
   final String title;
   final List<Lit> lit;
   final CoreView core;
+  final double pip;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 26),
-        _Label(title),
-        Ledger(
-          children: [
-            for (final Lit one in lit)
-              AppRow(
-                flat: true,
-                title: core.nameOf(one.concept),
-                subtitle: heatToken(one.heat).word,
-                temperature: heatToken(one.heat),
-                onTap: () => showConcept(context, one.concept),
-              ),
-          ],
-        ),
+        const SizedBox(height: PaperSpace.s5),
+        PaperLabel(title, gutter: 0),
+        for (final Lit one in lit)
+          PaperRow(
+            title: core.nameOf(one.concept),
+            sub: heatToken(one.heat).word,
+            mark: Pip(heatToken(one.heat), size: pip),
+            chevron: true,
+            onTap: (BuildContext row) => showConcept(row, one.concept),
+          ),
       ],
-    );
-  }
-}
-
-/// A light section label inside a sheet — a caption, not another headline. The
-/// concept's name is the one title on this panel; a second 22pt serif under it
-/// would make the sheet look like two stacked screens.
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: 2, bottom: 10),
-      child: Text(
-        text,
-        style: Typo.caption.copyWith(color: p.inkFaint, letterSpacing: 0.6),
-      ),
     );
   }
 }
@@ -1070,14 +1074,14 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: p.surfaceSunk,
-        borderRadius: BorderRadius.circular(R.chip),
+        color: p.sunk,
+        borderRadius: BorderRadius.circular(PaperRadius.action),
       ),
-      child: Text(text, style: Typo.caption.copyWith(color: p.inkSoft)),
+      child: Text(text, style: PaperType.small.copyWith(color: p.inkSoft)),
     );
   }
 }

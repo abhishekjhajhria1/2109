@@ -52,6 +52,9 @@ import 'package:constellation/sheets/caught.dart';
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/document.dart';
 import 'package:constellation/sheets/facts.dart';
+import 'package:constellation/sheets/focus.dart' show FocusConsent;
+import 'package:constellation/sheets/life.dart' show LifeSheet;
+import 'package:constellation/sheets/practice.dart' show SkillSheet;
 import 'package:constellation/sheets/kept.dart';
 import 'package:constellation/sheets/letter.dart';
 import 'package:constellation/sheets/look_back.dart';
@@ -78,7 +81,6 @@ import 'package:constellation/shell/bar.dart' show AskFace;
 import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1014,6 +1016,7 @@ void main() {
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
         for (final double scale in scales) {
+          late BuildContext inner;
           await _shoot(
             tester,
             phone: phone,
@@ -1021,14 +1024,23 @@ void main() {
             scale: scale,
             name: 'note',
             child: SettingsHost(
-              child: Padding(
-                padding: EdgeInsets.only(top: phone.top + 20),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: NoteSheet(noteId: 'note-1', view: view),
-                ),
+              child: Shell(
+                destinations: const <Dest>[Dest.today],
+                build: (BuildContext context, Dest _) {
+                  inner = context;
+                  return const SizedBox.expand();
+                },
               ),
             ),
+            drive: (WidgetTester tester) async {
+              showFormSheet(
+                inner,
+                title: noteTitle,
+                form: (BuildContext _) =>
+                    NoteSheet(noteId: 'note-1', view: view),
+              );
+              await tester.pumpAndSettle();
+            },
           );
         }
       }
@@ -1171,9 +1183,10 @@ void main() {
               },
             ),
             drive: (WidgetTester tester) async {
-              showSheet(
+              showGrown(
                 inner,
-                (BuildContext _) => const ConnectorSheet(
+                title: connectorTitle('studied'),
+                body: (BuildContext _) => const ConnectorSheet(
                   connector: 'studied',
                   open: true,
                   address: address,
@@ -1251,7 +1264,11 @@ void main() {
                 },
               ),
               drive: (WidgetTester tester) async {
-                showSheet(inner, (BuildContext _) => sheet);
+                showGrown(
+                  inner,
+                  title: partyTitle,
+                  body: (BuildContext _) => sheet,
+                );
                 await tester.pumpAndSettle();
               },
             );
@@ -1287,9 +1304,10 @@ void main() {
             },
           ),
           drive: (WidgetTester tester) async {
-            showSheet(
+            showGrown(
               inner,
-              (BuildContext _) => PartnerSheet(
+              title: 'Asha',
+              body: (BuildContext _) => PartnerSheet(
                 partner: 'asha',
                 name: 'Asha',
                 person: Person.parse(ashaAnswer(seen: '2026-09-26')),
@@ -1737,6 +1755,23 @@ void main() {
               view: WeekView.parse(_weekJson),
               goals: const <GoalRow>[],
               spending: Spending.none,
+            ),
+          ),
+          // Study mode's consent (ADR-0128), in our words before Android's.
+          'study-mode-consent': grow('Study mode', const FocusConsent()),
+          // The Timetable (ADR-0145, ADR-0146): the gym week, two courses,
+          // one of them at risk and drawn with an ink edge, not a colour.
+          'timetable': grow(
+            'Timetable',
+            LifeSheet(life: LifeView.parse(_lifeJson)),
+          ),
+          // A skill's own sheet (ADR-0153): its heat and its calendar in
+          // ink at four depths, what it earned, its journal.
+          'skill': grow(
+            'Guitar',
+            SkillSheet(
+              skill: 'guitar',
+              practice: PracticeView.parse(_skillJson),
             ),
           ),
           'letter': grow(
@@ -2631,3 +2666,106 @@ final String _moneyJson = jsonEncode(<String, Object?>{
     },
   ],
 });
+
+/// A guitar practised most weeks since May: quiet days, short sessions and a
+/// few long ones, so the calendar shows every depth (ADR-0153).
+String get _skillJson {
+  final List<int> days = <int>[
+    for (int i = 0; i < 182; i++)
+      i < 40
+          ? 0
+          : switch ((i * 7 + i ~/ 9) % 11) {
+              0 || 1 || 2 || 3 => 0,
+              4 || 5 => 10,
+              6 || 7 => 30,
+              8 || 9 => 60,
+              _ => 120,
+            },
+  ];
+  return jsonEncode(<String, Object?>{
+    'skills': <Object?>[
+      <String, Object?>{
+        'skill': 'guitar',
+        'name': 'Guitar',
+        'minutes': 4080,
+        'target_hours': 1000,
+        'level': 'Apprentice',
+        'next_level': <String, Object?>{'level': 'Player', 'minutes': 1920},
+        'heat': 'hot',
+        'week_minutes': 165,
+        'week_days': 4,
+        'per_week': 4,
+        'session_minutes': 45,
+        'last_ms': 1793935800000,
+        'next': 'F major, clean',
+        'pace': 'At 2.8 hours a week, 1,000 hours in June 2033.',
+        'achievements': <Object?>[
+          <String, Object?>{'name': 'First session', 'at_ms': 1782000000000},
+          <String, Object?>{'name': 'First hour', 'at_ms': 1782600000000},
+          <String, Object?>{'name': 'Ten hours', 'at_ms': 1786000000000},
+          <String, Object?>{
+            'name': 'Two hours in one go',
+            'at_ms': 1793935800000,
+          },
+        ],
+        'journal': <Object?>[
+          <String, Object?>{
+            'at_ms': 1793935800000,
+            'minutes': 45,
+            'focus': 'Barre chords',
+            'next': 'F major, clean',
+          },
+          <String, Object?>{
+            'at_ms': 1793763000000,
+            'minutes': 30,
+            'focus': 'Strumming in 6/8',
+          },
+        ],
+        'calendar': days,
+      },
+    ],
+    'first_day': 20584,
+    'calendar': days,
+    'week_minutes': 165,
+  });
+}
+
+/// A student's week: the gym three days out of four, done twice; physics
+/// comfortably attended, maths under its 75% and drawn at risk; Sunday the
+/// light day. Every sentence is the core's own wording (life.rs).
+const String _lifeJson = """{
+  "exercise": {
+    "kind": "gym", "target": 4, "done": 2, "minutes": 95,
+    "said": "2 of 4 this week.",
+    "days": [
+      {"day": "Mon", "state": "done"},
+      {"day": "Tue", "state": "rest"},
+      {"day": "Wed", "state": "done"},
+      {"day": "Thu", "state": "planned", "start": "7:00 am", "today": true},
+      {"day": "Fri", "state": "rest"},
+      {"day": "Sat", "state": "planned", "start": "9:00 am"},
+      {"day": "Sun", "state": "rest"}
+    ]
+  },
+  "courses": [
+    {
+      "id": "c-phys", "name": "Physics", "credits": 4, "attended": 18,
+      "held": 20, "percent": 90, "min_attendance": 75, "safe_misses": 4,
+      "attendance": "18 of 20 attended. You can miss 4 more classes.",
+      "slots": [
+        {"day": "mon", "start": 600, "minutes": 60, "said": "Mon 10:00"},
+        {"day": "thu", "start": 600, "minutes": 60, "said": "Thu 10:00"}
+      ]
+    },
+    {
+      "id": "c-maths", "name": "Maths", "credits": 4, "attended": 13,
+      "held": 19, "percent": 68, "min_attendance": 75, "at_risk": true,
+      "attendance": "13 of 19 attended, under 75%. Attend the next 6 to get back over the line.",
+      "slots": [
+        {"day": "tue", "start": 540, "minutes": 60, "said": "Tue 9:00"},
+        {"day": "fri", "start": 540, "minutes": 60, "said": "Fri 9:00"}
+      ]
+    }
+  ],
+  "light_day": "sun"
+}""";

@@ -536,7 +536,7 @@ class _OpenedState extends State<_Opened> {
           // A party code's link, opened by this phone's camera (ADR-0096):
           // the code is put in front of the reader, and nothing joins until
           // they say yes.
-          showParty(context, code: opened.code);
+          showParty(context, code: opened.code, rise: true);
         case Opening.lookBack:
           showLookBack(context, rise: true);
         case Opening.week:

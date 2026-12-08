@@ -41,18 +41,24 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/view.dart';
-import '../design/instrument.dart';
 import '../design/kit.dart';
 import '../design/lenses.dart';
 import '../design/metrics.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../shell/grow.dart';
 
-/// Opens the share card.
-void showShareCard(BuildContext context, CoreView view) {
-  showSheet(context, (BuildContext c) => ShareSheet(view: view));
+/// Opens the share card, grown out of [origin].
+void showShareCard(BuildContext origin, CoreView view) {
+  showGrown(
+    origin,
+    title: 'Your map',
+    body: (BuildContext c) => ShareSheet(view: view),
+  );
 }
 
 /// The card, and the one button that sends it.
@@ -77,35 +83,32 @@ class _ShareSheetState extends State<ShareSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text('Your map', style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 4),
         Text(
           'Drawn here on the phone. Nothing is uploaded, and the picture '
           'carries no link back.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 20),
-        // The card as it will be sent, at the size it will be sent.
+        const SizedBox(height: PaperSpace.s5),
+        // The card as it will be sent, at the size it will be sent. It is
+        // the Atlas in miniature, so it keeps the Atlas's own palette until
+        // the Atlas is redrawn (M7).
         Center(
           child: RepaintBoundary(
             key: _card,
-            child: ShareCard(view: widget.view, palette: p),
+            child: ShareCard(view: widget.view, palette: Skin.of(context)),
           ),
         ),
-        const SizedBox(height: 20),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: 'Save the image',
-              subtitle: _said ?? 'A PNG you can send anywhere',
-              onTap: _save,
-            ),
-          ],
+        const SizedBox(height: PaperSpace.s5),
+        PaperRow(
+          title: 'Save the image',
+          sub: _said ?? 'A PNG you can send anywhere',
+          subLines: 3,
+          onTap: (BuildContext _) => _save(),
         ),
       ],
     );
