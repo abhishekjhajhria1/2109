@@ -54,7 +54,7 @@ void main() {
         filed: 2,
       ),
     );
-    expect(find.text('Kept'), findsOneWidget);
+    expect(keptTitle(KeptAs.saved), 'Kept', reason: 'the sheet\'s title');
     expect(find.text('Compound interest'), findsOneWidget);
     expect(
       find.text('Kept to read, and filed under 2 concepts it names.'),
@@ -92,7 +92,7 @@ void main() {
         as: KeptAs.already,
       ),
     );
-    expect(find.text('Already kept'), findsOneWidget);
+    expect(keptTitle(KeptAs.already), 'Already kept');
     expect(
       find.text('Already in your library. Nothing new was kept.'),
       findsOneWidget,

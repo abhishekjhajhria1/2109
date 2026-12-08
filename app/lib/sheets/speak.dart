@@ -36,23 +36,24 @@ import '../core/brain.dart';
 import '../core/speech.dart';
 import '../screens/chat.dart' show JobCard;
 import '../core/view.dart';
-import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/motion.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import 'concept.dart';
 import 'note.dart';
 import 'tasks.dart';
 
-/// Opens the microphone.
-void showSpeak(BuildContext context) {
-  showSheet(context, (BuildContext c) => const SpeakSheet());
+/// Opens the microphone, grown out of [origin] - or, with [rise], from the
+/// window's foot, when a shortcut asked for it.
+void showSpeak(BuildContext origin, {bool rise = false}) {
+  showGrown(
+    origin,
+    title: 'Say it',
+    rise: rise,
+    body: (BuildContext c) => const SpeakSheet(),
+  );
 }
 
 /// Hold, speak, read it back, keep it.
@@ -146,20 +147,18 @@ class _SpeakSheetState extends State<SpeakSheet> {
   void _keep() {
     final String text = _fixed.text.trim();
     if (text.isEmpty) return;
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
-
     String? made;
-    host.act((Brain brain) {
+    if (!sheetWrite(CoreHost.maybeActOn(context), (Brain brain) {
       final DateTime now = DateTime.now();
       final String note = brain.createNote(now);
       brain.saveNote(noteId: note, text: text, at: now);
       made = note;
-    });
-
-    ShellScope.of(context).dismissTop();
+    })) {
+      return;
+    }
     final String? id = made;
-    if (id != null) showNote(context, id);
+    if (id == null) return;
+    Grown.handOff(context, (BuildContext from) => showNote(from, id));
   }
 
   /// What was said, read as something to do (ADR-0186): a job, shown as Ask
@@ -171,39 +170,28 @@ class _SpeakSheetState extends State<SpeakSheet> {
     final Job? job = host.job(text);
     if (job != null) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.only(bottom: PaperSpace.s3),
         child: JobCard(job: job, at: DateTime.now()),
       );
     }
     final Deed? deed = host.rule(text) ?? host.deed(text);
     if (deed == null) return const SizedBox.shrink();
-    return Ledger(
-      children: <Widget>[
-        AppRow(
-          flat: true,
-          title: deed.go,
-          subtitle: deed.said,
-          onTap: () => _doDeed(deed),
-          chevron: false,
-        ),
-      ],
+    return PaperRow(
+      title: deed.go,
+      sub: deed.said,
+      onTap: (BuildContext _) => _doDeed(deed),
     );
   }
 
   /// The tap on an offered change: the op is written now, and only now.
   void _doDeed(Deed deed) {
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
-    try {
-      host.act((Brain brain) => brain.append(deed.op));
-    } on BrainError {
-      Feel.refused();
+    if (!sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain brain) => brain.append(deed.op),
+    )) {
       return;
     }
-    Feel.done();
-    final ShellScope shell = ShellScope.of(context);
-    shell.dismissTop();
-    shell.say?.call(deed.done);
+    sheetDone(context, deed.done);
   }
 
   /// What was said, read as something to do - but only when it opened with
@@ -223,44 +211,44 @@ class _SpeakSheetState extends State<SpeakSheet> {
     final String text = _fixed.text.trim();
     if (text.isEmpty) return;
     final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
     final DateTime now = DateTime.now();
-    try {
-      host.act((Brain brain) => brain.addIntention(text, now));
-    } on BrainError {
-      Feel.refused();
+    if (!sheetWrite(host, (Brain brain) => brain.addIntention(text, now))) {
       return;
     }
-    Feel.done();
-    unawaited(host.nudges.ask());
-    final ShellScope shell = ShellScope.of(context);
-    shell.dismissTop();
-    shell.say?.call(
+    unawaited(host!.nudges.ask());
+    sheetDone(
+      context,
       read.timed ? intentionSaid(read, now) : 'Added to To do: ${read.title}',
     );
   }
 
+  void _throwAway() {
+    _readBack = false;
+    _matched = '';
+    _named = const <Touched>[];
+    _fixed.clear();
+    _voice.cancel();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Text('Say it', style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 4),
-        Text(
+        SheetLead(
           _canHear == false
               ? 'This phone has no speech recogniser the app is allowed to use.'
               : 'Hold the button and talk. The words stay on the phone, and '
                     'nothing is kept until you say so.',
-          style: Typo.body.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: PaperSpace.s5),
 
         if (_canHear != false) ...<Widget>[
           Center(child: _Button(voice: _voice)),
-          const SizedBox(height: 18),
+          const SizedBox(height: PaperSpace.s4),
         ],
 
         // What has been said so far, or what the recogniser could not do.
@@ -270,17 +258,17 @@ class _SpeakSheetState extends State<SpeakSheet> {
             // wrong and "something went wrong" for all of them would be the app
             // refusing to say which.
             _voice.failure ?? 'the recogniser stopped',
-            style: Typo.body.copyWith(color: p.cooling),
+            style: PaperType.body.copyWith(color: p.ink),
           )
         else if (_voice.state == Dictating.allowed)
           Text(
             'Allowed. Hold the button and talk.',
-            style: Typo.body.copyWith(color: p.inkSoft),
+            style: PaperType.body.copyWith(color: p.inkSoft),
           )
         else if (_voice.state == Dictating.live)
           Text(
             _voice.said.isEmpty ? 'Listening…' : _voice.said,
-            style: Typo.body.copyWith(
+            style: PaperType.body.copyWith(
               color: _voice.said.isEmpty ? p.inkFaint : p.ink,
             ),
           )
@@ -288,13 +276,13 @@ class _SpeakSheetState extends State<SpeakSheet> {
           // **The middle state.** Editable, because a recogniser is wrong often
           // enough that a product which wrote its guess straight into your
           // notes would be a product you stopped trusting.
-          Writing(
+          PaperField(
             controller: _fixed,
             hint: 'What you said',
             rows: 4,
             capitalization: TextCapitalization.sentences,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: PaperSpace.s3),
           // Read again as it is corrected: the row says what the tap will do.
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: _fixed,
@@ -307,47 +295,33 @@ class _SpeakSheetState extends State<SpeakSheet> {
               if (asked == null) return doing;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   doing,
-                  Ledger(
-                    children: <Widget>[
-                      AppRow(
-                        flat: true,
-                        title: 'Make it a reminder',
-                        subtitle: asked.timed
-                            ? '${asked.title} · ${intentionSaid(asked, DateTime.now())}'
-                            : '${asked.title} · no time said',
-                        onTap: () => _remind(asked),
-                        chevron: false,
-                      ),
-                    ],
+                  PaperRow(
+                    title: 'Make it a reminder',
+                    sub: asked.timed
+                        ? '${asked.title} · ${intentionSaid(asked, DateTime.now())}'
+                        : '${asked.title} · no time said',
+                    onTap: (BuildContext _) => _remind(asked),
                   ),
                 ],
               );
             },
           ),
-          Ledger(
+          const SizedBox(height: PaperSpace.s4),
+          Wrap(
+            spacing: PaperSpace.s2,
+            runSpacing: PaperSpace.s2,
             children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Keep it',
-                subtitle: 'Saved as a note you can link to',
-                onTap: _keep,
-                chevron: false,
-              ),
-              AppRow(
-                flat: true,
-                title: 'Throw it away',
-                onTap: () {
-                  _readBack = false;
-                  _matched = '';
-                  _named = const <Touched>[];
-                  _fixed.clear();
-                  _voice.cancel();
-                },
-                chevron: false,
-              ),
+              InkButton(label: 'Keep it', onTap: _keep),
+              QuietButton(label: 'Throw it away', onTap: _throwAway),
             ],
+          ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(
+            'Keep saves it as a note you can link to.',
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
         ],
 
@@ -355,18 +329,14 @@ class _SpeakSheetState extends State<SpeakSheet> {
         // dictaphone: the thought has already landed somewhere in the reader's
         // own syllabus before they have finished the sentence.
         if (_named.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const Heading('You mentioned'),
-          Ledger(
-            children: <Widget>[
-              for (final Touched named in _named)
-                AppRow(
-                  flat: true,
-                  title: named.title,
-                  onTap: () => showConcept(context, named.concept),
-                ),
-            ],
-          ),
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('You mentioned', gutter: 0),
+          for (final Touched named in _named)
+            PaperRow(
+              title: named.title,
+              chevron: true,
+              onTap: (BuildContext row) => showConcept(row, named.concept),
+            ),
         ],
       ],
     );
@@ -385,56 +355,61 @@ class _Button extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final bool live = voice.state == Dictating.live;
-    final double k = drawScale(context);
+    // Grows with the words, as anything drawn beside text must.
+    final double k =
+        (MediaQuery.textScalerOf(context).scale(PaperSize.body) /
+                PaperSize.body)
+            .clamp(1.0, 2.0);
     // The ring breathes with the room. Loudness is the platform's, roughly
     // 0..10, and it is the one thing on this screen that says the microphone is
     // genuinely hearing something rather than merely open.
     final double loud = live ? (voice.level.clamp(0, 10) / 10) : 0;
 
-    return Listener(
-      onPointerDown: (_) => voice.start(expect: _expect(context)),
-      onPointerUp: (_) => voice.stop(),
-      onPointerCancel: (_) => voice.cancel(),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 132 * k,
-        height: 132 * k,
-        child: Stack(
-          alignment: Alignment.center,
-          children: <Widget>[
-            AnimatedContainer(
-              duration: D.pressOut,
-              curve: ease,
-              width: (92 + loud * 34) * k,
-              height: (92 + loud * 34) * k,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: p.of(Temperature.encoded).withValues(alpha: 0.16),
-              ),
-            ),
-            Container(
-              width: 92 * k,
-              height: 92 * k,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: live ? p.of(Temperature.encoded) : p.surface,
-                border: Border.all(
-                  color: live ? p.of(Temperature.encoded) : p.rule,
-                  width: M.hair,
+    return Semantics(
+      button: true,
+      label: live ? 'Listening. Let go to stop' : 'Hold to talk',
+      excludeSemantics: true,
+      child: Listener(
+        onPointerDown: (_) => voice.start(expect: _expect(context)),
+        onPointerUp: (_) => voice.stop(),
+        onPointerCancel: (_) => voice.cancel(),
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: 132 * k,
+          height: 132 * k,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              AnimatedContainer(
+                duration: PaperMs.of(PaperMs.pressOut),
+                width: (92 + loud * 34) * k,
+                height: (92 + loud * 34) * k,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.sunk,
                 ),
               ),
-              child: Center(
-                child: Text(
-                  live ? 'Listening' : 'Hold',
-                  style: Typo.label.copyWith(
-                    color: live ? p.ground : p.inkSoft,
+              Container(
+                width: 92 * k,
+                height: 92 * k,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: live ? p.ink : p.sheet,
+                  border: Border.all(color: live ? p.ink : p.rule, width: 1.5),
+                ),
+                child: Center(
+                  child: Text(
+                    live ? 'Listening' : 'Hold',
+                    style: PaperType.label.copyWith(
+                      color: live ? p.onInk : p.inkSoft,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

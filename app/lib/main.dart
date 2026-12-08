@@ -423,7 +423,7 @@ class _SharedState extends State<_Shared> {
   void _openFile(String uri) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showQuarterly(context, fileUri: uri);
+      if (mounted) showQuarterly(context, fileUri: uri, rise: true);
     });
   }
 
@@ -431,7 +431,7 @@ class _SharedState extends State<_Shared> {
   void _openPdf(String uri) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showDocument(context, uri);
+      if (mounted) showDocument(context, uri, rise: true);
     });
   }
 
@@ -458,7 +458,9 @@ class _SharedState extends State<_Shared> {
     // After the frame: a share can land while the tree is still building, and
     // pushing a sheet during a build is a setState-during-build error.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showShots(context, shots.uris, left: shots.left);
+      if (mounted) {
+        showShots(context, shots.uris, left: shots.left, rise: true);
+      }
     });
   }
 
@@ -517,9 +519,9 @@ class _OpenedState extends State<_Opened> {
       if (!mounted) return;
       switch (what) {
         case Opening.say:
-          showSpeak(context);
+          showSpeak(context, rise: true);
         case Opening.room:
-          showListen(context);
+          showListen(context, rise: true);
         case Opening.write:
           writeNote(context);
         case Opening.capture:
@@ -536,9 +538,9 @@ class _OpenedState extends State<_Opened> {
           // they say yes.
           showParty(context, code: opened.code);
         case Opening.lookBack:
-          showLookBack(context);
+          showLookBack(context, rise: true);
         case Opening.week:
-          showWeek(context);
+          showWeek(context, rise: true);
       }
     });
   }

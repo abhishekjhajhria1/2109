@@ -120,7 +120,7 @@ class FirstSteps extends StatelessWidget {
             trailing: step.done
                 ? PenTick(done: true, onTap: null, label: step.title)
                 : null,
-            onTap: step.done ? null : (BuildContext _) => _open(context, step),
+            onTap: step.done ? null : (BuildContext row) => _open(row, step),
           ),
         Align(
           alignment: Alignment.centerRight,

@@ -386,7 +386,6 @@ void main() {
         tester,
         const CaughtSheet(
           text: 'Can you send me the lab report by Friday?',
-          heading: 'Keep what you shared?',
           shared: true,
           replies: asked,
         ),

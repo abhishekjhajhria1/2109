@@ -48,7 +48,14 @@ import 'package:constellation/screens/your_day.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/settings.dart'
     show SettingsGroup, SettingsGroupBody;
+import 'package:constellation/sheets/caught.dart';
 import 'package:constellation/sheets/concept.dart';
+import 'package:constellation/sheets/document.dart';
+import 'package:constellation/sheets/facts.dart';
+import 'package:constellation/sheets/kept.dart';
+import 'package:constellation/sheets/letter.dart';
+import 'package:constellation/sheets/look_back.dart';
+import 'package:constellation/sheets/quarterly.dart';
 import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/doors.dart';
 import 'package:constellation/sheets/edit_today.dart' show EditTodaySheet;
@@ -57,6 +64,7 @@ import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/sheets/tasks.dart';
+import 'package:constellation/sheets/week.dart';
 import 'package:constellation/sheets/goals.dart' show GoalForm;
 import 'package:constellation/sheets/in_the_way.dart' show showWhatsInTheWay;
 import 'package:constellation/sheets/money.dart' show MoneySheet;
@@ -1638,6 +1646,128 @@ void main() {
     }
   });
 
+  testWidgets('reviews and looking back', (WidgetTester tester) async {
+    // **The capture reviews in the paper sheet** (M4, ADR-0205): a PDF with
+    // a fee and a last date in it, a message shared in with replies, a link
+    // kept from a share, the three months' first page, and a found date's
+    // two choices - each grown out of a row on Today, as a reader sees it.
+    final Facts fee = Facts.parse(_feeFactsJson);
+    Widget day() => SettingsHost(
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: dayView(dayAnswer()), clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> Function(WidgetTester) grow(String title, Widget body) =>
+        (WidgetTester t) async {
+          showGrown(
+            t.element(find.text('Maths').first),
+            title: title,
+            body: (BuildContext _) => body,
+          );
+          await t.pump(const Duration(milliseconds: 1200));
+        };
+    final Map<String, Future<void> Function(WidgetTester)> sheets =
+        <String, Future<void> Function(WidgetTester)>{
+          'review-document': grow(
+            'A PDF',
+            DocumentSheet(
+              uri: 'content://hostel',
+              reading: const DocumentReading(
+                name: 'Hostel notice.pdf',
+                pages: 2,
+                pictures: false,
+                read: 2,
+                note:
+                    '> Hostel fee for the spring term is Rs. 12,500, payable '
+                    'by 30 Nov through the form linked below.\n\n> Late '
+                    'payment carries a fine of Rs. 500 a week.',
+                words: 236,
+                cut: false,
+              ),
+              facts: fee,
+            ),
+          ),
+          'review-shared': grow(
+            'Keep what you shared?',
+            const CaughtSheet(
+              text:
+                  'Can you send me the lab report by Friday? Need it before '
+                  'the viva.',
+              shared: true,
+              replies: ReplyChoices(
+                kind: 'request',
+                choices: <String>['On it.', "I'll have it done by Friday."],
+                toDo: true,
+                when: 'Friday',
+                task: 'Send the lab report',
+              ),
+            ),
+          ),
+          'review-kept': grow(
+            keptTitle(KeptAs.saved),
+            const KeptSheet(
+              capture: 'c-compound',
+              title: 'Compound interest, explained with one table',
+              as: KeptAs.saved,
+              filed: 2,
+            ),
+          ),
+          'review-quarterly': grow(
+            'Your next three months',
+            const QuarterlySheet(),
+          ),
+          'review-date': grow(
+            fee.dates.single.title,
+            DateChoicesSheet(date: fee.dates.single),
+          ),
+          // The evening look-back and the week (ADR-0138, ADR-0131), and the
+          // month's letter (ADR-0170), in the core's own sentences.
+          'look-back': grow(
+            'Good evening',
+            LookBackSheet(view: WardView.parse(_eveningJson)),
+          ),
+          'look-back-week': grow(
+            WeekSheet.title,
+            WeekSheet(
+              view: WeekView.parse(_weekJson),
+              goals: const <GoalRow>[],
+              spending: Spending.none,
+            ),
+          ),
+          'letter': grow(
+            'Your letter',
+            LetterSheet(
+              last: Letter.parse(_letterJson('October', soFar: false)),
+              soFar: Letter.parse(_letterJson('November', soFar: true)),
+            ),
+          ),
+        };
+    for (final MapEntry<String, Future<void> Function(WidgetTester)> sheet
+        in sheets.entries) {
+      for (final (Phone phone, bool dark, double scale)
+          in <(Phone, bool, double)>[
+            (phones.first, false, 1.0),
+            (phones.first, true, 1.0),
+            (phones.last, false, 2.0),
+          ]) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: scale,
+          name: sheet.key,
+          child: day(),
+          drive: sheet.value,
+        );
+      }
+    }
+  });
+
   testWidgets('following, adapting and observing', (WidgetTester tester) async {
     // **The states ADR-0055 to 0057 added, which nothing photographed.** Each is
     // reached the way a reader reaches it — the ask by pressing Start, the run
@@ -2348,6 +2478,95 @@ Reading? _plusReading(String said, DateTime at) => switch (said) {
 };
 
 /// Two offers, as `brain_ready_with` sends them (ADR-0157).
+/// The evening look-back, in `brain_ward`'s shape (`ward_test.dart`).
+const String _eveningJson =
+    '{"name":"Saekhi","setting":{"speaks":true,"morning":450,"evening":1260},'
+    '"part":"evening","hello":"Good evening","date":"Monday 19 October",'
+    '"you":"","morning":{"said":null,"lines":[],"body":null},'
+    '"look_back":{"said":"Here is today, and what moves to tomorrow.",'
+    '"done":["Submit the form"],"reviewed":["Ratios","Bayes","Fractions"],'
+    '"reviewed_more":true,"moves":[{"task":"t-2","title":"Call Mum"}],'
+    '"ask_mood":true},"paused":["morning"],"helpful":1}';
+
+/// The week, in `brain_week`'s shape (`ward_test.dart`).
+const String _weekJson =
+    '{"on":true,"day":"Sunday","today":true,'
+    '"said":"Here is your week, and what is still open.",'
+    '"kept":["Ratios, explained","Mock plan"],"kept_more":false,'
+    '"done":["Pay the fee"],"done_more":true,'
+    '"open":[{"task":"t-2","title":"Call the centre"}],"open_more":false,'
+    '"practised":["Ratios","Bayes"],"practised_more":false}';
+
+/// A month's letter, in `brain_letter`'s shape (`letter_test.dart`).
+String _letterJson(String month, {required bool soFar}) =>
+    jsonEncode(<String, Object?>{
+      'month': month,
+      'so_far': soFar,
+      'opening': soFar
+          ? 'Here is $month so far, from your own record.'
+          : 'Here is $month, from your own record.',
+      'lines': <String>[
+        'You practised for 4 h 15 min: Guitar 3 h 30 min, Sketching 45 min.',
+        'You worked out 2 times, 1 h 45 min in all.',
+      ],
+      'closing': soFar
+          ? 'The rest of the month is still to come.'
+          : 'November starts fresh.',
+      'signed': 'Saekhi',
+      'empty': false,
+    });
+
+/// `brain_facts` for a hostel fee notice: a deadline, a form, an amount, and
+/// a one-time code left out - in the core's own shape (`facts_test.dart`).
+final String _feeFactsJson = jsonEncode(<String, Object?>{
+  'title': 'Hostel notice',
+  'dates': <Object?>[
+    <String, Object?>{
+      'note': '',
+      'note_title': null,
+      'block': 'line-0',
+      'said': 'by 30 Nov',
+      'title': 'Hostel fee',
+      'line': 'Hostel fee Rs. 12,500 by 30 Nov',
+      'start_ms': DateTime(2026, 11, 30).millisecondsSinceEpoch,
+      'due_ms': DateTime(2026, 11, 30, 23, 59).millisecondsSinceEpoch,
+      'end_ms': DateTime(2026, 11, 30).millisecondsSinceEpoch,
+      'begins_ms': DateTime(2026, 11, 30).millisecondsSinceEpoch,
+      'days': 1,
+      'all_day': true,
+      'deadline': true,
+      'place': null,
+      'about': 'From what you shared: Hostel fee Rs. 12,500 by 30 Nov',
+      'remind': <Object?>[
+        <String, Object?>{
+          'label': 'The evening before',
+          'at_ms': DateTime(2026, 11, 29, 20).millisecondsSinceEpoch,
+        },
+      ],
+      'reminded_ms': null,
+    },
+  ],
+  'facts': <Object?>[
+    <String, Object?>{
+      'kind': 'link',
+      'said': 'forms.gle',
+      'value': 'https://forms.gle/AbC123',
+      'label': 'form',
+      'minor': null,
+      'currency': null,
+    },
+    <String, Object?>{
+      'kind': 'amount',
+      'said': 'Rs. 12,500',
+      'value': 'Rs. 12,500',
+      'label': null,
+      'minor': 1250000,
+      'currency': 'INR',
+    },
+  ],
+  'withheld': 1,
+});
+
 const String _offersJson = '''[
   {"key":"class:phy:20396","helper":"Planner","title":"Physics",
    "said":"Ended at 10 am. Did you make it?","go":"I was there",

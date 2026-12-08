@@ -152,7 +152,8 @@ class _FolderTrayState extends State<FolderTray> with WidgetsBindingObserver {
     await widget.host.seen();
     if (!mounted) return;
     setState(() => _fresh = const <String>[]);
-    showShots(context, fresh);
+    // The tray goes as the review opens, so the review rises.
+    showShots(context, fresh, rise: true);
   }
 
   Future<void> _later() async {

@@ -16,14 +16,11 @@ import 'package:flutter/widgets.dart';
 import '../core/brain.dart';
 import '../core/reading.dart';
 import '../core/view.dart';
-
-import '../design/instrument.dart' show Ledger;
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import 'caught.dart';
 import 'remind.dart';
 
@@ -113,7 +110,11 @@ enum KeptAs {
   already,
 }
 
-/// Shows the receipt.
+/// The receipt's title: whether this share kept it or found it kept.
+String keptTitle(KeptAs as) => as == KeptAs.already ? 'Already kept' : 'Kept';
+
+/// Shows the receipt. It arrived by a share, with nothing on screen tapped,
+/// so it rises from the window's foot.
 void showKept(
   BuildContext context, {
   required String capture,
@@ -122,9 +123,11 @@ void showKept(
   bool video = false,
   int filed = 0,
 }) {
-  showSheet(
+  showGrown(
     context,
-    (BuildContext _) => KeptSheet(
+    title: keptTitle(as),
+    rise: true,
+    body: (BuildContext _) => KeptSheet(
       capture: capture,
       title: title,
       as: as,
@@ -162,7 +165,7 @@ class KeptSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String kind = video ? 'to watch' : 'to read';
     final String line = switch (as) {
       KeptAs.already => 'Already in your library. Nothing new was kept.',
@@ -172,43 +175,40 @@ class KeptSheet extends StatelessWidget {
         'Kept $kind, and filed under one concept it names.',
       KeptAs.saved => 'Kept $kind, and filed under $filed concepts it names.',
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Heading(as == KeptAs.already ? 'Already kept' : 'Kept'),
-        Text(
-          title,
-          style: weighted(Typo.body, 600).copyWith(color: p.ink),
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 8),
-        Text(line, style: Typo.body.copyWith(color: p.inkSoft)),
-        const SizedBox(height: 18),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Remind me later',
-              subtitle: 'Choose when it comes back to you',
-              onTap: () {
-                final ShellScope shell = ShellScope.of(context);
-                shell.dismissTop();
-                showRemind(context, capture: capture, title: title);
-              },
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            title,
+            style: PaperType.body.copyWith(
+              color: p.ink,
+              fontWeight: FontWeight.w600,
+              fontVariations: const <FontVariation>[FontVariation('wght', 600)],
             ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Done',
-              subtitle: 'It waits in your library',
-              onTap: () => ShellScope.of(context).dismissTop(),
-            ),
-          ],
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(line, style: PaperType.small.copyWith(color: p.inkSoft)),
+        ],
+      ),
+      sections: const <SheetSection>[],
+      end: <Widget>[
+        InkButton(label: 'Done', onTap: () => Grown.close(context)),
+        QuietButton(
+          label: 'Remind me later',
+          onTap: () => Grown.handOff(
+            context,
+            (BuildContext from) =>
+                showRemind(from, capture: capture, title: title),
+          ),
         ),
       ],
+      note:
+          'It waits in your library. Remind me later chooses when it comes '
+          'back to you.',
     );
   }
 }

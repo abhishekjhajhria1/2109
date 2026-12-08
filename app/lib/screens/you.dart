@@ -47,7 +47,7 @@ import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/health.dart';
-import '../sheets/letter.dart';
+import '../sheets/letter.dart' show showLetter;
 import '../sheets/life.dart' show showLife;
 import '../sheets/money.dart';
 import '../sheets/devices.dart';
@@ -488,6 +488,32 @@ class WeekRow extends StatelessWidget {
           : 'Your gym plan and courses: the sessions placed, attendance kept',
       subtitleLines: 2,
       onTap: () => showLife(context),
+    ),
+  );
+}
+
+/// The letter's row on You (ADR-0170), in You's own card until You moves
+/// to the paper look with the rest of it (M5): a paper row alone in a stack
+/// of cards read as a mistake.
+class LetterRow extends StatelessWidget {
+  const LetterRow({super.key, required this.letter});
+
+  final Letter letter;
+
+  @override
+  Widget build(BuildContext context) => Frost(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+    child: AppRow(
+      flat: true,
+      leading: HueTile(hue: Hue.violet, glyph: Glyphs.page),
+      title: letter.month.isEmpty
+          ? 'A letter each month'
+          : 'A letter for ${letter.month}',
+      subtitle: letter.month.isEmpty
+          ? 'Your month, from your own record'
+          : letter.opening,
+      subtitleLines: 2,
+      onTap: () => showLetter(context),
     ),
   );
 }

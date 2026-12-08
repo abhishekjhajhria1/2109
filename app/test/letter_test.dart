@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/you.dart' show LetterRow;
 import 'package:constellation/sheets/letter.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';

@@ -134,15 +134,18 @@ void main() {
     expect(pushed, hasLength(1), reason: 'the two choices, as a sheet');
     expect(reminded, isEmpty, reason: 'nothing is written by looking');
 
-    // The choices sheet, standing on its own, in the sheet's own frame.
+    // The choices sheet's body, standing on its own.
     await _pump(
       tester,
-      Builder(builder: pushed.single),
+      DateChoicesSheet(
+        date: facts.dates.single,
+        onRemind: (FoundDate date, DateTime? planned) {
+          reminded.add((date.title, planned));
+          return 'task-1';
+        },
+      ),
       pushed: <WidgetBuilder>[],
-      scroll: false,
     );
-    // The sheet rises into place before it can be tapped.
-    await tester.pumpAndSettle();
     expect(find.text('A deadline'), findsOneWidget);
     await tester.tap(find.text('Remind me'));
     await tester.pump();
