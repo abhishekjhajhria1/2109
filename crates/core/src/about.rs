@@ -55,6 +55,9 @@ pub enum Topic {
     Exam,
     /// Who is waiting on a reply from the reader (ADR-0194).
     Replies,
+    /// What the reader is waiting on from others (ADR-0202): *who owes
+    /// me*, *what am I waiting on*.
+    Owed,
     /// The to-do list.
     List,
     /// Practice toward a skill.
@@ -92,6 +95,7 @@ impl Topic {
             Topic::Marks => "marks",
             Topic::Exam => "exam",
             Topic::Replies => "replies",
+            Topic::Owed => "owed",
             Topic::List => "list",
             Topic::Practice => "practice",
             Topic::Review => "review",
@@ -111,7 +115,7 @@ impl Topic {
         match self {
             Topic::Next | Topic::Today | Topic::Free | Topic::Wait | Topic::Replies => "today",
             Topic::Day | Topic::Week | Topic::WhatIf => "week",
-            Topic::Due | Topic::List => "list",
+            Topic::Due | Topic::List | Topic::Owed => "list",
             Topic::Classes | Topic::Attendance | Topic::Marks => "courses",
             Topic::Practice | Topic::Goals => "practice",
             Topic::Exam => "path",
@@ -272,6 +276,12 @@ pub fn read(question: &str) -> Option<Asked> {
     {
         return None;
     }
+    // Someone said to owe the reader (ADR-0202) is something to keep:
+    // *waiting on Priya for the numbers by Friday* names a day without
+    // asking about it.
+    if crate::intentions::owed_of(question).is_some() {
+        return None;
+    }
     let text = words.join(" ");
     let says = |phrase: &str| contains_phrase(&text, phrase);
 
@@ -294,7 +304,31 @@ pub fn read(question: &str) -> Option<Asked> {
         || says("waiting for me")
         || any(&["reply", "replies", "owe"]);
     let asking = any(&["who", "whom", "anyone", "anybody", "whos"]) || says("how many");
-    let topic = if replies && asking || matches!(text.as_str(), "replies" | "my replies") {
+    // What the reader is waiting on from others (ADR-0202), asked: *who
+    // owes me*, *what am I waiting on*. Not *who is waiting on me*, the
+    // replies the reader owes.
+    let owed = (says("waiting on") || says("waiting for") || has("owes") || has("owed"))
+        && !says("waiting on me")
+        && !says("waiting for me");
+    let asks = matches!(
+        words[0].as_str(),
+        "what"
+            | "whats"
+            | "who"
+            | "whos"
+            | "whom"
+            | "anything"
+            | "anyone"
+            | "anybody"
+            | "is"
+            | "am"
+            | "how"
+            | "show"
+            | "list"
+    ) || matches!(text.as_str(), "waiting on" | "waiting for" | "owed to me");
+    let topic = if owed && asks {
+        Topic::Owed
+    } else if replies && asking || matches!(text.as_str(), "replies" | "my replies") {
         Topic::Replies
     } else if has("attendance") || has("bunk") || says("can i miss") || says("can i skip") {
         Topic::Attendance
@@ -1141,6 +1175,78 @@ pub fn replies(rows: &[crate::get_back::Row]) -> Told {
     }
 }
 
+/// One thing someone owes the reader, as Ask lists it (ADR-0202).
+pub struct Owed {
+    /// Who owes it.
+    pub person: String,
+    /// The task's title: the question its day asks.
+    pub title: String,
+    /// When it is due from them, if a day was said.
+    pub due: Option<Timestamp>,
+}
+
+/// What the reader is waiting on from others (ADR-0202): `owed` soonest
+/// due first, those with no day last.
+pub fn owed(owed: &[Owed], now: Now, utc_offset_minutes: i16) -> Told {
+    let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+    let when = |due: Option<Timestamp>| -> String {
+        let Some(due) = due else { return "No day said".to_owned() };
+        let day = crate::butler::local_day(due, utc_offset_minutes);
+        let at = crate::life::due_minute(due, utc_offset_minutes).map(clock);
+        let named = match day - today {
+            0 => "today".to_owned(),
+            1 => "tomorrow".to_owned(),
+            _ => crate::butler::date_words(day),
+        };
+        match (day < today, at) {
+            (true, _) => format!("Was due {named}"),
+            (false, Some(at)) => format!("Due {named}, {at}"),
+            (false, None) => format!("Due {named}"),
+        }
+    };
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Owed, said, lines };
+    match owed {
+        [] => told(
+            "You're not waiting on anyone. Say \u{201c}Arjun owes me the deck by \
+             Thursday\u{201d} and I'll ask you on the day."
+                .to_owned(),
+            Vec::new(),
+        ),
+        [one] => told(
+            format!("You're waiting on {}. {}.", one.person, when(one.due)),
+            vec![one.title.clone()],
+        ),
+        [first, ..] => {
+            let mut people: Vec<&str> = Vec::new();
+            for o in owed {
+                if !people.contains(&o.person.as_str()) {
+                    people.push(&o.person);
+                }
+            }
+            let from = match people.as_slice() {
+                [one] => (*one).to_owned(),
+                [a, b] => format!("{a} and {b}"),
+                [a, b, c] => format!("{a}, {b} and {c}"),
+                [a, rest @ ..] => format!("{a} and {} others", rest.len()),
+                [] => String::new(),
+            };
+            let soonest = match first.due {
+                Some(_) => {
+                    format!(" {}'s is first: {}.", first.person, when(first.due).to_lowercase())
+                }
+                None => String::new(),
+            };
+            told(
+                format!("You're waiting on {} things, from {from}.{soonest}", owed.len()),
+                owed.iter()
+                    .take(MOST_LINES)
+                    .map(|o| format!("{} · {}", o.title, when(o.due)))
+                    .collect(),
+            )
+        }
+    }
+}
+
 /// The to-do list: how many things, and the first few. `open` is the open
 /// tasks' titles, soonest first.
 pub fn list(open: &[String]) -> Told {
@@ -1416,6 +1522,76 @@ mod tests {
         );
         // No percent, no "you will be ready": only what is held already.
         assert!(!told.said.contains('%') && !told.said.contains("ready"));
+    }
+
+    #[test]
+    fn what_the_reader_waits_on_from_others_is_asked_apart_from_replies() {
+        for question in [
+            "What am I waiting on?",
+            "what am i waiting for",
+            "who owes me",
+            "Who owes me money?",
+            "anything I'm waiting on",
+            "who am I waiting on",
+            "what's owed to me",
+            "waiting on",
+        ] {
+            assert_eq!(topic(question), Some(Topic::Owed), "{question}");
+        }
+        for (question, asked) in [
+            ("who is waiting on me", Some(Topic::Replies)),
+            ("anyone waiting for me", Some(Topic::Replies)),
+            ("who do I owe a reply", Some(Topic::Replies)),
+            ("waiting on Priya for the numbers by Friday", None),
+            ("Arjun will send the deck on Monday", None),
+            ("Arjun owes me the deck by Thursday", None),
+        ] {
+            assert_eq!(topic(question), asked, "{question}");
+        }
+        assert_eq!(Topic::Owed.word(), "owed");
+        assert_eq!(Topic::Owed.door(), "list");
+    }
+
+    #[test]
+    fn what_is_owed_is_said_soonest_first_with_who_owes_it() {
+        let offset = 330;
+        let today = 20_000;
+        let instant = |day: i64, minute: i64| {
+            Timestamp::from_millis((day * 1_440 + minute - i64::from(offset)) * 60_000)
+        };
+        let now = Now::at(instant(today, 10 * 60));
+        let none = owed(&[], now, offset);
+        assert!(none.said.starts_with("You're not waiting on anyone."));
+        let deck = Owed {
+            person: "Arjun".into(),
+            title: "Did Arjun send the deck?".into(),
+            due: Some(instant(today + 1, 1_439)),
+        };
+        let one = owed(std::slice::from_ref(&deck), now, offset);
+        assert_eq!(one.said, "You're waiting on Arjun. Due tomorrow.");
+        assert_eq!(one.lines, vec!["Did Arjun send the deck?"]);
+        let numbers = Owed {
+            person: "Priya".into(),
+            title: "Did Priya send the numbers?".into(),
+            due: Some(instant(today, 17 * 60)),
+        };
+        let fee =
+            Owed { person: "Rahul".into(), title: "Did Rahul pay you back?".into(), due: None };
+        let many = owed(&[numbers, deck, fee], now, offset);
+        assert_eq!(
+            many.said,
+            "You're waiting on 3 things, from Priya, Arjun and Rahul. Priya's is first: due \
+             today, 5:00 pm."
+        );
+        assert_eq!(
+            many.lines,
+            vec![
+                "Did Priya send the numbers? · Due today, 5:00 pm",
+                "Did Arjun send the deck? · Due tomorrow",
+                "Did Rahul pay you back? · No day said",
+            ]
+        );
+        assert_eq!(many.topic, Topic::Owed);
     }
 
     #[test]

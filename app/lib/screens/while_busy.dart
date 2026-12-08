@@ -89,7 +89,9 @@ class _Row extends StatelessWidget {
   /// put them on Today twice.
   bool get _waiting => open.any(
     (TaskRow t) =>
-        t.reply?.person == row.who && (t.reply?.app ?? '') == row.app,
+        t.reply?.via != 'owed' &&
+        t.reply?.person == row.who &&
+        (t.reply?.app ?? '') == row.app,
   );
 
   /// *Reply later* (ADR-0194): who wrote, the app and when - never what they

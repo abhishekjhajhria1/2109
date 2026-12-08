@@ -1095,6 +1095,109 @@ mod tests {
     }
 
     #[test]
+    fn what_someone_owes_said_to_ask_is_kept_asked_about_on_its_day_and_listed() {
+        let mut session = Session::new();
+        let text = "Arjun owes me the deck by Friday";
+        // Nothing read before the reminders in Ask takes these words.
+        assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        assert_eq!(
+            focus_with(&session, "op-f", "task-f", NOW, 330, "{}", text).unwrap(),
+            "null"
+        );
+        assert_eq!(deed_with(&session, "op-d", NOW, 330, text).unwrap(), "null");
+        assert_eq!(about_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        assert_eq!(
+            super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+            "null"
+        );
+        let read: Value = serde_json::from_str(
+            &super::super::intentions::intention_read(text, NOW, 330).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(read["title"], "Did Arjun send the deck?");
+        assert_eq!(read["offered"], true, "a request on its own, with or without a day");
+        assert_eq!(read["when"], "By Friday");
+        let bare: Value = serde_json::from_str(
+            &super::super::intentions::intention_read(
+                "waiting on Priya for the numbers",
+                NOW,
+                330,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(bare["offered"], true);
+
+        let op = super::super::intentions::intention_task_op("op-1", NOW, "task-1", text, 330)
+            .unwrap();
+        let op: PendingOp = serde_json::from_str(&op).unwrap();
+        session.record(op).unwrap();
+        let tasks: Value =
+            serde_json::from_str(&super::super::tasks::tasks(&session).unwrap()).unwrap();
+        let task = &tasks["open"][0];
+        assert_eq!(task["title"], "Did Arjun send the deck?");
+        assert_eq!(task["reply"]["person"], "Arjun");
+        assert_eq!(task["reply"]["via"], "owed");
+        assert!(task["reply"]["app"].is_null() && task["reply"]["wrote_ms"].is_null());
+
+        // A surface rewriting the task sends its reply back, and the source
+        // stays what it was.
+        let again = super::super::tasks::task_set_op(
+            "op-2",
+            NOW + 1.0,
+            "task-1",
+            "Did Arjun send the deck?",
+            task["due_ms"].as_f64().unwrap(),
+            -1.0,
+            0,
+            "",
+            "",
+            "",
+            "Arjun",
+            "",
+            -1.0,
+            "owed",
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&again).unwrap()).unwrap();
+        let tasks: Value =
+            serde_json::from_str(&super::super::tasks::tasks(&session).unwrap()).unwrap();
+        assert_eq!(tasks["open"][0]["reply"]["via"], "owed");
+        assert!(
+            super::super::tasks::task_set_op(
+                "op-3", NOW, "task-1", "x", -1.0, -1.0, 0, "", "", "", "Arjun", "WhatsApp",
+                -1.0, "owed",
+            )
+            .is_err(),
+            "someone who owes the reader wrote nothing on an app"
+        );
+
+        let day: Value = serde_json::from_str(
+            &super::super::signals::day_with(&session, NOW, 330, "{}").unwrap(),
+        )
+        .unwrap();
+        assert!(
+            day["blocks"].as_array().unwrap().iter().all(|b| b["task"] != "task-1"),
+            "not placed as the reader's work"
+        );
+        let rings: Vec<&Value> = day["nudges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["task"] == "task-1")
+            .collect();
+        assert_eq!(rings.len(), 1, "once, on its day: {rings:?}");
+        assert_eq!(rings[0]["title"], "Did Arjun send the deck?");
+
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "what am I waiting on?").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(told["topic"], "owed");
+        assert_eq!(told["said"], "You're waiting on Arjun. Due Friday 6 November.");
+    }
+
+    #[test]
     fn a_course_exam_said_to_ask_spreads_revision_back_from_its_date() {
         let mut session = Session::new();
         record(

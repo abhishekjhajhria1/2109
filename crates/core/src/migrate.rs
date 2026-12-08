@@ -482,6 +482,15 @@ pub const STEPS: &[Step] = &[
         reason: "CourseExamSet: when a course's next exam is, so revision is spread back \
                  from it; a new variant, and no older op changes meaning (ADR-0201)",
     },
+    Step {
+        from: 40,
+        to: 41,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "TaskSource::Owed: someone who owes the reader something, so the task is \
+                 asked about on its day and never placed as the reader's work; a new \
+                 variant, and no older op changes meaning (ADR-0202)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

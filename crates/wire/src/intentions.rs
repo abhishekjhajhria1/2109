@@ -40,10 +40,11 @@ pub fn intention_read(
         let timed = intention.due().is_some() || intention.planned(now).is_some();
         ReadDto {
             // Someone to get back to is offered with or without a time
-            // (ADR-0194): *reply to Aman* is a request on its own - unless
-            // it is asked, as a time is.
+            // (ADR-0194), and so is someone who owes the reader (ADR-0202):
+            // *reply to Aman* and *Arjun owes me the deck* are requests on
+            // their own - unless asked, as a time is.
             offered: intention.marked
-                || ((intention.reply_to.is_some() || timed)
+                || ((intention.reply_to.is_some() || intention.owed_by.is_some() || timed)
                     && !brain_core::ask::is_question(text)),
             read: IntentionDto::of(&intention, now),
         }
@@ -81,10 +82,10 @@ pub fn intention_task_op(
         "",
         "",
         "",
-        intention.reply_to.as_deref().unwrap_or(""),
+        intention.reply_to.as_deref().or(intention.owed_by.as_deref()).unwrap_or(""),
         "",
         -1.0,
-        "",
+        if intention.owed_by.is_some() { super::tasks::OWED } else { "" },
     )
 }
 

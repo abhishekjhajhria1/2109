@@ -108,6 +108,13 @@ pub struct Intention {
     /// *get back to*, *respond to*, *call … back* or *text … back*: the
     /// title is then *Get back to Aman*, and the task's source names them.
     pub reply_to: Option<String>,
+    /// Someone who owes the reader something (ADR-0202), when the words say
+    /// *Arjun owes me the deck*, *waiting on Priya for the numbers*,
+    /// *waiting for the report from Kabir* or *Arjun will send the deck*:
+    /// the title is then the question its day asks, *Did Arjun send the
+    /// deck?*, and the task's source names them. A day said with it is
+    /// when it is due from them, so it is read as a deadline.
+    pub owed_by: Option<String>,
     /// The reader's offset from UTC when it was read, in milliseconds.
     offset_ms: i64,
 }
@@ -271,15 +278,34 @@ fn read_as(
     }
 
     let title = title_of(rest, &removed)?;
-    let (title, reply_to) = match reply_of(&title).filter(|_| people) {
-        Some((person, tail)) => (format!("Get back to {person}{tail}"), Some(person)),
-        None => (title, None),
+    let (title, reply_to, owed_by) = match reply_of(&title).filter(|_| people) {
+        Some((person, tail)) => (format!("Get back to {person}{tail}"), Some(person), None),
+        // The title has lost a leading *the*; the words have not, and *the
+        // client owes me* names no one.
+        None => match owed_of(&title).filter(|_| people && !opens_unnamed(rest)) {
+            Some((person, asked)) => (asked, None, Some(person)),
+            None => (title, None, None),
+        },
     };
+    // What someone owes is due from them on the day said, at the time said
+    // (ADR-0202): *Arjun will send the deck at 5 on Monday* is due then.
+    let deadline = deadline || owed_by.is_some();
+    // The question already names who; the call it came from adds nothing.
     let title = match &call {
-        Some((who, _)) => format!("{title} ({who})"),
-        None => title,
+        Some((who, _)) if owed_by.is_none() => format!("{title} ({who})"),
+        _ => title,
     };
-    Some(Intention { title, said, day, minutes, deadline, marked, reply_to, offset_ms })
+    Some(Intention {
+        title,
+        said,
+        day,
+        minutes,
+        deadline,
+        marked,
+        reply_to,
+        owed_by,
+        offset_ms,
+    })
 }
 
 /// Words before the kind of call in a lead-in: *just had a call with*.
@@ -535,6 +561,232 @@ fn reply_of(title: &str) -> Option<(String, String)> {
     let tail = tail.join(" ");
     let tail = if tail.is_empty() { tail } else { format!(" {tail}") };
     Some((name.join(" "), tail))
+}
+
+/// Words that are never the name of someone who owes the reader: a
+/// question (*who owes me*), the reader, or a pronoun. [`NOT_A_PERSON`]
+/// holds the rest.
+const NOT_OWING: &[&str] = &[
+    // Questions, the reader, pronouns.
+    "who",
+    "whom",
+    "whos",
+    "i",
+    "im",
+    "ive",
+    "id",
+    "my",
+    "he",
+    "she",
+    "they",
+    "we",
+    "nobody",
+    "no",
+    "one",
+    // What one waits on that is not a person: *waiting on approval*.
+    "approval",
+    "results",
+    "result",
+    "reply",
+    "response",
+    "feedback",
+    "confirmation",
+    "payment",
+    "delivery",
+    "update",
+    "updates",
+    "news",
+    "marks",
+    "grades",
+    "offer",
+    "visa",
+    "refund",
+    "order",
+    "package",
+    "parcel",
+    "money",
+    "rain",
+];
+
+/// Whether the words open with a word that starts no name: *the client
+/// owes me the payment*.
+fn opens_unnamed(text: &str) -> bool {
+    text.split_whitespace().next().is_some_and(|first| {
+        let first = first.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+        NOT_A_PERSON.contains(&first.as_str())
+    })
+}
+
+/// Verbs that say what someone will hand the reader: *Arjun will send the
+/// deck*. `pay` makes it money.
+const HAND_VERBS: &[&str] =
+    &["send", "share", "give", "get", "forward", "return", "mail", "email", "bring", "pay"];
+
+/// Someone who owes the reader something (ADR-0202), and the question the
+/// day it is due asks - or `None` when the words say nothing owed. The
+/// title has had its time and marker taken out already:
+///
+/// - *Arjun owes me the deck* - *Did Arjun send the deck?*
+/// - *waiting on Priya for the numbers* - *Did Priya send the numbers?*
+/// - *waiting for the report from Kabir* - *Did Kabir send the report?*
+/// - *Arjun will send the deck* - *Did Arjun send the deck?*
+/// - *Priya owes me 500* - *Did Priya pay 500?*
+/// - *waiting on Priya* - *Did Priya get back to you?*
+///
+/// A name is one to three words, each given a capital, as [`reply_of`]
+/// gives them. A pronoun, a question word or a determiner is no name, so
+/// *who owes me* and *the client owes me* are not read: the first is a
+/// question for Ask, the second stays a to-do in the reader's own words.
+pub(crate) fn owed_of(title: &str) -> Option<(String, String)> {
+    let words: Vec<&str> = title
+        .split_whitespace()
+        .map(|w| w.trim_end_matches([',', '.', '!', '?', ':', ';']))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let low: Vec<String> =
+        words.iter().map(|w| w.to_lowercase().replace('\u{2019}', "'")).collect();
+    let at = |i: usize| low.get(i).map(String::as_str);
+    let name = |from: usize, to: usize| -> Option<String> {
+        if to <= from || to - from > 3 {
+            return None;
+        }
+        let first = low[from].trim_matches(|c: char| !c.is_alphanumeric());
+        if NOT_A_PERSON.contains(&first)
+            || NOT_OWING.contains(&first.replace('\'', "").as_str())
+        {
+            return None;
+        }
+        let mut out: Vec<String> = Vec::new();
+        for w in &words[from..to] {
+            let w = w.trim_matches(|c: char| !c.is_alphanumeric() && c != '\'' && c != '-');
+            if w.is_empty() || !w.chars().all(|c| c.is_alphabetic() || c == '\'' || c == '-') {
+                return None;
+            }
+            let mut c = w.chars();
+            out.push(c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect()));
+        }
+        Some(out.join(" "))
+    };
+    let thing = |from: usize, to: usize| -> Option<String> {
+        let mut from = from;
+        while matches!(at(from), Some("me" | "us")) {
+            from += 1;
+        }
+        (from < to).then(|| {
+            let said: Vec<&str> = words[from..to].to_vec();
+            let said = said.join(" ");
+            match said.split_once(' ') {
+                Some((first, rest)) if first.eq_ignore_ascii_case("my") => {
+                    format!("your {rest}")
+                }
+                _ => said,
+            }
+        })
+    };
+    let money = |thing: &str| {
+        let low = thing.to_lowercase();
+        low.starts_with(|c: char| c.is_ascii_digit() || c == '\u{20b9}' || c == '$')
+            || low.split_whitespace().any(|w| {
+                matches!(
+                    w,
+                    "rs" | "rs."
+                        | "inr"
+                        | "rupees"
+                        | "bucks"
+                        | "money"
+                        | "payment"
+                        | "dues"
+                        | "rent"
+                ) || w.starts_with("rs.") && w.len() > 3
+            })
+    };
+    // The verb they were said to hand it over with: *share*, *return*,
+    // *bring you*; *send* when none was, or an email was.
+    let asked = |person: &str, thing: Option<String>, verb: &str| match thing {
+        Some(thing) if verb == "pay" || money(&thing) => format!("Did {person} pay {thing}?"),
+        Some(thing) => match verb {
+            "share" | "forward" | "return" => format!("Did {person} {verb} {thing}?"),
+            "get" | "give" | "bring" => format!("Did {person} {verb} you {thing}?"),
+            _ => format!("Did {person} send {thing}?"),
+        },
+        None if verb == "pay" => format!("Did {person} pay you back?"),
+        None => format!("Did {person} get back to you?"),
+    };
+
+    // *Waiting on / for ...*, after *I'm*, *I am* or *still*.
+    let mut i = 0;
+    while matches!(at(i), Some("i'm" | "im" | "i" | "am" | "still" | "are" | "we're")) {
+        i += 1;
+    }
+    if at(i) == Some("waiting") {
+        let i = i + 1;
+        // *waiting to hear (back) from Priya*.
+        if at(i) == Some("to") && at(i + 1) == Some("hear") {
+            let from = low.iter().position(|w| w == "from")?;
+            let person = name(from + 1, low.len())?;
+            return Some((person.clone(), asked(&person, None, "send")));
+        }
+        if !matches!(at(i), Some("on" | "for")) {
+            return None;
+        }
+        let i = i + 1;
+        // *waiting for the report from Kabir*: a thing, then who.
+        if let Some(from) = low.iter().rposition(|w| w == "from").filter(|f| *f > i) {
+            let person = name(from + 1, low.len())?;
+            let thing = thing(i, from);
+            return Some((person.clone(), asked(&person, thing, "send")));
+        }
+        // *waiting on Priya (for the numbers / to send the numbers)*. A name
+        // alone must be typed with its capital: *waiting for results* is
+        // no one.
+        let end =
+            (i..low.len()).find(|&j| matches!(at(j), Some("for" | "to"))).unwrap_or(low.len());
+        if end == low.len() && !words.get(i).is_some_and(|w| w.starts_with(char::is_uppercase))
+        {
+            return None;
+        }
+        let person = name(i, end)?;
+        let (from, verb) = match (at(end), at(end + 1)) {
+            (Some("to"), Some(verb)) if HAND_VERBS.contains(&verb) => (end + 2, verb),
+            (Some("for"), _) => (end + 1, "send"),
+            (None, _) => (end, "send"),
+            _ => return None,
+        };
+        let thing = thing(from, low.len());
+        return Some((person.clone(), asked(&person, thing, verb)));
+    }
+
+    // *Arjun owes me the deck*.
+    if let Some(owes) = low.iter().position(|w| w == "owes") {
+        if !matches!(at(owes + 1), Some("me" | "us")) {
+            return None;
+        }
+        let person = name(0, owes)?;
+        let thing = thing(owes + 1, low.len());
+        let verb = if thing.is_none() { "pay" } else { "send" };
+        return Some((person.clone(), asked(&person, thing, verb)));
+    }
+
+    // *Arjun will send (me) the deck*.
+    let will = low.iter().position(|w| w == "will" || w == "is")?;
+    let verb_at = if at(will) == Some("is") {
+        (at(will + 1) == Some("going") && at(will + 2) == Some("to")).then_some(will + 3)?
+    } else {
+        will + 1
+    };
+    let verb = at(verb_at)?;
+    // *Mom will get groceries* hands the reader nothing; *Mom will get me
+    // the charger* does.
+    let to_me = matches!(at(verb_at + 1), Some("me" | "us"));
+    if !HAND_VERBS.contains(&verb) || (matches!(verb, "get" | "give" | "bring") && !to_me) {
+        return None;
+    }
+    let person = name(0, will)?;
+    let thing = thing(verb_at + 1, low.len());
+    if thing.is_none() && verb != "pay" {
+        return None;
+    }
+    Some((person.clone(), asked(&person, thing, verb)))
 }
 
 /// Whether the words open with a marker - the test for offering what was said
@@ -867,6 +1119,81 @@ mod tests {
         assert!(!said("a call with someone I met, maybe a whole crowd of people: fine")
             .title
             .contains('('));
+    }
+
+    #[test]
+    fn what_someone_owes_the_reader_is_asked_about_on_its_day() {
+        // (words, who, the question its day asks)
+        for (words, who, asked) in [
+            ("Arjun owes me the deck by Thursday", "Arjun", "Did Arjun send the deck?"),
+            ("arjun owes me the deck", "Arjun", "Did Arjun send the deck?"),
+            (
+                "waiting on Priya for the numbers by Friday",
+                "Priya",
+                "Did Priya send the numbers?",
+            ),
+            ("I'm waiting on priya for the numbers", "Priya", "Did Priya send the numbers?"),
+            ("waiting for the report from Kabir", "Kabir", "Did Kabir send the report?"),
+            ("still waiting for my notes from riya", "Riya", "Did Riya send your notes?"),
+            ("Arjun will send the deck on Monday", "Arjun", "Did Arjun send the deck?"),
+            ("Arjun will send me the deck tomorrow", "Arjun", "Did Arjun send the deck?"),
+            ("Mom will bring me the charger", "Mom", "Did Mom bring you the charger?"),
+            ("Kabir will return my book", "Kabir", "Did Kabir return your book?"),
+            ("Kabir is going to share the mocks", "Kabir", "Did Kabir share the mocks?"),
+            ("Priya owes me 500", "Priya", "Did Priya pay 500?"),
+            ("Rahul owes me", "Rahul", "Did Rahul pay you back?"),
+            ("waiting on Priya", "Priya", "Did Priya get back to you?"),
+            (
+                "waiting to hear back from Neha Singh",
+                "Neha Singh",
+                "Did Neha Singh get back to you?",
+            ),
+            ("waiting on Priya to send the numbers", "Priya", "Did Priya send the numbers?"),
+        ] {
+            let read = said(words);
+            assert_eq!(read.owed_by.as_deref(), Some(who), "{words:?}");
+            assert_eq!(read.reply_to, None, "{words:?}");
+            assert_eq!(read.title, asked, "{words:?}");
+        }
+        // The question replaces the call it came from.
+        let call = said("call with Priya: Arjun will send the deck by Friday");
+        assert_eq!(call.title, "Did Arjun send the deck?");
+    }
+
+    #[test]
+    fn a_day_said_with_what_is_owed_is_when_it_is_due_from_them() {
+        let thursday = said("Arjun owes me the deck by Thursday");
+        assert!(thursday.deadline);
+        assert_eq!(thursday.due(), Some(at(2026, 10, 15, 23, 59)));
+        // A time to do it, said of them, is when it is due: there is no
+        // reminder of the reader's own.
+        let five = said("Arjun will send the deck at 5 pm on Wednesday");
+        assert!(five.deadline);
+        assert_eq!(five.due(), Some(at(2026, 10, 14, 17, 0)));
+        assert_eq!(five.reminder(now()), None);
+        // Nothing said, nothing due: it goes on the list.
+        assert_eq!(said("Arjun owes me the deck").due(), None);
+    }
+
+    #[test]
+    fn nobody_owes_the_reader_in_words_that_name_no_one() {
+        for words in [
+            "who owes me money",
+            "I owe Arjun the deck",
+            "the client owes me the payment",
+            "he owes me 500",
+            "waiting for results",
+            "waiting on approval for the budget",
+            "waiting for the bus",
+            "Mom will get groceries",
+            "I will send the deck",
+            "Arjun will call",
+            "send the deck to Arjun by Thursday",
+            "what am I waiting on",
+        ] {
+            let owed = read(words, monday_ten(), IST).and_then(|read| read.owed_by);
+            assert_eq!(owed, None, "{words:?}");
+        }
     }
 
     #[test]

@@ -1598,6 +1598,15 @@ pub enum TaskSource {
         #[serde(default)]
         via: ReplyVia,
     },
+    /// Someone who owes the reader something (ADR-0202): *Arjun owes me the
+    /// deck by Thursday*. The task's title is the question its day asks,
+    /// *Did Arjun send the deck?*, and ticking it means it came. Never
+    /// placed as the reader's own work, and rung once on its day.
+    Owed {
+        /// The name as the reader typed or said it. Nothing about them is
+        /// read from anywhere else.
+        person: String,
+    },
 }
 
 /// Where the reader added someone to get back to (ADR-0194).

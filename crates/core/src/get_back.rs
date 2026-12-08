@@ -44,6 +44,12 @@ pub fn is_reply(task: &Task) -> bool {
     matches!(task.source, Some(TaskSource::Reply { .. }))
 }
 
+/// Whether a task is something someone owes the reader (ADR-0202): the
+/// mirror of [`is_reply`], kept beside it so the two are filtered alike.
+pub fn is_owed(task: &Task) -> bool {
+    matches!(task.source, Some(TaskSource::Owed { .. }))
+}
+
 /// The title for one or more people: *Get back to Aman*, *Get back to Aman
 /// and Mom*, *Get back to Aman, Mom and Riya*, *Get back to Aman and 3
 /// others*.

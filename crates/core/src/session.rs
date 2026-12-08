@@ -2349,6 +2349,24 @@ impl Session {
             Topic::Replies => {
                 about::replies(&self.planned_with(now, offset, phone).get_back_to)
             }
+            Topic::Owed => {
+                let mut owed: Vec<about::Owed> = self
+                    .tasks()
+                    .open()
+                    .into_iter()
+                    .filter_map(|task| match &task.source {
+                        Some(crate::op::TaskSource::Owed { person }) => Some(about::Owed {
+                            person: person.clone(),
+                            title: task.title.clone(),
+                            due: task.due,
+                        }),
+                        _ => None,
+                    })
+                    .collect();
+                // Soonest due first; those with no day said last.
+                owed.sort_by_key(|o| (o.due.is_none(), o.due));
+                about::owed(&owed, now, offset)
+            }
             Topic::Exam => {
                 let outlook = self.outlook(now);
                 // By name: the exam whose date it is, or with no date the
@@ -2948,9 +2966,12 @@ impl Session {
         let companion = self.companion();
         let agenda = self.agenda(now);
         // People to get back to are never placed (ADR-0194): they have their
-        // own group and their own ring.
+        // own group and their own ring. Nor is what someone owes the reader
+        // (ADR-0202): it is theirs to do, and it is asked about on its day.
         let (replies, open): (Vec<&crate::projection::Task>, Vec<&crate::projection::Task>) =
             self.tasks().open().into_iter().partition(|t| crate::get_back::is_reply(t));
+        let (owed, open): (Vec<&crate::projection::Task>, Vec<&crate::projection::Task>) =
+            open.into_iter().partition(|t| crate::get_back::is_owed(t));
         let lexicon = self.lexicon();
         let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
         // Yesterday evening, and the small hours after it: a mood tapped at
@@ -2966,6 +2987,7 @@ impl Session {
             routine: companion.routine(),
             tasks: &open,
             replies: &replies,
+            owed: &owed,
             due_cards: agenda.due.len(),
             review_minutes: agenda.review_minutes,
             slipping: self.forgetting(now).first().map(|(concept, _)| lexicon.title(concept)),
@@ -3578,7 +3600,9 @@ impl Session {
                 crate::op::TaskSource::Note { note, line } => {
                     from_dates.iter().any(|(n, l)| n == note && l == line)
                 }
-                crate::op::TaskSource::Reply { .. } => false,
+                crate::op::TaskSource::Reply { .. } | crate::op::TaskSource::Owed { .. } => {
+                    false
+                }
             });
             if made_from_a_date {
                 continue;

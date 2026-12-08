@@ -44,7 +44,7 @@ import 'answers.dart' show TaskReply;
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 40;
+const int expectedSchema = 41;
 
 // ---- the C signatures, in the order brain.h declares them ----
 

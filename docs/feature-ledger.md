@@ -468,6 +468,14 @@ same list as the first eight groups, in a reader's words.
   rather than rereading in the last week. "How many days to my exam?"
   names each course's exam. Not yet: a date row on the course sheet (drawn
   first), ticking a session done, a date sheet read from a photo
+- **Waiting on** (8 Dec 2026, ADR-0202): "Arjun owes me the deck by
+  Thursday", "waiting on Priya for the numbers by Friday" or "Kabir will
+  share the mocks on Monday" said to + Ask is kept as *Did Arjun send the
+  deck?* - never placed in the day as the reader's work, asked about once
+  on its day (at the time said, else that morning), and ticked when it
+  comes. "What am I waiting on?" and "Who owes me?" answer soonest first.
+  Not yet: a *Waiting on* group on Today (drawn first); until then it shows
+  as a dated task in Due soon
 - **A small model on the phone understands what the rules miss** (15 Nov
   2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
   nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names

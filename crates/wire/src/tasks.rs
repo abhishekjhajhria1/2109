@@ -33,6 +33,10 @@ const QUOTED: usize = 100;
 /// The longest name of someone to get back to (ADR-0194).
 pub const LONGEST_PERSON: usize = 80;
 
+/// The `via` that makes a task's person someone who owes the reader
+/// (ADR-0202) rather than someone to get back to.
+pub const OWED: &str = "owed";
+
 /// At most this many done tasks are listed, most recent first. **No count of
 /// them is given anywhere** - a tally of things done is a score (ADR-0103
 /// section 5) - and a year of them is not a list anybody reads.
@@ -91,6 +95,16 @@ pub fn task_set_op(
         (false, false, true) => {
             Some(TaskSource::Note { note: NoteId::new(note), line: line.clone() })
         }
+        // Someone who owes the reader (ADR-0202) rides on the same fields,
+        // so every surface that sends a task's `reply` back sends it whole.
+        (true, true, false) if via.trim() == OWED => {
+            if !app.is_empty() || wrote.is_some() {
+                return Err(
+                    "someone who owes the reader has no app or time they wrote".to_owned()
+                );
+            }
+            Some(TaskSource::Owed { person: person.clone() })
+        }
         (true, true, false) => Some(TaskSource::Reply {
             person: person.clone(),
             app: (!app.is_empty()).then(|| app.clone()),
@@ -99,7 +113,7 @@ pub fn task_set_op(
                 ReplyVia::Said
             } else {
                 ReplyVia::of(via.trim())
-                    .ok_or_else(|| format!("{via:?} is not busy, told, shared or said"))?
+                    .ok_or_else(|| format!("{via:?} is not busy, told, shared, said or owed"))?
             },
         }),
         (_, _, false) => {
@@ -290,7 +304,7 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
             Some(line.clone()),
             session.notes().page(note).and_then(|page| page.title.clone()),
         ),
-        Some(TaskSource::Reply { .. }) | None => (None, None, None),
+        Some(TaskSource::Reply { .. } | TaskSource::Owed { .. }) | None => (None, None, None),
     };
     let reply = match &task.source {
         Some(TaskSource::Reply { person, app, wrote, via }) => Some(ReplyDto {
@@ -299,6 +313,9 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
             wrote_ms: wrote.map(Timestamp::as_millis),
             via: via.word(),
         }),
+        Some(TaskSource::Owed { person }) => {
+            Some(ReplyDto { person: person.clone(), app: None, wrote_ms: None, via: OWED })
+        }
         _ => None,
     };
     TaskDto {
@@ -561,7 +578,9 @@ struct ReplyDto {
     app: Option<String>,
     /// When they wrote, when Saekhi saw it.
     wrote_ms: Option<i64>,
-    /// `busy`, `told`, `shared` or `said`.
+    /// `busy`, `told`, `shared` or `said` for someone to get back to;
+    /// `owed` for someone who owes the reader (ADR-0202), with no app and
+    /// no time they wrote.
     via: &'static str,
 }
 

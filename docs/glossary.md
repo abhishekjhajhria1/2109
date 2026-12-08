@@ -496,6 +496,17 @@ reader picked a time. Today's **Get back to** group lists them, longest
 waiting first. Not a **reply** in the busy-replies sense: that is the
 reader's own sentence Saekhi sends (ADR-0182).
 
+**Owed** (a task's source) *(ADR-0202)*
+Something someone else owes the reader - *"Arjun owes me the deck by
+Thursday"* - kept as a task with `TaskSource::Owed { person }`, titled as
+the question its day asks: *Did Arjun send the deck?* Ticking it means it
+came. The mirror of a **person to get back to**: never placed in the day,
+never given the evening-before ring, rung once on its day. Unlike a reply it
+**is** in Due soon, until a *Waiting on* group is drawn. On the wire it rides
+the task's `reply` with `via: "owed"`, so `reply` there means *who the task
+is about*, told apart by `via`. Ask's topic for *"What am I waiting on?"* is
+`owed`; *"Who is waiting on me?"* is `replies`, the other way round.
+
 **Skill** *(ADR-0153)*
 Something the reader practises towards hours - guitar, code, drawing - with a
 goal (10,000 hours unless they chose another) and a plan (days a week,

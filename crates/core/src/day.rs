@@ -389,6 +389,9 @@ pub struct Known<'a> {
     /// The people to get back to not yet done (ADR-0194): never placed,
     /// rung by their own rule.
     pub replies: &'a [&'a Task],
+    /// What someone owes the reader, not yet come (ADR-0202): never placed,
+    /// rung once on its day.
+    pub owed: &'a [&'a Task],
     /// Cards due, counted as Today counts them.
     pub due_cards: usize,
     /// Roughly how long they take.
@@ -600,6 +603,14 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
                 nudges.extend(deadline_reminders(
                     known,
                     &[],
+                    now_ms,
+                    quiet_from,
+                    today,
+                    offset,
+                    utc_offset_minutes,
+                ));
+                nudges.extend(owed_reminders(
+                    known,
                     now_ms,
                     quiet_from,
                     today,
@@ -1238,6 +1249,8 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         offset,
         utc_offset_minutes,
     ));
+    // What someone owes the reader (ADR-0202): once, on its day.
+    nudges.extend(owed_reminders(known, now_ms, quiet_from, today, offset, utc_offset_minutes));
     // The people to get back to (ADR-0194): when the class, the gym or the
     // busy hour they were added in ends, else an hour on, never in sleep.
     //
@@ -1722,6 +1735,71 @@ fn deadline_reminders(
             let at = midnight + DEADLINE_MORNING.max(known.sleep.wake) * MINUTE;
             ring(at, format!("{} is due today", task.title));
         }
+    }
+    out.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.task.cmp(&b.task)));
+    out
+}
+
+/// The one ring for each thing someone owes the reader (ADR-0202), in the
+/// next [`AHEAD_DAYS`]: the question its title asks, *Did Arjun send the
+/// deck?*, at the time it is due from them when one was said and that time
+/// is awake, else on the morning of its day as a deadline's morning ring
+/// is. A time the reader gave it themselves (*Later*) is its ring instead.
+/// Never the evening before: it is not the reader's work to finish.
+fn owed_reminders(
+    known: &Known<'_>,
+    now_ms: i64,
+    quiet_tonight: i64,
+    today: i64,
+    offset: i64,
+    utc_offset_minutes: i16,
+) -> Vec<Nudge> {
+    let mut out: Vec<Nudge> = Vec::new();
+    let in_reach =
+        |at: i64| (today..=today + AHEAD_DAYS).contains(&(at + offset).div_euclid(DAY_MS));
+    for task in known.owed {
+        let (at, said) = if let Some(planned) = task.planned {
+            if !in_reach(planned.as_millis()) {
+                continue;
+            }
+            (planned.as_millis(), "Tick it if it came.".to_owned())
+        } else {
+            let Some(due) = task.due else { continue };
+            let due_ms = due.as_millis();
+            if !in_reach(due_ms) {
+                continue;
+            }
+            let due_day = (due_ms + offset).div_euclid(DAY_MS);
+            let midnight = due_day * DAY_MS - offset;
+            let morning = midnight + DEADLINE_MORNING.max(known.sleep.wake) * MINUTE;
+            let bed = if due_day == today {
+                quiet_tonight
+            } else {
+                midnight + known.sleep.quiet_from(false) * MINUTE
+            };
+            match crate::life::due_minute(due, utc_offset_minutes) {
+                Some(minute) if (morning..bed).contains(&due_ms) => (
+                    due_ms,
+                    format!("Due at {}. Tick it if it came.", crate::life::clock(minute)),
+                ),
+                _ => (morning, "Due today. Tick it if it came.".to_owned()),
+            }
+        };
+        if at <= now_ms {
+            continue;
+        }
+        let at = Timestamp::from_millis(at);
+        out.push(Nudge {
+            kind: NudgeKind::Task,
+            at,
+            title: task.title.clone(),
+            said,
+            task: Some(task.task.clone()),
+            exact: false,
+            later: Some(later_than(at, utc_offset_minutes)),
+            course: None,
+            minutes: None,
+        });
     }
     out.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| a.task.cmp(&b.task)));
     out
@@ -2415,6 +2493,7 @@ mod tests {
             routine,
             tasks,
             replies: &[],
+            owed: &[],
             due_cards: 20,
             review_minutes: 10,
             slipping: None,
@@ -3873,6 +3952,54 @@ mod tests {
                 (3, 9 * 60, "Task fee is due today".into(), "At 10:00 am.".into()),
             ]
         );
+    }
+
+    #[test]
+    fn what_someone_owes_is_never_placed_and_is_asked_about_once_on_its_day() {
+        let mut deck = task("deck", Some(local(WEDNESDAY + 1, 23, 59)), None, Some(30));
+        deck.title = "Did Arjun send the deck?".to_owned();
+        deck.source = Some(crate::op::TaskSource::Owed { person: "Arjun".to_owned() });
+        let mut numbers = task("numbers", Some(local(WEDNESDAY + 2, 17, 0)), None, None);
+        numbers.title = "Did Priya send the numbers?".to_owned();
+        numbers.source = Some(crate::op::TaskSource::Owed { person: "Priya".to_owned() });
+        let owed: Vec<&Task> = vec![&deck, &numbers];
+        let k = Known { owed: &owed, ..known(None, &[]) };
+        let day = plan(&k, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        // Theirs to do, not the reader's: no block holds it.
+        assert!(day.blocks.iter().all(|b| b.task.is_none()), "{:?}", kinds(&day));
+        // No day said a time: the morning of, never the evening before.
+        assert_eq!(
+            reminded(&day, "deck"),
+            vec![(
+                1,
+                9 * 60,
+                "Did Arjun send the deck?".into(),
+                "Due today. Tick it if it came.".into()
+            )]
+        );
+        // A time said, while the reader is awake: at that time.
+        assert_eq!(
+            reminded(&day, "numbers"),
+            vec![(
+                2,
+                17 * 60,
+                "Did Priya send the numbers?".into(),
+                "Due at 5:00 pm. Tick it if it came.".into()
+            )]
+        );
+        // A time in the sleep hours moves to that morning.
+        let mut late = task("late", Some(local(WEDNESDAY + 1, 23, 30)), None, None);
+        late.source = Some(crate::op::TaskSource::Owed { person: "Kabir".to_owned() });
+        let owed: Vec<&Task> = vec![&late];
+        let k = Known { owed: &owed, ..known(None, &[]) };
+        let day = plan(&k, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        assert_eq!(
+            reminded(&day, "late").iter().map(|r| (r.0, r.1)).collect::<Vec<_>>(),
+            vec![(1, 9 * 60)]
+        );
+        // A day already past rings nothing more.
+        let day = plan(&k, Signals::default(), now(WEDNESDAY + 2, 10, 0), IST);
+        assert!(reminded(&day, "late").is_empty());
     }
 
     #[test]
