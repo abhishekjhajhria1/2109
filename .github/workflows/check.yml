@@ -125,8 +125,27 @@ jobs:
             echo "NDK install attempt $attempt failed"; sleep $((attempt * 15))
           done
           exit 1
-      - name: Android builds
-        run: flutter build apk --debug
+      # **Gradle's downloads cached, and the build retried.** On 8 Dec 2026
+      # Maven Central answered `429 Too Many Requests` while Gradle fetched the
+      # Kotlin plugins, twice in a row and on two commits, and the job failed
+      # after every test had passed. With the cache a run fetches only what
+      # changed; the retry waits out a limit that clears in minutes. The cache
+      # is saved only when the job succeeds, so a broken download never lands
+      # in it.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/android/**/*.gradle.kts', 'app/android/gradle/wrapper/gradle-wrapper.properties', 'app/android/gradle.properties', 'app/pubspec.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Android builds, with retries
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --debug && exit 0
+            echo "Android build attempt $attempt failed"; sleep $((attempt * 60))
+          done
+          exit 1
 
   extension:
     name: Extension
