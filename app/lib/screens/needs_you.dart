@@ -236,7 +236,7 @@ List<Widget> wardRows(
         subLines: 2,
         chevron: true,
         onTap: (BuildContext row) =>
-            showSettings(row, at: SettingsGroup.butler),
+            showSettings(row, at: SettingsGroup.assistant),
       ),
     // **Offered once**, after two weeks of use (ADR-0131): either answer is
     // remembered and the row does not come back.
@@ -279,7 +279,7 @@ List<Widget> wardRows(
         subLines: 2,
         chevron: true,
         onTap: (BuildContext row) =>
-            showSettings(row, at: SettingsGroup.butler),
+            showSettings(row, at: SettingsGroup.assistant),
       ),
   ];
 }

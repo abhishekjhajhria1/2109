@@ -208,11 +208,11 @@ class _Said {
 
 /// Where a sheet is drawn when the window is two panes wide (ADR-0101).
 ///
-/// The shell puts one above every sheet it holds. A [Sheet] that finds a
+/// The shell puts one above every sheet it holds. A grown sheet that finds a
 /// [region] draws itself there - a pane beside the content, with no scrim, so
 /// the list it was opened from stays in reach - and calls [claim] so the shell
 /// knows this sheet is a pane rather than a room. Anything else pushed through
-/// `pushSheet` (a review, Curious) ignores this and still covers the window:
+/// `pushSheet` (a review, a room) ignores this and still covers the window:
 /// **a mode is not a detail**, and only a detail belongs beside the list.
 class PaneHost extends InheritedWidget {
   const PaneHost({

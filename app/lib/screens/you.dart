@@ -186,11 +186,14 @@ class You extends StatelessWidget {
           // Not "Settings": that is the word at the top, and two things
           // with one name on one screen read as two ways to one place.
           const PaperLabel('Look, devices and data', gutter: 0),
+          // The room's own name, so the row and the page it opens agree.
           PaperRow(
-            title: "Saekhi's voice and the look",
+            title: SettingsGroup.look.heading,
             titleLines: 2,
+            sub: 'Theme, rows, vibration, backup',
             chevron: true,
-            onTap: (_) => showSettings(context, at: SettingsGroup.look),
+            onTap: (BuildContext row) =>
+                showSettings(row, at: SettingsGroup.look),
           ),
           PaperRow(
             title: 'Your devices',
@@ -199,17 +202,11 @@ class You extends StatelessWidget {
             onTap: (BuildContext row) => showDevices(row),
           ),
           PaperRow(
-            title: 'Your data and backup',
-            titleLines: 2,
-            chevron: true,
-            onTap: (_) => showSettings(context, at: SettingsGroup.data),
-          ),
-          PaperRow(
             title: 'Every setting',
             titleLines: 2,
             chevron: true,
             rule: false,
-            onTap: (_) => showSettings(context),
+            onTap: (BuildContext row) => showSettings(row),
           ),
         ],
       ),

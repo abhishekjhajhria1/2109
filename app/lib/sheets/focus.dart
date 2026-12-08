@@ -15,8 +15,6 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/focus.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/sheets.dart';
 import '../design/paper/tokens.dart';
@@ -151,36 +149,35 @@ class _StudyModeRowState extends State<StudyModeRow>
   @override
   Widget build(BuildContext context) {
     final bool on = widget.allowed;
-    return Ledger(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppRow(
-          flat: true,
-          chevron: false,
+        PaperRow(
           title: 'Study mode',
-          subtitle: !on
+          sub: !on
               ? 'A quiet phone for a study block you planned. Off'
               : !_state.access
               ? 'Allowed, but Android has not let Saekhi use Do Not Disturb · '
                     'tap to stop'
               : 'On. Start it from a study block on Today · tap to stop',
-          subtitleLines: 2,
+          subLines: 2,
           onTap: on
-              ? _stop
-              : () => showFocusConsent(context, host: widget.host),
+              ? (_) => unawaited(_stop())
+              : (BuildContext row) => showFocusConsent(row, host: widget.host),
         ),
         if (on && !_state.access)
-          AppRow(
-            flat: true,
+          PaperRow(
             title: 'Let Saekhi use Do Not Disturb',
-            subtitle: 'Android’s own screen',
-            onTap: widget.host.openAccess,
+            sub: 'Android’s own screen',
+            onTap: (_) => widget.host.openAccess(),
+            chevron: true,
           ),
         if (!on && _stopped && _state.access)
-          AppRow(
-            flat: true,
+          PaperRow(
             title: 'Take back Do Not Disturb access too',
-            subtitle: 'Android still allows it until you turn it off there',
-            onTap: widget.host.openAccess,
+            sub: 'Android still allows it until you turn it off there',
+            onTap: (_) => widget.host.openAccess(),
+            chevron: true,
           ),
       ],
     );

@@ -31,8 +31,8 @@ question with one rule, and it is the rule this project already half-had:
 > **Amended again 5-6 Nov 2026 (ADR-0154, ADR-0155).** The bar is one pane
 > with a sliding **lens** under the destination showing - no shadow, a
 > hairline rim, the selected tab in ink (`shell/navbar.dart`). Restraint is
-> the owner's word for the glass: *"touch of minimalism"*. **Sheets are
-> glass** (`shell/sheet.dart`): a thick, near-opaque tint over a blur of the
+> the owner's word for the glass: *"touch of minimalism"*. **Sheets were
+> glass** (`shell/sheet.dart`, deleted 8 Dec 2026; sheets are paper now, `shell/grow.dart`): a thick, near-opaque tint over a blur of the
 > receding page, first light at the top, no drop shadow through it. Inside a
 > glass sheet, group with a lighter *unblurred* pane, never another blur.
 

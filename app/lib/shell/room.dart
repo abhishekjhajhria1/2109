@@ -23,12 +23,10 @@ import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
-import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/paper/kit.dart' show PaperGround;
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/zone.dart';
 import 'shell.dart';
 
@@ -139,21 +137,25 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double top = MediaQuery.paddingOf(context).top;
     final double width = MediaQuery.sizeOf(context).width;
     final bool calm = reduced(context);
+    // The paper's gutter, as Today and Path have it: one margin everywhere.
+    final double gutter = PaperSpace.gutterFor(width);
 
     final Widget page = PaperGround(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SizedBox(height: top),
-          SizedBox(
-            height: 56,
+          // **At least 56, never exactly 56** (one look, M6): a long title
+          // at 200% takes a second line rather than being cut by the bar.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
             child: Row(
               children: <Widget>[
-                const SizedBox(width: M.margin - 12),
+                SizedBox(width: gutter - 12),
                 Semantics(
                   container: true,
                   button: true,
@@ -179,15 +181,18 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(
-                        widget.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Typo.title(context).copyWith(color: p.ink),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          widget.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: PaperType.sheet.copyWith(color: p.ink),
+                        ),
                       ),
                     ),
                   ),
-                const SizedBox(width: M.margin),
+                SizedBox(width: gutter),
               ],
             ),
           ),
@@ -210,8 +215,8 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
                     child: Measured(
                       child: Padding(
                         padding: EdgeInsets.only(
-                          left: M.margin,
-                          right: M.margin,
+                          left: gutter,
+                          right: gutter,
                           top: 8,
                           bottom: MediaQuery.paddingOf(context).bottom + 32,
                         ),

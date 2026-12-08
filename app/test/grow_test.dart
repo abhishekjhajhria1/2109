@@ -5,8 +5,9 @@
 /// and lets go of a field inside it as it starts to go; a hand-off two
 /// panes wide still opens the next sheet; with nothing tapped -
 /// or handed a whole page as its origin - it rises from the window's foot;
-/// its foot stays above the keyboard; and Ask opens with its key not drawn.
-/// Its pane is in `panes_test.dart`.
+/// its foot stays above the keyboard; Ask opens with its key not drawn; its
+/// title can follow a page that changes (the concept trail); and its paper
+/// follows a panel that grows. Its pane is in `panes_test.dart`.
 library;
 
 import 'package:constellation/design/chrome.dart';
@@ -15,7 +16,6 @@ import 'package:constellation/design/tokens.dart';
 import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/room.dart';
-import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -31,6 +31,9 @@ int _saves = 0;
 
 /// A field inside the typing sheet.
 FocusNode? _inside;
+
+/// How many taps the growing sheet's top line took.
+int _topTaps = 0;
 
 void main() {
   setUpAll(loadShippedFonts);
@@ -58,18 +61,43 @@ void main() {
     expect(_shades(tester), 1, reason: 'the first keeps its shade');
   });
 
-  testWidgets('an old sheet over a grown one darkens nothing more', (
+  testWidgets('a sheet whose page changes says which page it is on', (
     WidgetTester tester,
   ) async {
-    // The M4 half is still the old sheet, and a converted list opens some
-    // of them (Needs you, then the week).
+    // The concept trail steps from one concept to the next in one panel;
+    // the bar names the page shown, not the one the sheet opened on.
     await _mount(tester);
-    await tester.tap(find.text('open'));
+    await tester.tap(find.text('retitle'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('open old inside'));
+    expect(find.text('The first page'), findsOneWidget);
+    await tester.tap(find.text('next page'));
+    await tester.pump();
+    expect(find.text('The second page'), findsOneWidget);
+    expect(find.text('The first page'), findsNothing);
+  });
+
+  testWidgets('the paper follows a panel that grows', (
+    WidgetTester tester,
+  ) async {
+    // The clip is the paper's edge and fills the window, so it was not laid
+    // out again when the panel grew: what grew above the old edge was cut
+    // off, and a tap there fell through to the scrim and closed the sheet.
+    _topTaps = 0;
+    await _mount(tester);
+    await tester.tap(find.text('growing'));
     await tester.pumpAndSettle();
-    expect(find.text('the old one'), findsOneWidget);
-    expect(_shades(tester), 1);
+    final double before = tester.getTopLeft(find.text('at the top')).dy;
+    await tester.tap(find.text('grow'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('at the top')).dy,
+      lessThan(before - 300),
+      reason: 'the panel grew upward, past where its edge was',
+    );
+    await tester.tap(find.text('at the top'));
+    await tester.pumpAndSettle();
+    expect(_topTaps, 1, reason: 'the tap landed on the sheet');
+    expect(find.text('Growing'), findsOneWidget, reason: 'not on the scrim');
   });
 
   testWidgets('a sheet opened over a room still darkens it', (
@@ -367,11 +395,6 @@ class _Page extends StatelessWidget {
                     ),
                   ),
                   row(
-                    'open old inside',
-                    (BuildContext inside) =>
-                        showSheet(inside, (_) => const Text('the old one')),
-                  ),
-                  row(
                     'open room inside',
                     (BuildContext inside) => showRoom(
                       inside,
@@ -476,8 +499,55 @@ class _Page extends StatelessWidget {
               foot: (_) => const Text('Save'),
             ),
           ),
+          row(
+            'retitle',
+            (BuildContext r) => showGrown(
+              r,
+              title: 'The first page',
+              body: (_) => row(
+                'next page',
+                (BuildContext inside) =>
+                    Grown.retitle(inside, 'The second page'),
+              ),
+            ),
+          ),
+          row(
+            'growing',
+            (BuildContext r) =>
+                showGrown(r, title: 'Growing', body: (_) => const _Growing()),
+          ),
         ],
       ),
     );
   }
+}
+
+/// A body that grows by 400 points when told to.
+class _Growing extends StatefulWidget {
+  const _Growing();
+
+  @override
+  State<_Growing> createState() => _GrowingState();
+}
+
+class _GrowingState extends State<_Growing> {
+  bool _tall = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _topTaps++,
+        child: const SizedBox(height: 44, child: Text('at the top')),
+      ),
+      SizedBox(height: _tall ? 400 : 0),
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _tall = true),
+        child: const SizedBox(height: 44, child: Text('grow')),
+      ),
+    ],
+  );
 }

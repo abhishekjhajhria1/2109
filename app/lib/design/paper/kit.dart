@@ -1352,7 +1352,16 @@ class PaperChoice<T> extends StatelessWidget {
     this.heard,
     this.again = false,
     this.feels = true,
+    this.switches = false,
   });
+
+  /// An On and an Off, written as `(true, 'On'), (false, 'Off')` - a switch
+  /// with its two words showing, so it reads in greyscale (I-35) and needs
+  /// no knob to be understood.
+  static const List<(bool, String)> onOff = <(bool, String)>[
+    (true, 'On'),
+    (false, 'Off'),
+  ];
 
   /// Each option's value and its word.
   final List<(T, String)> options;
@@ -1375,6 +1384,11 @@ class PaperChoice<T> extends StatelessWidget {
   /// own once the core has the write - a refusal is felt as a refusal and
   /// nothing else.
   final bool feels;
+
+  /// An on/off choice, felt as a switch (`Feel.toggle`) rather than a step
+  /// (ADR-0197). Said by the caller: a choice of two names is a picker even
+  /// when it is held as a bool.
+  final bool switches;
 
   static const double _pad = 18;
 
@@ -1415,7 +1429,13 @@ class PaperChoice<T> extends StatelessWidget {
                 onTap: value == chosen && !again
                     ? null
                     : () {
-                        if (feels) Feel.step();
+                        if (feels) {
+                          if (switches && value is bool) {
+                            Feel.toggle(value);
+                          } else {
+                            Feel.step();
+                          }
+                        }
                         onChoose(value);
                       },
               ),

@@ -11,7 +11,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/kit.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,7 +61,11 @@ void main() {
     });
     expect(_pageScale(tester), 1);
 
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
     expect(find.text('in the sheet'), findsOneWidget);
     expect(_pageScale(tester), 1, reason: 'dimmed, not shrunk (ADR-0205)');
@@ -222,7 +226,11 @@ Future<BuildContext> _withSheet(WidgetTester tester) async {
     inner = c;
     return const Center(child: Text('the page'));
   });
-  showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+  showGrown(
+    inner,
+    title: 'A sheet',
+    body: (BuildContext _) => const Text('in the sheet'),
+  );
   await tester.pumpAndSettle();
   expect(find.text('in the sheet'), findsOneWidget);
   return inner;

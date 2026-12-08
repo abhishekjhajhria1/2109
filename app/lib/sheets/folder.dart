@@ -14,7 +14,6 @@ import '../core/brain.dart';
 import '../core/catching.dart';
 import '../core/folder.dart';
 import '../core/view.dart';
-import '../design/kit.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import 'shot.dart';
@@ -72,18 +71,16 @@ class _FolderRowState extends State<FolderRow> {
   Widget build(BuildContext context) {
     final bool allowed = CoreHost.maybeOf(context)?.catching.folder ?? false;
     final bool on = allowed && _state.linked;
-    return AppRow(
-      flat: true,
-      chevron: false,
+    return PaperRow(
       title: 'Your screenshots folder',
-      subtitle: on
+      sub: on
           ? '${_state.name ?? 'Linked'} · new ones wait on the Desk · tap to stop'
           : _state.gone
           ? "Can't see the folder any more · tap to link it again"
           : 'Link it, and new screenshots wait on the Desk. Nothing is read '
                 'until you keep one',
-      subtitleLines: 2,
-      onTap: on ? _stop : _link,
+      subLines: 2,
+      onTap: (_) => unawaited(on ? _stop() : _link()),
     );
   }
 }

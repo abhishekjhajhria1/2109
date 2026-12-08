@@ -21,12 +21,9 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/prefs.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 
 /// Times the brief may come, local minutes past midnight. Seven is the
 /// earliest: the core never speaks in quiet hours (ADR-0103).
@@ -167,7 +164,7 @@ class _WardSettingsState extends State<WardSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final WardView ward = widget.view.ward;
     final WardSetting? set = ward.setting;
     final WardSetting s = _setting;
@@ -181,19 +178,21 @@ class _WardSettingsState extends State<WardSettings> {
                     'each evening, and says nothing until you choose when.'
               : '${ward.name} plans your day from what you told the app, says '
                     'why, and only ever speaks at the times below.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft),
         ),
         const SizedBox(height: 18),
-        _Label('Name'),
-        Segmented<bool>(
-          options: const <bool>[false, true],
-          selected: _own,
-          label: (bool own) => own ? 'A name of your own' : WardView.given,
-          onChanged: _choose,
+        PaperChoice<bool>(
+          label: 'Name',
+          options: const <(bool, String)>[
+            (false, WardView.given),
+            (true, 'A name of your own'),
+          ],
+          chosen: _own,
+          onChoose: _choose,
         ),
         if (_own) ...<Widget>[
-          const SizedBox(height: 10),
-          Writing(
+          const SizedBox(height: PaperSpace.s3),
+          PaperField(
             controller: _name,
             hint: 'Type a name',
             capitalization: TextCapitalization.words,
@@ -203,105 +202,84 @@ class _WardSettingsState extends State<WardSettings> {
         ],
         const SizedBox(height: 18),
         if (set == null)
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Turn on the brief and the look-back',
-                subtitle:
-                    'At 7:30 each morning and 21:00 each evening. '
-                    'Change either below.',
-                subtitleLines: 2,
-                onTap: () => _write(_host, speaks: true),
-              ),
-            ],
+          PaperRow(
+            title: 'Turn on the brief and the look-back',
+            titleLines: 2,
+            sub:
+                'At 7:30 each morning and 21:00 each evening. '
+                'Change either below.',
+            subLines: 2,
+            onTap: (_) => _write(_host, speaks: true),
           )
         else ...<Widget>[
-          _Label('Speaks first'),
-          Segmented<bool>(
-            isSwitch: true,
-            options: const <bool>[true, false],
-            selected: s.speaks,
-            label: (bool on) => on ? 'At these times' : 'Never',
-            onChanged: (bool on) => _write(_host, speaks: on),
+          PaperChoice<bool>(
+            label: 'Speaks first',
+            switches: true,
+            options: const <(bool, String)>[
+              (true, 'At these times'),
+              (false, 'Never'),
+            ],
+            chosen: s.speaks,
+            onChoose: (bool on) => _write(_host, speaks: on),
           ),
           const SizedBox(height: 18),
-          _Label('The morning brief'),
-          Segmented<int?>(
-            options: morningTimes,
-            selected: s.morning,
-            label: timeSaid,
-            onChanged: (int? m) => _write(_host, morning: () => m),
+          PaperChoice<int?>(
+            label: 'The morning brief',
+            options: <(int?, String)>[
+              for (final int? m in morningTimes) (m, timeSaid(m)),
+            ],
+            chosen: s.morning,
+            onChoose: (int? m) => _write(_host, morning: () => m),
           ),
           const SizedBox(height: 18),
-          _Label('The evening look-back'),
-          Segmented<int?>(
-            options: eveningTimes,
-            selected: s.evening,
-            label: timeSaid,
-            onChanged: (int? e) => _write(_host, evening: () => e),
+          PaperChoice<int?>(
+            label: 'The evening look-back',
+            options: <(int?, String)>[
+              for (final int? e in eveningTimes) (e, timeSaid(e)),
+            ],
+            chosen: s.evening,
+            onChoose: (int? e) => _write(_host, evening: () => e),
           ),
           const SizedBox(height: 10),
           Text(
             'Never between 23:00 and 7:00. Times you chose for a task always '
             'ring, whatever is set here.',
-            style: Typo.caption.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
         ],
         const SizedBox(height: 22),
-        _Label('Look back at your week'),
-        Segmented<bool>(
-          isSwitch: true,
-          options: const <bool>[true, false],
-          selected: widget.view.week.on,
-          label: (bool on) => on ? 'On ${widget.view.week.day}s' : 'Off',
-          onChanged: _week,
+        PaperChoice<bool>(
+          label: 'Look back at your week',
+          switches: true,
+          options: <(bool, String)>[
+            (true, 'On ${widget.view.week.day}s'),
+            (false, 'Off'),
+          ],
+          chosen: widget.view.week.on,
+          onChoose: _week,
         ),
         const SizedBox(height: 10),
         Text(
           'One look back at the week: what you kept, did and practised, and '
           'what is still open. By name, never a score. It stands in for that '
           "evening's look-back.",
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
         if (ward.paused.isNotEmpty) ...<Widget>[
           const SizedBox(height: 22),
-          _Label('Stopped, because they went unopened'),
-          Ledger(
-            children: <Widget>[
-              for (final String kind in ward.paused)
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: kindSaid[kind] ?? kind,
-                  subtitle: 'The last five were not opened, so it stopped',
-                ),
-              AppRow(
-                flat: true,
-                title: 'Start them again',
-                subtitle: '${ward.name} will try once more',
-                onTap: () => _write(_host),
-              ),
-            ],
+          PaperLabel('Stopped, because they went unopened', gutter: 0),
+          for (final String kind in ward.paused)
+            PaperRow(
+              title: kindSaid[kind] ?? kind,
+              sub: 'The last five were not opened, so it stopped',
+            ),
+          PaperRow(
+            title: 'Start them again',
+            sub: '${ward.name} will try once more',
+            onTap: (_) => _write(_host),
           ),
         ],
       ],
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    return Padding(
-      padding: EdgeInsets.only(left: 4, bottom: 7 * k),
-      child: Text(text, style: Typo.section.copyWith(color: p.inkSoft)),
     );
   }
 }

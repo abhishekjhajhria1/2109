@@ -18,7 +18,17 @@
 ///   the app is already correct the moment the session closes.
 /// - **`grade` is 1..4 — the number the buttons name**, never an index. An
 ///   off-by-one corrupts every future interval without failing anything.
+///
+/// **Drawn as the owner-approved redo drawing has it** (M6 of the one-look
+/// plan): *Close* and how many are left across the top; one card on paper,
+/// which turns over to its answer; *Show answer* in ink at the thumb, then
+/// the four grades as equal pills; and at the end a small drawn deck the pen
+/// ticks, with the screen's one sentence. The sky that used to rise at the
+/// end went with the old look.
 library;
+
+import 'dart:math' as math;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/widgets.dart';
 
@@ -26,16 +36,12 @@ import '../core/answers.dart';
 import '../core/territory.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
+import '../design/instrument.dart' show Neighbourhood;
+import '../design/kit.dart' show bottomRoom, drawScale;
 import '../design/motion.dart';
-import '../design/paper/kit.dart' show PaperGround;
-import '../design/skin.dart';
-import '../design/sky.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../sheets/note.dart' show showNote;
 import '../shell/shell.dart';
 
@@ -79,9 +85,9 @@ class Review extends StatefulWidget {
   /// lexicon. Null in the app, where names come from the host.
   final Map<String, String>? previewTitles;
 
-  /// The sky the close screen rises, injected for the camera. Null in the app,
-  /// where it is read from the host **in `build`** so the stars that rise are
-  /// the ones this session's grades just moved.
+  /// The reader's temperatures, injected for the camera, which the
+  /// neighbourhood above a question is drawn at. Null in the app, where they
+  /// are read from the host **in `build`**, after this session's grades.
   final List<MapNode>? previewNodes;
 
   @override
@@ -127,7 +133,9 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
   /// was never driven costs nothing.
   late final AnimationController _reveal;
 
-  /// The card advancing: the graded one to −100%, the next in from +40%.
+  /// The card advancing: the graded one away to the left, the next growing
+  /// into its place from a little smaller (the drawing's deck: one card, no
+  /// stacked edges).
   late final AnimationController _advance;
 
   DueCard? _outgoing;
@@ -317,7 +325,6 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
           ? _CloseScreen(
               reviewed: _index,
               empty: _cards.isEmpty,
-              nodes: _sky(context),
               onClose: _close,
             )
           : _paused
@@ -337,11 +344,7 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
                 // sideways as well as down.
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _TopBar(
-                    index: _index,
-                    total: _cards.length,
-                    onClose: _putDown,
-                  ),
+                  _TopBar(left: _cards.length - _index, onClose: _putDown),
                   Expanded(child: _cardArea(context)),
                   _BottomBar(
                     revealed: _revealed,
@@ -359,13 +362,13 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
 
   Widget _cardArea(BuildContext context) {
     if (_failed != null) {
-      final Palette p = Skin.of(context);
+      final Paper p = Paper.of(context);
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(M.margin),
+          padding: const EdgeInsets.all(PaperSpace.gutter),
           child: Text(
             'The queue could not be opened.',
-            style: Typo.body.copyWith(color: p.inkSoft),
+            style: PaperType.body.copyWith(color: p.inkSoft),
           ),
         ),
       );
@@ -385,6 +388,8 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
                 answer: _reveal,
                 concept: _conceptName(current),
                 standsOn: _standsOn(current),
+                // The card itself turns over too, as a real one would.
+                onTurn: _revealed ? null : _showAnswer,
               );
             }
             final DueCard? incoming = _index + 1 < _cards.length
@@ -403,14 +408,18 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
                   ),
                 ),
                 if (incoming != null)
-                  Transform.translate(
-                    // In from +40%, arriving as the other leaves.
-                    offset: Offset(0.4 * (1 - t) * w, 0),
-                    child: _Card(
-                      card: incoming,
-                      answer: kAlwaysDismissedAnimation,
-                      concept: _conceptName(incoming),
-                      standsOn: _standsOn(incoming),
+                  // Waiting unseen, a little smaller, and growing into place
+                  // as the other leaves.
+                  Opacity(
+                    opacity: t,
+                    child: Transform.scale(
+                      scale: 0.965 + 0.035 * t,
+                      child: _Card(
+                        card: incoming,
+                        answer: kAlwaysDismissedAnimation,
+                        concept: _conceptName(incoming),
+                        standsOn: _standsOn(incoming),
+                      ),
                     ),
                   ),
               ],
@@ -456,155 +465,82 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
     ];
   }
 
-  /// The stars the close screen rises: every concept this reader has touched, as
-  /// the core sees them **after** this session's grades.
+  /// Every concept this reader has touched, as the core sees them **after**
+  /// this session's grades.
   ///
   /// Read here in `build` rather than cached at fetch time. Caching it would
-  /// make the sky that rises the one from before the reviews — a surface
-  /// holding its own opinion, and wrong in exactly the quiet way that is hard
-  /// to notice.
+  /// draw the neighbourhood from before the reviews — a surface holding its
+  /// own opinion, and wrong in exactly the quiet way that is hard to notice.
   List<MapNode> _sky(BuildContext context) =>
       widget.previewNodes ?? CoreHost.of(context).sky;
 }
 
-/// A close button, one tick per card, and where you are in them.
+/// *Close*, and how many cards are left.
 ///
-/// **Counted, not a bar** (ADR-0054). A grey line said how far along a queue
-/// was as a proportion; ticks say it as cards, which is what the reader is
-/// actually getting through, and the current one stands taller. It is still
-/// orientation and not a countdown — it describes a queue the reader chose to
-/// open, and nothing about it grows more urgent by itself.
+/// **Counted, not a bar** (ADR-0054), and since M6 counted in words, as the
+/// redo drawing has it: *12 left*, then *11 left*. It is orientation and not a
+/// countdown — it describes a queue the reader chose to open, and nothing
+/// about it grows more urgent by itself.
 class _TopBar extends StatelessWidget {
-  const _TopBar({
-    required this.index,
-    required this.total,
-    required this.onClose,
-  });
+  const _TopBar({required this.left, required this.onClose});
 
-  /// The card being asked, from zero.
-  final int index;
-
-  /// How many the session opened with.
-  final int total;
+  /// Cards still to answer, the one on screen included.
+  final int left;
 
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final int shown = total == 0 ? 0 : (index + 1).clamp(1, total);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, M.margin, 2),
-      child: Row(
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onClose,
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Glyph(Glyphs.close, size: 18, color: p.inkSoft),
-            ),
-          ),
-          Expanded(
-            child: Semantics(
-              label: 'Card $shown of $total',
-              excludeSemantics: true,
-              child: SizedBox(
-                height: 12,
-                child: CustomPaint(
-                  size: Size.infinite,
-                  painter: _QueueTicks(index: index, total: total, palette: p),
+    final Paper p = Paper.of(context);
+    final double gutter = PaperSpace.gutterFor(
+      MediaQuery.sizeOf(context).width,
+    );
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(gutter - 12, 6, gutter - 12, 0),
+        child: Row(
+          children: [
+            WordButton(label: 'Close', onTap: onClose),
+            const Spacer(),
+            Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  '$left left',
+                  style: PaperType.time.copyWith(color: p.inkFaint),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          ExcludeSemantics(
-            child: Text(
-              '${padded(shown)}/${padded(total)}',
-              style: Typo.instrument.copyWith(color: p.inkFaint),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// The ticks: answered in soft ink, the current one taller in ink, the rest in
-/// the rule colour. Ink throughout, because progress through a queue is not a
-/// claim about what is known.
-class _QueueTicks extends CustomPainter {
-  _QueueTicks({
-    required this.index,
-    required this.total,
-    required this.palette,
-  });
-
-  final int index;
-  final int total;
-  final Palette palette;
-
-  late final Paint _done = Paint()
-    ..color = palette.inkSoft
-    ..strokeWidth = 2;
-  late final Paint _now = Paint()
-    ..color = palette.ink
-    ..strokeWidth = 2;
-  late final Paint _ahead = Paint()
-    ..color = palette.rule
-    ..strokeWidth = 1;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (total <= 0 || size.width <= 0) return;
-    final double step = size.width / total;
-    final double mid = size.height / 2;
-
-    // Past the pitch at which two ticks blur into one, a long queue is a line
-    // lit as far as it has been answered, with the current card still marked.
-    if (step < Ticks.pitch) {
-      canvas.drawLine(Offset(0, mid), Offset(size.width, mid), _ahead);
-      canvas.drawLine(Offset(0, mid), Offset(step * index, mid), _done);
-      final double x = step * (index + 0.5);
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), _now);
-      return;
-    }
-
-    for (int i = 0; i < total; i++) {
-      final double x = step * (i + 0.5);
-      if (i == index) {
-        canvas.drawLine(Offset(x, 0), Offset(x, size.height), _now);
-      } else {
-        canvas.drawLine(
-          Offset(x, mid - 3),
-          Offset(x, mid + 3),
-          i < index ? _done : _ahead,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_QueueTicks old) =>
-      old.index != index || old.total != total || old.palette != palette;
-}
-
-/// One card's face: the topic, the question in the voice, and the answer once
-/// it is revealed. Scrolls, because a long question at 200% is the content and
-/// must not be clipped.
+/// One card: the question on its face, the answer on its back, and a turn
+/// between them.
+///
+/// **Anchored, not floating** (ADR-0058): every card is the same size and
+/// stands in the same place, so the eye never hunts for the next question.
+/// The question sits in the middle of its face; a long one, or a large type
+/// size, scrolls inside the card rather than being cut.
 class _Card extends StatelessWidget {
   const _Card({
     required this.card,
     required this.answer,
     required this.concept,
     required this.standsOn,
+    this.onTurn,
   });
 
   final DueCard card;
 
-  /// Drives the answer's arrival, 0..1. A constant animation for the frozen
-  /// outgoing card, the live controller for the current one.
+  /// Drives the turn, 0 (face up) to 1 (answer up). A constant animation for
+  /// the frozen outgoing and incoming cards, the live controller for the
+  /// current one.
   final Animation<double> answer;
 
   final String concept;
@@ -612,94 +548,182 @@ class _Card extends StatelessWidget {
   /// What the concept stands on, with the reader's temperature for each.
   final List<(String, Heat)> standsOn;
 
+  /// Turns the card over when its face is tapped; null once it is turned, and
+  /// on a card in flight.
+  final VoidCallback? onTurn;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    // The answer leads the reveal; it is fully in before the grades begin.
-    final Animation<double> body = CurvedAnimation(
+    // The turn leads; it is over before the grades have finished arriving.
+    final Animation<double> turn = CurvedAnimation(
       parent: answer,
       curve: const Interval(0, 0.82, curve: ease),
     );
-    // **Anchored to one line, not centred** (ADR-0058, after ADR-0042).
-    //
-    // Pinned to the very top, better than half the screen was empty between a
-    // short card and the grades. Centred fixed that and cost something subtler:
-    // every card started at a different height, so the eye hunted for each new
-    // question. Now every card begins at the same line, a sixth of the way
-    // down, and the answer grows into the space below it — the rhythm of a
-    // deck of cards rather than of a slideshow. A long card still scrolls from
-    // the top because the column simply outgrows the minimum.
+    final double gutter = PaperSpace.gutterFor(
+      MediaQuery.sizeOf(context).width,
+    );
+    final VoidCallback? tapped = onTurn;
     return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints room) => SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(M.margin, 18, M.margin, 18),
-        child: ConstrainedBox(
-          // Less the padding above, or the box is taller than the viewport by
-          // exactly that much and every card scrolls by 36pt for no reason.
-          constraints: BoxConstraints(minHeight: room.maxHeight - 36),
+      builder: (BuildContext context, BoxConstraints room) {
+        // As tall as the drawing's card, or the room there is; taller with the
+        // type, so a long question at 200% has its words before its scroll.
+        final double h = math.min(
+          480 * drawScale(context),
+          room.maxHeight - 24,
+        );
+        final Widget face = _Side(height: h, child: _face(context));
+        final Widget back = _Side(height: h, child: _back(context));
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: gutter),
+          child: Center(
+            child: AnimatedBuilder(
+              animation: turn,
+              builder: (BuildContext context, Widget? _) {
+                final double v = turn.value;
+                final bool backUp = v >= 0.5;
+                // Turned about its upright axis, with a little perspective;
+                // the back is drawn the right way round once it is up.
+                final Matrix4 m = Matrix4.identity()
+                  ..setEntry(3, 2, 0.0012)
+                  ..rotateY(backUp ? (v - 1) * math.pi : v * math.pi);
+                return Transform(
+                  alignment: Alignment.center,
+                  transform: m,
+                  child: backUp
+                      ? back
+                      : GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          // The button at the foot says the same to a screen
+                          // reader; this is the hand's shortcut to it.
+                          excludeFromSemantics: true,
+                          onTap: tapped,
+                          child: face,
+                        ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _face(BuildContext context) {
+    final Paper p = Paper.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // **Where this card sits in what the reader knows** (ADR-0054):
+            // its own concept as a ring, and what it stands on at the reader's
+            // temperature. A cold foundation under the card is visible before
+            // anything says a word.
+            if (standsOn.isNotEmpty) ...[
+              Neighbourhood(standsOn: standsOn),
+              const SizedBox(height: PaperSpace.s3),
+            ],
+            Text(
+              standsOn.isEmpty
+                  ? concept
+                  : '$concept · stands on ${standsOn.length}',
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: PaperSpace.s5),
+          child: Text(card.prompt, style: _question.copyWith(color: p.ink)),
+        ),
+        const SizedBox.shrink(),
+      ],
+    );
+  }
+
+  Widget _back(BuildContext context) {
+    final Paper p = Paper.of(context);
+    // A short answer is the drawing's large one; a sentence is read at a
+    // size a sentence is read at.
+    final bool short = card.answer.length <= 40;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(card.prompt, style: PaperType.small.copyWith(color: p.inkFaint)),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: PaperSpace.s5),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(height: room.maxHeight / 6),
-              // **Where this card sits in what the reader knows** (ADR-0054):
-              // its own concept as a ring — until it is answered its
-              // temperature is the question — and what it stands on at theirs.
-              // A cold foundation under the card is visible before anything
-              // says a word, which is the diagnosis drawn rather than written.
-              if (standsOn.isNotEmpty) ...[
-                Neighbourhood(standsOn: standsOn),
-                const SizedBox(height: 14),
-              ],
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Text(concept, style: Typo.caption.copyWith(color: p.inkSoft)),
-                  if (standsOn.isNotEmpty)
-                    Text(
-                      '· stands on ${standsOn.length}',
-                      style: Typo.instrument.copyWith(color: p.inkFaint),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 16),
               Text(
-                card.prompt,
-                style: Typo.question(context).copyWith(color: p.ink),
-              ),
-              // The answer **grows** rather than appearing, which is what lets
-              // the block stay centred without the question jumping upward the
-              // instant it is revealed. `heightFactor` makes the column's
-              // height follow the reveal, so the settle is the same 180ms
-              // curve as the fade and reads as the card opening.
-              AnimatedBuilder(
-                animation: body,
-                builder: (BuildContext context, Widget? child) {
-                  if (body.value == 0) return const SizedBox.shrink();
-                  return ClipRect(
-                    child: Align(
-                      alignment: Alignment.topLeft,
-                      heightFactor: body.value,
-                      child: Opacity(opacity: body.value, child: child),
-                    ),
-                  );
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 20),
-                    Container(height: M.hair, color: p.rule),
-                    const SizedBox(height: 20),
-                    Text(card.answer, style: Typo.body.copyWith(color: p.ink)),
-                    if (card.fromNote case final FromNote from) ...[
-                      const SizedBox(height: 14),
-                      _FromNote(from: from),
-                    ],
-                  ],
+                card.answer,
+                style: (short ? _shortAnswer : PaperType.sheet).copyWith(
+                  color: p.ink,
                 ),
               ),
+              if (card.fromNote case final FromNote from) ...[
+                const SizedBox(height: PaperSpace.s3),
+                _FromNote(from: from),
+              ],
             ],
           ),
+        ),
+        const SizedBox.shrink(),
+      ],
+    );
+  }
+
+  /// The question: Plex 500 at 26, as the drawing sets it. The screen's one
+  /// Bricolage line is its end sentence, not this.
+  static final TextStyle _question = PaperType.body.copyWith(
+    fontSize: 26,
+    height: 1.3,
+    fontWeight: FontWeight.w500,
+    fontVariations: const <FontVariation>[FontVariation('wght', 500)],
+  );
+
+  /// A short answer, on the back: Plex 600 at 34.
+  static final TextStyle _shortAnswer = PaperType.body.copyWith(
+    fontSize: 34,
+    height: 1.14,
+    letterSpacing: -0.014 * 34,
+    fontWeight: FontWeight.w600,
+    fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+  );
+}
+
+/// One side of a card: the sheet's paper, a hairline edge, and its words in a
+/// scroll as tall as the card.
+class _Side extends StatelessWidget {
+  const _Side({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  static const double _radius = 24;
+  static const EdgeInsets _pad = EdgeInsets.fromLTRB(24, 22, 24, 26);
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: p.sheet,
+        borderRadius: BorderRadius.circular(_radius),
+        border: Border.all(color: p.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: _pad,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: math.max(0, height - _pad.vertical - 2),
+          ),
+          child: child,
         ),
       ),
     );
@@ -721,44 +745,36 @@ class _FromNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String? title = from.title;
     final String said = title == null
         ? 'From a note of yours'
         : 'From your note $title';
-    return Semantics(
-      button: true,
+    return PaperPress(
       label: '$said. Opens the note.',
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: () => showNote(context, from.note),
-        builder: (BuildContext context, bool down, Duration follow) => Pressed(
-          down: down,
-          follow: follow,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text.rich(
+      onTap: () => showNote(context, from.note),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
                 TextSpan(
-                  children: <InlineSpan>[
-                    TextSpan(
-                      text: title == null
-                          ? 'From a note of yours'
-                          : 'From your note ',
-                    ),
-                    if (title != null)
-                      TextSpan(
-                        text: title,
-                        style: TextStyle(color: p.ink),
-                      ),
-                  ],
+                  text: title == null
+                      ? 'From a note of yours'
+                      : 'From your note ',
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Typo.caption.copyWith(color: p.inkSoft),
-              ),
+                if (title != null)
+                  TextSpan(
+                    text: title,
+                    style: TextStyle(color: p.ink),
+                  ),
+              ],
             ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
         ),
       ),
@@ -788,33 +804,28 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DueCard? c = card;
+    // Held at the grades' height while a card is in flight, so the card
+    // above does not jump down and back between two cards.
     if (advancing || c == null) {
-      return const SizedBox(height: 0);
+      return SizedBox(height: 64 * drawScale(context) + 10);
     }
+    final double gutter = PaperSpace.gutterFor(
+      MediaQuery.sizeOf(context).width,
+    );
     return Padding(
       padding: EdgeInsets.only(
-        left: M.margin,
-        right: M.margin,
-        top: 6,
+        left: gutter,
+        right: gutter,
+        top: 10,
         bottom: bottomRoom(context),
       ),
       child: revealed
           ? _GradeRow(card: c, reveal: reveal, onGrade: onGrade)
-          : _ShowAnswer(onTap: onShow),
+          // **The one ink object on the screen** (ADR-0054): the most-pressed
+          // control in the product, at the bottom edge where the thumb is.
+          : InkButton(label: 'Show answer', onTap: onShow, wide: true),
     );
   }
-}
-
-class _ShowAnswer extends StatelessWidget {
-  const _ShowAnswer({required this.onTap});
-
-  final VoidCallback onTap;
-
-  /// **The one filled object on the screen** (ADR-0054): the most-pressed
-  /// control in the product, in ink, at the bottom edge where the thumb is.
-  @override
-  Widget build(BuildContext context) =>
-      Capsule(label: 'Show answer', onTap: onTap);
 }
 
 /// The grades. Four across when there is room; **2×2 once the type is large**,
@@ -838,8 +849,6 @@ class _GradeRow extends StatelessWidget {
       parent: reveal,
       curve: const Interval(0.18, 1, curve: ease),
     );
-    // Geist sets a little wider than Plex did (ADR-0159), so the row stacks
-    // a step sooner and Again keeps its margin in its tile.
     final bool stacked = drawScale(context) >= 1.3;
     final List<Widget> buttons = [
       for (final (int grade, String word) in _grades)
@@ -854,7 +863,7 @@ class _GradeRow extends StatelessWidget {
         ? Column(
             children: [
               _rowOf([buttons[0], buttons[1]]),
-              const SizedBox(height: 10),
+              const SizedBox(height: PaperSpace.s2),
               _rowOf([buttons[2], buttons[3]]),
             ],
           )
@@ -862,16 +871,25 @@ class _GradeRow extends StatelessWidget {
 
     return AnimatedBuilder(
       animation: late,
-      builder: (BuildContext context, Widget? child) =>
-          Opacity(opacity: late.value, child: child),
-      child: row,
+      builder: (BuildContext context, Widget? child) => Opacity(
+        opacity: late.value,
+        child: Transform.translate(
+          offset: Offset(0, 8 * (1 - late.value)),
+          child: child,
+        ),
+      ),
+      child: Semantics(
+        container: true,
+        label: 'How well did you know it?',
+        child: row,
+      ),
     );
   }
 
   Widget _rowOf(List<Widget> children) => Row(
     children: [
       for (int i = 0; i < children.length; i++) ...[
-        if (i > 0) const SizedBox(width: 10),
+        if (i > 0) const SizedBox(width: PaperSpace.s2),
         Expanded(child: children[i]),
       ],
     ],
@@ -887,6 +905,14 @@ class _GradeRow extends StatelessWidget {
   }
 }
 
+/// One grade: a pill like every other button, outlined and never filled -
+/// **all four weigh the same**, and none is chosen for the reader.
+///
+/// **The corner is half the button's height at 100%, not a full round.** At
+/// 200% on a small phone the word and the interval stack into a button
+/// twice as tall as it is at 100%, and a full round turned the four into
+/// ovals; this radius draws the same pill at 100% and a rounded block
+/// above it.
 class _GradeButton extends StatelessWidget {
   const _GradeButton({
     required this.word,
@@ -900,19 +926,18 @@ class _GradeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return _Pressable(
+    final Paper p = Paper.of(context);
+    return PaperPress(
+      squish: true,
       onTap: onTap,
       child: Container(
         alignment: Alignment.center,
-        constraints: BoxConstraints(minHeight: M.touch * drawScale(context)),
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
-        // Outlined, not filled. The capsule that revealed the answer was the
-        // one filled object on this screen, and four filled grades would be
-        // four objects competing to be pressed where the choice is the point.
+        constraints: BoxConstraints(minHeight: 64 * drawScale(context)),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(R.button),
-          border: Border.all(color: p.rule),
+          color: p.ground,
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: p.rule, width: 1.5),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -921,15 +946,21 @@ class _GradeButton extends StatelessWidget {
               word,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Typo.row.copyWith(color: p.ink),
+              style: PaperType.control.copyWith(
+                color: p.ink,
+                fontWeight: FontWeight.w600,
+                fontVariations: const <FontVariation>[
+                  FontVariation('wght', 600),
+                ],
+              ),
             ),
             if (days != null) ...[
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 humanInterval(days!),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Typo.caption.copyWith(color: p.inkFaint),
+                style: PaperType.time.copyWith(color: p.inkFaint),
               ),
             ],
           ],
@@ -939,56 +970,17 @@ class _GradeButton extends StatelessWidget {
   }
 }
 
-/// A press that fills instantly and releases over 120ms — the app's one press
-/// feel, borrowed from [AppRow] for the surfaces a card session is built from.
-class _Pressable extends StatefulWidget {
-  const _Pressable({required this.child, required this.onTap});
-
-  final Widget child;
-  final VoidCallback onTap;
-
-  @override
-  State<_Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<_Pressable> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      onTap: widget.onTap,
-      child: AnimatedOpacity(
-        duration: _down ? D.pressIn : D.pressOut,
-        curve: ease,
-        opacity: _down ? 0.6 : 1,
-        child: widget.child,
-      ),
-    );
-  }
-}
-
-/// The end of the queue: the sky, and a plain terminal line. No confetti, no
-/// count-up — the reward for finishing is seeing your own sky, calm.
+/// The end of the queue: a small drawn deck the pen ticks, the screen's one
+/// sentence, and one way back at the foot. No confetti, no count-up.
 class _CloseScreen extends StatefulWidget {
   const _CloseScreen({
     required this.reviewed,
     required this.empty,
-    required this.nodes,
     required this.onClose,
   });
 
   final int reviewed;
   final bool empty;
-
-  /// The sky, resolved by the session rather than read here. Every core read in
-  /// this screen is in one place, which is what lets the camera stand in for
-  /// the core at all.
-  final List<MapNode> nodes;
 
   final VoidCallback onClose;
 
@@ -997,77 +989,133 @@ class _CloseScreen extends StatefulWidget {
 }
 
 class _CloseScreenState extends State<_CloseScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _in = AnimationController(
+    with TickerProviderStateMixin {
+  /// The deck set down: 0 above and small, 1 at rest.
+  late final AnimationController _land = AnimationController.unbounded(
     vsync: this,
-    duration: D.sessionClose,
   );
 
+  /// The pen's stroke, 0 to 1.
+  late final AnimationController _tick = AnimationController.unbounded(
+    vsync: this,
+  );
+
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
-    _in.forward();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    // Nothing to tick when nothing was answered.
+    if (widget.empty || reduced(context)) {
+      _land.value = 1;
+      _tick.value = widget.empty ? 0 : 1;
+      return;
+    }
+    // The deck lands at once, and the pen ticks it as the words settle.
+    springTo(_land, 1, PaperSprings.land);
+    Future<void>.delayed(const Duration(milliseconds: 320), () {
+      if (mounted) springTo(_tick, 1, PaperSprings.tick);
+    });
   }
 
   @override
   void dispose() {
-    _in.dispose();
+    _land.dispose();
+    _tick.dispose();
     super.dispose();
+  }
+
+  String get _said {
+    if (widget.empty) return 'Nothing is due.';
+    if (widget.reviewed == 1) return 'One card done. The queue is clear.';
+    return 'All ${widget.reviewed} done. The queue is clear.';
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final bool still = reduced(context);
-
+    final Paper p = Paper.of(context);
+    final double width = MediaQuery.sizeOf(context).width;
+    final double gutter = PaperSpace.gutterFor(width);
     return SafeArea(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (!widget.empty)
-                  Positioned.fill(
-                    // The sky rises into view over ~700ms — the moved stars, lit.
-                    child: FadeTransition(
-                      opacity: still ? kAlwaysCompleteAnimation : _in,
-                      child: SkyView(
-                        nodes: widget.nodes,
-                        tuning: SkyTuning.sessionClose,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.sizeOf(context).height * 0.6,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!widget.empty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 26),
+                        child: ExcludeSemantics(
+                          child: AnimatedBuilder(
+                            animation: Listenable.merge(<Listenable>[
+                              _land,
+                              _tick,
+                            ]),
+                            builder: (BuildContext context, Widget? _) {
+                              final double v = _land.value;
+                              return Opacity(
+                                opacity: (v / 0.3).clamp(0.0, 1.0),
+                                child: Transform.translate(
+                                  offset: Offset(0, (1 - v) * 18),
+                                  child: Transform.scale(
+                                    scale: 0.84 + 0.16 * v,
+                                    child: CustomPaint(
+                                      size: const Size.square(96),
+                                      painter: _DoneDeck(
+                                        ink: p.ink,
+                                        onInk: p.onInk,
+                                        tick: _tick.value.clamp(0.0, 1.0),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        _said,
+                        style: PaperType.say(
+                          context,
+                          width: width,
+                        ).copyWith(color: p.ink),
                       ),
                     ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(M.margin),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
+                    if (widget.empty) ...[
+                      const SizedBox(height: PaperSpace.s3),
                       Text(
-                        widget.empty ? 'Nothing is due.' : 'Done.',
-                        style: Typo.hero(context).copyWith(color: p.ink),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        widget.empty
-                            ? 'The queue is clear. This is a good time to close the app.'
-                            : 'The queue is clear.',
-                        textAlign: TextAlign.center,
-                        style: Typo.body.copyWith(color: p.inkSoft),
+                        'The queue is clear. This is a good time to close '
+                        'the app.',
+                        style: PaperType.body.copyWith(color: p.inkSoft),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           Padding(
             padding: EdgeInsets.only(
-              left: M.margin,
-              right: M.margin,
+              left: gutter,
+              right: gutter,
+              top: 10,
               bottom: bottomRoom(context),
             ),
-            child: Capsule(label: 'Close', onTap: widget.onClose),
+            child: InkButton(label: 'Close', onTap: widget.onClose, wide: true),
           ),
         ],
       ),
@@ -1075,10 +1123,84 @@ class _CloseScreenState extends State<_CloseScreen>
   }
 }
 
+/// Two cards in ink, the top one tilted over the other, and a pen tick on it
+/// drawn as far as [tick] - the drawing's finished deck, on a 96 grid.
+class _DoneDeck extends CustomPainter {
+  _DoneDeck({required this.ink, required this.onInk, required this.tick});
+
+  final Color ink;
+  final Color onInk;
+
+  /// How much of the tick is drawn, 0 to 1.
+  final double tick;
+
+  late final Paint _card = Paint()..color = ink;
+  late final Paint _gap = Paint()
+    ..blendMode = BlendMode.clear
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 7;
+  late final Paint _pen = Paint()
+    ..color = onInk
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 3.2
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  static final RRect _shape = RRect.fromRectAndRadius(
+    const Rect.fromLTWH(26, 15, 44, 60),
+    const Radius.circular(8),
+  );
+
+  static final Path _stroke = Path()
+    ..moveTo(36.4, 45.8)
+    ..cubicTo(39.6, 48.4, 42, 51.2, 44.2, 54.8)
+    ..cubicTo(48.6, 46.6, 53.4, 40.4, 59.8, 34.8);
+
+  void _turned(Canvas canvas, double degrees, void Function() draw) {
+    canvas
+      ..save()
+      ..translate(48, 78)
+      ..rotate(degrees * math.pi / 180)
+      ..translate(-48, -78);
+    draw();
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..save()
+      ..scale(size.width / 96, size.height / 96);
+    // The card underneath, with a gap cut where the top card's edge lies
+    // over it, so the two read as two even in one ink.
+    canvas.saveLayer(const Rect.fromLTWH(-10, -10, 116, 116), Paint());
+    _turned(
+      canvas,
+      -13,
+      () => canvas.drawRRect(_shape.shift(const Offset(-1, 2)), _card),
+    );
+    _turned(canvas, 9, () => canvas.drawRRect(_shape, _gap));
+    canvas.restore();
+    _turned(canvas, 9, () {
+      canvas.drawRRect(_shape, _card);
+      if (tick > 0) {
+        for (final PathMetric m in _stroke.computeMetrics()) {
+          canvas.drawPath(m.extractPath(0, m.length * tick), _pen);
+        }
+      }
+    });
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DoneDeck old) =>
+      old.tick != tick || old.ink != ink || old.onInk != onInk;
+}
+
 /// The end of a run, not of the queue (ADR-0056).
 ///
-/// **A size, not a wall.** Keeping going is the capsule and costs one tap;
-/// closing is beside it and costs one tap too. Nothing is said about the cards
+/// **A size, not a wall.** Keeping going is the ink button and costs one tap;
+/// closing is under it and costs one tap too. Nothing is said about the cards
 /// left except how many there are — the run is a fact about the reader, and
 /// the queue behind it is not a debt.
 class _RunBreak extends StatelessWidget {
@@ -1101,29 +1223,42 @@ class _RunBreak extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
+    final double width = MediaQuery.sizeOf(context).width;
+    final double gutter = PaperSpace.gutterFor(width);
     return SafeArea(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(M.margin),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: MediaQuery.sizeOf(context).height * 0.6,
+                ),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'That is a run.',
-                      textAlign: TextAlign.center,
-                      style: Typo.hero(context).copyWith(color: p.ink),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'That is a run.',
+                        style: PaperType.say(
+                          context,
+                          width: width,
+                        ).copyWith(color: p.ink),
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: PaperSpace.s3),
                     Text(
                       '$answered answered. $left more '
                       '${left == 1 ? "is" : "are"} due, whenever you want '
-                      '${left == 1 ? "it" : "them"}.',
-                      textAlign: TextAlign.center,
-                      style: Typo.body.copyWith(color: p.inkSoft),
+                      '${left == 1 ? "it" : "them"}.'
+                      // The next run's size, when it is not all of them.
+                      '${next < left ? ' Keep going for another $next.' : ''}',
+                      style: PaperType.body.copyWith(color: p.inkSoft),
                     ),
                   ],
                 ),
@@ -1132,28 +1267,18 @@ class _RunBreak extends StatelessWidget {
           ),
           Padding(
             padding: EdgeInsets.only(
-              left: M.margin,
-              right: M.margin,
+              left: gutter,
+              right: gutter,
+              top: 10,
               bottom: bottomRoom(context),
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Capsule(
-                  label: 'Keep going',
-                  detail: 'Another $next',
-                  onTap: onMore,
-                ),
-                GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onClose,
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: M.touch),
-                    alignment: Alignment.center,
-                    child: Text(
-                      'Close for now',
-                      style: Typo.row.copyWith(color: p.inkSoft),
-                    ),
-                  ),
+                InkButton(label: 'Keep going', onTap: onMore, wide: true),
+                const SizedBox(height: PaperSpace.s2),
+                Center(
+                  child: WordButton(label: 'Close for now', onTap: onClose),
                 ),
               ],
             ),

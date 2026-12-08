@@ -301,7 +301,7 @@ void main() {
       await _pump(
         tester,
         SettingsGroupBody(
-          group: SettingsGroup.rhythm,
+          group: SettingsGroup.days,
           view: _view(
             life:
                 '{"work_hours":{"slots":[{"day":"mon","start":540,"end":1080}],'
@@ -314,7 +314,7 @@ void main() {
 
       await _pump(
         tester,
-        SettingsGroupBody(group: SettingsGroup.rhythm, view: _view()),
+        SettingsGroupBody(group: SettingsGroup.days, view: _view()),
       );
       expect(find.text('Not set'), findsOneWidget);
     });
@@ -325,7 +325,7 @@ void main() {
       await _pump(
         tester,
         SettingsGroupBody(
-          group: SettingsGroup.signals,
+          group: SettingsGroup.privacy,
           view: _view(signals: const <String, bool>{'calendar': false}),
         ),
       );
@@ -341,7 +341,7 @@ void main() {
       await _pump(
         tester,
         SettingsGroupBody(
-          group: SettingsGroup.signals,
+          group: SettingsGroup.privacy,
           view: _view(signals: const <String, bool>{'calendar': true}),
         ),
       );

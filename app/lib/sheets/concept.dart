@@ -29,7 +29,7 @@ import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../design/tokens.dart' show Temperature;
-import '../shell/sheet.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 import 'ask.dart';
 import 'card.dart';
@@ -48,6 +48,10 @@ import 'page.dart';
 /// and paid for it in everything else: a scrim per level until the room was
 /// four-fifths black, the edge of each panel showing above the next, no word
 /// anywhere for where they were, and one tap per level to leave.
+///
+/// **It grows out of what was tapped** (M6), as every other sheet does, and
+/// its title is the concept on screen: [Grown.retitle] moves it along the
+/// trail.
 void showConcept(BuildContext context, String conceptId) {
   final _ConceptTrailState? trail = context
       .findAncestorStateOfType<_ConceptTrailState>();
@@ -55,9 +59,11 @@ void showConcept(BuildContext context, String conceptId) {
     trail.go(conceptId);
     return;
   }
-  ShellScope.of(
+  showGrown(
     context,
-  ).pushSheet((BuildContext c) => ConceptTrail(start: conceptId));
+    title: CoreHost.maybeOf(context)?.nameOf(conceptId) ?? conceptId,
+    page: (BuildContext c) => ConceptTrail(start: conceptId),
+  );
 }
 
 /// One concept's two answers, as the core wrote them: `brain_concept` and
@@ -219,6 +225,9 @@ class _ConceptTrailState extends State<ConceptTrail>
       _shown = _trail.last;
       _side = still ? 0 : direction;
     });
+    // The bar names the page while nothing is drawn under it, so the name
+    // and its page arrive together.
+    Grown.retitle(context, _names.nameOf(_shown));
     final double to = _left[_shown] ?? 0;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
@@ -251,40 +260,59 @@ class _ConceptTrailState extends State<ConceptTrail>
   @override
   Widget build(BuildContext context) {
     final CoreView names = _names;
-    return Sheet(
-      tall: _tall,
-      controller: _scroll,
-      // Absent at the first concept: a trail of one is not a trail, and a
-      // sheet opened on a single star looks exactly as it always has.
-      header: _trail.length < 2
-          ? null
-          : _TrailBar(
-              names: <String>[for (final String id in _trail) names.nameOf(id)],
-              onBack: back,
-              onName: (int i) => go(_trail[i]),
-            ),
-      child: FadeTransition(
-        opacity: _presence,
-        child: AnimatedBuilder(
-          animation: _presence,
-          builder: (BuildContext context, Widget? page) => Transform.translate(
-            offset: Offset(_side * 16 * (1 - _presence.value), 0),
-            child: page,
+    // **Everything under the grown sheet's title**: the road back, held
+    // outside the scroll so it stays in view however far the page is read
+    // (the road back is worth most at the bottom of a long page), then the
+    // page in its scroll.
+    final Widget page = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // Absent at the first concept: a trail of one is not a trail, and a
+        // sheet opened on a single star looks as any other sheet does.
+        if (_trail.length >= 2)
+          _TrailBar(
+            names: <String>[for (final String id in _trail) names.nameOf(id)],
+            onBack: back,
+            onName: (int i) => go(_trail[i]),
           ),
-          child: ConceptSheet(
-            key: ValueKey<String>(_shown),
-            conceptId: _shown,
-            view: widget.view,
-            read: widget.read,
+        SheetScroll(
+          controller: _scroll,
+          tall: _tall,
+          child: FadeTransition(
+            opacity: _presence,
+            child: AnimatedBuilder(
+              animation: _presence,
+              builder: (BuildContext context, Widget? page) =>
+                  Transform.translate(
+                    offset: Offset(_side * 16 * (1 - _presence.value), 0),
+                    child: page,
+                  ),
+              child: ConceptSheet(
+                key: ValueKey<String>(_shown),
+                conceptId: _shown,
+                view: widget.view,
+                read: widget.read,
+              ),
+            ),
           ),
         ),
-      ),
+      ],
+    );
+    // The panel rises to its full height once, at the first step, on the
+    // curve; under Reduce Motion it simply changes.
+    return AnimatedSize(
+      duration: reduced(context) ? Duration.zero : D.trail,
+      curve: ease,
+      alignment: Alignment.bottomCenter,
+      child: page,
     );
   }
 }
 
 /// The road back: a chevron, then every concept before this one, oldest
-/// first. The page's own name is not repeated here; it is the title just below.
+/// first. The page's own name is not repeated here; it is the sheet's title,
+/// just above.
 ///
 /// It scrolls sideways when the trail outgrows the width, and it opens scrolled
 /// to its end, so the step back is always the name in view. **Nothing is cut
@@ -311,10 +339,11 @@ class _TrailBar extends StatelessWidget {
     final Paper p = Paper.of(context);
     final double k = drawScale(context);
     final int behind = names.length - 1;
+    final double gutter = SheetScroll.gutterOf(context);
     return Padding(
       // The chevron's 44pt target overhangs the margin, so the mark itself
       // lines up with the page's text below it rather than its tap area.
-      padding: const EdgeInsets.only(left: M.margin - 16, right: M.margin),
+      padding: EdgeInsets.only(left: gutter - 16, right: gutter),
       child: Row(
         children: [
           _TrailTap(
@@ -445,8 +474,9 @@ class _TrailTapState extends State<_TrailTap> {
   }
 }
 
-/// One page of the trail: a concept's dossier. The [Sheet] around it and the
-/// trail above it belong to [ConceptTrail]; this widget owns only the page.
+/// One page of the trail: a concept's dossier. The sheet around it, its title
+/// and the trail above it belong to [ConceptTrail]; this widget owns only the
+/// page.
 class ConceptSheet extends StatefulWidget {
   const ConceptSheet({
     super.key,
@@ -543,6 +573,7 @@ class _ConceptSheetState extends State<ConceptSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        // The name is the sheet's title, above; here only how warm it is.
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -550,14 +581,6 @@ class _ConceptSheetState extends State<ConceptSheet> {
             const SizedBox(width: PaperSpace.s2),
             Text(token.word, style: PaperType.small.copyWith(color: p.inkSoft)),
           ],
-        ),
-        const SizedBox(height: PaperSpace.s2),
-        Semantics(
-          header: true,
-          child: Text(
-            core.nameOf(v.concept),
-            style: PaperType.sheet.copyWith(color: p.ink),
-          ),
         ),
         // **What it is, before how the reader is doing at it.** A definition
         // read after a recall percentage is a percentage about a word you did

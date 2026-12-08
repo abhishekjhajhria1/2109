@@ -153,7 +153,7 @@ void main() {
       );
       // Read back where rules are kept, and taken away with a tap.
       await walk.write('rules');
-      await walk.tap('Your rhythm');
+      await walk.tap('Your days');
       await walk.waitFor('No study after 11:00 pm.');
       await walk.tap('No study after 11:00 pm.');
       expect(find.text('No study after 11:00 pm.'), findsNothing);

@@ -29,7 +29,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -81,8 +81,11 @@ void main() {
       inner = context;
       return const SizedBox.expand();
     });
-    ShellScope.of(inner).pushSheet(
-      (BuildContext _) =>
+    // As `showConcept` opens it: a grown sheet titled with the concept.
+    showGrown(
+      inner,
+      title: names.nameOf(integers),
+      page: (BuildContext _) =>
           ConceptTrail(start: integers, view: names, read: read),
     );
     await tester.pumpAndSettle();
@@ -111,10 +114,12 @@ void main() {
     );
 
     await tapRow(tester, 'Factors and multiples');
+    // The sheet's title follows the page.
+    expect(find.text('Factors and multiples'), findsWidgets);
 
     // **One sheet, not two.** This is the whole change: before it, this tap
     // stood a second panel and a second scrim on top of the first.
-    expect(find.byType(Sheet), findsOneWidget);
+    expect(find.byType(Grown), findsOneWidget);
     expect(
       find.textContaining('A factor divides into a number exactly'),
       findsOneWidget,
@@ -176,7 +181,7 @@ void main() {
         find.textContaining('A factor divides into a number exactly'),
         findsOneWidget,
       );
-      expect(find.byType(Sheet), findsOneWidget);
+      expect(find.byType(Grown), findsOneWidget);
 
       expect(await shell.didPopRoute(), isTrue);
       await tester.pumpAndSettle();
@@ -185,7 +190,7 @@ void main() {
 
       expect(await shell.didPopRoute(), isTrue, reason: 'the sheet closes');
       await tester.pumpAndSettle();
-      expect(find.byType(Sheet), findsNothing);
+      expect(find.byType(Grown), findsNothing);
     },
   );
 
@@ -209,7 +214,7 @@ void main() {
     await tester.tap(backTo('Integers').last);
     await tester.pumpAndSettle();
     expect(find.text('Integers'), findsOneWidget);
-    expect(find.byType(Sheet), findsOneWidget);
+    expect(find.byType(Grown), findsOneWidget);
   });
 
   testWidgets('one tap behind the panel leaves from any depth', (
@@ -219,11 +224,12 @@ void main() {
     await tapRow(tester, 'Factors and multiples');
     await tapRow(tester, 'Prime numbers');
 
-    // The panel stands at 90% of the window from the first step, so the top
-    // tenth is the scrim. Before, this took one tap per level.
+    // The panel stands at its full height from the first step, under the
+    // status bar, so the strip above it is the scrim. Before, this took one
+    // tap per level.
     await tester.tapAt(const Offset(206, 30));
     await tester.pumpAndSettle();
-    expect(find.byType(Sheet), findsNothing);
+    expect(find.byType(Grown), findsNothing);
   });
 
   testWidgets('going back returns to the line the reader left', (

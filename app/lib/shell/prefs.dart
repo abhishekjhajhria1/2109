@@ -31,13 +31,12 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../design/feel.dart';
-import '../design/metrics.dart';
 import '../design/motion.dart';
-import '../design/skin.dart';
 import '../design/sky.dart';
+import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/tokens.dart';
-import '../design/type.dart';
 
 /// Which palette to draw, or to follow the system.
 enum ThemeChoice {
@@ -356,101 +355,6 @@ class _SettingsScope extends InheritedWidget {
   bool updateShouldNotify(_SettingsScope old) => old.settings != settings;
 }
 
-/// A row of mutually exclusive choices, **set as words** (ADR-0058).
-///
-/// It was a white pill with a shadow holding a sunk pill for the choice, and
-/// six of them stacked made You the heaviest screen in the app — on the page
-/// that was meant to be about the person, and against the rule that a screen
-/// has one filled object. Now it is type on the ground: the chosen word in ink
-/// with a rule under it, the others in soft ink, and one hairline under the row
-/// so the words read as one control rather than as a sentence. Weight, ink and
-/// the rule carry the state together, so it survives greyscale (I-35).
-class Segmented<T> extends StatelessWidget {
-  const Segmented({
-    super.key,
-    required this.options,
-    required this.selected,
-    required this.label,
-    required this.onChanged,
-    this.isSwitch = false,
-  });
-
-  final List<T> options;
-  final T selected;
-  final String Function(T) label;
-  final ValueChanged<T> onChanged;
-
-  /// An on/off choice, felt as a switch (`Feel.toggle`); any other choice
-  /// is felt as a step (ADR-0197). Said by the caller: a choice of two
-  /// names is a picker even when it is held as a bool.
-  final bool isSwitch;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints box) {
-        // **One row while every word fits its share of it, one word a line
-        // once any does not.** Four themes at 200% type on a 360pt phone left
-        // about seventy points a word, and *Automatic* came out as *Autom…*:
-        // a control whose options cannot be read is not a choice. Measured
-        // with the reader's own text scale, so it stacks exactly when it must.
-        final TextScaler scaler = MediaQuery.textScalerOf(context);
-        final TextStyle style = weighted(Typo.label, 600);
-        final double share = box.maxWidth / options.length - 8;
-        final bool fits = options.every((T o) {
-          final TextPainter tp = TextPainter(
-            text: TextSpan(text: label(o), style: style),
-            textDirection: TextDirection.ltr,
-            textScaler: scaler,
-            maxLines: 1,
-          )..layout();
-          final bool ok = tp.width <= share;
-          tp.dispose();
-          return ok;
-        });
-        final List<Widget> segments = <Widget>[
-          for (final T option in options)
-            _Segment(
-              label: label(option),
-              selected: option == selected,
-              onTap: () {
-                // On the change, never on a tap that changes nothing: an
-                // on/off choice is a switch, any other a step (ADR-0197).
-                if (option != selected) {
-                  if (isSwitch && option is bool) {
-                    Feel.toggle(option);
-                  } else {
-                    Feel.step();
-                  }
-                }
-                onChanged(option);
-              },
-              stacked: !fits,
-            ),
-        ];
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: p.rule, width: M.hair * 2),
-            ),
-          ),
-          child: fits
-              ? Row(
-                  children: <Widget>[
-                    for (final Widget s in segments) Expanded(child: s),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: segments,
-                ),
-        );
-      },
-    );
-  }
-}
-
 /// The control for how the stars are arranged, shared by the Map and by You.
 class SkyStylePicker extends StatelessWidget {
   const SkyStylePicker({super.key});
@@ -458,11 +362,12 @@ class SkyStylePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<SkyStyle>(
-      options: SkyStyle.values,
-      selected: settings.skyStyle,
-      label: (SkyStyle s) => s.label,
-      onChanged: (SkyStyle s) =>
+    return PaperChoice<SkyStyle>(
+      options: <(SkyStyle, String)>[
+        for (final SkyStyle s in SkyStyle.values) (s, s.label),
+      ],
+      chosen: settings.skyStyle,
+      onChoose: (SkyStyle s) =>
           SettingsHost.set(context, settings.copyWith(skyStyle: s)),
     );
   }
@@ -475,11 +380,12 @@ class RowColourPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<RowColour>(
-      options: RowColour.values,
-      selected: settings.rows,
-      label: (RowColour r) => r.label,
-      onChanged: (RowColour r) =>
+    return PaperChoice<RowColour>(
+      options: <(RowColour, String)>[
+        for (final RowColour r in RowColour.values) (r, r.label),
+      ],
+      chosen: settings.rows,
+      onChoose: (RowColour r) =>
           SettingsHost.set(context, settings.copyWith(rows: r)),
     );
   }
@@ -493,11 +399,12 @@ class RowSpacingPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<RowSpacing>(
-      options: RowSpacing.values,
-      selected: settings.spacing,
-      label: (RowSpacing r) => r.label,
-      onChanged: (RowSpacing r) =>
+    return PaperChoice<RowSpacing>(
+      options: <(RowSpacing, String)>[
+        for (final RowSpacing r in RowSpacing.values) (r, r.label),
+      ],
+      chosen: settings.spacing,
+      onChoose: (RowSpacing r) =>
           SettingsHost.set(context, settings.copyWith(spacing: r)),
     );
   }
@@ -510,12 +417,11 @@ class VibrationPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Settings settings = SettingsHost.of(context);
-    return Segmented<bool>(
-      isSwitch: true,
-      options: const <bool>[true, false],
-      selected: settings.feel,
-      label: (bool on) => on ? 'On' : 'Off',
-      onChanged: (bool on) {
+    return PaperChoice<bool>(
+      options: PaperChoice.onOff,
+      chosen: settings.feel,
+      switches: true,
+      onChoose: (bool on) {
         // The switch buzzes before the new value lands, so Off is felt
         // once, as any switch is, and On would be silent: it is played here.
         if (on) {
@@ -540,13 +446,13 @@ class ThemePicker extends StatelessWidget {
       selected: settings.theme,
       label: (ThemeChoice t) => t.label,
       preview: (ThemeChoice t) => switch (t) {
-        ThemeChoice.light => const _ThemePreview(palette: Palette.light),
-        ThemeChoice.dark => const _ThemePreview(palette: Palette.dark),
+        ThemeChoice.light => const _ThemePreview(paper: Paper.light),
+        ThemeChoice.dark => const _ThemePreview(paper: Paper.dark),
         // Half the morning, half the night: it follows the phone.
         ThemeChoice.system => const Row(
           children: <Widget>[
-            Expanded(child: _ThemePreview(palette: Palette.light, half: true)),
-            Expanded(child: _ThemePreview(palette: Palette.dark, half: true)),
+            Expanded(child: _ThemePreview(paper: Paper.light, half: true)),
+            Expanded(child: _ThemePreview(paper: Paper.dark, half: true)),
           ],
         ),
       },
@@ -556,69 +462,11 @@ class ThemePicker extends StatelessWidget {
   }
 }
 
-class _Segment extends StatelessWidget {
-  const _Segment({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.stacked = false,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  /// One option a line, read from the start of the line like any list.
-  final bool stacked;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: travel(context, D.destination),
-          curve: ease,
-          alignment: stacked ? Alignment.centerLeft : Alignment.center,
-          constraints: const BoxConstraints(minHeight: M.touch),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          // The rule sits on the row's hairline, a step heavier, so the chosen
-          // word reads as underlined and the rest as resting on one line. The
-          // underline is the action blue (ADR-0118): the chosen option.
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? p.accent : const Color(0x00000000),
-                width: 2,
-              ),
-            ),
-          ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: stacked ? TextAlign.start : TextAlign.center,
-            style: weighted(
-              Typo.label,
-              selected ? 600 : 500,
-            ).copyWith(color: selected ? p.ink : p.inkSoft),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// **A choice you can see** (ADR-0179): each option drawn as a small picture
-/// of itself, its name under it, the chosen one ringed in the action blue.
-/// A theme is a look; reading four words and imagining each was the hard
-/// way to choose one.
+/// of itself, its name under it, the chosen one ringed in ink. A theme is a
+/// look; reading words and imagining each was the hard way to choose one.
 ///
-/// Four across while the longest name fits its quarter at the reader's text
+/// All across while the longest name fits its share at the reader's text
 /// size, two by two when it does not, so no name is ever cut.
 class Swatches<T> extends StatelessWidget {
   const Swatches({
@@ -638,15 +486,19 @@ class Swatches<T> extends StatelessWidget {
 
   static const double _gap = 10;
 
+  static TextStyle _style(bool chosen) => PaperType.label.copyWith(
+    fontWeight: chosen ? FontWeight.w600 : FontWeight.w500,
+    fontVariations: <FontVariation>[FontVariation('wght', chosen ? 600 : 500)],
+  );
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (BuildContext context, BoxConstraints box) {
       final TextScaler scaler = MediaQuery.textScalerOf(context);
-      final TextStyle style = weighted(Typo.label, 600);
       double longest = 0;
       for (final T o in options) {
         final TextPainter tp = TextPainter(
-          text: TextSpan(text: label(o), style: style),
+          text: TextSpan(text: label(o), style: _style(true)),
           textDirection: TextDirection.ltr,
           textScaler: scaler,
           maxLines: 1,
@@ -655,8 +507,8 @@ class Swatches<T> extends StatelessWidget {
         tp.dispose();
       }
       final int n = options.length;
-      final double quarter = (box.maxWidth - _gap * (n - 1)) / n;
-      final int across = longest + 4 <= quarter ? n : 2;
+      final double share = (box.maxWidth - _gap * (n - 1)) / n;
+      final int across = longest + 4 <= share ? n : 2;
       final double width = (box.maxWidth - _gap * (across - 1)) / across;
       return Wrap(
         spacing: _gap,
@@ -697,7 +549,7 @@ class _Swatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Duration d = travel(context, const Duration(milliseconds: 220));
     return Semantics(
       button: true,
@@ -719,7 +571,7 @@ class _Swatch extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(17),
                 border: Border.all(
-                  color: selected ? p.accent : const Color(0x00000000),
+                  color: selected ? p.ink : const Color(0x00000000),
                   width: 2,
                 ),
               ),
@@ -733,7 +585,7 @@ class _Swatch extends StatelessWidget {
                     position: DecorationPosition.foreground,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: p.rule, width: M.hair * 2),
+                      border: Border.all(color: p.rule),
                     ),
                     child: SizedBox(height: 64, child: child),
                   ),
@@ -746,9 +598,8 @@ class _Swatch extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: weighted(
-                Typo.label,
-                selected ? 600 : 500,
+              style: Swatches._style(
+                selected,
               ).copyWith(color: selected ? p.ink : p.inkSoft),
             ),
           ],
@@ -758,37 +609,37 @@ class _Swatch extends StatelessWidget {
   }
 }
 
-/// A theme in miniature: its ground, a card on it with two lines of its
-/// ink, and its action blue - the three things a reader sees most.
+/// A theme in miniature: its ground, a sheet on it with two lines of its
+/// ink, and its ink button - the three things a reader sees most.
 class _ThemePreview extends StatelessWidget {
-  const _ThemePreview({required this.palette, this.half = false});
+  const _ThemePreview({required this.paper, this.half = false});
 
-  final Palette palette;
+  final Paper paper;
 
-  /// One side of *Automatic*: the card runs off the edge.
+  /// One side of *Automatic*: the sheet runs off the edge.
   final bool half;
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: palette.ground,
+    color: paper.ground,
     child: Padding(
       padding: EdgeInsets.fromLTRB(half ? 6 : 9, 10, half ? 0 : 9, 0),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: palette.surface,
+          color: paper.sheet,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
-          border: Border.all(color: palette.ruleSoft, width: 0.6),
+          border: Border.all(color: paper.hairline, width: 0.6),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(7, 8, 7, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              _bar(palette.ink, 0.72, 4),
+              _bar(paper.ink, 0.72, 4),
               const SizedBox(height: 5),
-              _bar(palette.inkFaint, 0.48, 3),
+              _bar(paper.inkFaint, 0.48, 3),
               const SizedBox(height: 8),
-              _bar(palette.accent, 0.56, 9, round: 5),
+              _bar(paper.ink, 0.56, 9, round: 5),
             ],
           ),
         ),

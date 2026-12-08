@@ -407,8 +407,8 @@ class _Settings extends StatelessWidget {
   Widget build(BuildContext context) => SingleChildScrollView(
     child: Column(
       children: <Widget>[
-        SettingsGroupBody(group: SettingsGroup.ways, view: view),
-        SettingsGroupBody(group: SettingsGroup.signals, view: view),
+        SettingsGroupBody(group: SettingsGroup.connections, view: view),
+        SettingsGroupBody(group: SettingsGroup.privacy, view: view),
       ],
     ),
   );

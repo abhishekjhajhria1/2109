@@ -20,7 +20,7 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/semantics.dart';
@@ -195,7 +195,11 @@ void main() {
         return _Marker(dest: dest);
       },
     );
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
 
     final WidgetsBindingObserver shell =
@@ -226,10 +230,18 @@ void main() {
         return _Marker(dest: dest);
       },
     );
-    showSheet(inner, (BuildContext _) => const Text('first'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('first'),
+    );
     await tester.pumpAndSettle();
     expect(ShellScope.of(inner).dismissTop(), isTrue);
-    showSheet(inner, (BuildContext _) => const Text('second'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('second'),
+    );
     await tester.pumpAndSettle();
     expect(find.text('first'), findsNothing);
     expect(find.text('second'), findsOneWidget);
@@ -245,7 +257,13 @@ void main() {
         return _Marker(dest: dest);
       },
     );
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    // A sheet of an ordinary height: it gives way by a share of itself.
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) =>
+          const SizedBox(height: 300, child: Text('in the sheet')),
+    );
     await tester.pumpAndSettle();
     final double rest = tester.getTopLeft(find.text('in the sheet')).dy;
 
@@ -418,7 +436,11 @@ void main() {
     expect(_labels(tester), contains('screen:today'));
     expect(_labels(tester), contains('Path'), reason: 'the bar');
 
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
 
     expect(_labels(tester), contains('in the sheet'));
@@ -457,7 +479,11 @@ void main() {
         return _Marker(dest: dest);
       },
     );
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
 
     expect(_labels(tester), contains('Close'), reason: 'the grip');
@@ -466,8 +492,9 @@ void main() {
     // **A word is not a door.** Performed as the platform performs it: the
     // handle takes a vertical drag and no tap at all, so a synthesised pointer
     // would prove nothing about what a screen reader can actually do.
+    // The grip comes first; the sheet's *Close* word follows it.
     final SemanticsNode grip = tester.semantics.find(
-      find.bySemanticsLabel('Close'),
+      find.bySemanticsLabel('Close').first,
     );
     grip.owner!.performAction(grip.id, SemanticsAction.tap);
     await tester.pumpAndSettle();

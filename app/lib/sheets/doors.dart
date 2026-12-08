@@ -181,21 +181,20 @@ List<Door> allDoors(CoreView? view, RootDoors doors) {
 /// find, opening the room that holds it.
 List<Door> settingsDoors(String query, [CoreView? view]) {
   final String q = query.toLowerCase();
-  // A room by the title it shows: the assistant's room is the name the
-  // reader gave it, and is still found as *your assistant*.
-  String room(SettingsGroup g) => view == null ? g.heading : g.title(view);
+  // A room by the title it shows, and by its other words: the assistant's
+  // room is still found by the name the reader gave it.
   return <Door>[
     for (final SettingsGroup g in SettingsGroup.values)
-      if (Door(name: room(g), also: g.heading, open: (_) {}).matches(q))
+      if (Door(name: g.heading, also: g.also(view), open: (_) {}).matches(q))
         Door(
-          name: room(g),
+          name: g.heading,
           room: 'Settings',
           open: (BuildContext c) => showSettings(c, at: g),
         ),
     for (final (String name, SettingsGroup g, String _) in settingsFound(q))
       Door(
         name: name,
-        room: room(g),
+        room: g.heading,
         open: (BuildContext c) => showSettings(c, at: g),
       ),
   ];

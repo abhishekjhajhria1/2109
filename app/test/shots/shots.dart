@@ -41,13 +41,15 @@ import 'package:constellation/screens/begin.dart';
 import 'package:constellation/screens/atlas.dart';
 import 'package:constellation/core/asking.dart' show Reading;
 import 'package:constellation/screens/chat.dart';
+import 'package:constellation/screens/curious.dart' show CuriousDest;
 import 'package:constellation/sheets/plus.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
 import 'package:constellation/screens/your_day.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/settings.dart'
-    show SettingsGroup, SettingsGroupBody;
+    show SettingsGroup, SettingsGroupBody, SettingsIndex;
+import 'package:constellation/sheets/sleep_times.dart' show showSleepTimes;
 import 'package:constellation/sheets/caught.dart';
 import 'package:constellation/sheets/concept.dart';
 import 'package:constellation/sheets/document.dart';
@@ -81,6 +83,7 @@ import 'package:constellation/shell/bar.dart' show AskFace;
 import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/room.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1082,8 +1085,10 @@ void main() {
               },
             ),
             drive: (WidgetTester tester) async {
-              ShellScope.of(inner).pushSheet(
-                (BuildContext _) => ConceptTrail(
+              showGrown(
+                inner,
+                title: view.nameOf('quant/arithmetic/integers'),
+                page: (BuildContext _) => ConceptTrail(
                   start: 'quant/arithmetic/integers',
                   view: view,
                   read: read,
@@ -1118,7 +1123,7 @@ void main() {
       return (concept: c == null ? null : jsonEncode(c), workings: null);
     }
 
-    final CoreView view = _weekView(weekIn);
+    final CoreView view = _weekView(weekIn, titles: _lessonTitles(lesson));
     for (final (String name, String id) in <(String, String)>[
       ('lesson-flow', 'lesson/polity/bill-to-act'),
       ('lesson-cycle', 'lesson/physiology/cardiac-cycle'),
@@ -1142,8 +1147,10 @@ void main() {
                 },
               ),
               drive: (WidgetTester tester) async {
-                ShellScope.of(inner).pushSheet(
-                  (BuildContext _) =>
+                showGrown(
+                  inner,
+                  title: view.nameOf(id),
+                  page: (BuildContext _) =>
                       ConceptTrail(start: id, view: view, read: read),
                 );
                 await tester.pumpAndSettle();
@@ -1494,8 +1501,9 @@ void main() {
     }
 
     for (final bool dark in [false, true]) {
-      // The end of a session, driven for real: reveal, grade, and the sky
-      // rises. A one-card queue so it takes one grade rather than ten.
+      // The end of a session, driven for real: reveal, grade, and the pen
+      // ticks the drawn deck. A one-card queue so it takes one grade rather
+      // than ten.
       await _shoot(
         tester,
         phone: phones.first,
@@ -1509,9 +1517,9 @@ void main() {
           await t.tap(find.text('Good'));
         },
       );
-      // Nothing due. A different sentence and no sky — there is nothing to
-      // celebrate about an empty queue, and this is the one screen that says
-      // closing the app is the right move.
+      // Nothing due. A different sentence and no deck — there is nothing to
+      // tick in an empty queue, and this is the one screen that says closing
+      // the app is the right move.
       await _shoot(
         tester,
         phone: phones.first,
@@ -1561,6 +1569,123 @@ void main() {
     );
   });
 
+  testWidgets('settings in five rooms', (WidgetTester tester) async {
+    // **Settings as the owner-approved drawing has it** (M6): the index of
+    // five rooms, and each room from its top, as a reader in their first
+    // week sees them - the fixture's routine, nothing linked, no hosts. Each
+    // is pushed through a real shell, so the room's frame - the back arrow,
+    // the title that may take two lines - is in the picture.
+    final Territory world = _shippedWorld();
+    final CoreView view = _weekView(weekIn, territory: world);
+    for (final (String name, SettingsGroup? group)
+        in <(String, SettingsGroup?)>[
+          ('settings', null),
+          ('settings-days', SettingsGroup.days),
+          ('settings-assistant', SettingsGroup.assistant),
+          ('settings-privacy', SettingsGroup.privacy),
+          ('settings-connections', SettingsGroup.connections),
+          ('settings-look', SettingsGroup.look),
+        ]) {
+      for (final (Phone phone, bool dark, double scale)
+          in <(Phone, bool, double)>[
+            (phones.first, false, 1.0),
+            (phones.first, true, 1.0),
+            (phones.last, false, 2.0),
+          ]) {
+        late BuildContext inner;
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: scale,
+          name: name,
+          child: SettingsHost(
+            child: Shell(
+              destinations: const <Dest>[Dest.today],
+              build: (BuildContext context, Dest _) {
+                inner = context;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+          drive: (WidgetTester t) async {
+            ShellScope.of(inner).pushSheet(
+              (BuildContext c) => Room(
+                title: group?.heading ?? 'Settings',
+                child: group == null
+                    ? SettingsIndex(view: view)
+                    : SettingsGroupBody(group: group, view: view),
+              ),
+            );
+            await t.pumpAndSettle();
+          },
+        );
+      }
+    }
+    // **Sleep times** (ADR-0156): the sheet the ready card promised, opened
+    // on a reader who said 23:30 to 7:00 on day one.
+    final StartView start = StartView.parse(
+      '{"started":true,"sleep":"fixed","bed":1410,"wake":420,'
+      '"hours_from":"said"}',
+    );
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'sleep-times',
+        child: Shell(
+          destinations: const <Dest>[Dest.today],
+          build: (BuildContext context, Dest _) {
+            inner = context;
+            return const SizedBox.expand();
+          },
+        ),
+        drive: (WidgetTester t) async {
+          showSleepTimes(inner, start);
+          await t.pumpAndSettle();
+        },
+      );
+    }
+    // **Curious** (M6): a room since then, opened from the Atlas, with
+    // nothing yet read - every row without a temperature.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'curious',
+        child: Shell(
+          destinations: const <Dest>[Dest.today],
+          build: (BuildContext context, Dest _) {
+            inner = context;
+            return const SizedBox.expand();
+          },
+        ),
+        drive: (WidgetTester t) async {
+          ShellScope.of(
+            inner,
+          ).pushSheet((BuildContext _) => CuriousDest.room(view));
+          await t.pumpAndSettle();
+        },
+      );
+    }
+  });
+
   testWidgets('panes', (WidgetTester tester) async {
     // **Two panes** (ADR-0101): a tablet on its side with a lesson open beside
     // Today, and a fold with the Atlas on the near side of the seam and a
@@ -1572,7 +1697,11 @@ void main() {
       return (concept: c == null ? null : jsonEncode(c), workings: null);
     }
 
-    final CoreView view = _weekView(weekIn, territory: _shippedWorld());
+    final CoreView view = _weekView(
+      weekIn,
+      territory: _shippedWorld(),
+      titles: _lessonTitles(lesson),
+    );
     const Phone tablet = Phone('tablet', Size(1194, 834), top: 24, bottom: 16);
     const Phone fold = Phone('fold', Size(717, 840), top: 24, bottom: 16);
     const Rect hinge = Rect.fromLTRB(350, 0, 367, 840);
@@ -1602,8 +1731,10 @@ void main() {
             ),
           ),
           drive: (WidgetTester tester) async {
-            ShellScope.of(inner).pushSheet(
-              (BuildContext _) => ConceptTrail(
+            showGrown(
+              inner,
+              title: view.nameOf('lesson/polity/bill-to-act'),
+              page: (BuildContext _) => ConceptTrail(
                 start: 'lesson/polity/bill-to-act',
                 view: view,
                 read: read,
@@ -2006,13 +2137,13 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'you-learning',
-        // **How it learns lives in Settings** since ADR-0139, not on You,
-        // where this shot still scrolled for it.
+        // **What it noticed lives in Settings, Privacy**, beside the switch
+        // that stops it (ADR-0057; the room since M6).
         child: SettingsHost(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 48, 20, 40),
             child: SettingsGroupBody(
-              group: SettingsGroup.learns,
+              group: SettingsGroup.privacy,
               view: _weekView(
                 weekIn,
                 territory: world,
@@ -2034,6 +2165,15 @@ void main() {
             ),
           ),
         ),
+        drive: (WidgetTester t) async {
+          await t.scrollUntilVisible(find.text('Notice how I study'), 300);
+          await t.pumpAndSettle();
+          Scrollable.ensureVisible(
+            t.element(find.text('How you study')),
+            alignment: 0.05,
+          );
+          await t.pumpAndSettle();
+        },
       );
       // The roadmap sheet: sigils lit where the reader already holds concepts,
       // a ring on the one followed, overlaps as readouts.
@@ -2192,6 +2332,17 @@ List<ExamStanding> _shippedStandings() => _content.standings;
 /// the core answers every one of them; here the bundle is the same source.
 Map<String, String> _shippedTitles() => _content.titles;
 
+/// The lesson fixture's own names, from its bundle: its ids are made up for
+/// the fixture, so the shipped content does not name them, and a grown
+/// sheet's title is the concept's name.
+Map<String, String> _lessonTitles(Map<String, dynamic> lesson) =>
+    <String, String>{
+      for (final Object? c
+          in (lesson['bundle'] as Map<String, dynamic>)['concepts']
+              as List<Object?>)
+        (c as Map<String, dynamic>)['id'] as String: c['title'] as String,
+    };
+
 /// `../content`, read once for the whole run: the picker asks for a name per
 /// row, and reading twenty bundles per row is minutes of camera for nothing.
 final ({
@@ -2299,6 +2450,7 @@ CoreView _weekView(
   List<String> wanted = const <String>[],
   UsageView usage = UsageView.none,
   List<GoalRow> goals = const <GoalRow>[],
+  Map<String, String> titles = const <String, String>{},
 }) => CoreView(
   usage: usage,
   goals: goals,
@@ -2310,6 +2462,7 @@ CoreView _weekView(
   titles: <String, String>{
     ..._shippedTitles(),
     ...parseTitles(jsonEncode(weekIn['titles'])),
+    ...titles,
   },
   // **A promise with four weeks behind it**, one weekday of which has
   // never once been managed. This is what the You camera shoots, and it is

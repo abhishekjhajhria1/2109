@@ -8,7 +8,7 @@
 // simple-first plan is finished when it is empty and the old look is deleted.
 //
 // What counts as the old look: its palette and type (`Skin.of`, `Palette`,
-// `Typo.`), its sheets and rooms (`showSheet`, `showRoom`), its rows
+// `Typo.`), its sheet (`showSheet`, deleted in M6; a room is paper), its rows
 // (`AppRow`, `Ledger`), its glass (`Frost`, `GlassPaint`, `MovingLight`),
 // a raw `Curves.` where the motion tokens have a curve, and a colour literal
 // that is not transparent, outside the paper's own token file.
@@ -39,17 +39,9 @@ const Set<String> _legacy = <String>{
   'lib/screens/atlas_list.dart',
   'lib/screens/begin.dart',
   'lib/screens/chat.dart',
-  'lib/screens/curious.dart',
   'lib/screens/day_tiles.dart',
-  'lib/screens/review.dart',
-  'lib/sheets/focus.dart',
-  'lib/sheets/folder.dart',
-  'lib/sheets/settings.dart',
   'lib/sheets/share.dart',
-  'lib/sheets/ward.dart',
   'lib/shell/prefs.dart',
-  'lib/shell/room.dart',
-  'lib/shell/sheet.dart',
   'lib/shell/shell.dart',
 };
 
@@ -67,7 +59,6 @@ final RegExp _old = RegExp(
     r'\bPalette\b',
     r'\bTypo\.',
     r'\bshowSheet\b',
-    r'\bshowRoom\b',
     r'\bAppRow\b',
     r'\bLedger\b',
     r'\bFrost\b',
@@ -118,7 +109,8 @@ void main() {
     );
   });
 
-  test('Today, Path and You are in the paper look', () {
+  test('Today, Path, You, Settings, Review and Curious are in the paper '
+      'look', () {
     final Map<String, List<String>> old = _oldLook();
     for (final String path in <String>[
       'lib/screens/your_day.dart',
@@ -126,6 +118,10 @@ void main() {
       'lib/screens/path.dart',
       'lib/screens/you.dart',
       'lib/screens/desk.dart',
+      'lib/sheets/settings.dart',
+      'lib/shell/room.dart',
+      'lib/screens/review.dart',
+      'lib/screens/curious.dart',
     ]) {
       expect(old[path], isNull, reason: '$path: ${old[path]}');
     }

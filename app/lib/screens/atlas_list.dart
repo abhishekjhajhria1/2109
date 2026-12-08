@@ -28,13 +28,13 @@ import '../core/territory.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
+import '../design/paper/kit.dart' show PaperChoice;
 import '../design/metrics.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import '../shell/prefs.dart';
 import '../shell/target.dart';
 import 'atlas.dart';
 
@@ -165,12 +165,13 @@ class _AtlasListState extends State<AtlasList> {
                   ),
                   const SizedBox(height: 16),
                   if (query.isEmpty && followed.isNotEmpty) ...<Widget>[
-                    Segmented<bool>(
-                      options: const <bool>[false, true],
-                      selected: _everything,
-                      label: (bool all) => all ? 'Everything' : 'Your paths',
-                      onChanged: (bool all) =>
-                          setState(() => _everything = all),
+                    PaperChoice<bool>(
+                      options: const <(bool, String)>[
+                        (false, 'Your paths'),
+                        (true, 'Everything'),
+                      ],
+                      chosen: _everything,
+                      onChoose: (bool all) => setState(() => _everything = all),
                     ),
                     const SizedBox(height: 16),
                   ],

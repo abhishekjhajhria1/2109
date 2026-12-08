@@ -311,7 +311,8 @@ Future<void> _pump(WidgetTester tester, Widget child) async {
   await tester.pumpAndSettle();
 }
 
-/// Settings' *How it learns* room, its body in a scroll view.
+/// Settings' *Assistant* room, where the plan's fit is told, its body in a
+/// scroll view.
 class _Settings extends StatelessWidget {
   const _Settings({required this.view});
 
@@ -319,6 +320,6 @@ class _Settings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    child: SettingsGroupBody(group: SettingsGroup.learns, view: view),
+    child: SettingsGroupBody(group: SettingsGroup.assistant, view: view),
   );
 }

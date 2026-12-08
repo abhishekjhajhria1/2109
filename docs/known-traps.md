@@ -2061,13 +2061,15 @@ the C boundary reports failure differently and the Dart side raises a real
 ---
 
 ### `pushSheet` hands the shell a widget with no ground under it
-**Looks like:** `showSheet` and `pushSheet` are two names for one thing, so a
+**Looks like:** `showGrown` and `pushSheet` are two names for one thing, so a
 screen handed to either gets the same chrome around it.
-**Actually:** `showSheet` wraps its child in `Sheet` — scrim, panel, handle, a
-spoken way out. **`pushSheet` wraps it in nothing.** The shell draws what it is
-given at `Positioned.fill`, directly over the live destination. Two screens are
-pushed that way, `Review` and `Curious`, and each therefore owes two things
-nothing else in the app owes: an opaque ground, and a drawn way out.
+**Actually:** `showGrown` wraps its child in `Grown` — scrim, panel, grip, a
+spoken way out (`showSheet` and its `Sheet` did the same until they were
+deleted in M6). **`pushSheet` wraps it in nothing.** The shell draws what it
+is given at `Positioned.fill`, directly over the live destination. What is
+pushed that way - `Review`, and a `Room` (Settings, the Atlas, Curious since
+M6) - therefore owes two things nothing else in the app owes: an opaque
+ground, and a drawn way out. A `Room` brings both; Review paints its own.
 
 Curious owed both and had neither. It returned a bare `CustomScrollView`, so
 Today showed straight through it — two full screens of text on top of one
@@ -2078,13 +2080,13 @@ be edge-swiped either.
 **If you change it:** nothing catches this. The analyzer was clean, 173 widget
 tests passed and the camera shoots every screen *standing on its own*, where
 there is nothing behind it to show through. Found by opening the app.
-**See:** `app/test/modes_test.dart`, which asserts both for both modes.
+**See:** `app/test/modes_test.dart`, which asserts both for Curious's room.
 
 ### `dismissTop` starts a sheet leaving; it does not remove it
 **Looks like:** `ShellScope.dismissTop()` removes the top sheet, so a sheet
 that has finished its own close animation can call it to get off the stack.
-**Actually:** since 5 Dec 2026 (R0) a `Sheet` or `Room` hands the shell a
-`SheetHandle`, and `dismissTop` - from system back or any button - asks that
+**Actually:** since 5 Dec 2026 (R0) a sheet (`Grown`) or a `Room` hands the
+shell a `SheetHandle`, and `dismissTop` - from system back or any button - asks that
 sheet to **animate out**. The sheet then removes **itself** through
 `ShellScope.removeSheet(context)`, by identity. A dozen sheets close and open
 the next in one tap (`dismissTop` then `showNote`), so by the time the first
@@ -2095,7 +2097,7 @@ its own close again and never leave.
 still removed at once, as before. Give a new kind of sheet a handle, and end
 its leaving with `removeSheet`.
 **See:** `app/test/shell_test.dart` ("closing one sheet and opening the next
-keeps the next"); `app/lib/shell/sheet.dart` `_pop`.
+keeps the next"); `app/lib/shell/grow.dart` `_pop`.
 
 ### A hidden destination shows what it showed when it was last on screen
 **Looks like:** a destination behind the current one is out of date after a
@@ -3430,15 +3432,30 @@ the next sheet* fails.
 **See:** ADR-0198, `shell/grow.dart` (`handOff`), `shell/shell.dart`
 (`ShellScope.window`).
 
+### A grown sheet's paper is a clip, and the clip is not laid out with the panel
+**Looks like:** the grown sheet's panel grows or shrinks with its content, so
+its paper does too.
+**Actually:** the paper is drawn under a `ClipPath` that fills the window and
+is shaped to the panel, and a clip that fills the window is never laid out
+again when only the panel inside it changes. Until M6 a panel that grew -
+the concept trail standing to its full height at its first step, a list that
+gained a row - was cut off at its old edge, and a tap on what grew fell
+through to the scrim and **closed the sheet**; one that shrank left paper
+standing where nothing was. The panel now sits in a `SizeChangedLayoutNotifier`
+and every change of its height reclips (`_resized` in `shell/grow.dart`).
+**If you change it:** `grow_test.dart`'s "the paper follows a panel that
+grows" fails; it was checked failing with the reclip turned off.
+**See:** `app/lib/shell/grow.dart` (`_GrowClip`, `_resized`).
+
 ### A grown sheet two panes wide has no grip and does not grow
 **Looks like:** the grown sheet's growing, its grip and its drag-to-close
 are missing on a tablet.
 **Actually:** two panes wide it is the pane (ADR-0101, I-76): drawn beside
 the list with no scrim, fading in rather than growing out of the row, and
 closed by its *Close* - a drag across a pane beside a list is a scroll, not
-a dismissal. `_asPane` in `shell/grow.dart` copies the old sheet's pane
-(`shell/sheet.dart`), including claiming the region so a second row
-replaces the first.
+a dismissal. `_asPane` in `shell/grow.dart` copied the old sheet's pane
+(`shell/sheet.dart`, deleted in M6), including claiming the region so a
+second row replaces the first.
 **If you change it:** `panes_test.dart`'s grown-sheet tests fail.
 **See:** ADR-0198 §3, ADR-0101.
 

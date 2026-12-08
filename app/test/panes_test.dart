@@ -16,7 +16,6 @@ import 'package:constellation/design/zone.dart';
 import 'package:constellation/shell/bar.dart';
 import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -332,11 +331,19 @@ class _List extends StatelessWidget {
           const SizedBox(height: 60),
           row(
             'row one',
-            () => showSheet(context, (_) => const Text('detail of row one')),
+            () => showGrown(
+              context,
+              title: 'A sheet',
+              body: (_) => const Text('detail of row one'),
+            ),
           ),
           row(
             'row two',
-            () => showSheet(context, (_) => const Text('detail of row two')),
+            () => showGrown(
+              context,
+              title: 'A sheet',
+              body: (_) => const Text('detail of row two'),
+            ),
           ),
           for (final String n in <String>['one', 'two'])
             Builder(

@@ -18,8 +18,7 @@
 /// back into where it came from, measured again on the way out; if that is
 /// gone (the row it came from was ticked away) it leaves downward. A drag
 /// down follows the finger, the body handing over to the sheet at its top
-/// as the old sheets do ([SheetBody]), and a release goes where the flick
-/// was going.
+/// ([SheetBody]), and a release goes where the flick was going.
 ///
 /// It paints its own ground and closes through `removeSheet`, never
 /// `dismissTop` (both are in `docs/known-traps.md`). Under Reduce Motion it
@@ -40,12 +39,16 @@
 /// - **a [foot]** holds what must stay in reach - a form's *Save* - under the
 ///   scroll and above the keyboard.
 ///
-/// The old `Sheet` stays for the sheets M4 converts.
+/// Since M6 it is the only sheet: the old `Sheet` went with its last caller,
+/// the concept trail, which taught this one two things - a title that
+/// follows the page ([Grown.retitle]) and a scroll that can stand at the
+/// full height ([SheetScroll.tall]).
 library;
 
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/physics.dart' show SpringSimulation;
 import 'package:flutter/widgets.dart';
 
@@ -53,7 +56,6 @@ import '../design/motion.dart' show reduced;
 import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
-import 'sheet.dart' show SheetBody;
 import 'shell.dart';
 
 /// Opens [body] in a sheet grown from [origin], the tapped thing's own
@@ -110,11 +112,15 @@ class GrownScope extends InheritedWidget {
     super.key,
     required this.close,
     required this.origin,
+    required this.retitle,
     required super.child,
   });
 
   /// Shrinks the sheet back into where it came from, then runs [then].
   final void Function({VoidCallback? then}) close;
+
+  /// Gives the sheet a new title - see [Grown.retitle].
+  final ValueChanged<String> retitle;
 
   /// What was tapped to open it: it outlives the sheet, so a sheet that
   /// hands off to another opens that one from here ([Grown.handOff]).
@@ -162,6 +168,15 @@ class Grown extends StatefulWidget {
   /// the sheet has gone home, so what it changed lands in view.
   static void close(BuildContext context, {VoidCallback? then}) =>
       GrownScope.maybeOf(context)?.close(then: then);
+
+  /// Gives the grown sheet [context] is inside the title [title].
+  ///
+  /// For a sheet whose page changes under one title bar - the concept trail,
+  /// stepping from one concept to the next in the same panel (ADR-0088) - so
+  /// the bar names the page shown, not the one it opened on. Called from an
+  /// event, never from a build. Standing alone, it does nothing.
+  static void retitle(BuildContext context, String title) =>
+      context.getInheritedWidgetOfExactType<GrownScope>()?.retitle(title);
 
   /// Swaps this sheet for the one [open] shows: this one goes home, then
   /// [open] runs from what was tapped to open it - this sheet's context is
@@ -217,6 +232,16 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
 
   final GlobalKey _layer = GlobalKey();
   final GlobalKey _panel = GlobalKey();
+
+  /// The title in the bar: [Grown.title], until [Grown.retitle] says another.
+  late final ValueNotifier<String> _title = ValueNotifier<String>(widget.title);
+
+  /// Ticks whenever the panel's height changes, so the clip - which is the
+  /// paper's edge - follows it. **The clip is not laid out with the panel**:
+  /// it fills the window, so a panel that grew (the concept trail standing
+  /// to its full height) or shrank (a row ticked away) kept its old edge,
+  /// cutting off what grew and leaving paper where nothing was.
+  final ValueNotifier<int> _resized = ValueNotifier<int>(0);
 
   /// Where the sheet came from, in window coordinates; re-measured on close.
   Rect? _from;
@@ -306,8 +331,12 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
     _t.dispose();
     _drop.dispose();
     _fade.dispose();
+    _title.dispose();
+    _resized.dispose();
     super.dispose();
   }
+
+  void _retitle(String title) => _title.value = title;
 
   /// The panel's height when last measured. Read in gesture handlers and
   /// after a frame, never during build, where a render box has no size yet.
@@ -506,35 +535,48 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: 560, maxHeight: maxH),
-          child: KeyedSubtree(
-            key: _panel,
-            child: GrownScope(
-              close: _close,
-              origin: widget.origin,
-              child: IgnorePointer(
-                ignoring: _closing,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    _Grab(onDrag: _move, onRelease: _release, onClose: _close),
-                    _Head(
-                      title: widget.title,
-                      gutter: gutter,
-                      onClose: _close,
-                      onDrag: _move,
-                      onRelease: _release,
+          child: NotificationListener<SizeChangedLayoutNotification>(
+            onNotification: (SizeChangedLayoutNotification _) {
+              _resized.value++;
+              return true;
+            },
+            child: SizeChangedLayoutNotifier(
+              child: KeyedSubtree(
+                key: _panel,
+                child: GrownScope(
+                  close: _close,
+                  origin: widget.origin,
+                  retitle: _retitle,
+                  child: IgnorePointer(
+                    ignoring: _closing,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _Grab(
+                          onDrag: _move,
+                          onRelease: _release,
+                          onClose: _close,
+                        ),
+                        _Head(
+                          title: _title,
+                          gutter: gutter,
+                          onClose: _close,
+                          onDrag: _move,
+                          onRelease: _release,
+                        ),
+                        Flexible(
+                          child: _GrownLayout(
+                            gutter: gutter,
+                            bottom: safe,
+                            physics: _body,
+                            pane: false,
+                            child: Builder(builder: _page),
+                          ),
+                        ),
+                      ],
                     ),
-                    Flexible(
-                      child: _GrownLayout(
-                        gutter: gutter,
-                        bottom: safe,
-                        physics: _body,
-                        pane: false,
-                        child: Builder(builder: _page),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -592,6 +634,7 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                     child: ClipPath(
                       key: _layer,
                       clipper: _GrowClip(
+                        reclip: _resized,
                         t: t,
                         from: _from,
                         fromRadius: widget.radius,
@@ -681,13 +724,14 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
                     child: GrownScope(
                       close: _close,
                       origin: widget.origin,
+                      retitle: _retitle,
                       child: IgnorePointer(
                         ignoring: _closing,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
                             _Head(
-                              title: widget.title,
+                              title: _title,
                               gutter: gutter,
                               onClose: _close,
                             ),
@@ -719,12 +763,13 @@ class _GrownState extends State<Grown> with TickerProviderStateMixin {
 /// panel's own, corners from the thing's to the sheet's.
 class _GrowClip extends CustomClipper<Path> {
   _GrowClip({
+    required Listenable reclip,
     required this.t,
     required this.from,
     required this.fromRadius,
     required this.layer,
     required this.panel,
-  });
+  }) : super(reclip: reclip);
 
   final double t;
   final Rect? from;
@@ -830,7 +875,8 @@ class _Head extends StatelessWidget {
     this.onRelease,
   });
 
-  final String title;
+  /// The sheet's title, which a trail of pages changes ([Grown.retitle]).
+  final ValueListenable<String> title;
   final double gutter;
   final VoidCallback onClose;
 
@@ -861,9 +907,13 @@ class _Head extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text(
-                    title,
-                    style: PaperType.sheet.copyWith(color: p.ink),
+                  child: ValueListenableBuilder<String>(
+                    valueListenable: title,
+                    builder: (BuildContext context, String said, Widget? _) =>
+                        Text(
+                          said,
+                          style: PaperType.sheet.copyWith(color: p.ink),
+                        ),
                   ),
                 ),
               ),
@@ -917,7 +967,13 @@ class _GrownLayout extends InheritedWidget {
 ///
 /// Standing alone - a test, the camera - it is only its child.
 class SheetScroll extends StatelessWidget {
-  const SheetScroll({super.key, required this.child, this.footed = false});
+  const SheetScroll({
+    super.key,
+    required this.child,
+    this.footed = false,
+    this.controller,
+    this.tall = false,
+  });
 
   final Widget child;
 
@@ -925,13 +981,29 @@ class SheetScroll extends StatelessWidget {
   /// bar: the foot keeps it.
   final bool footed;
 
+  /// The scroll, for a page that swaps what it shows and puts each one back
+  /// where the reader left it - the concept trail.
+  final ScrollController? controller;
+
+  /// Stand at the sheet's full height rather than hugging the content. The
+  /// concept trail turns it on at its first step, so the panel's top edge
+  /// moves once and not with every page after.
+  final bool tall;
+
+  /// The grown sheet's gutter around [context], or the paper's own outside
+  /// one - for what a [Grown.page] draws above its scroll, such as the
+  /// concept trail's road back, which lines up with the text below it.
+  static double gutterOf(BuildContext context) =>
+      _GrownLayout.of(context)?.gutter ?? PaperSpace.gutter;
+
   @override
   Widget build(BuildContext context) {
     final _GrownLayout? layout = _GrownLayout.of(context);
     if (layout == null) return child;
     return Flexible(
-      fit: layout.pane ? FlexFit.tight : FlexFit.loose,
+      fit: layout.pane || tall ? FlexFit.tight : FlexFit.loose,
       child: SingleChildScrollView(
+        controller: controller,
         physics: layout.physics,
         padding: EdgeInsets.fromLTRB(
           layout.gutter,
@@ -977,5 +1049,75 @@ class SheetFoot extends StatelessWidget {
         child: child,
       ),
     );
+  }
+}
+
+/// The body's scroll, with one drag shared between it and the sheet.
+///
+/// **Physics, because that is where a drag's every point passes.** A
+/// `GestureDetector` beside the scroll view would fight it for the same
+/// finger; this sits inside it and decides, point by point, how much of the
+/// finger's travel is the body's. While the sheet is lowered, or the body is
+/// at its top and the finger moves down, the travel is the sheet's and the
+/// body does not move. Released while lowered, the fling is the sheet's too.
+///
+/// Always scrollable, so a short body that does not scroll still carries the
+/// pull - otherwise only the handle could take a short sheet away.
+class SheetBody extends BouncingScrollPhysics {
+  const SheetBody({
+    required this.lowered,
+    required this.pulling,
+    required this.pull,
+    required this.release,
+    super.parent,
+  });
+
+  /// Whether the sheet is anywhere but at rest.
+  final bool Function() lowered;
+
+  /// Whether this drag has moved the sheet - see `_GrownState._pulling`.
+  final bool Function() pulling;
+
+  /// Hands the sheet a piece of the drag; returns what the body keeps.
+  final double Function(double offset) pull;
+
+  /// Hands the sheet the release, downward positive.
+  final void Function(double velocity) release;
+
+  @override
+  SheetBody applyTo(ScrollPhysics? ancestor) => SheetBody(
+    lowered: lowered,
+    pulling: pulling,
+    pull: pull,
+    release: release,
+    parent: buildParent(
+      const AlwaysScrollableScrollPhysics().applyTo(ancestor),
+    ),
+  );
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    // `offset` > 0 is the finger moving down, toward the top of the body.
+    final bool atTop = position.pixels <= position.minScrollExtent;
+    if (lowered() || (atTop && offset > 0)) {
+      final double kept = pull(offset);
+      if (kept == 0) return 0;
+      return super.applyPhysicsToUserOffset(position, kept);
+    }
+    return super.applyPhysicsToUserOffset(position, offset);
+  }
+
+  @override
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
+    if (pulling()) {
+      // A scroll's velocity is positive towards the end of the body, which is
+      // the finger moving up: the sheet's downward velocity is its negative.
+      release(-velocity);
+      return null;
+    }
+    return super.createBallisticSimulation(position, velocity);
   }
 }

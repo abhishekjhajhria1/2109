@@ -50,12 +50,12 @@ void main() {
     await walk.tap('Ask');
     await walk.write('review');
     await walk.tap('Review');
-    expect(find.text('01/10'), findsOneWidget);
+    expect(find.text('10 left'), findsOneWidget);
     await walk.tap('Show answer');
     await walk.tap('Good');
-    expect(find.text('02/10'), findsOneWidget, reason: 'the next card');
+    expect(find.text('9 left'), findsOneWidget, reason: 'the next card');
     await walk.back();
-    expect(find.text('01/10'), findsNothing, reason: 'review closed');
+    expect(find.text('9 left'), findsNothing, reason: 'review closed');
     expect(find.text('Start'), findsWidgets, reason: 'Today again');
   }, skip: !hostCore);
 

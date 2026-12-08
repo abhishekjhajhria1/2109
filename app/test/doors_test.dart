@@ -149,7 +149,7 @@ void main() {
     await _type(tester, 'rules');
     expect(find.text('Go to'), findsOneWidget);
     expect(find.text('Your rules'), findsOneWidget);
-    expect(find.text('Your rhythm'), findsOneWidget);
+    expect(find.text('Your days'), findsOneWidget);
   });
 
   testWidgets('a question names no place, and nothing crowds it', (
@@ -211,9 +211,9 @@ void main() {
   test("what was cut is one of Settings' rows, after the doors", () {
     final List<Door> rules = doorsFound(_view(), _none, 'rules');
     expect(rules.first.name, 'Your rules');
-    expect(rules.first.room, 'Your rhythm');
+    expect(rules.first.room, 'Your days');
     final List<Door> privacy = doorsFound(_view(), _none, 'privacy');
-    expect(privacy.first.name, 'Signals and privacy');
+    expect(privacy.first.name, 'Privacy');
     expect(privacy.first.room, 'Settings');
     expect(_names('study mode').first, 'Study mode');
     expect(_names('your own ai').first, 'Your own AI');
@@ -233,12 +233,14 @@ void main() {
     expect(_names('look back').first, 'Look back');
   });
 
-  test("the assistant's room is offered by the name the reader gave it", () {
+  test("the assistant's room is found by the name the reader gave it", () {
+    // The room is called Assistant since Settings' five rooms (M6); the
+    // name the reader gave still finds it.
     final CoreView named = _view(ward: WardView.parse('{"name":"Jarvis"}'));
     List<Door> found(String q) => doorsFound(named, _none, q);
-    expect(found('jarvis').first.name, 'Jarvis');
+    expect(found('jarvis').first.name, 'Assistant');
     expect(found('jarvis').first.room, 'Settings');
-    expect(found('your assistant').first.name, 'Jarvis');
-    expect(found('morning brief').first.room, 'Jarvis');
+    expect(found('your assistant').first.name, 'Assistant');
+    expect(found('morning brief').first.room, 'Assistant');
   });
 }
