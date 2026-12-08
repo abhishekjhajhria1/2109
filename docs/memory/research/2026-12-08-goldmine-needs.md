@@ -23,6 +23,10 @@ How to read it:
 
 ## 0. Summary: the eight new features, ranked
 
+> **Correction, 8 Dec 2026:** item 6 had already been answered. On 2 Nov
+> 2026 the owner said *"The Tele-MANAS helpline row. we dont need this leave
+> it"* (`q-wellbeing-floor`). It stays here as research, not as a plan item.
+
 | # | Who | What | Main evidence | Size |
 |---|---|---|---|---|
 | 1 | Office workers, managers | **Focus time at work**: the biggest gap inside work hours held for one named piece of work, with Study mode's quiet phone | 68% lack uninterrupted focus time; one interruption every 2 minutes | Small |
