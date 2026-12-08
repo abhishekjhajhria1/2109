@@ -3511,3 +3511,44 @@ is there, unchanged, when it closes. `GrownScope.origin` is what
 from the closing sheet's context: that context is unmounted by the time
 the next sheet measures it. `lists_test.dart` drives both.
 **See:** ADR-0198 §2, `shell/grow.dart` (`Grown.handOff`).
+
+### The screen's answers are not current the moment `act` returns
+**Looks like:** a test writes with `host.act(...)` and reads `host.view`
+straight after, and the write is there - so code does the same.
+**Actually:** only under `flutter test`. On a phone the refresh after a
+write is read on the core's own isolate (ADR-0199) and arrives a refresh
+later - about 35 ms on the build machine for a year of ops. A screen that
+writes and then reads `view` in the same handler sees the answers from
+before the write. Read what you need **before** writing (as `look_back.dart`
+and `_heard` do), or let the rebuild that follows the refresh draw it.
+**If you change it:** do not make the refresh synchronous again to fix one
+screen; draw that screen's pending state instead. `worker_test.dart`
+drives the real isolate; widget tests never will.
+**See:** ADR-0199, `core/view.dart` (`_reread`, `_rereadAway`).
+
+### A handle is freed through `_retire`, never `close()`
+**Looks like:** `_reopen` and `dispose` hand the old handle to `_retire`
+instead of closing it, and sometimes it outlives the host.
+**Actually:** a refresh read on the core's isolate is fifty-odd calls. The
+library's gate keeps out one call at a time, not a whole refresh, so a
+handle freed between two of them would be read after it was gone. `_retire`
+frees it at once when no read is in flight, else when the read comes back
+(`_retired`). The same goes for ending the isolate.
+**If you change it:** never call `brain.close()` on the host's handle
+directly. A new FFI entry point that takes a handle must enter the gate
+(`crates/ffi/tests/gate.rs` fails otherwise).
+**See:** ADR-0199 §6, I-91.
+
+### `cargo test --workspace` fills a cloud session's disk
+**Looks like:** the suite fails to link with *No space left on device*, or
+`could not compile` for a test nobody touched.
+**Actually:** a cloud session's disk is a fixed allowance, and the debug
+test binaries carry full debug info: `target/debug` reached 9.6 GB on
+8 Dec 2026, on top of the Android and WASM builds. Build the tests without
+it - `CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --workspace`
+came to 1.1 GB and ran all 1,591 tests. `target/debug`, `app/build` and the
+per-target Android directories are all rebuildable; the `.so` files that
+matter are the copies in `jniLibs/`.
+**If you change it:** nothing in the repo depends on debug info in the test
+binaries; a backtrace still names the test.
+**See:** the `ship-check` skill.

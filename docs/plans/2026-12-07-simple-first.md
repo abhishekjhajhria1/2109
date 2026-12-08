@@ -60,7 +60,7 @@
 | | **Review.** | |
 | **M7** | **A 30-second day one**, drawn first for a yes. It ends on the four setups and says, in three lines, what Saekhi does. | scene, sky, Newsreader/Geist with `type.dart` and the font files, the old motion tokens; `hue_fence_test`'s allow-list is emptied and asserted empty |
 | | **Atlas.** | |
-| **M8** | **Widgets: Now, Today, Review, + Ask.** ADR-0199 and ADR-0200. **Review's privacy rule is asked before it is built** (below). | The Landscape/Sky widget (Android and Swift); `glance.dart`'s Dart-chosen "next" (a rule-3 breach) |
+| **M8** | **Widgets: Now, Today, Review, + Ask.** Two ADRs of their own, numbered when written (0199 went to the core's isolate on 8 Dec). **Review's privacy rule is asked before it is built** (below). | The Landscape/Sky widget (Android and Swift); `glance.dart`'s Dart-chosen "next" (a rule-3 breach) |
 | **M9** | **Widgets: Due, Get back to, This week, Counters (water, spent, practice).** The same names on iPhone. | `CalendarGlance`'s separate copy, now one core answer |
 
 If a Play-test date comes up, M8 and M9 can move to just after M2: they touch no screens.
@@ -126,7 +126,7 @@ Approved by the owner on 7 Dec 2026 (the M3 plan). 23 sheets, about 4,700 lines:
 - **Goldens:** "Just the day" must match the current Today pixel for pixel; the four setups; Edit Today.
 - **New invariant:** Dart never decides whether a section is present.
 
-## Widgets (M8 and M9): ADR-0199 and ADR-0200
+## Widgets (M8 and M9): two ADRs, numbered when written
 **Data:**
 - A new `crates/core/src/home.rs` and wire `home_with(session, now, offset, phone)` build every widget's slice from the same `Plan`, `calendar.rs` and the due cards. It has a C export and a WASM twin.
 - Dart passes the JSON through whole (`Glance.home`, as `Glance.calendar` does today), and each Kotlin provider draws its own slice.
@@ -149,7 +149,7 @@ Approved by the owner on 7 Dec 2026 (the M3 plan). 23 sheets, about 4,700 lines:
 - **This week:** replaces Your days.
 - **Counters:** the core precomputes the next lines, so Kotlin never writes a word.
 
-**ADR-0200, Review:** `glance.dart:17` says no card text goes to the home screen. This is proposed to the founder before M8 is built. The proposal:
+**The Review ADR:** `glance.dart:17` says no card text goes to the home screen. This is proposed to the founder before M8 is built. The proposal:
 - the card is hidden until tapped;
 - home screen only, never the lock screen (`not_keyguard`);
 - it folds away after 30 s;

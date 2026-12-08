@@ -24,7 +24,9 @@
 //! **2. Null means failure.** Every function returning a pointer returns null
 //! on failure, and [`brain_last_error`] then returns why. The error is stored
 //! on the handle, not in a thread-local, so two threads with two handles cannot
-//! overwrite each other's explanation.
+//! overwrite each other's explanation - and, since ADR-0199, it is kept per
+//! thread on that handle, so a refresh read on a second thread cannot clear
+//! the reason a tap on the first one failed before the tap asks for it.
 //!
 //! **3. Every pointer argument is checked.** Passing null anywhere returns a
 //! failure rather than dereferencing it. A crash in someone's app that traces
@@ -67,9 +69,13 @@
 //!
 //! # Threading
 //!
-//! A `Brain` is not `Sync` and this library does no locking. One handle per
-//! thread, or the caller serialises access. Two handles over the same stored
-//! log is fine - that is just two replays of the same ops.
+//! **Any thread may call, one call at a time** (ADR-0199). Every entry point
+//! that touches a handle enters one process-wide gate ([`gate`]) before it
+//! makes a reference from the pointer, and leaves it when it returns, so the
+//! phone can read its refresh on a second isolate while taps write from the
+//! platform thread. The gate is held for one call, never across calls, and
+//! nothing here holds it while waiting on anything else. Two handles over the
+//! same stored log is still fine - that is just two replays of the same ops.
 
 // **Nothing below may panic on data.** The phone libraries unwind (the
 // `mobile` profile, ADR-0084), so a panic here is caught and poisons its
@@ -90,12 +96,14 @@
     )
 )]
 
+mod gate;
 pub mod meter;
 
 use brain_core::session::Session;
 use brain_store::FileLog;
 use std::ffi::{c_char, CStr, CString};
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::thread::{self, ThreadId};
 
 /// An opaque handle. Create with [`brain_new`], destroy with [`brain_free`].
 ///
@@ -103,7 +111,13 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 /// is obviously tied to the thing that produced it.
 pub struct Brain {
     session: Session,
-    last_error: Option<String>,
+    /// Why the last call on each thread failed (ADR-0199); a thread whose
+    /// last call succeeded has no entry. A handle is reached from two threads
+    /// now, and one shared slot would let a refresh's success on one clear a
+    /// tap's failure on the other in the moment between the tap's null and
+    /// its `brain_last_error`. One entry per thread that has called, so two
+    /// or three at most.
+    last_error: Vec<(ThreadId, String)>,
     /// Where ops are persisted, if this handle was opened rather than created.
     ///
     /// `None` means everything lives in memory and dies with the handle, which
@@ -130,6 +144,25 @@ const POISONED: &str = "an earlier call on this handle panicked, or failed after
                         no longer be trusted; open a new handle, which replays the log";
 
 impl Brain {
+    /// Records why this thread's call failed.
+    fn say(&mut self, why: String) {
+        let me = thread::current().id();
+        self.last_error.retain(|(who, _)| *who != me);
+        self.last_error.push((me, why));
+    }
+
+    /// Clears this thread's reason, as a call that is about to run does.
+    fn unsay(&mut self) {
+        let me = thread::current().id();
+        self.last_error.retain(|(who, _)| *who != me);
+    }
+
+    /// Why this thread's last call failed, if it did.
+    fn said(&self) -> Option<&str> {
+        let me = thread::current().id();
+        self.last_error.iter().find(|(who, _)| *who == me).map(|(_, why)| why.as_str())
+    }
+
     /// Mirrors ops the session has already committed into the file.
     ///
     /// The session mints the positions; the store only records them. Doing it
@@ -197,11 +230,11 @@ impl Brain {
         if self.poisoned || self.session.op_count() == held {
             // Nothing went in, or `persist` already stopped the handle and
             // said why in its own words.
-            self.last_error = Some(why);
+            self.say(why);
             return;
         }
         self.poison();
-        self.last_error = Some(format!(
+        self.say(format!(
             "{why}; this call had already taken ops into memory, so nothing more will be done \
              on this handle - open a new one, which replays the log"
         ));
@@ -243,15 +276,17 @@ unsafe fn answering(
     what: &str,
     work: impl FnOnce(&mut Brain) -> Result<String, String>,
 ) -> *mut c_char {
+    // Before the pointer becomes a reference, never after (ADR-0199).
+    let _inside = gate::enter();
     let Some(brain) = handle.as_mut() else {
         return std::ptr::null_mut();
     };
 
     if brain.poisoned {
-        brain.last_error = Some(POISONED.to_owned());
+        brain.say(POISONED.to_owned());
         return std::ptr::null_mut();
     }
-    brain.last_error = None;
+    brain.unsay();
 
     let held = brain.session.op_count();
     let started = meter::start();
@@ -265,8 +300,7 @@ unsafe fn answering(
         }
         Err(_) => {
             brain.poison();
-            brain.last_error =
-                Some(format!("{what} panicked; this is a bug in the core, not in the caller"));
+            brain.say(format!("{what} panicked; this is a bug in the core, not in the caller"));
             std::ptr::null_mut()
         }
     }
@@ -282,7 +316,7 @@ unsafe fn answering(
 pub extern "C" fn brain_new() -> *mut Brain {
     match catch_unwind(|| Brain {
         session: Session::new(),
-        last_error: None,
+        last_error: Vec::new(),
         store: None,
         poisoned: false,
         meter: meter::Meter::default(),
@@ -335,7 +369,13 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
         // is the first row of the meter.
         let mut meter = meter::Meter::default();
         meter.note("open", &started);
-        Ok(Brain { session, last_error: None, store: Some(store), poisoned: false, meter })
+        Ok(Brain {
+            session,
+            last_error: Vec::new(),
+            store: Some(store),
+            poisoned: false,
+            meter,
+        })
     });
 
     match built {
@@ -362,6 +402,7 @@ pub unsafe extern "C" fn brain_open(path: *const c_char) -> *mut Brain {
 /// `handle` must be null or live.
 #[no_mangle]
 pub unsafe extern "C" fn brain_recovered(handle: *mut Brain) -> u64 {
+    let _inside = gate::enter();
     match handle.as_ref() {
         Some(brain) => match &brain.store {
             Some(store) => store.recovered().map(|it| it.bytes).unwrap_or(0),
@@ -378,6 +419,10 @@ pub unsafe extern "C" fn brain_recovered(handle: *mut Brain) -> u64 {
 /// Freeing twice is undefined behaviour, as it is for any C allocator.
 #[no_mangle]
 pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
+    // A free waits for a call in flight on another thread, so the handle is
+    // never dropped under it (ADR-0199). The caller still must not call
+    // again with a freed pointer: the gate orders calls, it cannot revive one.
+    let _inside = gate::enter();
     if !handle.is_null() {
         drop(Box::from_raw(handle));
     }
@@ -395,22 +440,25 @@ pub unsafe extern "C" fn brain_free(handle: *mut Brain) {
 /// `handle` must be null or live.
 #[no_mangle]
 pub unsafe extern "C" fn brain_poisoned(handle: *mut Brain) -> bool {
+    let _inside = gate::enter();
     handle.as_ref().is_some_and(|brain| brain.poisoned)
 }
 
-/// Why the last call on this handle returned null, or null if it succeeded.
+/// Why the last call on this handle **from this thread** returned null, or
+/// null if it succeeded (ADR-0199).
 ///
 /// # Safety
 /// `handle` must be null or a live pointer from [`brain_new`]. The returned
 /// string is owned by the caller and must be freed with [`brain_string_free`].
 #[no_mangle]
 pub unsafe extern "C" fn brain_last_error(handle: *mut Brain) -> *mut c_char {
+    let _inside = gate::enter();
     let Some(brain) = handle.as_ref() else {
         return std::ptr::null_mut();
     };
 
-    match &brain.last_error {
-        Some(why) => hand_over(why.clone()),
+    match brain.said() {
+        Some(why) => hand_over(why.to_owned()),
         None => std::ptr::null_mut(),
     }
 }
@@ -425,6 +473,7 @@ pub unsafe extern "C" fn brain_last_error(handle: *mut Brain) -> *mut c_char {
 /// the caller and must be freed with [`brain_string_free`].
 #[no_mangle]
 pub unsafe extern "C" fn brain_costs(handle: *mut Brain) -> *mut c_char {
+    let _inside = gate::enter();
     match handle.as_ref() {
         Some(brain) => hand_over(brain.meter.json()),
         None => std::ptr::null_mut(),
@@ -437,6 +486,7 @@ pub unsafe extern "C" fn brain_costs(handle: *mut Brain) -> *mut c_char {
 /// `handle` must be null or a live pointer.
 #[no_mangle]
 pub unsafe extern "C" fn brain_costs_reset(handle: *mut Brain) {
+    let _inside = gate::enter();
     if let Some(brain) = handle.as_mut() {
         brain.meter.reset();
     }
@@ -481,17 +531,18 @@ pub unsafe extern "C" fn brain_load(
     stored_version: u32,
     ops_json: *const c_char,
 ) -> i64 {
+    let _inside = gate::enter();
     let Some(brain) = handle.as_mut() else {
         return -1;
     };
     if brain.poisoned {
-        brain.last_error = Some(POISONED.to_owned());
+        brain.say(POISONED.to_owned());
         return -1;
     }
-    brain.last_error = None;
+    brain.unsay();
 
     let Some(ops) = borrow(ops_json) else {
-        brain.last_error = Some("ops_json was null or not valid UTF-8".to_owned());
+        brain.say("ops_json was null or not valid UTF-8".to_owned());
         return -1;
     };
 
@@ -506,7 +557,7 @@ pub unsafe extern "C" fn brain_load(
         }
         Err(_) => {
             brain.poison();
-            brain.last_error = Some("load panicked; this is a bug in the core".to_owned());
+            brain.say("load panicked; this is a bug in the core".to_owned());
             -1
         }
     }
@@ -2847,6 +2898,7 @@ pub unsafe extern "C" fn brain_routine_set_op(
 /// `handle` must be null or live.
 #[no_mangle]
 pub unsafe extern "C" fn brain_may_watch(handle: *mut Brain) -> bool {
+    let _inside = gate::enter();
     match handle.as_ref() {
         Some(brain) if !brain.poisoned => brain_wire::may_watch(&brain.session),
         _ => false,
@@ -2863,6 +2915,7 @@ pub unsafe extern "C" fn brain_may_watch(handle: *mut Brain) -> bool {
 /// `handle` must be null or live.
 #[no_mangle]
 pub unsafe extern "C" fn brain_may_observe(handle: *mut Brain) -> bool {
+    let _inside = gate::enter();
     match handle.as_ref() {
         Some(brain) if !brain.poisoned => brain_wire::may_observe(&brain.session),
         _ => false,
@@ -3198,6 +3251,7 @@ pub unsafe extern "C" fn brain_review_left_op(
 /// `handle` must be null or live.
 #[no_mangle]
 pub unsafe extern "C" fn brain_op_count(handle: *mut Brain) -> i64 {
+    let _inside = gate::enter();
     match handle.as_ref() {
         Some(brain) if !brain.poisoned => brain_wire::op_count(&brain.session) as i64,
         _ => -1,
@@ -5136,6 +5190,64 @@ mod tests {
             assert!(brain_import(brain, std::ptr::null()).is_null());
 
             brain_free(brain);
+        }
+    }
+
+    /// A handle's address, carried to another thread the way a second Dart
+    /// isolate carries it (ADR-0199). The gate is what makes this sound.
+    #[derive(Clone, Copy)]
+    struct Shared(usize);
+    // SAFETY: the test only ever uses the pointer through entry points, every
+    // one of which enters the gate before touching it.
+    unsafe impl Send for Shared {}
+    impl Shared {
+        fn handle(self) -> *mut Brain {
+            self.0 as *mut Brain
+        }
+    }
+
+    #[test]
+    fn a_handle_read_on_one_thread_and_written_on_another_stays_whole() {
+        unsafe {
+            let brain = Shared(brain_new() as usize);
+            let reader = std::thread::spawn(move || {
+                let mut answers = 0;
+                for _ in 0..300 {
+                    let today = take(brain_today(brain.handle(), 9_000_000.0));
+                    assert!(today.is_some(), "a read beside a write still answers");
+                    answers += 1;
+                }
+                answers
+            });
+            for n in 1..=300 {
+                let committed = take(brain_append(brain.handle(), c(&capture(n)).as_ptr()));
+                assert!(committed.is_some(), "op {n} appends beside a reader");
+            }
+            assert_eq!(reader.join().expect("the reader finishes"), 300);
+            assert_eq!(brain_op_count(brain.handle()), 300, "every write is held once");
+            brain_free(brain.handle());
+        }
+    }
+
+    #[test]
+    fn a_success_on_one_thread_does_not_clear_a_failure_on_another() {
+        unsafe {
+            let brain = Shared(brain_new() as usize);
+            assert!(brain_append(brain.handle(), c("not an op").as_ptr()).is_null());
+            // Between the null and the question "why?", another thread's call
+            // succeeds - the moment a refresh on a second isolate lands.
+            std::thread::spawn(move || {
+                assert!(take(brain_today(brain.handle(), 9_000.0)).is_some());
+                assert!(
+                    brain_last_error(brain.handle()).is_null(),
+                    "the reader's own success leaves it nothing to explain"
+                );
+            })
+            .join()
+            .expect("the other thread finishes");
+            let why = take(brain_last_error(brain.handle())).expect("still says why");
+            assert!(why.contains("malformed op"), "got {why}");
+            brain_free(brain.handle());
         }
     }
 

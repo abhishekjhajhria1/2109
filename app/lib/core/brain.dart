@@ -22,9 +22,11 @@
 ///   the number the four buttons name, never an index. An off-by-one corrupts
 ///   every future interval without failing anything.
 ///
-/// Threading: a handle is not thread-safe and the library does no locking. One
-/// handle, used from the platform thread, which is where every call here is
-/// made.
+/// Threading (ADR-0199): a handle may be used from any isolate, one call at a
+/// time - the library's gate makes a call wait for one in flight on another
+/// thread. The UI isolate opens and frees the handle and makes every write;
+/// the refresh reads it from the core's own isolate through [Brain.borrow]
+/// (`core/worker.dart`), so the screen keeps drawing while the core answers.
 library;
 
 import 'dart:convert';
@@ -1033,10 +1035,23 @@ class BrainPoisoned extends BrainError {
 
 /// The core, open on a file.
 class Brain {
-  Brain._(this._lib, this._handle);
+  Brain._(this._lib, this._handle, {this.borrowed = false});
 
   final DynamicLibrary _lib;
   Pointer<Void> _handle;
+
+  /// Whether this is another isolate's handle, used here (ADR-0199). A
+  /// borrowed handle is never closed by the borrower: only the isolate that
+  /// opened it frees it, and only once no read is in flight.
+  final bool borrowed;
+
+  /// The handle's address, for another isolate to [borrow]. An address is
+  /// all that crosses: a `Pointer` cannot be sent between isolates.
+  int get address => _handle.address;
+
+  /// The handle at [address], opened by another isolate in this process.
+  static Brain borrow(int address) =>
+      Brain._(_load(), Pointer<Void>.fromAddress(address), borrowed: true);
 
   /// Opens a brain backed by [path], replaying whatever is already in it.
   ///
@@ -3857,7 +3872,7 @@ class Brain {
   }
 
   void close() {
-    if (_handle == nullptr) return;
+    if (_handle == nullptr || borrowed) return;
     _lib.lookupFunction<_FreeC, _FreeD>('brain_free')(_handle);
     _handle = nullptr;
   }

@@ -3043,6 +3043,17 @@ class _Speed extends StatelessWidget {
                     'slowest ${_ms(host.worstRefreshUs)}',
                 chevron: false,
               ),
+            // The part of it the screen waited for (ADR-0199): the rest is
+            // read on the core's own isolate while the screen keeps drawing.
+            if (host.refreshes > 0)
+              AppRow(
+                flat: true,
+                title: 'Of that, the screen waited',
+                subtitle:
+                    '${_ms(host.lastApplyUs)} · '
+                    'longest ${_ms(host.worstApplyUs)}',
+                chevron: false,
+              ),
             if (answers.isNotEmpty)
               AppRow(
                 flat: true,

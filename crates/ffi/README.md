@@ -26,6 +26,11 @@ Turning `brain-wire`'s functions into a C ABI, and nothing else.
    freed too.
 3. **Every pointer argument may be null** and returns a failure, never a crash.
 
+**Any thread may call, one call at a time** (ADR-0199). The app reads its
+refresh on a second isolate while writing on the first, so every entry point
+that takes a handle enters `src/gate.rs` before it makes a reference from the
+pointer. `brain_last_error` answers for the calling thread.
+
 `include/brain.h` states these where a caller will actually meet them.
 
 ## Layout
@@ -35,9 +40,20 @@ Turning `brain-wire`'s functions into a C ABI, and nothing else.
 | `src/lib.rs` | The boundary. Every function is one `brain_wire::` call plus pointer handling. |
 | — | `brain_open` also carries a `brain_store::FileLog` and writes through on every append. |
 | `include/brain.h` | Hand-written header. Where a Swift or Kotlin developer meets the rules. |
+| `src/gate.rs` | The gate: one call into a handle at a time from any thread, in turn, reentrant (ADR-0199). |
 | `tests/header.rs` | Fails if the header and the crate disagree about which functions exist. |
+| `tests/gate.rs` | Fails if an entry point that takes a handle does not enter the gate (I-91). |
 
 ## Traps
+
+- **A new entry point that takes a handle enters the gate first** -
+  `let _inside = gate::enter();` before `handle.as_mut()`, or go through
+  `answering`, which does. Without it the function compiles and passes every
+  single-threaded test, and is undefined behaviour on the phone, where two
+  isolates share the handle. `tests/gate.rs` catches it.
+- **The gate is held for one call, not a sequence.** A caller that frees a
+  handle must know no other thread is part-way through a run of calls on it;
+  the app's `CoreHost._retire` waits for the refresh in flight.
 
 - **`catch_unwind` does not save you in release.** The workspace sets
   `panic = "abort"`, so an aborting panic cannot be caught and a panic in the
