@@ -1071,6 +1071,20 @@ One subject the reader takes, with its credits, the attendance it needs and
 the percent aimed for. Classes marked and marks recorded belong to it. Not a
 Concept, not a Roadmap: a course is the college's unit, a concept is ours.
 
+**Exam date** (of a course) *(ADR-0201)*
+When a course's next exam begins, set by its own op (`CourseExamSet`), never
+on the `CourseSet` that states the rest of the course - four writers rewrite
+that whole, and each would clear a date it did not know. One at a time: after
+the midsem, the end sem's date replaces it. Not the **exam** of the companion
+(GMAT, GRE, CAT), which is chosen on Path and has concepts behind it.
+
+**Revision** *(ADR-0201)*
+A block of the day (`revise` on the wire) for a course whose exam is inside
+its window: 14 days, 21 for 4 credits or more, a week more when the target is
+far off. Practice questions in the last 7 days. Study, so Study mode and the
+reader's limits on study apply; nothing to press, because a session done is
+not recorded. Not **review**, which is cards due.
+
 **Later** *(ADR-0145)*
 A task's planned time moving later. Counted from `TaskSet`, never written as
 its own op. Three of them on one task bring the question "What's in the way?".

@@ -119,6 +119,10 @@ pub enum BlockKind {
     /// needs one (ADR-0172). It flows like study, at the time they usually
     /// practise when the record shows one.
     Practice,
+    /// Revision for a course's exam, on each day of its window (ADR-0201):
+    /// practice questions in the last week. Study, so Study mode offers
+    /// itself and the reader's limits on study apply.
+    Revise,
 }
 
 /// One block of the day.
@@ -155,7 +159,7 @@ impl Block {
     /// which is what Study mode is for (ADR-0128). Rest, tasks and breaks are
     /// not.
     pub fn studies(&self) -> bool {
-        matches!(self.kind, BlockKind::Review | BlockKind::Learn)
+        matches!(self.kind, BlockKind::Review | BlockKind::Learn | BlockKind::Revise)
     }
 
     /// Whether the reader's life put this block here - a class, the gym, a
@@ -179,6 +183,7 @@ impl Block {
             BlockKind::Task if from_note => Some("From a note"),
             BlockKind::Task => Some("To do"),
             BlockKind::Practice => Some("Your practice plan"),
+            BlockKind::Revise => Some("Your exam dates"),
             BlockKind::Rest | BlockKind::Break => None,
         }
     }
@@ -197,7 +202,9 @@ impl Block {
             BlockKind::Learn => self.concept.is_some(),
             BlockKind::Task => self.task.is_some(),
             BlockKind::Practice => self.skill.is_some(),
-            BlockKind::Rest
+            // Nothing to press yet: a session done is not recorded (ADR-0201).
+            BlockKind::Revise
+            | BlockKind::Rest
             | BlockKind::Break
             | BlockKind::Class
             | BlockKind::Exercise
@@ -408,6 +415,9 @@ pub struct Known<'a> {
     /// Skills whose week needs a session today (ADR-0172), most behind
     /// first.
     pub practice: Vec<crate::practice::Due>,
+    /// Courses whose exam needs a revision session today (ADR-0201),
+    /// nearest exam first.
+    pub revision: Vec<crate::revision::Due>,
     /// The reader's own limits on study (ADR-0183): none after a time, none
     /// before one, none on certain days. Classes, the gym and what the
     /// reader timed themselves are not study, and stand.
@@ -1079,6 +1089,31 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
             },
         );
         from = day.last_end.unwrap_or(from);
+    }
+
+    // ---- revision, on each day of a course's window (ADR-0201) ----
+    //
+    // After the path and the list, with study's limits: the reader's rules,
+    // work hours, bed. Not counted against the study the day was sized for,
+    // as practice is not - an exam's date sets it, not the day's room.
+    for due in &known.revision {
+        let from = day.last_end.unwrap_or(study_from).max(study_from);
+        day.place(
+            from,
+            study_around,
+            Block {
+                kind: BlockKind::Revise,
+                starts: Timestamp::EPOCH,
+                minutes: u32::from(due.minutes),
+                title: due.title.clone(),
+                why: due.why.clone(),
+                task: None,
+                concept: None,
+                chosen: false,
+                skill: None,
+                course: Some(due.course.clone()),
+            },
+        );
     }
 
     // ---- practice, on the days a skill's week needs it (ADR-0172) ----
@@ -2391,6 +2426,7 @@ mod tests {
             fixed: Vec::new(),
             sleep: crate::rest::Hours::USUAL,
             practice: Vec::new(),
+            revision: Vec::new(),
             limits: Limits::default(),
             work_hours: Vec::new(),
         }
@@ -2513,6 +2549,38 @@ mod tests {
         // At 22:50, half an hour does not fit before bed: nothing is placed.
         let bed = plan(&k, Signals::default(), now(WEDNESDAY, 22, 50), IST);
         assert!(bed.blocks.iter().all(|b| b.kind != BlockKind::Practice));
+    }
+
+    #[test]
+    fn a_course_exam_ahead_puts_its_revision_on_the_day_as_study() {
+        let mut k = known(None, &[]);
+        k.revision = vec![crate::revision::Due {
+            course: crate::ids::CourseId::new("phy"),
+            title: "Physics: practice questions".to_owned(),
+            minutes: 45,
+            why:
+                "5 days to the Physics exam. Answering questions sticks better than rereading."
+                    .to_owned(),
+            days: 5,
+        }];
+        let day = plan(&k, Signals::default(), now(WEDNESDAY, 10, 0), IST);
+        let block = day.blocks.iter().find(|b| b.kind == BlockKind::Revise).expect("placed");
+        assert_eq!(block.title, "Physics: practice questions");
+        assert_eq!(block.minutes, 45);
+        assert_eq!(block.course.as_ref().map(crate::ids::CourseId::as_str), Some("phy"));
+        assert!(block.studies(), "Study mode offers itself, and study's limits apply");
+        assert!(!block.acts(), "nothing to press: a session done is not recorded");
+        assert_eq!(block.source(false), Some("Your exam dates"));
+        assert!(at(block) >= local(WEDNESDAY, 10, 0));
+
+        // A rule of no study after 9 pm keeps it off a late evening.
+        k.limits.until = Some(21 * 60);
+        let late = plan(&k, Signals::default(), now(WEDNESDAY, 20, 50), IST);
+        assert!(late.blocks.iter().all(|b| b.kind != BlockKind::Revise));
+        // And nothing goes past bed.
+        k.limits.until = None;
+        let bed = plan(&k, Signals::default(), now(WEDNESDAY, 22, 40), IST);
+        assert!(bed.blocks.iter().all(|b| b.kind != BlockKind::Revise));
     }
 
     #[test]

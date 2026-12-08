@@ -111,6 +111,8 @@ struct CourseDto {
     needed: Option<u32>,
     slots: Vec<SlotDto>,
     kind: &'static str,
+    /// When its next exam begins, once said (ADR-0201).
+    exam_ms: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -203,6 +205,7 @@ fn dto(today: &Today) -> LifeDto {
                 needed: c.needed,
                 slots: c.slots.iter().map(slot_dto).collect(),
                 kind: course_kind_name(c.kind),
+                exam_ms: c.exam.map(|at| at.as_millis()),
             })
             .collect(),
         sgpa: today.sgpa_tenths.map(|t| format!("{}.{}", t / 10, t % 10)),
@@ -467,6 +470,8 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 ///   and optional `kind`: `class` (the default) or `weekly` (ADR-0146).
 /// - `class_marked`: `course`, `attended`.
 /// - `mark`: `course`, `label`, `got`, `out_of`, `weight`.
+/// - `course_exam` (ADR-0201): `course`, and `at_ms` when its next exam
+///   begins, or none to clear it.
 /// - `obstacle`: `task`, `obstacle` (too_big, too_tired, no_start, other).
 /// - `light_day`: `day` (mon..sun), or none to clear it.
 /// - `skill` (ADR-0153): `skill` (an id the surface minted), `name`,
@@ -534,6 +539,14 @@ pub fn life_op(
                 kind: course_kind_from(&fields)?,
             }
         }
+        "course_exam" => OpKind::CourseExamSet {
+            course: CourseId::new(text(&fields, "course")?),
+            at: fields
+                .get("at_ms")
+                .and_then(Value::as_f64)
+                .filter(|ms| *ms > 0.0)
+                .map(|ms| brain_core::time::Timestamp::from_millis(ms as i64)),
+        },
         "class_marked" => OpKind::ClassMarked {
             course: CourseId::new(text(&fields, "course")?),
             attended: flag(&fields, "attended"),

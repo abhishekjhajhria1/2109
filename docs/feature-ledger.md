@@ -461,6 +461,13 @@ same list as the first eight groups, in a reader's words.
   with its date (and who, in brackets); **focus time**: "Focus on the deck
   for 2 hours" is offered as the deck held in the longest free stretch of
   today's work hours, around meetings, classes and the gym
+- **Revision for semester exams** (8 Dec 2026, ADR-0201): "Physics exam on
+  12 Jan" said to + Ask sets the course's exam date, and Today carries a
+  revision session for it every day from two weeks out (three for a heavy
+  course or a far-off target), sized by credits, with practice questions
+  rather than rereading in the last week. "How many days to my exam?"
+  names each course's exam. Not yet: a date row on the course sheet (drawn
+  first), ticking a session done, a date sheet read from a photo
 - **A small model on the phone understands what the rules miss** (15 Nov
   2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
   nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names

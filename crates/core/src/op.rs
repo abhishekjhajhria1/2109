@@ -912,6 +912,18 @@ pub enum OpKind {
         /// Its weight in the course's final percent.
         weight: u8,
     },
+    /// When a course's next exam is (ADR-0201), so revision can be spread
+    /// back from it. Its own op rather than a field on [`OpKind::CourseSet`],
+    /// which four writers rewrite whole and any of them would clear. A course
+    /// the log does not know ignores it, as a mark does.
+    CourseExamSet {
+        /// Which course.
+        course: CourseId,
+        /// When the exam begins: the time said, or local midnight of its
+        /// day. `None` clears it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<Timestamp>,
+    },
     // ---- Practice (ADR-0153) ----
     /// A skill the reader practises - guitar, speaking, drawing, a sport -
     /// and how: the hours they are working towards, and the sessions a week
@@ -1251,6 +1263,7 @@ impl OpKind {
             // How the reader wants their week treated (ADR-0145).
             | OpKind::ExercisePlanSet { .. }
             | OpKind::CourseSet { .. }
+            | OpKind::CourseExamSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
@@ -1391,6 +1404,7 @@ impl OpKind {
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
+            | OpKind::CourseExamSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::Practised { .. }
             | OpKind::ObstacleNoted { .. }
@@ -1502,6 +1516,7 @@ impl OpKind {
             | OpKind::ExerciseLogged { .. }
             | OpKind::ExerciseSkipped
             | OpKind::CourseSet { .. }
+            | OpKind::CourseExamSet { .. }
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
             | OpKind::SkillSet { .. }

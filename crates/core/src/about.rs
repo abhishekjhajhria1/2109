@@ -1076,6 +1076,48 @@ pub fn exam(
     told(format!("{when}{then}"), lines)
 }
 
+/// The courses' exams ahead (ADR-0201): `exams` are each course's name and
+/// local day, soonest first, none past.
+pub fn course_exams(exams: &[(String, i64)], today: i64) -> Told {
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Exam, said, lines };
+    let in_days = |days: i64| match days {
+        0 => "today".to_owned(),
+        1 => "tomorrow".to_owned(),
+        n => format!("in {n} days"),
+    };
+    match exams {
+        [] => told("No exam dates set yet.".to_owned(), Vec::new()),
+        [(name, day)] => told(
+            format!(
+                "The {name} exam is {}, on {}.",
+                in_days(day - today),
+                crate::butler::date_words(*day)
+            ),
+            Vec::new(),
+        ),
+        [(name, day), ..] => told(
+            format!("{} exams ahead. {name} is first, {}.", exams.len(), in_days(day - today)),
+            course_exam_lines(exams, today),
+        ),
+    }
+}
+
+/// One line for each course's exam ahead: *Physics: Monday 12 January, in
+/// 12 days*.
+pub fn course_exam_lines(exams: &[(String, i64)], today: i64) -> Vec<String> {
+    exams
+        .iter()
+        .map(|(name, day)| {
+            let when = match day - today {
+                0 => "today".to_owned(),
+                1 => "tomorrow".to_owned(),
+                n => format!("in {n} days"),
+            };
+            format!("{name}: {}, {when}", crate::butler::date_words(*day))
+        })
+        .collect()
+}
+
 /// Who is waiting on a reply (ADR-0194): `rows` are Today's *Get back to*
 /// group, the longest waiting first.
 pub fn replies(rows: &[crate::get_back::Row]) -> Told {

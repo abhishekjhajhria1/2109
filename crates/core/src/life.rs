@@ -936,6 +936,8 @@ pub struct Standing {
     pub slots: Vec<ClassSlot>,
     /// A class, or something else done every week (ADR-0146).
     pub kind: CourseKind,
+    /// When its next exam begins, once said (ADR-0201).
+    pub exam: Option<Timestamp>,
 }
 
 /// One course's attendance and marks (ADR-0145).
@@ -1001,6 +1003,7 @@ pub fn standing(course: &Course) -> Standing {
     Standing {
         slots: course.slots.clone(),
         kind: course.kind,
+        exam: course.exam,
         course: course.course.clone(),
         name: course.name.clone(),
         credits: course.credits,

@@ -93,6 +93,7 @@ pub fn calendar(
                 BlockKind::Review => "review",
                 BlockKind::Learn => "learn",
                 BlockKind::Practice => "practice",
+                BlockKind::Revise => "revise",
                 BlockKind::Rest | BlockKind::Break => "rest",
             },
             starts: block.starts,

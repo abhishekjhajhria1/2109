@@ -187,7 +187,8 @@ Color? kindTint(BuildContext context, String kind) {
   return switch (kind) {
     'class' => dark ? const Color(0xFF7FB2F0) : const Color(0xFF2F6FC2),
     'learn' ||
-    'study' => dark ? const Color(0xFFB9A2F2) : const Color(0xFF6A4BC4),
+    'study' ||
+    'revise' => dark ? const Color(0xFFB9A2F2) : const Color(0xFF6A4BC4),
     'exercise' => dark ? const Color(0xFF6FD3C4) : const Color(0xFF1C7F72),
     'practice' => dark ? const Color(0xFFF0C26B) : const Color(0xFF9A6200),
     'task' => dark ? const Color(0xFFEFA3BE) : const Color(0xFFB0416C),
@@ -199,7 +200,7 @@ Color? kindTint(BuildContext context, String kind) {
 /// The word for a kind, when its colour is drawn: what the tint means.
 String? kindWord(String kind) => switch (kind) {
   'class' => 'Class',
-  'learn' || 'study' => 'Study',
+  'learn' || 'study' || 'revise' => 'Study',
   'exercise' => 'Exercise',
   'practice' => 'Practice',
   'task' => 'Task',

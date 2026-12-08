@@ -158,7 +158,9 @@ impl Colours {
 pub fn fill_of(kind: BlockKind, due_today: bool) -> Option<Fill> {
     match kind {
         BlockKind::Class => Some(Fill::Class),
-        BlockKind::Review | BlockKind::Learn | BlockKind::Practice => Some(Fill::Study),
+        BlockKind::Review | BlockKind::Learn | BlockKind::Practice | BlockKind::Revise => {
+            Some(Fill::Study)
+        }
         BlockKind::Exercise => Some(Fill::Exercise),
         BlockKind::Task if due_today => Some(Fill::Deadline),
         BlockKind::Task | BlockKind::Busy => Some(Fill::Personal),

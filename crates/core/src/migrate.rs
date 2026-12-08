@@ -474,6 +474,14 @@ pub const STEPS: &[Step] = &[
                  without a setup keeps its old meaning and shapes nothing on the new \
                  Today (ADR-0195)",
     },
+    Step {
+        from: 39,
+        to: 40,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "CourseExamSet: when a course's next exam is, so revision is spread back \
+                 from it; a new variant, and no older op changes meaning (ADR-0201)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

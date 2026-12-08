@@ -329,6 +329,7 @@ pub(crate) fn kind_word(kind: BlockKind) -> &'static str {
         BlockKind::Exercise => "exercise",
         BlockKind::Busy => "busy",
         BlockKind::Practice => "practice",
+        BlockKind::Revise => "revise",
     }
 }
 

@@ -2366,7 +2366,25 @@ impl Session {
                 };
                 let name = named.map(|e| e.as_str().to_uppercase()).unwrap_or_default();
                 let days = outlook.day.map(|on| local_day(on, offset) - today);
-                about::exam(&name, !self.exams().is_empty(), days, &outlook)
+                // A course's exam ahead (ADR-0201), soonest first: with no
+                // competitive exam's date set, these are the answer; with
+                // one, they follow it.
+                let mut courses: Vec<(String, i64)> = self
+                    .life()
+                    .courses()
+                    .filter_map(|c| Some((c.name.clone(), local_day(c.exam?, offset))))
+                    .filter(|(_, day)| *day >= today)
+                    .collect();
+                courses.sort_by(|a, b| a.1.cmp(&b.1).then(a.0.cmp(&b.0)));
+                if courses.is_empty() {
+                    about::exam(&name, !self.exams().is_empty(), days, &outlook)
+                } else if days.is_some_and(|d| d >= 0) {
+                    let mut told = about::exam(&name, true, days, &outlook);
+                    told.lines.extend(about::course_exam_lines(&courses, today));
+                    told
+                } else {
+                    about::course_exams(&courses, today)
+                }
             }
             Topic::List => {
                 let open: Vec<String> =
@@ -2614,6 +2632,34 @@ impl Session {
                     done: "Done. Study, practice and the gym go around work from today.",
                     kind: OpKind::WorkHoursSet { slots },
                 }
+            });
+        }
+        // A course's exam date (ADR-0201): "Physics exam on 12 Jan". Only
+        // for a course the reader has, named by its own words, so "Physics
+        // test series registration on 12 Jan" stays a reminder.
+        let courses: Vec<&crate::projection::life::Course> =
+            self.life().courses().filter(|c| c.kind.is_class()).collect();
+        if let Some(heard) = crate::revision::heard(text, &courses, now, utc_offset_minutes) {
+            let course = courses.iter().find(|c| c.course == heard.course)?;
+            let day = crate::butler::local_day(heard.at, utc_offset_minutes);
+            let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+            let starts = day - crate::revision::window_for(course);
+            let name = &course.name;
+            let first = if heard.days == 0 {
+                String::new()
+            } else if starts <= today {
+                " Revision starts today.".to_owned()
+            } else {
+                format!(" Revision starts on {}.", crate::butler::date_words(starts))
+            };
+            return Some(Proposed {
+                said: format!("{name} exam on {}?{first}", crate::butler::date_words(day)),
+                go: "Set the date",
+                done: "Done. Revision is spread back from the exam on Today.",
+                kind: OpKind::CourseExamSet {
+                    course: course.course.clone(),
+                    at: Some(heard.at),
+                },
             });
         }
         // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
@@ -2947,6 +2993,7 @@ impl Session {
             ),
             sleep: self.sleep_hours(&phone.nights, utc_offset_minutes),
             practice: crate::practice::due_today(self.life(), now, utc_offset_minutes),
+            revision: crate::revision::due_today(self.life(), now, utc_offset_minutes),
             limits: crate::day::Limits::of(self.life().rules().map(|(_, _, rule)| rule)),
             work_hours: crate::life::work_stretches(self.life(), today, utc_offset_minutes),
         };

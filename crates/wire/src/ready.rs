@@ -1095,6 +1095,79 @@ mod tests {
     }
 
     #[test]
+    fn a_course_exam_said_to_ask_spreads_revision_back_from_its_date() {
+        let mut session = Session::new();
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75}"#,
+            NOW - 86_400_000.0,
+        );
+        // Wednesday 4 November. The 20th is 16 days on, past the 14-day
+        // window; the 14th is 10, inside it.
+        let offer = |text: &str| -> Value {
+            serde_json::from_str(&deed_with(&session, "op-x", NOW, 330, text).unwrap()).unwrap()
+        };
+        let later = offer("Physics exam on 20 Nov");
+        assert_eq!(
+            later["said"],
+            "Physics exam on Friday 20 November? Revision starts on Friday 6 November."
+        );
+        assert_eq!(later["go"], "Set the date");
+        let soon = offer("my physics end sem is on 14 nov");
+        assert_eq!(
+            soon["said"],
+            "Physics exam on Saturday 14 November? Revision starts today."
+        );
+        // Nothing read before a deed in Ask takes these words.
+        for text in ["Physics exam on 20 Nov", "my physics end sem is on 14 nov"] {
+            assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null", "{text}");
+            assert_eq!(
+                focus_with(&session, "op-f", "task-f", NOW, 330, "{}", text).unwrap(),
+                "null",
+                "{text}"
+            );
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+                "null",
+                "{text}"
+            );
+        }
+        assert_eq!(session.op_count(), 1, "offering writes nothing");
+
+        let op: PendingOp = serde_json::from_str(soon["op"].as_str().unwrap()).unwrap();
+        session.record(op).unwrap();
+        let day: Value = serde_json::from_str(
+            &super::super::signals::day_with(&session, NOW, 330, "{}").unwrap(),
+        )
+        .unwrap();
+        let revise = day["blocks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["kind"] == "revise")
+            .expect("revision on today");
+        assert_eq!(revise["title"], "Revise Physics");
+        assert_eq!(
+            revise["why"],
+            "10 days to the Physics exam. A little each day beats cramming."
+        );
+
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "how many days to my exam?").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(told["said"], "The Physics exam is in 10 days, on Saturday 14 November.");
+
+        let life: Value = serde_json::from_str(
+            &super::super::life::life_with(&session, NOW, 330, "{}").unwrap(),
+        )
+        .unwrap();
+        assert!(life["courses"][0]["exam_ms"].as_f64().is_some_and(|ms| ms > NOW));
+    }
+
+    #[test]
     fn what_the_phones_model_understood_is_offered_as_the_rules_offer_it() {
         let mut session = Session::new();
         record(

@@ -342,6 +342,7 @@ pub fn day(
                 BlockKind::Exercise => "exercise",
                 BlockKind::Busy => "busy",
                 BlockKind::Practice => "practice",
+                BlockKind::Revise => "revise",
                 BlockKind::Rest | BlockKind::Break => "rest",
             },
             title: b.title.clone(),

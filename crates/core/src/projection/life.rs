@@ -135,6 +135,8 @@ pub struct Course {
     /// [`RECENT_MARKS`] (ADR-0191): a course that meets twice in a day needs
     /// each class's own mark, which `last_marked` alone cannot tell apart.
     pub recent_marks: Vec<Timestamp>,
+    /// When its next exam begins, once the reader said (ADR-0201).
+    pub exam: Option<Timestamp>,
 }
 
 /// How many mark times a course keeps: more than a course meets in one day.
@@ -317,11 +319,19 @@ impl Projection for Life {
                 }
                 let previous =
                     self.courses.remove(course).or_else(|| self.dropped.remove(course));
-                let (attended, held, marks, made, last_marked, recent_marks) = previous
+                let (attended, held, marks, made, last_marked, recent_marks, exam) = previous
                     .map(|c| {
-                        (c.attended, c.held, c.marks, c.made, c.last_marked, c.recent_marks)
+                        (
+                            c.attended,
+                            c.held,
+                            c.marks,
+                            c.made,
+                            c.last_marked,
+                            c.recent_marks,
+                            c.exam,
+                        )
                     })
-                    .unwrap_or((0, 0, Vec::new(), op.at, None, Vec::new()));
+                    .unwrap_or((0, 0, Vec::new(), op.at, None, Vec::new(), None));
                 let next = Course {
                     course: course.clone(),
                     name,
@@ -337,6 +347,7 @@ impl Projection for Life {
                     kind: *kind,
                     last_marked,
                     recent_marks,
+                    exam,
                 };
                 if *dropped {
                     self.dropped.insert(course.clone(), next);
@@ -360,6 +371,13 @@ impl Projection for Life {
                     if *attended {
                         c.attended += 1;
                     }
+                }
+            }
+            OpKind::CourseExamSet { course, at } => {
+                if let Some(c) =
+                    self.courses.get_mut(course).or_else(|| self.dropped.get_mut(course))
+                {
+                    c.exam = *at;
                 }
             }
             OpKind::MarkRecorded { course, label, got, out_of, weight } => {

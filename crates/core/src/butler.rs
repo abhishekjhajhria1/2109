@@ -210,6 +210,7 @@ fn line_of(block: &Block) -> Option<Line> {
         BlockKind::Task => block.title.clone(),
         BlockKind::Class | BlockKind::Exercise => block.title.clone(),
         BlockKind::Practice => format!("Practise {}", block.title),
+        BlockKind::Revise => block.title.clone(),
         BlockKind::Break | BlockKind::Busy => return None,
     };
     Some(Line { said, why: block.why.clone() })
