@@ -277,6 +277,11 @@ const List<(String, SettingsGroup, String)> settingsIndex =
         SettingsGroup.data,
         'fast slow lag performance milliseconds meter',
       ),
+      (
+        'Ring a test reminder',
+        SettingsGroup.data,
+        'reminders alarm notification test ring battery',
+      ),
     ];
 
 /// The rows a search for [query] finds, in index order. Every word typed must
@@ -681,6 +686,8 @@ class SettingsGroupBody extends StatelessWidget {
           _Arrived(ladder: view.ladder),
           const SizedBox(height: 30),
           const _Speed(),
+          const SizedBox(height: 30),
+          const _TestReminder(),
         ],
       },
     );
@@ -3381,4 +3388,144 @@ String importSaid(Map<String, dynamic> found) {
           'again to bring them.',
   ];
   return parts.join(' ');
+}
+
+/// **Ring a test reminder** (plan gap f): whether this phone rings a
+/// reminder at all, which no test machine can answer. Some phones stop an
+/// app's alarms once it is swiped away or the battery saver is on; this
+/// shows whether this one does, before a reader misses a real one.
+///
+/// The test goes through the same alarm, channel and notification as a
+/// reminder the reader set (`Nudges.ringTest`), a minute out. It is never an
+/// op and never a heard nudge. Nothing polls for the answer: the row looks
+/// again when the reader comes back to the app.
+class _TestReminder extends StatefulWidget {
+  const _TestReminder();
+
+  @override
+  State<_TestReminder> createState() => _TestReminderState();
+}
+
+class _TestReminderState extends State<_TestReminder>
+    with WidgetsBindingObserver {
+  DateTime? _tapped;
+  DateTime? _setFor;
+  DateTime? _rang;
+  bool _exact = true;
+  bool _refused = false;
+
+  // A safe start sets no reminders, so no test either: it would replace them.
+  bool _notYet = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The answer arrives while the reader is away: look again on the way back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    final DateTime? rang = await CoreHost.maybeActOn(
+      context,
+    )?.nudges.testRang();
+    if (mounted) setState(() => _rang = rang);
+  }
+
+  Future<void> _ring() async {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    if (!await host.nudges.ask()) {
+      if (mounted) setState(() => _refused = true);
+      return;
+    }
+    final bool exact = await host.nudges.exactAllowed();
+    final DateTime now = DateTime.now();
+    final DateTime? at = await host.nudges.ringTest(now);
+    if (!mounted) return;
+    setState(() {
+      _refused = false;
+      _notYet = at == null;
+      if (at == null) return;
+      _tapped = now;
+      _setFor = at;
+      _exact = exact;
+    });
+  }
+
+  static String _hm(DateTime t) {
+    final int h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final String m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m ${t.hour < 12 ? 'am' : 'pm'}';
+  }
+
+  String get _said {
+    if (_refused) {
+      return 'Notifications are off for Saekhi. Allow them, then try again';
+    }
+    if (_notYet) {
+      return 'Reminders are not set yet this time Saekhi opened. Try again '
+          'after a restart';
+    }
+    final DateTime? tapped = _tapped;
+    final DateTime? setFor = _setFor;
+    final DateTime? rang = _rang;
+    if (tapped == null || setFor == null) {
+      return rang == null
+          ? 'Rings in a minute, the way your reminders do'
+          : 'Last rang at ${_hm(rang)}';
+    }
+    if (rang != null && !rang.isBefore(tapped)) {
+      return 'Rang at ${_hm(rang)}. Reminders ring on this phone';
+    }
+    // A reminder without Alarms & reminders keeps a ten-minute window.
+    final DateTime late = setFor.add(Duration(minutes: _exact ? 2 : 11));
+    if (DateTime.now().isAfter(late)) {
+      return 'Did not ring by ${_hm(late)}. This phone may be stopping '
+          'Saekhi in the background';
+    }
+    return _exact
+        ? 'Set for ${_hm(setFor)}. Lock the phone and wait'
+        : 'Set for ${_hm(setFor)}, up to ten minutes late without Alarms '
+              '& reminders. Lock the phone and wait';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (CoreHost.maybeActOn(context) == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const Heading('Reminders on this phone'),
+        Ledger(
+          children: <Widget>[
+            AppRow(
+              title: 'Ring a test reminder',
+              subtitle: _said,
+              subtitleLines: 3,
+              chevron: false,
+              onTap: _ring,
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Some phones stop reminders once an app is closed or the battery '
+          'saver is on. Close Saekhi after you tap, and come back to see.',
+          style: Typo.caption.copyWith(color: Skin.of(context).inkSoft),
+        ),
+      ],
+    );
+  }
 }

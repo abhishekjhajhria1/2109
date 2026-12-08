@@ -81,6 +81,15 @@ class Nudges(private val context: Context) {
         private const val LIST = "list"
         private const val FIRED = "fired"
 
+        /**
+         * A test reminder the reader rang from Settings (plan gap f): set,
+         * posted and shown exactly as a real one, so it proves this phone
+         * rings - but kept out of [FIRED], because what the core learns from
+         * heard nudges (ADR-0138) is about real ones.
+         */
+        const val TEST = "test"
+        private const val TEST_RANG = "test_rang"
+
         /** Kept fired nudges, at most: well over a day's worth. */
         private const val MOST_FIRED = 40
 
@@ -90,6 +99,10 @@ class Nudges(private val context: Context) {
         /** Keeps that a nudge fired. Called by [NudgeReceiver]. */
         fun fired(context: Context, kind: String, at: Long) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (kind == TEST) {
+                prefs.edit().putLong(TEST_RANG, System.currentTimeMillis()).apply()
+                return
+            }
             val list = runCatching { JSONArray(prefs.getString(FIRED, "[]")) }
                 .getOrDefault(JSONArray())
             list.put(JSONObject().put("kind", kind).put("sent_ms", at).put("opened", false))
@@ -176,6 +189,11 @@ class Nudges(private val context: Context) {
             // What has been heard and can be told: opened, or left long
             // enough that it will not be. Handed over once, then forgotten.
             "heard" -> result.success(drainHeard())
+
+            // When the last test reminder was posted, or 0 when none has been.
+            "rang" -> result.success(
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(TEST_RANG, 0L),
+            )
 
             "ask" -> {
                 if (allowed()) {

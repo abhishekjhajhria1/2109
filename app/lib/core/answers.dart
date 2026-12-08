@@ -3571,6 +3571,7 @@ class DayView {
     this.canWaitSaid,
     this.ruleSaid,
     this.saidFrom = const <SaidFrom>[],
+    this.nextFrom = const <NextFrom>[],
     this.free = const <FreeStretch>[],
     this.workHours = const <WorkStretch>[],
     this.earlier = const <Earlier>[],
@@ -3625,6 +3626,15 @@ class DayView {
               _instant(row['from_ms']) != null &&
               _str(row, 'said').isNotEmpty)
             SaidFrom(from: _instant(row['from_ms'])!, said: _str(row, 'said')),
+      ],
+      nextFrom: <NextFrom>[
+        for (final Object? row
+            in (m['next_from'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _instant(row['from_ms']) != null)
+            NextFrom(
+              from: _instant(row['from_ms'])!,
+              block: (row['block'] as num?)?.toInt(),
+            ),
       ],
       free: <FreeStretch>[
         for (final Object? row in (m['free'] as List?) ?? const <Object?>[])
@@ -3753,6 +3763,21 @@ class DayView {
   /// first, each worded by the core.
   final List<GetBack> getBackTo;
 
+  /// The block the home-screen widget leads with, from each instant it
+  /// changes, in time order: the core's answer (ADR-0177, M21).
+  final List<NextFrom> nextFrom;
+
+  /// The block to lead with at [now], as the core says to choose it: the
+  /// last whose start has come. Null before any has, or once none is left.
+  DayBlock? nextAt(DateTime now) {
+    int? index;
+    for (final NextFrom n in nextFrom) {
+      if (!n.from.isAfter(now)) index = n.block;
+    }
+    if (index == null || index < 0 || index >= blocks.length) return null;
+    return blocks[index];
+  }
+
   /// The sentence for [now], as the core says to choose it: the last whose
   /// start has come; before any has, [said].
   String? saidAt(DateTime now) {
@@ -3813,6 +3838,16 @@ class SaidFrom {
 
   /// *Ratios review now, then Physics at 11.* The core's.
   final String said;
+}
+
+/// Which block leads, and from when.
+class NextFrom {
+  const NextFrom({required this.from, this.block});
+
+  final DateTime from;
+
+  /// An index into [DayView.blocks], or null once nothing is left to press.
+  final int? block;
 }
 
 /// A stretch with nothing planned, 75 minutes or more (ADR-0191).
@@ -4067,18 +4102,6 @@ class DayBlock {
 
   /// The concept, for `learn` and a task about one.
   final String? concept;
-
-  /// Whether this block has something to press: the review, a topic to
-  /// learn, a task to open, a practice to start. A class, the gym, a rest and
-  /// a busy hour are gone to, not pressed. One answer, read by Today's Now
-  /// and Next cards and by the home-screen widget (ADR-0177, M21).
-  bool get acts => switch (kind) {
-    'review' => true,
-    'learn' => concept != null,
-    'task' => task != null,
-    'practice' => skill != null,
-    _ => false,
-  };
 }
 
 /// An instant worth a notification, with its two lines.

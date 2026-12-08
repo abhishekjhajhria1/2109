@@ -187,6 +187,23 @@ impl Block {
     pub fn ends(&self) -> Timestamp {
         Timestamp::from_millis(self.starts.as_millis() + i64::from(self.minutes) * MINUTE)
     }
+
+    /// Whether this block has something to press: the review, a topic to
+    /// learn, a task to open, a practice to start. A class, the gym, a rest,
+    /// a break and a busy hour are gone to, not pressed (ADR-0177, M21).
+    pub fn acts(&self) -> bool {
+        match self.kind {
+            BlockKind::Review => true,
+            BlockKind::Learn => self.concept.is_some(),
+            BlockKind::Task => self.task.is_some(),
+            BlockKind::Practice => self.skill.is_some(),
+            BlockKind::Rest
+            | BlockKind::Break
+            | BlockKind::Class
+            | BlockKind::Exercise
+            | BlockKind::Busy => false,
+        }
+    }
 }
 
 /// An instant the reader asked to hear from the app: today, or - for a time
@@ -279,6 +296,12 @@ pub struct Plan {
     /// shows the last one whose instant has come. Empty when nothing is left
     /// to say; the day's [`Plan::said`] stands then.
     pub said_from: Vec<(Timestamp, String)>,
+    /// The block the home-screen widget leads with, from each instant it
+    /// changes: an index into [`Plan::blocks`] - the first block that
+    /// [acts](Block::acts) and has not ended - or `None` once none is left.
+    /// A surface shows the last one whose instant has come, as it does
+    /// [`Plan::said_from`]. Set by `Session`.
+    pub next_from: Vec<(Timestamp, Option<usize>)>,
     /// Stretches of at least [`FREE_MINUTES`] with nothing planned, before
     /// the next thing: *"Free until 4:00"* (ADR-0191).
     pub free: Vec<Free>,
@@ -1226,6 +1249,7 @@ pub fn plan(known: &Known<'_>, signals: Signals, now: Now, utc_offset_minutes: i
         can_wait,
         rule_said,
         said_from: Vec::new(),
+        next_from: Vec::new(),
         free: Vec::new(),
         earlier: Vec::new(),
         due_today: Vec::new(),
@@ -2046,6 +2070,36 @@ fn capitalised(said: String) -> String {
         Some(first) => first.to_uppercase().chain(chars).collect(),
         None => said,
     }
+}
+
+/// The block to lead with from each instant it changes, starting at `now`:
+/// the first block in the day's order that [acts](Block::acts) and has not
+/// ended, or `None` once none is left. It changes only when that block ends,
+/// so the instants are `now` and the ends of the blocks that act.
+///
+/// One answer for every surface that shows "next" - the home-screen widget
+/// first (ADR-0177, M21) - so none of them picks it in its own language.
+pub fn next_from(blocks: &[Block], now: Now) -> Vec<(Timestamp, Option<usize>)> {
+    let now_ms = now.instant().as_millis();
+    let next_at = |at: i64| blocks.iter().position(|b| b.acts() && b.ends().as_millis() > at);
+    let mut instants: Vec<i64> = blocks
+        .iter()
+        .filter(|b| b.acts())
+        .map(|b| b.ends().as_millis())
+        .filter(|at| *at > now_ms)
+        .collect();
+    instants.push(now_ms);
+    instants.sort_unstable();
+    instants.dedup();
+    let mut out: Vec<(Timestamp, Option<usize>)> = Vec::new();
+    for at in instants {
+        let next = next_at(at);
+        if out.last().is_some_and(|(_, last)| *last == next) {
+            continue;
+        }
+        out.push((Timestamp::from_millis(at), next));
+    }
+    out
 }
 
 /// The sentence for each stretch of what is left of today (ADR-0191): what
@@ -3441,6 +3495,42 @@ mod tests {
         let chosen: Vec<&Block> = day.blocks.iter().filter(|b| b.chosen).collect();
         assert_eq!(chosen.len(), 1);
         assert_eq!(local_minute(at(chosen[0]), i64::from(IST) * MINUTE), 11 * 60);
+    }
+
+    #[test]
+    fn the_next_is_the_first_block_still_ahead_with_something_to_press() {
+        let mut essay = fixed_block(BlockKind::Task, (11, 0), 30, "Essay");
+        essay.task = Some(TaskId::new("essay"));
+        let blocks = vec![
+            fixed_block(BlockKind::Class, (9, 0), 60, "Physics"),
+            fixed_block(BlockKind::Review, (10, 0), 20, "Review"),
+            fixed_block(BlockKind::Break, (10, 20), 10, "Break"),
+            // A task row with no task behind it has nothing to open, and a
+            // meeting - named, with names on - is gone to: never next, so its
+            // name never reaches the widget (I-87).
+            fixed_block(BlockKind::Task, (10, 30), 15, "Nothing to open"),
+            fixed_block(BlockKind::Busy, (10, 45), 15, "Design review"),
+            essay,
+            fixed_block(BlockKind::Exercise, (18, 0), 60, "Gym"),
+        ];
+        let offset = i64::from(IST) * MINUTE;
+        let read = |from: Now| -> Vec<(i64, Option<usize>)> {
+            next_from(&blocks, from)
+                .iter()
+                .map(|(at, i)| (local_minute(at.as_millis(), offset), *i))
+                .collect()
+        };
+        // In class the review leads, though class is on now: a class is gone
+        // to, not pressed. Then the essay, once the review ends; then nothing,
+        // whatever the gym does.
+        assert_eq!(
+            read(now(WEDNESDAY, 9, 15)),
+            vec![(9 * 60 + 15, Some(1)), (10 * 60 + 20, Some(5)), (11 * 60 + 30, None)]
+        );
+        // A block on now and not yet ended is still next.
+        assert_eq!(read(now(WEDNESDAY, 11, 10))[0], (11 * 60 + 10, Some(5)));
+        // Past every block that acts there is one answer: none.
+        assert_eq!(read(now(WEDNESDAY, 19, 0)), vec![(19 * 60, None)]);
     }
 
     #[test]

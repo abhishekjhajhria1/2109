@@ -1174,6 +1174,7 @@ mod tests {
             can_wait: Vec::new(),
             rule_said: None,
             said_from: Vec::new(),
+            next_from: Vec::new(),
             free: Vec::new(),
             earlier: Vec::new(),
             due_today: Vec::new(),

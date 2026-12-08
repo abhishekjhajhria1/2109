@@ -172,6 +172,10 @@ The 5 Dec targets still stand: cold start ≤ 0.7 s, a tap shows its change in �
    - goldens at 2 widths × 2 themes × 3 sizes;
    - an old log replays unchanged at schema 40.
 
+**Where it stands, 8 Dec 2026:** step 1 is drawn, at
+`docs/prototypes/ask-chat.html` (https://claude.ai/artifact/WL7252aY8FDTzvjFm1cmU1).
+Nothing else is built until the owner answers `q-ask-chat-look`.
+
 ### Phase 3 - the smaller gaps (about 1 week; verbal content runs alongside Phase 5)
 - **(a) Days off.** A day off (the DayOff rule, *"I'm off today"* in Ask, and a Days off list in Work hours) clears work stretches as well as study. An all-day busy event on a work day is offered once in Needs you as *Day off?*, without reading its title. Core change in `life::work_stretches`; ADR, and a schema step if a new op is needed.
 - **(b) New cards a day.** A daily ceiling, so the count goes down and the day can end: 10 new cards, then *Done for today*, with *10 more* for those who want it. Follows the learner-model skill and its evidence gate.
@@ -184,6 +188,26 @@ The 5 Dec targets still stand: cold start ≤ 0.7 s, a tap shows its change in �
 - **(f) Reminders proven.** *Ring a test reminder* in Speed on this phone schedules one a minute out and reports whether it rang (`NudgeHeard`). Plus the owner's test on their phone.
 - **(g) Verbal content:** GMAT Focus Verbal, GRE Verbal and CAT VARC bundles, written like quant. A content track over weeks, not one step.
 - **(h)** Fix `cost_test`.
+
+**Where it stands, 8 Dec 2026** (built while the drawing waits, **not run on a phone**):
+
+- **(d) is built.** `day::next_from` in the core names the widget's next block
+  from each instant it changes. It is sent as `next_from`, beside
+  `said_from`. `glance.dart` reads it through `DayView.nextAt`, and
+  `DayBlock.acts` is gone from Dart.
+- **(f) is built.** It is not proven by `NudgeHeard`, as written above: a
+  test reminder is kept out of what the core learns from heard nudges
+  (ADR-0138). `Nudges.kt` keeps when it was posted instead. The row is in
+  Settings > Data, beside *Speed on this phone*.
+- **(h) was done in Phase 1, step 7.**
+- **(a) is narrowed.** `Rule::DayOff` means *kept free of study*: the core
+  says it back as *"Sundays kept free of study."* So it must not clear work
+  hours, and a weekly day off from work is already a day with no work
+  slot. What is left is a one-date day off (a holiday, leave) and the
+  all-day event offered as *Day off?*. That is a schema step with its own
+  ADR, after Phase 2's schema 40.
+- **(b) waits on the owner** (`q-new-card-ceiling`); **(c) waits on the
+  drawing's** question 3; **(e) and (g)** are content tracks.
 
 ### Phase 4 - Simple first M4-M9 (about 3 weeks; already approved)
 - **M4:** the rest of the sheets.

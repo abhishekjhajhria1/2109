@@ -2097,6 +2097,7 @@ impl Session {
                 .collect();
             row.reminds = crate::life::reminds_said(&rings, now, utc_offset_minutes);
         }
+        plan.next_from = crate::day::next_from(&plan.blocks, now);
         if let (false, Some(quiet)) = (plan.quiet, plan.quiet_from) {
             let work = &plan.work_hours;
             plan.said_from =

@@ -358,6 +358,11 @@ fn day_dto(plan: &Plan, now: Now) -> DayDto {
             .iter()
             .map(|(at, said)| SaidDto { from_ms: at.as_millis(), said: said.clone() })
             .collect(),
+        next_from: plan
+            .next_from
+            .iter()
+            .map(|(at, block)| NextDto { from_ms: at.as_millis(), block: *block })
+            .collect(),
         free: plan
             .free
             .iter()
@@ -590,6 +595,11 @@ struct DayDto {
     /// (ADR-0191): `[{from_ms, said}]`. Show the last whose `from_ms` has
     /// come; when none has, `said` stands.
     said_from: Vec<SaidDto>,
+    /// The block the home-screen widget leads with, from each instant it
+    /// changes: `[{from_ms, block}]`, `block` an index into `blocks` - the
+    /// first that has something to press and has not ended - or null once
+    /// none is left. Show the last whose `from_ms` has come, as `said_from`.
+    next_from: Vec<NextDto>,
     /// Stretches of 75 minutes or more with nothing planned (ADR-0191):
     /// `[{from_ms, until_ms, said}]`, said *"Free until 4:00"*.
     free: Vec<FreeDto>,
@@ -684,6 +694,13 @@ struct LineDto {
 struct SaidDto {
     from_ms: i64,
     said: String,
+}
+
+/// Which block leads, and when it starts to.
+#[derive(Serialize)]
+struct NextDto {
+    from_ms: i64,
+    block: Option<usize>,
 }
 
 /// A free stretch.
@@ -1193,6 +1210,26 @@ mod tests {
         assert_eq!(block["title"], "Guitar");
         assert_eq!(block["from"], "Your practice plan");
         assert_eq!(block["minutes"], 30);
+
+        // The widget's next is the core's answer, by index into `blocks`: the
+        // practice is the one thing today with something to press, and once
+        // it has ended nothing is next.
+        let at = plan["blocks"]
+            .as_array()
+            .expect("blocks")
+            .iter()
+            .position(|b| b["kind"] == "practice")
+            .expect("practice placed");
+        let next = plan["next_from"].as_array().expect("next_from");
+        assert_eq!(next[0]["from_ms"].as_f64(), Some(now));
+        assert_eq!(next[0]["block"].as_u64(), Some(at as u64));
+        let last = next.last().expect("an end");
+        assert!(last["block"].is_null(), "nothing next once it is over: {next:?}");
+        assert_eq!(
+            last["from_ms"].as_f64(),
+            Some(block["ends_ms"].as_f64().expect("ends")),
+            "it changes when the practice ends"
+        );
     }
 
     #[test]

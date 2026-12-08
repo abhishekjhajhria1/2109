@@ -22,11 +22,29 @@ class Nudges {
   /// every reread.
   String _last = '';
 
+  /// The core's list as last handed over, so a test reminder can be set
+  /// beside it, and the core's list set again without it once it has rung.
+  List<Nudge> _list = const <Nudge>[];
+
+  /// A test reminder the reader asked for, until its minute has passed.
+  Nudge? _test;
+
+  /// Whether the core's list has been handed over in this run. Android
+  /// replaces every alarm with each list it is given, so a test set before
+  /// the core's list - on a safe start, which sets none - would take the
+  /// reader's own reminders away with it.
+  bool _given = false;
+
   /// Sets these, replacing whatever was set before. Safe to call on every
   /// reread: nothing is sent when nothing changed.
   Future<void> set(List<Nudge> nudges) async {
+    _list = nudges;
+    _given = true;
+    final Nudge? test = _test;
+    if (test != null && !test.at.isAfter(DateTime.now())) _test = null;
+    final List<Nudge> all = <Nudge>[...nudges, ?_test];
     final String key = <String>[
-      for (final Nudge n in nudges)
+      for (final Nudge n in all)
         '${n.kind}|${n.at.millisecondsSinceEpoch}|${n.title}|${n.said}|'
             '${n.task}|${n.exact}|${n.later?.millisecondsSinceEpoch}|'
             '${n.course}|${n.minutes}',
@@ -35,7 +53,7 @@ class Nudges {
     _last = key;
     try {
       await _channel.invokeMethod<void>('set', <Object?>[
-        for (final Nudge n in nudges)
+        for (final Nudge n in all)
           <String, Object?>{
             'kind': n.kind,
             'at_ms': n.at.millisecondsSinceEpoch,
@@ -93,6 +111,37 @@ class Nudges {
       ];
     } on Object {
       return const <HeardNudge>[];
+    }
+  }
+
+  /// Sets a test reminder for a minute after [now] (plan gap f), through
+  /// the same alarm, channel and notification as a reminder the reader set,
+  /// so it proves whether this phone rings one. It rides beside the core's
+  /// list until its minute passes; it is never an op and never counted as a
+  /// heard nudge. Says when it was set for, or null - nothing set - while
+  /// the core's own list has not been handed over in this run.
+  Future<DateTime?> ringTest(DateTime now) async {
+    if (!_given) return null;
+    final DateTime at = now.add(const Duration(minutes: 1));
+    _test = Nudge(
+      kind: 'test',
+      at: at,
+      title: 'A test reminder from Saekhi',
+      said: 'If you can read this, reminders ring on this phone.',
+      exact: true,
+    );
+    await set(_list);
+    return at;
+  }
+
+  /// When the last test reminder was posted on this phone, or null when none
+  /// has been - or there is no phone to ask.
+  Future<DateTime?> testRang() async {
+    try {
+      final int ms = await _channel.invokeMethod<int>('rang') ?? 0;
+      return ms > 0 ? DateTime.fromMillisecondsSinceEpoch(ms) : null;
+    } on Object {
+      return null;
     }
   }
 

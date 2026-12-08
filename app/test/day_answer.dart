@@ -235,6 +235,13 @@ String dayAnswer({
       'said': 'Physics at 11, then the DBMS assignment.',
     },
   ],
+  // The widget's next, by index into `blocks`: the review until it ends,
+  // then the assignment (Physics is gone to, not pressed), then nothing.
+  'next_from': <Object?>[
+    <String, Object?>{'from_ms': dayAt(10, 20), 'block': 0},
+    <String, Object?>{'from_ms': dayAt(10, 35), 'block': 2},
+    <String, Object?>{'from_ms': dayAt(16), 'block': null},
+  ],
   'free': <Object?>[
     <String, Object?>{
       'from_ms': dayAt(12),
