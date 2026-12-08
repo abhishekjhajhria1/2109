@@ -449,7 +449,14 @@ same list as the first eight groups, in a reader's words.
   "Am I free at 5?", "When is my next class?", "Can I miss Physics?",
   "What's due?" are answered in a sentence from the plan, the timetable and
   the list - on the phone, with no AI model. English phrasings only; it
-  answers and does not yet act on what is said
+  answers and does not yet act on what is said. Since 8 Dec 2026 it also
+  answers **marks**: "How are my marks?", "What do I need in the end sem
+  for Physics?" (what is earned and what the rest needs for the target)
+  and "What's my SGPA?"; **the exam**: "How many days to my exam?" (the
+  days left, and what goes cold by then without review - a floor, never a
+  forecast); **who is waiting on a reply**: "Who do I need to get back
+  to?" (the longest waiting first); and "I work 9 to 6" is offered as work
+  hours
 - **A small model on the phone understands what the rules miss** (15 Nov
   2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
   nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names

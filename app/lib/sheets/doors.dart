@@ -215,6 +215,7 @@ List<Door> settingsDoors(String query, [CoreView? view]) {
   'list' => ('Open To do', showTasks),
   'courses' => ('Open your timetable', showLife),
   'practice' => ('Open your skills on Path', goTo(Dest.path)),
+  'path' => ('Open Path', goTo(Dest.path)),
   'review' => ('Begin review', doors.review),
   'money' => ('Open your money', showMoney),
   'letter' => ('Read the whole letter', showLetter),

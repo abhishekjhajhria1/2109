@@ -2341,6 +2341,33 @@ impl Session {
                     self.life().courses().map(crate::life::standing).collect();
                 about::attendance(&standings, &asked.words)
             }
+            Topic::Marks => {
+                let standings: Vec<crate::life::Standing> =
+                    self.life().courses().map(crate::life::standing).collect();
+                about::marks(&standings, crate::life::sgpa(&standings), &asked.words)
+            }
+            Topic::Replies => {
+                about::replies(&self.planned_with(now, offset, phone).get_back_to)
+            }
+            Topic::Exam => {
+                let outlook = self.outlook(now);
+                // By name: the exam whose date it is, or with no date the
+                // one exam chosen. A path (a role, a skill) is never named
+                // as an exam.
+                let chosen: Vec<ExamId> = self.readiness().exams_chosen().cloned().collect();
+                let named = match outlook.day {
+                    Some(day) => {
+                        chosen.iter().find(|e| self.companion().goal_for(e) == Some(day))
+                    }
+                    None => match chosen.as_slice() {
+                        [one] => Some(one),
+                        _ => None,
+                    },
+                };
+                let name = named.map(|e| e.as_str().to_uppercase()).unwrap_or_default();
+                let days = outlook.day.map(|on| local_day(on, offset) - today);
+                about::exam(&name, !self.exams().is_empty(), days, &outlook)
+            }
             Topic::List => {
                 let open: Vec<String> =
                     self.tasks().open().iter().map(|t| t.title.clone()).collect();

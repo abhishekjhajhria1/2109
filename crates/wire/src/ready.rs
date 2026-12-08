@@ -772,6 +772,178 @@ mod tests {
     }
 
     #[test]
+    fn marks_are_told_with_what_the_rest_needs_and_the_sgpa_once_graded() {
+        let mut session = Session::new();
+        let course = |name: &str, id: &str, credits: u8, extra: &str| {
+            format!(
+                r#"{{"course":"{id}","name":"{name}","credits":{credits},"min_attendance":75,"slots":[{{"day":"wed","start":540,"minutes":60}}]{extra}}}"#
+            )
+        };
+        let day = NOW - 86_400_000.0;
+        record(&mut session, 0, "course", &course("Physics", "phy", 4, r#","target":80"#), day);
+        record(&mut session, 1, "course", &course("Chemistry", "chem", 3, ""), day);
+        let ask = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&about_with(session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+
+        assert_eq!(
+            ask(&session, "how are my marks")["said"],
+            "No marks recorded yet. Add a test's marks to a course and what the rest needs is \
+             worked out."
+        );
+        record(
+            &mut session,
+            2,
+            "mark",
+            r#"{"course":"phy","label":"Midsem","got":30,"out_of":50,"weight":30}"#,
+            day,
+        );
+        record(
+            &mut session,
+            3,
+            "mark",
+            r#"{"course":"chem","label":"Quiz 1","got":9,"out_of":10,"weight":10}"#,
+            day,
+        );
+
+        let all = ask(&session, "how are my marks");
+        assert_eq!(all["topic"], "marks");
+        assert_eq!(all["door"], "courses");
+        assert_eq!(
+            all["said"],
+            "Physics needs the most. 18.0% earned of 30% assessed. 80% needs 89% in the \
+             remaining 70%."
+        );
+        assert_eq!(all["lines"][1], "Chemistry · 9.0% earned of 10% assessed so far.");
+        assert_eq!(
+            ask(&session, "what do I need in the end sem for physics")["said"],
+            "Physics: 18.0% earned of 30% assessed. 80% needs 89% in the remaining 70%."
+        );
+
+        assert_eq!(
+            ask(&session, "whats my sgpa")["said"],
+            "No grade points yet. Add each course's grade point when results are out and the \
+             SGPA is worked out."
+        );
+        record(&mut session, 4, "course", &course("Physics", "phy", 4, r#","points":9"#), NOW);
+        record(
+            &mut session,
+            5,
+            "course",
+            &course("Chemistry", "chem", 3, r#","points":8"#),
+            NOW,
+        );
+        assert_eq!(
+            ask(&session, "what is my cgpa")["said"],
+            "This semester's SGPA is 8.5, from 2 courses with a grade point."
+        );
+        // A grade point set again keeps the marks already recorded.
+        assert!(ask(&session, "physics marks")["said"].as_str().unwrap().contains("18.0%"));
+    }
+
+    #[test]
+    fn the_exam_is_told_in_days_left_and_what_holds_by_then() {
+        let mut session = Session::new();
+        let ask = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&about_with(session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+        let add = |session: &mut Session, json: String| {
+            session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        };
+        let day = 86_400_000.0;
+
+        assert_eq!(
+            ask(&session, "how many days to my exam")["said"],
+            "No exam chosen yet. Choose one on Path and set when you sit it."
+        );
+        add(&mut session, super::super::exam_chosen_op("op-e", NOW - day, "gmat").unwrap());
+        assert_eq!(
+            ask(&session, "when is my gmat")["said"],
+            "No date is set for the GMAT. Set when you sit it on Path and the days left are \
+             counted."
+        );
+
+        add(
+            &mut session,
+            super::super::goal_set_op("op-g", NOW, "gmat", NOW + 42.0 * day).unwrap(),
+        );
+        let told = ask(&session, "how many days to my exam");
+        assert_eq!(told["topic"], "exam");
+        assert_eq!(told["door"], "path");
+        // Nothing learned yet in this session: nothing held, nothing at risk.
+        assert_eq!(
+            told["said"],
+            "The GMAT is in 42 days. Nothing is held yet: what you learn on Path counts toward it."
+        );
+
+        add(&mut session, super::super::goal_set_op("op-h", NOW, "gmat", NOW + day).unwrap());
+        assert!(ask(&session, "exam")["said"]
+            .as_str()
+            .unwrap()
+            .starts_with("The GMAT is tomorrow."));
+        add(
+            &mut session,
+            super::super::goal_set_op("op-i", NOW, "gmat", NOW - 2.0 * day).unwrap(),
+        );
+        assert_eq!(
+            ask(&session, "am I ready for the gmat")["said"],
+            "The date set for the GMAT has passed. Set the next one on Path."
+        );
+    }
+
+    #[test]
+    fn who_is_waiting_on_a_reply_is_told_longest_waiting_first() {
+        let mut session = Session::new();
+        let ask = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&about_with(session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+        let reply = |session: &mut Session, id: &str, person: &str, wrote: f64| {
+            let op = super::super::tasks::task_set_op(
+                &format!("op-{id}"),
+                wrote,
+                id,
+                "",
+                -1.0,
+                -1.0,
+                0,
+                "",
+                "",
+                "",
+                person,
+                "WhatsApp",
+                wrote,
+                "busy",
+            )
+            .unwrap();
+            session.record(serde_json::from_str::<PendingOp>(&op).unwrap()).unwrap();
+        };
+        let hour = 3_600_000.0;
+
+        assert_eq!(
+            ask(&session, "who do I need to get back to")["said"],
+            "Nobody is waiting on a reply from you."
+        );
+        reply(&mut session, "t-riya", "Riya", NOW - hour);
+        let one = ask(&session, "anyone waiting on me");
+        assert_eq!(one["topic"], "replies");
+        assert_eq!(one["door"], "today");
+        let said = one["said"].as_str().unwrap();
+        assert!(
+            said.starts_with("Riya is waiting on a reply. Wrote on WhatsApp at "),
+            "{said}"
+        );
+        assert!(said.ends_with(", while you were busy."), "{said}");
+
+        reply(&mut session, "t-aman", "Aman", NOW - 3.0 * hour);
+        let two = ask(&session, "who do I owe a reply");
+        assert_eq!(two["said"], "2 people are waiting on a reply. Aman has waited longest.");
+        assert!(two["lines"][0].as_str().unwrap().starts_with("Aman · "));
+        assert!(two["lines"][1].as_str().unwrap().starts_with("Riya · "));
+        // Said as something to do, it is not a question about replies.
+        assert_ne!(ask(&session, "get back to Aman tomorrow")["topic"], "replies");
+    }
+
+    #[test]
     fn what_the_phones_model_understood_is_offered_as_the_rules_offer_it() {
         let mut session = Session::new();
         record(

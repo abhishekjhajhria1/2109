@@ -223,6 +223,7 @@ void main() {
       'list',
       'courses',
       'practice',
+      'path',
       'review',
       'money',
       'letter',
