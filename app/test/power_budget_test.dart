@@ -29,6 +29,10 @@ const Map<String, String> _wakes = <String, String>{
   'a sensor': r'\bSensorManager\b',
   'the screen kept on': r'FLAG_KEEP_SCREEN_ON|keepScreenOn',
   'a push service': r'FirebaseMessaging',
+  // Android arms a widget's own period with a waking alarm every half hour
+  // (AppWidgetServiceImpl), looked at or not; a widget redraws when the app
+  // writes, or on a quiet RTC alarm (ADR-0204).
+  'a widget that updates itself': r'updatePeriodMillis="[1-9]',
 };
 
 /// Each one there is, by file, how many times, and why it may be there.

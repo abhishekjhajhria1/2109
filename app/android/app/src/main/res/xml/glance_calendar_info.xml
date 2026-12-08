@@ -2,11 +2,13 @@
 <!--
   The calendar widget (ADR-0146).
 
-  updatePeriodMillis is half an hour here, where the Today widget's is 0: a
-  calendar's rows are times, and a class that ended at ten should leave the
-  widget at ten-thirty even when the app has not run since breakfast. The
-  redraw asks the core nothing - it only drops rows of the last copy whose
-  time has passed.
+  updatePeriodMillis is 0, as the Today widget's is (ADR-0204, which
+  replaces ADR-0146's half hour): Android arms a non-zero period with an
+  alarm that wakes the phone every half hour, looked at or not. A class that
+  ended at ten still leaves the widget: CalendarGlance.kt sets a quiet RTC
+  alarm at the next row's end, which runs the next time the phone wakes -
+  the moment anyone could see it. The redraw asks the core nothing - it only
+  drops rows of the last copy whose time has passed.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/glance_calendar"
@@ -22,4 +24,4 @@
     android:widgetCategory="home_screen"
     android:description="@string/glance_calendar_description"
     android:previewLayout="@layout/glance_calendar"
-    android:updatePeriodMillis="1800000" />
+    android:updatePeriodMillis="0" />
