@@ -25,7 +25,6 @@ import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
 import '../design/kit.dart';
-import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -778,7 +777,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               Positioned.fill(
                 child: _Receding(
                   lift: _lift,
-                  moving: !covered,
                   child: ExcludeFocus(
                     excluding: covered,
                     child: ExcludeSemantics(
@@ -829,8 +827,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           // **On a screen in the new look, solid ground under
                           // the whole inset, then a 14pt fade** (ADR-0191,
                           // I-86): content never sits under the clock. Day
-                          // one, Path and You keep their own band until they
-                          // convert.
+                          // one keeps its own band until it converts (M7).
                           if (mq.padding.top > 0)
                             Positioned(
                               top: 0,
@@ -1055,17 +1052,9 @@ class _RenderProbe extends RenderProxyBox {
 /// one movement, not two that happen to coincide. **Travel, so Reduce Motion
 /// drops it**: the scrim still says a sheet is up.
 class _Receding extends StatelessWidget {
-  const _Receding({
-    required this.lift,
-    required this.moving,
-    required this.child,
-  });
+  const _Receding({required this.lift, required this.child});
 
   final Lift lift;
-
-  /// Whether the light under the page may drift: not while a room or a sheet
-  /// covers it (ADR-0159), so only the light in front is moving.
-  final bool moving;
   final Widget child;
 
   @override
@@ -1073,9 +1062,9 @@ class _Receding extends StatelessWidget {
     final bool still = reduced(context);
     return ValueListenableBuilder<double>(
       valueListenable: lift,
-      // The page's own ground travels with it, because the shell's is black:
-      // since ADR-0159 the ground is the moving light, orbs under frost.
-      child: MovingLight(moving: moving, child: child),
+      // Each screen stands on its own paper (ADR-0205); the moving light
+      // that was the ground here went with the glass (M5).
+      child: child,
       builder: (BuildContext context, double t, Widget? page) {
         final double at = still ? 0 : t;
         // **The same two parents at every value, rest included.** Returning

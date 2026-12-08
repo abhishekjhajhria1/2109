@@ -883,18 +883,18 @@ void main() {
 
     // **You as the app draws it** inside the shell, with the bar. It was
     // shot in each of the backgrounds the owner chose between (ADR-0161);
-    // since ADR-0205 there is one look and one background, Paper, and the
-    // calm and soft frames photographed a state no reader can reach.
-    for (final Backdrop backdrop in <Backdrop>[Backdrop.paper]) {
+    // since ADR-0205 there is one look, the paper, and since M5 no
+    // background to choose.
+    {
       for (final bool dark in [false, true]) {
         await _shoot(
           tester,
           phone: phones.first,
           dark: dark,
           scale: 1.0,
-          name: 'you-${backdrop.name}',
+          name: 'you-paper',
           child: SettingsHost(
-            initial: Settings(backdrop: backdrop),
+            initial: const Settings(),
             child: Shell(
               destinations: barFor(chosen: true, arriving: false),
               build: (BuildContext context, Dest dest) =>
@@ -1369,6 +1369,68 @@ void main() {
             find.text('Waiting on something · 26'),
             300,
           );
+        },
+      );
+    }
+  });
+
+  testWidgets('path with cards due and a goal', (WidgetTester tester) async {
+    // **The two parts of the paper Path no other shot reaches** (M5): the
+    // review row with its one ink button, which needs cards due and a way to
+    // begin, and a goal's card, with its bar, its sentence and the check-in's
+    // suggested size as a quiet pill. Words are the core's shape: a goal row
+    // as `brain_goals` answers it.
+    final CoreView view = _weekView(
+      weekIn,
+      nodes: _fullSky(_weekView(weekIn)),
+      goals: const <GoalRow>[
+        GoalRow(
+          goal: 'g1',
+          title: 'Guitar',
+          unit: 'minutes',
+          toward: 'skill',
+          skill: 'guitar',
+          own: false,
+          perWeek: 90,
+          done: 55,
+          said: '55 of 90 minutes this week',
+          weeks: <int>[60, 90, 75, 40],
+          suggested: 60,
+          checkIn: 'Four weeks in, 60 a week fits your weeks better.',
+        ),
+      ],
+    );
+    // The top, where the review row stands first.
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'path-due',
+        child: PathScreen(view: view, onOpenAtlas: () {}, onReview: () {}),
+      );
+    }
+    // The goal, its label near the top of the window.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'path-goal',
+        child: PathScreen(view: view, onOpenAtlas: () {}, onReview: () {}),
+        drive: (WidgetTester t) async {
+          await Scrollable.ensureVisible(
+            t.element(find.text('Your goals')),
+            alignment: 0.08,
+          );
+          await t.pump();
         },
       );
     }
@@ -2236,8 +2298,10 @@ CoreView _weekView(
   List<NoteRow> notes = const <NoteRow>[],
   List<String> wanted = const <String>[],
   UsageView usage = UsageView.none,
+  List<GoalRow> goals = const <GoalRow>[],
 }) => CoreView(
   usage: usage,
+  goals: goals,
   today: TodayView.parse(jsonEncode(weekIn['today'])),
   exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
   nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),

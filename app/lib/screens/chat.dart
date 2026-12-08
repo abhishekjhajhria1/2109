@@ -40,7 +40,6 @@ import '../core/asking.dart';
 import '../core/view.dart';
 import '../core/understanding.dart';
 import '../core/when.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
@@ -566,29 +565,38 @@ class JobCard extends StatelessWidget {
             Text(j.helper, style: Typo.instrument.copyWith(color: p.inkFaint)),
           Heading(heading),
           if (j.kind == 'draft')
-            Frost(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  if (j.to != null)
+            // On the sheet's paper, as a draft is in + Ask: the glass went
+            // in M5 (ADR-0205).
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(R.card),
+                border: Border.all(color: p.rule),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    if (j.to != null)
+                      Text(
+                        'To ${j.to}',
+                        style: Typo.sub.copyWith(color: p.inkSoft),
+                      ),
+                    if (j.subject != null && j.channel == 'email') ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        j.subject!,
+                        style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
                     Text(
-                      'To ${j.to}',
-                      style: Typo.sub.copyWith(color: p.inkSoft),
-                    ),
-                  if (j.subject != null && j.channel == 'email') ...<Widget>[
-                    const SizedBox(height: 4),
-                    Text(
-                      j.subject!,
-                      style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                      j.body ?? '',
+                      style: Typo.body.copyWith(color: p.ink, height: 1.5),
                     ),
                   ],
-                  const SizedBox(height: 10),
-                  Text(
-                    j.body ?? '',
-                    style: Typo.body.copyWith(color: p.ink, height: 1.5),
-                  ),
-                ],
+                ),
               ),
             )
           else if (thing != null)

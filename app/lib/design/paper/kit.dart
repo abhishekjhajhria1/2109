@@ -354,6 +354,21 @@ class _Pill extends StatelessWidget {
   );
 }
 
+/// The paper's ground under the whole window, for a mode drawn over a live
+/// destination (Review, Curious, a room): opaque, so two screens never show
+/// at once. It took the moving light's place (M5, ADR-0205).
+class PaperGround extends StatelessWidget {
+  const PaperGround({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Paper.of(context).ground,
+    child: SizedBox.expand(child: child),
+  );
+}
+
 /// A section's name: sentence case, soft ink, a hairline under it.
 class PaperLabel extends StatelessWidget {
   const PaperLabel(

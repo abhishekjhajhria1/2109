@@ -14,8 +14,9 @@ import '../core/brain.dart';
 import '../core/catching.dart';
 import '../core/folder.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
 import '../design/kit.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
 import 'shot.dart';
 
 /// *Your screenshots folder*, in Settings > Ways in.
@@ -166,21 +167,21 @@ class _FolderTrayState extends State<FolderTray> with WidgetsBindingObserver {
     if (_fresh.isEmpty) return const SizedBox.shrink();
     final int n = _fresh.length;
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: Ledger(
+      padding: const EdgeInsets.only(top: PaperSpace.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          AppRow(
-            flat: true,
+          PaperRow(
             title: n == 1 ? '1 new screenshot' : '$n new screenshots',
-            subtitle: 'From your folder · look, and keep what you want',
-            onTap: _look,
+            sub: 'From your folder · look, and keep what you want',
+            chevron: true,
+            onTap: (_) => _look(),
           ),
-          AppRow(
-            flat: true,
-            chevron: false,
+          PaperRow(
             title: 'Not now',
-            subtitle: 'Only newer ones will show here',
-            onTap: _later,
+            sub: 'Only newer ones will show here',
+            rule: false,
+            onTap: (_) => _later(),
           ),
         ],
       ),

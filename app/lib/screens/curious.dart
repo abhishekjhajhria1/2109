@@ -27,8 +27,8 @@ import '../core/view.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
-import '../design/light.dart';
 import '../design/metrics.dart';
+import '../design/paper/kit.dart' show PaperGround;
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
@@ -79,8 +79,7 @@ class Curious extends StatelessWidget {
     // drew a bare scroll view for a while, and the destination underneath - a
     // full screen of its own text - showed straight through it. Review, the
     // only other mode pushed this way, has always had its ground.
-    return MovingLight(
-      seed: 3,
+    return PaperGround(
       child: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(

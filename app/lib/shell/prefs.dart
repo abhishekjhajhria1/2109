@@ -66,44 +66,6 @@ enum ThemeChoice {
   String get wire => name;
 }
 
-/// What stands behind the page, and what the panes are made of (ADR-0161).
-///
-/// **Paper, and only paper, since ADR-0205.** The owner settled one look,
-/// light and dark, with no orbs or glass (`dec-one-new-look`), so the choice
-/// left Settings and every stored value opens as [paper]. The enum stays
-/// until the screens that read it are converted (M5 of the simple-first
-/// plan), so the old panes draw solid and the moving light never runs.
-enum Backdrop {
-  /// Frost panes on a quiet, flat ground. No light behind. The default: the
-  /// owner, of the frame shot this way, *"Loved this theme"*, and *"I like it
-  /// without moving lights behind"*.
-  calm('Calm'),
-
-  /// A faint wash of colour behind the frost, holding still.
-  soft('Soft light'),
-
-  /// The same wash, drifting slowly.
-  moving('Moving light'),
-
-  /// The earlier look's surfaces: solid paper panes with a hairline, no
-  /// glass and no light.
-  paper('Paper');
-
-  const Backdrop(this.label);
-
-  /// What the control calls it.
-  final String label;
-
-  /// Every stored backdrop opens as [paper] (ADR-0205): a light that
-  /// painted nothing would still have asked for a frame sixty times a second.
-  static Backdrop parse(String? wire) => Backdrop.paper;
-
-  String get wire => name;
-
-  /// Whether colour stands behind the frost at all.
-  bool get lit => this == Backdrop.soft || this == Backdrop.moving;
-}
-
 /// The day's rows: plain, or each on a soft fill by kind (ADR-0191). The
 /// owner chose both - *"2,3"* - behind one switch, Calm by default.
 enum RowColour {
@@ -151,7 +113,6 @@ class Settings {
   const Settings({
     this.theme = ThemeChoice.system,
     this.skyStyle = SkyStyle.constellation,
-    this.backdrop = Backdrop.paper,
     this.rows = RowColour.calm,
     this.spacing = RowSpacing.roomy,
     this.drawnOn = '',
@@ -166,9 +127,8 @@ class Settings {
       skyStyle: parsed['sky'] == 'stream'
           ? SkyStyle.stream
           : SkyStyle.constellation,
-      // The old `moving` switch (ADR-0159) is not read: everyone starts on
-      // Calm, and whoever wants the light back chooses it.
-      backdrop: Backdrop.parse(parsed['look'] as String?),
+      // The old Background (`look`) is not read since M5: one paper look,
+      // light and dark (ADR-0205), so a stored value opens to it.
       rows: RowColour.parse(parsed['rows'] as String?),
       spacing: RowSpacing.parse(parsed['spacing'] as String?),
       drawnOn: parsed['drawn'] is String ? parsed['drawn'] as String : '',
@@ -179,14 +139,6 @@ class Settings {
 
   final ThemeChoice theme;
   final SkyStyle skyStyle;
-
-  /// What stands behind the page (ADR-0161). A way of looking, like the
-  /// theme, so it lives here and not in the log.
-  final Backdrop backdrop;
-
-  /// Whether the light behind the frost drifts. Reduce Motion holds it
-  /// still whatever this says.
-  bool get movingLight => backdrop == Backdrop.moving;
 
   /// The day's rows, Calm or Pastel (ADR-0191). How the phone shows the
   /// record, not what happened, so a setting and not an op.
@@ -208,7 +160,6 @@ class Settings {
   Settings copyWith({
     ThemeChoice? theme,
     SkyStyle? skyStyle,
-    Backdrop? backdrop,
     RowColour? rows,
     RowSpacing? spacing,
     String? drawnOn,
@@ -216,7 +167,6 @@ class Settings {
   }) => Settings(
     theme: theme ?? this.theme,
     skyStyle: skyStyle ?? this.skyStyle,
-    backdrop: backdrop ?? this.backdrop,
     rows: rows ?? this.rows,
     spacing: spacing ?? this.spacing,
     drawnOn: drawnOn ?? this.drawnOn,
@@ -226,7 +176,6 @@ class Settings {
   String toJson() => jsonEncode(<String, Object>{
     'theme': theme.wire,
     'sky': skyStyle == SkyStyle.stream ? 'stream' : 'constellation',
-    'look': backdrop.wire,
     'rows': rows.wire,
     'spacing': spacing.wire,
     'drawn': drawnOn,
@@ -255,7 +204,6 @@ class Settings {
       other is Settings &&
       other.theme == theme &&
       other.skyStyle == skyStyle &&
-      other.backdrop == backdrop &&
       other.rows == rows &&
       other.spacing == spacing &&
       other.drawnOn == drawnOn &&
@@ -263,7 +211,7 @@ class Settings {
 
   @override
   int get hashCode =>
-      Object.hash(theme, skyStyle, backdrop, rows, spacing, drawnOn, feel);
+      Object.hash(theme, skyStyle, rows, spacing, drawnOn, feel);
 }
 
 /// Where settings are kept between launches.

@@ -25,7 +25,8 @@ library;
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
-import 'package:constellation/design/light.dart';
+import 'package:constellation/design/paper/kit.dart' show PaperGround;
+import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/curious.dart';
 import 'package:constellation/shell/navbar.dart' show Dest;
@@ -45,26 +46,25 @@ void main() {
   ) async {
     await _pump(tester, Curious(view: _view()));
 
-    // Since ADR-0159 a mode stands on its own moving light, whose base is
-    // opaque: a mode is drawn over a live destination, so a translucent
-    // ground would show two screens at once.
+    // A mode stands on its own paper ground, opaque (it stood on the moving
+    // light from ADR-0159 to M5): a mode is drawn over a live destination,
+    // so a translucent ground would show two screens at once.
     expect(
       find.descendant(
         of: find.byType(Curious),
-        matching: find.byType(MovingLight),
+        matching: find.byType(PaperGround),
       ),
       findsOneWidget,
     );
-    expect(Palette.light.base.a, 1.0);
-    expect(Palette.dark.base.a, 1.0);
-    expect(Palette.dusk.base.a, 1.0);
+    expect(Paper.light.ground.a, 1.0);
+    expect(Paper.dark.ground.a, 1.0);
 
     // And it covers the window rather than only the text it holds.
     final Size covered = tester.getSize(
       find
           .descendant(
             of: find.byType(Curious),
-            matching: find.byType(MovingLight),
+            matching: find.byType(PaperGround),
           )
           .first,
     );

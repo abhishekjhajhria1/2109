@@ -15,19 +15,12 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/sheets.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act;
 import 'practice.dart' show Record, spanOf;
 
 /// Opens the sheet that sets a goal, or changes [editing], grown out of
@@ -71,34 +64,49 @@ class GoalsBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: 22),
-        const Heading('Your goals'),
+        const SizedBox(height: PaperSpace.s5),
+        const PaperLabel('Your goals', gutter: 0),
+        const SizedBox(height: PaperSpace.s3),
         for (final GoalRow g in goals) ...<Widget>[
-          _GoalPane(goal: g, record: record),
-          const SizedBox(height: 10),
+          _GoalCard(goal: g, record: record),
+          const SizedBox(height: PaperSpace.tileGap),
         ],
         if (goals.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 2),
+            padding: const EdgeInsets.only(bottom: PaperSpace.s1),
             child: Text(
               'Set how much a week - practice, the gym, study days, or '
               'anything of your own - and each week is counted for you, '
               'with the size checked against your real weeks.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
+              style: PaperType.small.copyWith(color: p.inkSoft),
             ),
           ),
-        _AddGoal(onTap: () => showGoalForm(context)),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Transform.translate(
+            // The word's own edge lines up with the cards', not its pad's.
+            offset: const Offset(-12, 0),
+            child: Builder(
+              builder: (BuildContext word) => WordButton(
+                label: '+  Set a goal',
+                onTap: () => showGoalForm(word),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
-class _GoalPane extends StatelessWidget {
-  const _GoalPane({required this.goal, this.record});
+/// One goal: its name, the core's sentence, how much of the week is done,
+/// and the check-in's offer. On a sheet card, as a skill is (ADR-0198).
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({required this.goal, this.record});
 
   final GoalRow goal;
   final Record? record;
@@ -138,115 +146,115 @@ class _GoalPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double share = goal.perWeek <= 0
         ? 0
         : (goal.done / goal.perWeek).clamp(0.0, 1.0);
     final bool met = goal.done >= goal.perWeek;
-    return Frost(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text(goal.title, style: Typo.row.copyWith(color: p.ink)),
-              ),
-              Semantics(
-                button: true,
-                label: 'Change ${goal.title}',
-                excludeSemantics: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => showGoalForm(context, editing: goal),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: M.touch),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        'Change',
-                        style: weighted(
-                          Typo.sub,
-                          600,
-                        ).copyWith(color: p.accent),
-                      ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.sheet,
+        borderRadius: BorderRadius.circular(PaperRadius.tile),
+        border: Border.all(color: p.hairline),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          PaperSpace.tilePad,
+          PaperSpace.s1,
+          PaperSpace.s1,
+          PaperSpace.tilePad,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // On one baseline: centred, the larger title sat lower than its
+            // Change.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    goal.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PaperType.focus.copyWith(color: p.ink),
+                  ),
+                ),
+                Builder(
+                  builder: (BuildContext word) => Semantics(
+                    label: 'Change ${goal.title}',
+                    excludeSemantics: true,
+                    button: true,
+                    child: WordButton(
+                      label: 'Change',
+                      onTap: () => showGoalForm(word, editing: goal),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Text(goal.said, style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 10),
-          Semantics(
-            label: met
-                ? 'Done for the week'
-                : '${(share * 100).round()} percent of this week',
-            excludeSemantics: true,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                height: 6,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    ColoredBox(color: p.inkFaint.withValues(alpha: 0.25)),
-                    FractionallySizedBox(
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: PaperSpace.s3),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    goal.said,
+                    style: PaperType.small.copyWith(color: p.inkSoft),
+                  ),
+                  const SizedBox(height: PaperSpace.s3),
+                  Semantics(
+                    label: met
+                        ? 'Done for the week'
+                        : '${(share * 100).round()} percent of this week',
+                    excludeSemantics: true,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(PaperRadius.action),
+                      child: SizedBox(
+                        height: 6,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: <Widget>[
+                            ColoredBox(color: p.sunk),
+                            FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: share,
+                              child: ColoredBox(color: p.ink),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (goal.checkIn case final String check) ...<Widget>[
+                    const SizedBox(height: PaperSpace.s3),
+                    Text(check, style: PaperType.small.copyWith(color: p.ink)),
+                    if (goal.suggested case final int size) ...<Widget>[
+                      const SizedBox(height: PaperSpace.s3),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: QuietButton(
+                          label: 'Use ${sizeWords(goal.unit, size)} a week',
+                          onTap: () => _useSize(context, size),
+                        ),
+                      ),
+                    ],
+                  ],
+                  if (goal.own) ...<Widget>[
+                    const SizedBox(height: PaperSpace.s3),
+                    Align(
                       alignment: Alignment.centerLeft,
-                      widthFactor: share,
-                      child: ColoredBox(color: p.accent),
+                      child: QuietButton(
+                        label: 'Done once',
+                        onTap: () => _countOnce(context),
+                      ),
                     ),
                   ],
-                ),
+                ],
               ),
             ),
-          ),
-          if (goal.checkIn case final String check) ...<Widget>[
-            const SizedBox(height: 10),
-            Text(check, style: Typo.sub.copyWith(color: p.ink)),
-            if (goal.suggested case final int size) ...<Widget>[
-              const SizedBox(height: 10),
-              Act(
-                label: 'Use ${sizeWords(goal.unit, size)} a week',
-                onTap: () => _useSize(context, size),
-              ),
-            ],
           ],
-          if (goal.own) ...<Widget>[
-            const SizedBox(height: 12),
-            Act(label: 'Done once', onTap: () => _countOnce(context)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _AddGoal extends StatelessWidget {
-  const _AddGoal({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    return Semantics(
-      button: true,
-      label: 'Set a goal',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: M.touch * k),
-          alignment: Alignment.centerLeft,
-          child: Text(
-            '+  Set a goal',
-            style: weighted(Typo.body, 600).copyWith(color: p.accent),
-          ),
         ),
       ),
     );

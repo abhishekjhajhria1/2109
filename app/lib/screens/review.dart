@@ -29,9 +29,9 @@ import '../design/feel.dart';
 import '../design/glyph.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
-import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
+import '../design/paper/kit.dart' show PaperGround;
 import '../design/skin.dart';
 import '../design/sky.dart';
 import '../design/tokens.dart';
@@ -312,8 +312,7 @@ class _ReviewState extends State<Review> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return MovingLight(
-      seed: 2,
+    return PaperGround(
       child: _done
           ? _CloseScreen(
               reviewed: _index,

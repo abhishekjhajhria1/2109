@@ -305,7 +305,8 @@ class Palette {
   /// stays one branch-free expression.
   final double glow;
 
-  /// What the moving light stands on (ADR-0159): the colour under the orbs.
+  /// What the moving light stood on (ADR-0159). Nothing reads it since M5,
+  /// when the light went; it goes with this palette in M7.
   final Color base;
 
   /// The orbs of colour that drift behind the frost, each with its own alpha.

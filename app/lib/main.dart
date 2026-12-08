@@ -78,7 +78,8 @@ void main() {
   _lockOrientationForPhones();
   // A practice session left running by an earlier launch (ADR-0153).
   unawaited(PracticeClock.load());
-  // Battery saver holds the moving light still (ADR-0162).
+  // Battery saver (ADR-0162). Nothing reads it since M5, when the moving
+  // light went; kept so whatever moves next can ask it.
   Power.watch();
   runApp(const ConstellationApp());
 }
@@ -260,10 +261,10 @@ class _ThemedState extends State<_Themed> {
                       ? (BuildContext key, {bool rise = false}) =>
                             showPlus(key, doors: _doors, rise: rise)
                       : null,
-                  // The new Today stands on the new paper; day one, under
-                  // the same destination, is still the old look.
+                  // Today, Path and You stand on the paper (ADR-0191, M5);
+                  // day one, under Today, is still the old look until M7.
                   paper: view.start.started && !_arriving
-                      ? const <Dest>{Dest.today}
+                      ? const <Dest>{Dest.today, Dest.path, Dest.you}
                       : const <Dest>{},
                   onGo: (Dest dest) => _visit(context, switch (dest) {
                     Dest.today => 'today',

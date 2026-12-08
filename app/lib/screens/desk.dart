@@ -32,12 +32,12 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/when.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
+import '../design/kit.dart' show Pip, drawScale, heatToken;
 import '../design/motion.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../design/tokens.dart' show Temperature;
 import '../shell/navbar.dart' show Dest;
 import '../shell/shell.dart';
 import '../shell/target.dart';
@@ -225,7 +225,7 @@ class _DeskState extends State<Desk> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreView view = widget.view;
     final NoteShelf shelf = _ask();
     final FoundDates coming = _archived ? FoundDates.none : _dates();
@@ -252,10 +252,10 @@ class _DeskState extends State<Desk> {
           Text(
             'What you write, save and say you will do gathers here. All of '
             'it stays on this phone.',
-            style: Typo.body.copyWith(color: p.inkSoft),
+            style: PaperType.body.copyWith(color: p.inkSoft),
           ),
         if (searchable)
-          Writing(
+          PaperField(
             controller: _query,
             hint: 'Search or ask what you kept',
             action: TextInputAction.search,
@@ -272,34 +272,29 @@ class _DeskState extends State<Desk> {
           // **One of the reader's own, back when it matters** (ADR-0130):
           // absent on most days, never a digest.
           if (view.resurfaced != null && !_archived) ...<Widget>[
-            const SizedBox(height: 22),
-            const Heading('Back to this'),
-            Ledger(
-              children: <Widget>[
-                AppRow(
-                  flat: true,
-                  title: view.resurfaced!.title,
-                  subtitle: view.resurfaced!.why,
-                  subtitleLines: 2,
-                  onTap: () => openResurfaced(context, view.resurfaced!),
-                ),
-              ],
+            const SizedBox(height: PaperSpace.s5),
+            const PaperLabel('Back to this', gutter: 0),
+            PaperRow(
+              title: view.resurfaced!.title,
+              sub: view.resurfaced!.why,
+              subLines: 2,
+              chevron: true,
+              rule: false,
+              onTap: (BuildContext row) =>
+                  openResurfaced(row, view.resurfaced!),
             ),
           ],
           // The week, on its day (ADR-0131).
           if (view.week.due) ...<Widget>[
-            const SizedBox(height: 22),
-            const Heading('Look back'),
-            Ledger(
-              children: <Widget>[
-                AppRow(
-                  flat: true,
-                  title: 'Look back at your week',
-                  subtitle: view.week.said,
-                  subtitleLines: 2,
-                  onTap: () => showWeek(context),
-                ),
-              ],
+            const SizedBox(height: PaperSpace.s5),
+            const PaperLabel('Look back', gutter: 0),
+            PaperRow(
+              title: 'Look back at your week',
+              sub: view.week.said,
+              subLines: 2,
+              chevron: true,
+              rule: false,
+              onTap: (BuildContext row) => showWeek(row),
             ),
           ],
           _notes(context, shelf),
@@ -347,42 +342,38 @@ class _DeskState extends State<Desk> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const SizedBox(height: 22),
-                Heading('Coming up · $total'),
-                Ledger(
-                  children: <Widget>[
-                    for (final Object row in shown)
-                      if (row is FoundDate)
-                        FoundDateRow(
-                          date: row,
-                          // The toast's Undo can come after You is hidden.
-                          after: () {
-                            if (mounted) setState(() {});
-                          },
-                        )
-                      else if (row is ComingItem)
-                        AppRow(
-                          flat: true,
-                          title: row.title,
-                          subtitle:
-                              'To do · ${daySaid(row.start, now)}, '
-                              '${clockSaid(row.start)}',
-                          onTap: () => showTask(context, row.task ?? ''),
-                        ),
-                    if (all.length > shown.length)
-                      AppRow(
-                        flat: true,
-                        title: '${all.length - shown.length} more',
-                        subtitle: 'Every date and time in what you kept',
-                        onTap: () => setState(() => _allDates = true),
-                      ),
-                    AppRow(
-                      flat: true,
-                      title: 'To do',
-                      subtitle: 'Your tasks, and what your notes say to do',
-                      onTap: () => showTasks(context),
+                const SizedBox(height: PaperSpace.s5),
+                PaperLabel('Coming up · $total', gutter: 0),
+                for (final Object row in shown)
+                  if (row is FoundDate)
+                    FoundDateRow(
+                      date: row,
+                      // The toast's Undo can come after You is hidden.
+                      after: () {
+                        if (mounted) setState(() {});
+                      },
+                    )
+                  else if (row is ComingItem)
+                    PaperRow(
+                      title: row.title,
+                      sub:
+                          'To do · ${daySaid(row.start, now)}, '
+                          '${clockSaid(row.start)}',
+                      chevron: true,
+                      onTap: (BuildContext at) => showTask(at, row.task ?? ''),
                     ),
-                  ],
+                if (all.length > shown.length)
+                  PaperRow(
+                    title: '${all.length - shown.length} more',
+                    sub: 'Every date and time in what you kept',
+                    onTap: (_) => setState(() => _allDates = true),
+                  ),
+                PaperRow(
+                  title: 'To do',
+                  sub: 'Your tasks, and what your notes say to do',
+                  chevron: true,
+                  rule: false,
+                  onTap: (BuildContext row) => showTasks(row),
                 ),
               ],
             ),
@@ -404,21 +395,24 @@ class _DeskState extends State<Desk> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const SizedBox(height: 22),
-          Heading(_archived ? 'Archive' : 'Notes'),
+          const SizedBox(height: PaperSpace.s5),
+          PaperLabel(_archived ? 'Archive' : 'Notes', gutter: 0),
+          const SizedBox(height: PaperSpace.s3),
           if (_archived)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: PaperSpace.s3),
               child: Text(
                 'Put away, never lost. Still searched and linked, and their '
                 'cards are still asked.',
-                style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
+                style: PaperType.body.copyWith(
+                  color: Paper.of(context).inkSoft,
+                ),
               ),
             ),
           if (shelf.labels.isNotEmpty) ...<Widget>[
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: PaperSpace.s2,
+              runSpacing: PaperSpace.s2,
               children: <Widget>[
                 _Choice(
                   chosen: _label.isEmpty,
@@ -441,47 +435,43 @@ class _DeskState extends State<Desk> {
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: PaperSpace.s3),
           ],
           if (pinned.isNotEmpty) ...<Widget>[
-            SectionLabel('Pinned · ${pinned.length}'),
+            _Small('Pinned · ${pinned.length}'),
             NoteGrid(notes: pinned),
-            const SizedBox(height: 16),
+            const SizedBox(height: PaperSpace.s4),
           ],
           if (rest.isNotEmpty) ...<Widget>[
-            if (pinned.isNotEmpty) SectionLabel('Others · ${rest.length}'),
+            if (pinned.isNotEmpty) _Small('Others · ${rest.length}'),
             NoteGrid(notes: rest),
-            const SizedBox(height: 10),
+            const SizedBox(height: PaperSpace.s2),
           ],
-          Ledger(
-            children: <Widget>[
-              if (!_archived && shelf.notes.isEmpty && _label.isEmpty)
-                // A place, stated once, never a nag: it says the same thing on
-                // the day after a long silence as after an evening of writing.
-                AppRow(
-                  flat: true,
-                  title: 'Write a note',
-                  // Short enough to fit one line at every width (ADR-0164):
-                  // the longer hint about links and labels was cut off
-                  // mid-word here, and belongs in the editor.
-                  subtitle: 'Anything worth keeping, in your own words',
-                  onTap: () => writeNote(context),
-                ),
-              if (!_archived && shelf.archived > 0)
-                AppRow(
-                  flat: true,
-                  title: 'Archive',
-                  subtitle: '${shelf.archived} put away',
-                  onTap: () => _shelve(true),
-                ),
-              if (_archived)
-                AppRow(
-                  flat: true,
-                  title: 'Back to your notes',
-                  onTap: () => _shelve(false),
-                ),
-            ],
-          ),
+          if (!_archived && shelf.notes.isEmpty && _label.isEmpty)
+            // A place, stated once, never a nag: it says the same thing on
+            // the day after a long silence as after an evening of writing.
+            PaperRow(
+              title: 'Write a note',
+              // Short enough to fit one line at every width (ADR-0164): the
+              // longer hint about links and labels was cut off mid-word
+              // here, and belongs in the editor.
+              sub: 'Anything worth keeping, in your own words',
+              chevron: true,
+              onTap: (BuildContext row) => writeNote(row),
+            ),
+          if (!_archived && shelf.archived > 0)
+            PaperRow(
+              title: 'Archive',
+              sub: '${shelf.archived} put away',
+              chevron: true,
+              onTap: (_) => _shelve(true),
+            ),
+          if (_archived)
+            PaperRow(
+              title: 'Back to your notes',
+              chevron: true,
+              onTap: (_) => _shelve(false),
+            ),
         ],
       ),
     );
@@ -490,45 +480,34 @@ class _DeskState extends State<Desk> {
   /// What sits below the three ideas: the names reached for and never
   /// written, and the reader's own topics.
   List<Widget> _further(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreView view = widget.view;
     return <Widget>[
       if (!_archived && view.wanted.isNotEmpty) ...<Widget>[
-        const SizedBox(height: 26),
-        const Heading('Reached for, never written'),
+        const SizedBox(height: PaperSpace.s5),
+        const PaperLabel('Reached for, never written', gutter: 0),
+        const SizedBox(height: PaperSpace.s2),
         Text(
           'Names you linked to. Each one is a note you already think should '
           'exist.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
-        const SizedBox(height: 10),
-        Ledger(
-          children: <Widget>[
-            for (final String wanted in view.wanted)
-              _WantedRow(title: wanted, view: view),
-          ],
-        ),
+        for (final String wanted in view.wanted)
+          _WantedRow(title: wanted, view: view),
       ],
-      // Straight on from the notes (ADR-0164): the ledger above has drawn
-      // the rule between them, so this one draws none of its own - two rules
-      // a few points apart read as a broken line.
-      Ledger(
-        top: false,
-        children: <Widget>[
-          // **What no syllabus here holds** (ADR-0090): the reader's own
-          // topics, each holding the cards they wrote about it.
-          AppRow(
-            flat: true,
-            title: view.yours.isEmpty
-                ? 'A topic of your own'
-                : 'Your own topics',
-            subtitle: view.yours.isEmpty
-                ? 'For anything your roadmaps do not cover'
-                : '${view.yours.length} '
-                      '${view.yours.length == 1 ? "topic" : "topics"}',
-            onTap: () => showYours(context),
-          ),
-        ],
+      // **What no syllabus here holds** (ADR-0090): the reader's own topics,
+      // each holding the cards they wrote about it. Straight on from the
+      // notes (ADR-0164), under the rule the row above drew.
+      PaperRow(
+        title: view.yours.isEmpty ? 'A topic of your own' : 'Your own topics',
+        titleLines: 2,
+        sub: view.yours.isEmpty
+            ? 'For anything your roadmaps do not cover'
+            : '${view.yours.length} '
+                  '${view.yours.length == 1 ? "topic" : "topics"}',
+        chevron: true,
+        rule: false,
+        onTap: (BuildContext row) => showYours(row),
       ),
     ];
   }
@@ -550,7 +529,6 @@ class _Saved extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: 22),
         _Shelf(
           title: 'To read',
           count: library.inboxCount,
@@ -581,29 +559,27 @@ class _Shelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (count == 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // **The count is the core's**, never `items.length` — the list may be
-          // capped and the number never is.
-          Heading('$title · $count'),
-          Ledger(
-            children: <Widget>[
-              for (final Item item in items) _ItemRow(item: item),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: PaperSpace.s5),
+        // **The count is the core's**, never `items.length` — the list may be
+        // capped and the number never is.
+        PaperLabel('$title · $count', gutter: 0),
+        for (int i = 0; i < items.length; i++)
+          _ItemRow(item: items[i], rule: i < items.length - 1),
+      ],
     );
   }
 }
 
 class _ItemRow extends StatelessWidget {
-  const _ItemRow({required this.item});
+  const _ItemRow({required this.item, this.rule = true});
 
   final Item item;
+
+  /// The hairline under the row; off for the last of its shelf.
+  final bool rule;
 
   @override
   Widget build(BuildContext context) {
@@ -613,15 +589,17 @@ class _ItemRow extends StatelessWidget {
     final String sub = _subtitle();
     final Temperature t = heatToken(item.heat);
     final String title = item.title.isEmpty ? item.url : item.title;
-    return AppRow(
-      flat: true,
+    return PaperRow(
       title: title,
-      subtitle: sub,
-      temperature: sub == t.word ? t : null,
+      sub: sub,
+      // The pip only beside its word (I-35).
+      mark: sub == t.word ? Pip(t, size: 6 * drawScale(context)) : null,
+      chevron: true,
+      rule: rule,
       // The page itself (ADR-0115): open it, be brought back to it, and see
       // what else is about the same thing.
-      onTap: () => showKeptPage(
-        context,
+      onTap: (BuildContext row) => showKeptPage(
+        row,
         capture: item.id,
         title: item.title,
         url: item.url.isEmpty ? null : item.url,
@@ -665,14 +643,15 @@ class KeptAnswer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!asked.asking) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.only(top: PaperSpace.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          const Heading('From what you kept'),
-          Text(asked.said, style: Typo.body.copyWith(color: p.inkSoft)),
+          const PaperLabel('From what you kept', gutter: 0),
+          const SizedBox(height: PaperSpace.s3),
+          Text(asked.said, style: PaperType.body.copyWith(color: p.inkSoft)),
           if (asked.cited.isNotEmpty) ...<Widget>[
             // **Worded by the reader's own AI, on a tap** (ADR-0143): only
             // with their grant, and only from the passages below.
@@ -685,27 +664,24 @@ class KeptAnswer extends StatelessWidget {
                 offer: 'Word this with your AI',
               ),
             ],
-            const SizedBox(height: 10),
-            Ledger(
-              children: <Widget>[
-                for (final CitedRow row in asked.cited)
-                  AppRow(
-                    flat: true,
-                    title: row.kind == 'note'
-                        ? 'Your note “${row.title}”'
-                        : row.title,
-                    subtitle: row.passage,
-                    subtitleLines: 4,
-                    onTap: () => row.kind == 'note'
-                        ? showNote(context, row.id)
-                        : showKeptPage(
-                            context,
-                            capture: row.id,
-                            title: row.title,
-                          ),
-                  ),
-              ],
-            ),
+            const SizedBox(height: PaperSpace.s2),
+            for (int i = 0; i < asked.cited.length; i++)
+              PaperRow(
+                title: asked.cited[i].kind == 'note'
+                    ? 'Your note “${asked.cited[i].title}”'
+                    : asked.cited[i].title,
+                sub: asked.cited[i].passage,
+                subLines: 4,
+                chevron: true,
+                rule: i < asked.cited.length - 1,
+                onTap: (BuildContext at) => asked.cited[i].kind == 'note'
+                    ? showNote(at, asked.cited[i].id)
+                    : showKeptPage(
+                        at,
+                        capture: asked.cited[i].id,
+                        title: asked.cited[i].title,
+                      ),
+              ),
           ],
         ],
       ),
@@ -722,27 +698,24 @@ class FoundList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     if (found.hits.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.only(top: 18),
+        padding: const EdgeInsets.only(top: PaperSpace.s4),
         child: Text(
           'Nothing you wrote or kept says “${found.query}”.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft),
         ),
       );
     }
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.only(top: PaperSpace.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Heading('Found · ${found.hits.length}'),
-          Ledger(
-            children: <Widget>[
-              for (final FoundHit hit in found.hits) FoundRow(hit: hit),
-            ],
-          ),
+          PaperLabel('Found · ${found.hits.length}', gutter: 0),
+          for (int i = 0; i < found.hits.length; i++)
+            FoundRow(hit: found.hits[i], rule: i < found.hits.length - 1),
         ],
       ),
     );
@@ -755,17 +728,21 @@ class FoundList extends StatelessWidget {
 /// reader recognises the right one by, as a roadmap's blurb is. Also what a
 /// watch rule brings to Today (ADR-0183).
 class FoundRow extends StatelessWidget {
-  const FoundRow({super.key, required this.hit});
+  const FoundRow({super.key, required this.hit, this.rule = true});
 
   final FoundHit hit;
 
+  /// The hairline under the row; off for the last of a list.
+  final bool rule;
+
   @override
-  Widget build(BuildContext context) => AppRow(
-    flat: true,
+  Widget build(BuildContext context) => PaperRow(
     title: hit.title.isEmpty ? 'Untitled' : hit.title,
-    subtitle: foundSaid(hit),
-    subtitleLines: 2,
-    onTap: () => openFound(context, hit),
+    sub: foundSaid(hit),
+    subLines: 2,
+    chevron: true,
+    rule: rule,
+    onTap: (BuildContext row) => openFound(row, hit),
   );
 }
 
@@ -819,13 +796,14 @@ class _Choice extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: chosen,
-    child: Pressable(
+    child: PaperPress(
+      squish: true,
+      button: false,
       onTap: onTap,
-      builder: (BuildContext context, bool down, Duration follow) =>
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Align(widthFactor: 1, child: child),
-          ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Align(widthFactor: 1, child: child),
+      ),
     ),
   );
 }
@@ -848,15 +826,13 @@ class _WantedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final String? concept = conceptNamed(view, title);
 
-    return AppRow(
-      flat: true,
+    return PaperRow(
       title: title,
-      subtitle: concept == null
-          ? 'Not written yet'
-          : 'Also a concept on your map',
-      onTap: () => concept == null
-          ? writeNote(context, titled: title)
-          : showConcept(context, concept),
+      sub: concept == null ? 'Not written yet' : 'Also a concept on your map',
+      chevron: true,
+      onTap: (BuildContext row) => concept == null
+          ? writeNote(row, titled: title)
+          : showConcept(row, concept),
     );
   }
 }
@@ -868,4 +844,24 @@ void openResurfaced(BuildContext context, Resurfaced back) {
   } else {
     showKeptPage(context, capture: back.id, title: back.title);
   }
+}
+
+/// A small heading inside a section - *Pinned*, *Others* - under the
+/// section's own label, so it never competes with it.
+class _Small extends StatelessWidget {
+  const _Small(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: PaperSpace.s2),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: PaperType.small.copyWith(color: Paper.of(context).inkFaint),
+      ),
+    ),
+  );
 }

@@ -27,7 +27,6 @@ const Set<String> _legacy = <String>{
   'lib/design/instrument.dart',
   'lib/design/kit.dart',
   'lib/design/lenses.dart',
-  'lib/design/light.dart',
   'lib/design/paper/kit.dart',
   'lib/design/paper/pict.dart',
   'lib/design/paper/say.dart',
@@ -42,14 +41,9 @@ const Set<String> _legacy = <String>{
   'lib/screens/chat.dart',
   'lib/screens/curious.dart',
   'lib/screens/day_tiles.dart',
-  'lib/screens/desk.dart',
-  'lib/screens/path.dart',
   'lib/screens/review.dart',
-  'lib/screens/you.dart',
   'lib/sheets/focus.dart',
   'lib/sheets/folder.dart',
-  'lib/sheets/goals.dart',
-  'lib/sheets/health.dart',
   'lib/sheets/settings.dart',
   'lib/sheets/share.dart',
   'lib/sheets/ward.dart',
@@ -124,11 +118,14 @@ void main() {
     );
   });
 
-  test('Today and its first steps are in the paper look', () {
+  test('Today, Path and You are in the paper look', () {
     final Map<String, List<String>> old = _oldLook();
     for (final String path in <String>[
       'lib/screens/your_day.dart',
       'lib/screens/first_steps.dart',
+      'lib/screens/path.dart',
+      'lib/screens/you.dart',
+      'lib/screens/desk.dart',
     ]) {
       expect(old[path], isNull, reason: '$path: ${old[path]}');
     }

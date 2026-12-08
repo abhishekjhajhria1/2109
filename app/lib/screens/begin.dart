@@ -378,7 +378,7 @@ class _BeginState extends State<Begin> {
     };
 
     // No ground of its own since ADR-0159: day one stands on the shell's
-    // moving light, like every destination.
+    // paper ground (the moving light that was there went in M5).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[

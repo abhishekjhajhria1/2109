@@ -26,7 +26,7 @@ import '../core/brain.dart';
 import '../core/practice_clock.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/kit.dart' show Heading, drawScale;
+import '../design/kit.dart' show drawScale;
 import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
@@ -123,17 +123,16 @@ class SkillsBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: 22),
-        // Path's own section heading, until Path itself is redrawn (M5).
-        const Heading('Your skills'),
+        const SizedBox(height: PaperSpace.s5),
+        const PaperLabel('Your skills', gutter: 0),
+        const SizedBox(height: PaperSpace.s3),
         for (final SkillStanding s in practice.skills) ...<Widget>[
           _SkillCard(standing: s),
           const SizedBox(height: PaperSpace.tileGap),
         ],
         if (practice.skills.isEmpty)
           Padding(
-            // Under Path's heading, on its 2 pt inset.
-            padding: const EdgeInsets.only(left: 2, bottom: PaperSpace.s1),
+            padding: const EdgeInsets.only(bottom: PaperSpace.s1),
             child: Text(
               'Guitar, code, drawing, a language - count the hours and watch '
               'it warm up.',

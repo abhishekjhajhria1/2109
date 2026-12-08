@@ -113,11 +113,11 @@ void main() {
     expect(manifest, isNot(contains('android.permission.WAKE_LOCK')));
   });
 
-  test('nothing in the app repeats on its own but the Moving light', () {
+  test('nothing in the app repeats on its own', () {
     // A clock on screen follows a `Beat` (ADR-0200), which stops unseen; a
-    // `Timer.periodic` does not. The one endless animation is the Moving
-    // light's drift, which runs only when the reader turned it on, stops
-    // when covered, under Reduce Motion and in Battery Saver (ADR-0162).
+    // `Timer.periodic` does not. The one endless animation there was, the
+    // Moving light's drift (ADR-0162), went with the glass in M5
+    // (ADR-0205), so nothing is left that runs while nobody looks.
     final List<String> found = <String>[];
     for (final FileSystemEntity f in Directory(
       'lib',
@@ -132,6 +132,6 @@ void main() {
         }
       }
     }
-    expect(found, <String>['lib/design/light.dart:104']);
+    expect(found, isEmpty);
   });
 }

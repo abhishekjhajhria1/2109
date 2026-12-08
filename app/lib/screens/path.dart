@@ -34,6 +34,15 @@
 /// says it in words, and the band heading says it again. Convert the screen to
 /// greyscale and the hierarchy survives.
 ///
+/// ## On paper (M5, 8 Dec 2026)
+///
+/// Path stands on the paper as Today does (ADR-0191, ADR-0205): the same head
+/// - a quiet line, then the screen's one line in the sentence face - and the
+/// same gutter, labels and rows, with nothing on glass. The review is the
+/// first thing under the head, as the redo drawing put it, because it is the
+/// one thing on Path a reader comes to *do*. The only colour left is a
+/// concept's temperature on the route.
+///
 /// The class is `PathScreen`, not `Path`, because `Path` is a painting type and
 /// a screen that shadows it is a subtle import trap in every file that draws.
 library;
@@ -45,18 +54,17 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/life.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
 import '../design/instrument.dart';
-import '../design/kit.dart';
+import '../design/kit.dart'
+    show bottomRoom, drawScale, heatToken, temperatureColour;
 import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../design/tokens.dart' show Temperature;
 import '../design/zone.dart';
 import '../sheets/concept.dart';
-import '../sheets/life.dart' show Act, showLife;
+import '../sheets/life.dart' show Choice, showLife;
 import '../sheets/goals.dart';
 import '../sheets/practice.dart';
 import '../sheets/roadmaps.dart' show showRoadmaps;
@@ -96,7 +104,11 @@ class _PathScreenState extends State<PathScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
+    final MediaQueryData mq = MediaQuery.of(context);
+    final double gutter = PaperSpace.gutterFor(
+      math.min(mq.size.width, measure),
+    );
     final RoadmapView roadmap = view.roadmap;
     final List<PathStanding> paths = roadmap.paths;
     // **One track per path, and chips to narrow, only for somebody following
@@ -114,171 +126,146 @@ class _PathScreenState extends State<PathScreen> {
       tag: several && only == null,
     );
 
-    return Stack(
-      children: <Widget>[
-        CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Measured(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    top: MediaQuery.paddingOf(context).top + 12,
-                    bottom: bottomRoom(context),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: M.margin,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // The title and the held count on one line where they
-                            // fit, and the count under the title where they do
-                            // not — at 200% on the narrow phone they do not.
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.end,
-                              // A gap when they share the line: the narrower
-                              // sentence face (ADR-0205) fits both at 200%,
-                              // and they read as "Path1" without it.
-                              spacing: 16,
-                              runSpacing: 4,
-                              children: [
-                                Text(
-                                  'Path',
-                                  style: Typo.hero(
-                                    context,
-                                  ).copyWith(color: p.ink),
-                                ),
-                                if (roadmap.total > 0) _Held(roadmap: roadmap),
-                              ],
-                            ),
-                            // What it is towards - only when there is an exam
-                            // or a roadmap to name (ADR-0158): "Toward your
-                            // exam" to a student with none was not true.
-                            if (roadmap.exams.isNotEmpty) ...<Widget>[
-                              const SizedBox(height: 6),
-                              Text(
-                                _toward(roadmap),
-                                style: Typo.body.copyWith(color: p.inkSoft),
-                              ),
-                            ],
-                            // **The picture of the path** (ADR-0158): the
-                            // landscape, the moon and what it holds, moved
-                            // here from Today. A tap opens the Atlas.
-                            // **From where you are to where you're going**
-                            // (ADR-0159): a line from what is held to the
-                            // whole path, what is held, ready and ahead,
-                            // and the next thing to learn.
-                            if (roadmap.total > 0) ...<Widget>[
-                              const SizedBox(height: 16),
-                              _Horizon(view: view, onOpen: widget.onOpenAtlas),
-                            ],
-                            // **What is due, one tap from here** (ADR-0159).
-                            if (view.today.dueCards > 0 &&
-                                widget.onReview != null) ...<Widget>[
-                              const SizedBox(height: 10),
-                              _ReviewRow(
-                                cards: view.today.dueCards,
-                                minutes: view.today.dueMinutes,
-                                onBegin: widget.onReview!,
-                              ),
-                            ],
-                            if (widget.onOpenAtlas != null)
-                              _AtlasDoor(onTap: widget.onOpenAtlas!),
-                            // **The reader's courses** (ADR-0158): day one
-                            // says they can be changed "later, in Grow", and
-                            // until now Grow did not show them. Each opens
-                            // Timetable, where they are kept.
-                            _Courses(courses: view.life.courses),
-                            // Practice towards a skill (ADR-0153): beside
-                            // the syllabus, since the hours are a path too.
-                            SkillsBlock(practice: view.practice),
-                            // **Goals, with a weekly check-in** (ADR-0167),
-                            // where the Coming card stood until they were
-                            // built.
-                            GoalsBlock(goals: view.goals),
-                            if (several) ...[
-                              const SizedBox(height: 18),
-                              for (final PathStanding standing in paths)
-                                _Track(
-                                  standing: standing,
-                                  name: view.examName(standing.exam),
-                                ),
-                              const SizedBox(height: 8),
-                              _Chips(
-                                paths: paths,
-                                view: view,
-                                only: only,
-                                onPick: (String? exam) =>
-                                    setState(() => _only = exam),
-                              ),
-                            ],
-                            // **No exam or roadmap yet: the way to one**
-                            // (ADR-0158), where a sentence about scope stood.
-                            //
-                            // A reader whose days hold no study (ADR-0185)
-                            // is not offered an exam first.
-                            if (rows.isEmpty && roadmap.exams.isEmpty) ...[
-                              const SizedBox(height: 28),
-                              Heading(
-                                view.start.notStudying
-                                    ? 'A roadmap'
-                                    : 'An exam or a roadmap',
-                              ),
-                              Frost(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 2,
-                                ),
-                                child: AppRow(
-                                  flat: true,
-                                  leading: HueTile(
-                                    hue: Hue.indigo,
-                                    glyph: Glyphs.path,
-                                  ),
-                                  title: view.start.notStudying
-                                      ? 'Add a roadmap'
-                                      : 'Add an exam or a roadmap',
-                                  subtitle: view.start.notStudying
-                                      ? 'A career path or a subject - the '
-                                            'route through it, in order'
-                                      : 'GMAT, GRE, CAT, a career path - the '
-                                            'route through it, in order',
-                                  subtitleLines: 2,
-                                  onTap: () => showRoadmaps(context, view),
-                                ),
-                              ),
-                            ] else if (rows.isEmpty) ...[
-                              const SizedBox(height: 28),
-                              Text(
-                                'The path fills in as concepts come into scope.',
-                                style: Typo.body.copyWith(color: p.inkSoft),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (rows.isNotEmpty) _Route(rows: rows, view: view),
-                    ],
-                  ),
+    // **Today's head, so the two screens' lines sit at the same height**: a
+    // quiet line, then the one line in the sentence face. On Path the quiet
+    // line is what the route is towards - only when there is an exam or a
+    // roadmap to name (ADR-0158): "Toward your exam" to a student with none
+    // was not true - and its room is kept when there is none, so switching
+    // between Today and Path never moves the title.
+    final Widget head = Padding(
+      padding: EdgeInsets.fromLTRB(gutter, mq.padding.top + 22, gutter, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 20),
+            child: Text(
+              roadmap.exams.isEmpty ? '' : _toward(roadmap),
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            header: true,
+            child: Text(
+              'Path',
+              style: PaperType.say(context).copyWith(color: p.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final Widget blocks = Padding(
+      padding: EdgeInsets.symmetric(horizontal: gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // **What is due, one tap from here** (ADR-0159), first: the one
+          // thing on Path a reader comes to do.
+          if (view.today.dueCards > 0 && widget.onReview != null)
+            _ReviewRow(
+              cards: view.today.dueCards,
+              minutes: view.today.dueMinutes,
+              onBegin: widget.onReview!,
+            ),
+          // **From where you are to where you're going** (ADR-0159): a line
+          // from what is held to the whole path, what is held, ready and
+          // ahead, and the next thing to learn - and the Atlas under it,
+          // which draws the same ground as a map (ADR-0150).
+          if (roadmap.total > 0) _Horizon(view: view),
+          if (widget.onOpenAtlas != null)
+            Padding(
+              padding: EdgeInsets.only(
+                top: roadmap.total > 0 ? PaperSpace.s2 : PaperSpace.s5,
+              ),
+              child: _AtlasDoor(onTap: widget.onOpenAtlas!),
+            ),
+          // Practice towards a skill (ADR-0153): beside the syllabus, since
+          // the hours are a path too.
+          SkillsBlock(practice: view.practice),
+          // **Goals, with a weekly check-in** (ADR-0167), where the Coming
+          // card stood until they were built.
+          GoalsBlock(goals: view.goals),
+          // **The reader's courses** (ADR-0158): day one says they can be
+          // changed "later, in Grow", and until then Grow did not show them.
+          // Each opens Timetable, where they are kept.
+          _Courses(courses: view.life.courses),
+          if (several) ...<Widget>[
+            const SizedBox(height: PaperSpace.s5),
+            for (final PathStanding standing in paths)
+              _Track(standing: standing, name: view.examName(standing.exam)),
+            const SizedBox(height: PaperSpace.s1),
+            _Chips(
+              paths: paths,
+              view: view,
+              only: only,
+              onPick: (String? exam) => setState(() => _only = exam),
+            ),
+          ],
+          // **No exam or roadmap yet: the way to one** (ADR-0158), where a
+          // sentence about scope stood.
+          //
+          // A reader whose days hold no study (ADR-0185) is not offered an
+          // exam first.
+          if (rows.isEmpty && roadmap.exams.isEmpty) ...<Widget>[
+            const SizedBox(height: PaperSpace.s5),
+            PaperLabel(
+              view.start.notStudying ? 'A roadmap' : 'An exam or a roadmap',
+              gutter: 0,
+            ),
+            PaperRow(
+              title: view.start.notStudying
+                  ? 'Add a roadmap'
+                  : 'Add an exam or a roadmap',
+              sub: view.start.notStudying
+                  ? 'A career path or a subject - the route through it, in '
+                        'order'
+                  : 'GMAT, GRE, CAT, a career path - the route through it, '
+                        'in order',
+              subLines: 2,
+              chevron: true,
+              rule: false,
+              onTap: (BuildContext row) => showRoadmaps(row, view),
+            ),
+          ] else if (rows.isEmpty) ...<Widget>[
+            const SizedBox(height: PaperSpace.s5),
+            Text(
+              'The path fills in as concepts come into scope.',
+              style: PaperType.body.copyWith(color: p.inkSoft),
+            ),
+          ],
+        ],
+      ),
+    );
+
+    return ColoredBox(
+      color: p.ground,
+      child: CustomScrollView(
+        physics: const BouncingScrollPhysics(),
+        slivers: <Widget>[
+          SliverToBoxAdapter(
+            child: Measured(
+              child: Padding(
+                padding: EdgeInsets.only(bottom: bottomRoom(context)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    head,
+                    blocks,
+                    if (rows.isNotEmpty)
+                      _Route(rows: rows, view: view, margin: gutter),
+                  ],
                 ),
               ),
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 
   /// Which syllabus this route is of.
-  ///
-  /// How long it is moved into [_Held], the readout beside the title
-  /// (ADR-0054): the one figure on the screen, set where a figure is read at a
-  /// glance rather than at the end of a sentence.
   String _toward(RoadmapView roadmap) {
     final List<String> names = roadmap.exams
         .map(view.examName)
@@ -298,8 +285,9 @@ class _PathScreenState extends State<PathScreen> {
   }
 }
 
-/// The reader's courses on Grow (ADR-0158): each with the core's sentence
-/// about its attendance, and Timetable behind every row. Absent with none.
+/// The reader's courses on Path (ADR-0158): each with the core's sentence
+/// about its attendance, and Timetable behind every row, grown from it.
+/// Absent with none.
 class _Courses extends StatelessWidget {
   const _Courses({required this.courses});
 
@@ -308,29 +296,21 @@ class _Courses extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (courses.isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          const Heading('Your courses'),
-          Frost(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            child: Ledger(
-              children: <Widget>[
-                for (final CourseLine course in courses)
-                  AppRow(
-                    flat: true,
-                    title: course.name,
-                    subtitle: course.attendance,
-                    subtitleLines: 2,
-                    onTap: () => showLife(context),
-                  ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: PaperSpace.s5),
+        const PaperLabel('Your courses', gutter: 0),
+        for (int i = 0; i < courses.length; i++)
+          PaperRow(
+            title: courses[i].name,
+            sub: courses[i].attendance,
+            subLines: 2,
+            chevron: true,
+            rule: i < courses.length - 1,
+            onTap: (BuildContext row) => showLife(row),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
@@ -350,29 +330,29 @@ class _Track extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final int held = standing.held.clamp(0, standing.total);
     final int touched = standing.lit.clamp(held, standing.total);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: PaperSpace.s3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+        children: <Widget>[
           ExcludeSemantics(
             child: Row(
-              children: [
+              children: <Widget>[
                 Expanded(
                   child: Text(
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Typo.instrument.copyWith(color: p.inkSoft),
+                    style: PaperType.label.copyWith(color: p.inkSoft),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: PaperSpace.s3),
                 Text(
-                  '${padded(held)}/${padded(standing.total)}',
-                  style: Typo.instrument.copyWith(color: p.ink),
+                  '$held of ${standing.total}',
+                  style: PaperType.time.copyWith(color: p.ink),
                 ),
               ],
             ),
@@ -410,108 +390,22 @@ class _Chips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Wrap(
-    spacing: 6,
-    runSpacing: 2,
-    children: [
-      _Chip(
+    spacing: PaperSpace.s2,
+    runSpacing: PaperSpace.s2,
+    children: <Widget>[
+      Choice(
         label: paths.length == 2 ? 'Both' : 'All',
         on: only == null,
         onTap: () => onPick(null),
       ),
       for (final PathStanding s in paths)
-        _Chip(
+        Choice(
           label: view.examName(s.exam),
           on: only == s.exam,
           onTap: () => onPick(s.exam),
         ),
     ],
   );
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.on, required this.onTap});
-
-  final String label;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Semantics(
-      button: true,
-      selected: on,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        // The drawn chip is 32pt; the padding makes the target 44.
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(
-              // Chosen is ink, and the only filled mark on Path. Unchosen is an
-              // outline, so the difference survives greyscale (I-35).
-              color: on ? p.ink : null,
-              borderRadius: BorderRadius.circular(R.chip),
-              border: on ? null : Border.all(color: p.rule),
-            ),
-            child: Text(
-              label,
-              maxLines: 1,
-              style: Typo.label.copyWith(color: on ? p.ground : p.inkSoft),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// How much of the route is held, as a readout.
-///
-/// **Counts, never a percentage.** `mastery` is a fraction and it would set
-/// beautifully as "23%" — which is a score, and this product refuses scores for
-/// the same reason it refuses streaks and ranks: the moment a number can be
-/// compared it becomes a thing to protect rather than a thing to read. "03 / 44
-/// held" is the same fact and cannot be a leaderboard entry.
-///
-/// The scale matters on this screen specifically: a route with no length is a
-/// list, and a reader eleven stops down a route has no idea whether that is
-/// most of it or none of it. Monospaced, so the figure never makes the line
-/// beside it jump as it changes.
-class _Held extends StatelessWidget {
-  const _Held({required this.roadmap});
-
-  final RoadmapView roadmap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final int total = roadmap.total;
-    final int held = (roadmap.mastery * total).round().clamp(0, total);
-    // **Words a student reads, not an instrument's** (ADR-0158): "1 of 41
-    // held", the count in the readout's face and the rest in sentence case,
-    // where it was "01 / 41 HELD".
-    return Semantics(
-      label: '$held of $total learned',
-      excludeSemantics: true,
-      child: Text.rich(
-        TextSpan(
-          children: <InlineSpan>[
-            TextSpan(
-              text: '$held',
-              style: Typo.readout.copyWith(color: p.ink),
-            ),
-            TextSpan(
-              text: ' of $total learned',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ---------------------------------------------------------------------------
@@ -631,7 +525,11 @@ class _Layout {
     required this.height,
     required this.labelLeft,
     required this.numbers,
+    required this.margin,
   });
+
+  /// The screen's gutter: the numbers start at it and the words stop at it.
+  final double margin;
 
   /// The width of the order-number column at the margin (ADR-0054). The spine
   /// sits just past it.
@@ -673,18 +571,20 @@ class _Layout {
   factory _Layout.lay({
     required List<_Row> rows,
     required double width,
+    required double margin,
     required double scale,
     required TextScaler textScaler,
     required TextStyle title,
     required TextStyle caption,
+    required TextStyle band,
   }) {
     final double radius = 5.5 * scale;
     // Each stop is numbered in a column of its own at the margin, so a reader
     // can say "I am on 12" and the spine moves right by exactly that column.
-    final double numbers = 24 * scale;
-    final double spine = M.margin + numbers + radius + 2 * scale;
+    final double numbers = 28 * scale;
+    final double spine = margin + numbers + radius + 2 * scale;
     final double labelLeft = spine + radius + 16 * scale;
-    final double column = math.max(80, width - M.margin - labelLeft);
+    final double column = math.max(80, width - margin - labelLeft);
 
     /// How tall [text] is in [style], wrapped to the label column.
     double tall(String text, TextStyle style, int maxLines) {
@@ -716,8 +616,12 @@ class _Layout {
         // A signpost needs air above it more than beside it: the gap is what
         // says a new stretch of route begins, and the first one has to clear
         // the screen's own title rather than crowd under it.
-        _Band(:final bool first) =>
-          tall('X', caption, 1) + (first ? 30 : 40) * scale,
+        // Its own words in its own style, up to two lines: measured as one
+        // line of caption, "Ready now · 15" lost its count at 200% on a
+        // small phone ("Ready now · ...").
+        _Band(title: final String name, :final int count, :final bool first) =>
+          tall(_BandLabel.words(name, count), band, 2) +
+              (first ? 30 : 40) * scale,
         final _Stop stop => math.max(
           M.touch * scale,
           tall(stop.title, title, 2) +
@@ -741,6 +645,7 @@ class _Layout {
       height: y,
       labelLeft: labelLeft,
       numbers: numbers,
+      margin: margin,
     );
   }
 
@@ -749,37 +654,43 @@ class _Layout {
 
   /// The box a row's words get. **The same column for every row**, so the titles
   /// and the headings stack in one straight edge.
-  Rect box(int i) => Rect.fromLTWH(
-    labelLeft,
-    tops[i],
-    width - M.margin - labelLeft,
-    heights[i],
-  );
+  Rect box(int i) =>
+      Rect.fromLTWH(labelLeft, tops[i], width - margin - labelLeft, heights[i]);
 }
 
 /// The line, the marks on it, and the words beside them.
 class _Route extends StatelessWidget {
-  const _Route({required this.rows, required this.view});
+  const _Route({required this.rows, required this.view, required this.margin});
 
   final List<_Row> rows;
   final CoreView view;
 
+  /// The screen's gutter, so the route's edge is the rows' edge above it.
+  final double margin;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double scale = drawScale(context);
+    // The one colour on Path: a concept's temperature (I-35).
+    final Map<Temperature, Color> heat = <Temperature, Color>{
+      for (final Temperature t in Temperature.values)
+        t: temperatureColour(context, t),
+    };
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints c) {
         final _Layout layout = _Layout.lay(
           rows: rows,
           width: c.maxWidth,
+          margin: margin,
           scale: scale,
           // The exact styles the labels draw in, so the measurement and the
           // drawing cannot disagree.
           textScaler: MediaQuery.textScalerOf(context),
-          title: Typo.row.copyWith(color: p.ink),
-          caption: Typo.instrument.copyWith(color: p.inkFaint),
+          title: _title.copyWith(color: p.ink),
+          caption: PaperType.small.copyWith(color: p.inkFaint),
+          band: _BandLabel.style,
         );
         // Stops numbered in route order, headings skipped.
         final List<(int, int)> numbered = <(int, int)>[];
@@ -800,14 +711,15 @@ class _Route extends StatelessWidget {
                     painter: _RoutePainter(
                       layout: layout,
                       rows: rows,
-                      palette: p,
+                      paper: p,
+                      heat: heat,
                     ),
                   ),
                 ),
               ),
               for (final (int i, int n) in numbered)
                 Positioned(
-                  left: M.margin,
+                  left: margin,
                   top: layout.tops[i],
                   width: layout.numbers,
                   height: layout.heights[i],
@@ -817,10 +729,10 @@ class _Route extends StatelessWidget {
                     // the number is for the eye.
                     child: ExcludeSemantics(
                       child: Text(
-                        padded(n),
+                        '$n',
                         maxLines: 1,
                         softWrap: false,
-                        style: Typo.instrument.copyWith(color: p.inkFaint),
+                        style: PaperType.time.copyWith(color: p.inkFaint),
                       ),
                     ),
                   ),
@@ -854,12 +766,16 @@ class _RoutePainter extends CustomPainter {
   _RoutePainter({
     required this.layout,
     required this.rows,
-    required this.palette,
+    required this.paper,
+    required this.heat,
   });
 
   final _Layout layout;
   final List<_Row> rows;
-  final Palette palette;
+  final Paper paper;
+
+  /// The four temperatures' colours, for the marks.
+  final Map<Temperature, Color> heat;
 
   /// Cached rather than allocated per frame — the most common jank source in
   /// this kind of drawing, even for a picture that repaints rarely.
@@ -867,7 +783,7 @@ class _RoutePainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.5
     ..strokeCap = StrokeCap.round
-    ..color = palette.rule;
+    ..color = paper.rule;
   late final Paint _fill = Paint()..style = PaintingStyle.fill;
   late final Paint _ring = Paint()..style = PaintingStyle.stroke;
 
@@ -922,7 +838,7 @@ class _RoutePainter extends CustomPainter {
     const double gap = 5.5;
     final Paint faint = Paint()
       ..style = PaintingStyle.fill
-      ..color = palette.rule;
+      ..color = paper.rule;
     for (double y = from; y <= to; y += dot + gap) {
       canvas.drawCircle(Offset(x, y), dot / 2 + 0.4, faint);
     }
@@ -936,12 +852,12 @@ class _RoutePainter extends CustomPainter {
   /// it reads as a gap in the line rather than a stop on it.
   void _mark(Canvas canvas, Offset at, _Stop stop) {
     final Temperature token = heatToken(stop.entry.heat);
-    final Color colour = palette.of(token);
+    final Color colour = heat[token] ?? paper.inkFaint;
     final double r = layout.radius;
 
     // Punch the line out from under the mark so it does not show through a
     // hollow node.
-    canvas.drawCircle(at, r + 3, _fill..color = palette.ground);
+    canvas.drawCircle(at, r + 3, _fill..color = paper.ground);
 
     switch (token) {
       case Temperature.mastered:
@@ -980,7 +896,8 @@ class _RoutePainter extends CustomPainter {
   @override
   bool shouldRepaint(_RoutePainter old) =>
       old.layout.height != layout.height ||
-      old.palette != palette ||
+      old.paper.ground != paper.ground ||
+      old.paper.ink != paper.ink ||
       old.rows.length != rows.length;
 }
 
@@ -999,18 +916,23 @@ class _BandLabel extends StatelessWidget {
   final String title;
   final int count;
 
+  /// What it says, and the style it says it in - one place, so the route's
+  /// measurement and the drawing cannot disagree.
+  static String words(String title, int count) => '$title · $count';
+  static final TextStyle style = PaperType.label;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Align(
       alignment: Alignment.bottomLeft,
       child: Padding(
         padding: EdgeInsets.only(bottom: 10 * drawScale(context)),
         child: Text(
-          '$title · $count',
-          maxLines: 1,
+          words(title, count),
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: Typo.section.copyWith(color: p.inkSoft),
+          style: style.copyWith(color: p.inkSoft),
         ),
       ),
     );
@@ -1026,7 +948,7 @@ class _StopLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String state = heatToken(stop.entry.heat).word;
     final String subtitle = stop.subtitleFor;
 
@@ -1052,17 +974,15 @@ class _StopLabel extends StatelessWidget {
                 stop.title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Typo.row.copyWith(color: p.ink),
+                style: _title.copyWith(color: p.ink),
               ),
               if (subtitle.isNotEmpty) ...[
                 const SizedBox(height: 1),
-                // In the instrument voice, like every other label on a
-                // readout (ADR-0054). Drawn in capitals, announced as words.
                 Text(
                   subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Typo.instrument.copyWith(color: p.inkFaint),
+                  style: PaperType.small.copyWith(color: p.inkFaint),
                 ),
               ],
             ],
@@ -1135,8 +1055,14 @@ String _need(
   return '';
 }
 
+/// A stop's title: a row's title, as every row on the paper has it.
+final TextStyle _title = PaperType.body.copyWith(
+  fontWeight: FontWeight.w500,
+  fontVariations: const <FontVariation>[FontVariation('wght', 500)],
+);
+
 /// The way to the Atlas (ADR-0150): every concept as a map, which is how far
-/// along the reader is drawn as a place rather than a route. A button, not a
+/// along the reader is drawn as a place rather than a route. A row, not a
 /// tab, since 5 Nov 2026: Ask has the Atlas's place in the bar.
 class _AtlasDoor extends StatelessWidget {
   const _AtlasDoor({required this.onTap});
@@ -1144,77 +1070,27 @@ class _AtlasDoor extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Semantics(
-      button: true,
-      label: 'Open the Atlas: every concept as a map',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.only(top: 10),
-        // The Atlas's own tile (ADR-0155), on a pane of
-        // frost: a door with a colour and a name, not a line of blue text.
-        child: Pressable(
-          onTap: onTap,
-          builder: (BuildContext context, bool down, Duration follow) =>
-              AnimatedOpacity(
-                opacity: down ? 0.7 : 1,
-                duration: follow,
-                child: Frost(
-                  padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-                  child: Row(
-                    children: <Widget>[
-                      HueTile(hue: Hue.indigo, glyph: Glyphs.map, size: 40),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Open the Atlas',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: weighted(
-                                Typo.body,
-                                600,
-                              ).copyWith(color: p.ink),
-                            ),
-                            Text(
-                              'Every concept as a map',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Typo.sub.copyWith(color: p.inkSoft),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Glyph(
-                        Glyphs.arrow,
-                        size: 18 * drawScale(context),
-                        color: p.inkSoft,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PaperRow(
+    title: 'Open the Atlas',
+    sub: 'Every concept as a map',
+    chevron: true,
+    rule: false,
+    label: 'Open the Atlas: every concept as a map',
+    onTap: (_) => onTap(),
+  );
 }
 
 /// From where you are to where you're going (ADR-0159): the line from what
 /// is held to the whole path, then held, ready and ahead in words, and the
 /// next concept to learn. Every number is the core's.
 class _Horizon extends StatelessWidget {
-  const _Horizon({required this.view, this.onOpen});
+  const _Horizon({required this.view});
 
   final CoreView view;
-  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final RoadmapView roadmap = view.roadmap;
     final int total = roadmap.total;
     final int held = (roadmap.mastery * total).round().clamp(0, total);
@@ -1223,243 +1099,215 @@ class _Horizon extends StatelessWidget {
     final String? next = roadmap.ready.isEmpty
         ? null
         : view.nameOf(roadmap.ready.first.concept);
-    Widget figure(int n, String word, {bool lead = false}) => Expanded(
+    final TextStyle figureStyle = PaperType.sheet.copyWith(
+      color: p.ink,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
+    final TextStyle wordStyle = PaperType.small.copyWith(color: p.inkSoft);
+    // A figure on the sunk paper, as a sheet's boxes are (ADR-0198).
+    BoxDecoration sunk() => BoxDecoration(
+      color: p.sunk,
+      borderRadius: BorderRadius.circular(PaperRadius.field),
+    );
+    Widget figure(int n, String word) => Expanded(
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(
-          color: lead ? p.accent.withValues(alpha: 0.10) : p.pane,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
+        decoration: sunk(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              '$n',
-              style: weighted(
-                Typo.row,
-                600,
-              ).copyWith(color: p.ink, fontSize: 20),
-            ),
-            Text(word, style: Typo.caption.copyWith(color: p.inkSoft)),
+            Text('$n', style: figureStyle),
+            Text(word, style: wordStyle),
           ],
         ),
       ),
     );
-    return Frost(
-      strong: true,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            "From where you are to where you're going",
-            style: Typo.title(context).copyWith(color: p.ink),
-          ),
-          const SizedBox(height: 14),
-          Semantics(
-            label: '$held of $total learned',
-            excludeSemantics: true,
-            child: SizedBox(
-              height: 28,
-              child: CustomPaint(
-                painter: _HorizonLine(
-                  held: total == 0 ? 0 : held / total,
-                  ready: total == 0 ? 0 : (held + ready) / total,
-                  accent: p.accent,
-                  track: p.inkFaint.withValues(alpha: 0.4),
-                ),
-                child: const SizedBox.expand(),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: PaperSpace.s5),
+        const PaperLabel("From where you are to where you're going", gutter: 0),
+        const SizedBox(height: PaperSpace.s3),
+        Semantics(
+          label: '$held of $total learned',
+          excludeSemantics: true,
+          child: SizedBox(
+            height: 28,
+            child: CustomPaint(
+              painter: _HorizonLine(
+                held: total == 0 ? 0 : held / total,
+                ready: total == 0 ? 0 : (held + ready) / total,
+                ink: p.ink,
+                track: p.rule,
               ),
+              child: const SizedBox.expand(),
             ),
           ),
-          const SizedBox(height: 4),
-          // **A wrap, not a row** (ADR-0176): at 200% on a small phone the
-          // two did not fit side by side, and the first was squeezed until it
-          // broke mid-word ("1 hel / d"). Each keeps its words; the second
-          // moves under the first when it must.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            runSpacing: 2,
-            children: <Widget>[
-              Text(
-                'You · $held learned',
-                style: Typo.caption.copyWith(color: p.inkFaint),
-              ),
-              Text(
-                'The whole path · $total',
-                style: Typo.caption.copyWith(color: p.inkFaint),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          // One height for all three, the numbers on one line: "ready to
-          // learn" wraps, and three boxes of different heights read as a
-          // mistake. **Stacked when a word would not fit whole** (ADR-0176):
-          // at 200% on a small phone a third of the card is narrower than
-          // "learned", and the boxes broke words in half ("ahea / d").
-          LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints c) {
-              final double box = (c.maxWidth - 16) / 3;
-              final TextStyle style = Typo.caption.copyWith(color: p.inkSoft);
-              final TextScaler scaler = MediaQuery.textScalerOf(context);
-              double widest = 0;
-              for (final String w in <String>[
-                'learned',
-                'ready',
-                'learn',
-                'ahead',
-              ]) {
-                final TextPainter tp = TextPainter(
-                  text: TextSpan(text: w, style: style),
-                  textDirection: TextDirection.ltr,
-                  textScaler: scaler,
-                )..layout();
-                widest = math.max(widest, tp.width);
-                tp.dispose();
-              }
-              if (widest + 24 <= box) {
-                return IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      figure(held, 'learned', lead: true),
-                      const SizedBox(width: 8),
-                      figure(ready, 'ready to learn'),
-                      const SizedBox(width: 8),
-                      figure(ahead, 'ahead'),
-                    ],
-                  ),
-                );
-              }
-              Widget line(int n, String word, {bool lead = false}) => Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                decoration: BoxDecoration(
-                  color: lead ? p.accent.withValues(alpha: 0.10) : p.pane,
-                  borderRadius: BorderRadius.circular(16),
-                ),
+        ),
+        const SizedBox(height: PaperSpace.s1),
+        // **A wrap, not a row** (ADR-0176): at 200% on a small phone the
+        // two did not fit side by side, and the first was squeezed until it
+        // broke mid-word ("1 hel / d"). Each keeps its words; the second
+        // moves under the first when it must.
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: PaperSpace.s3,
+          runSpacing: 2,
+          children: <Widget>[
+            Text(
+              'You · $held learned',
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+            Text(
+              'The whole path · $total',
+              style: PaperType.small.copyWith(color: p.inkFaint),
+            ),
+          ],
+        ),
+        const SizedBox(height: PaperSpace.s3),
+        // One height for all three, the numbers on one line: "ready to
+        // learn" wraps, and three boxes of different heights read as a
+        // mistake. **Stacked when a word would not fit whole** (ADR-0176):
+        // at 200% on a small phone a third of the row is narrower than
+        // "learned", and the boxes broke words in half ("ahea / d").
+        LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints c) {
+            final double box = (c.maxWidth - 2 * PaperSpace.s2) / 3;
+            final TextScaler scaler = MediaQuery.textScalerOf(context);
+            double widest = 0;
+            for (final String w in <String>[
+              'learned',
+              'ready',
+              'learn',
+              'ahead',
+            ]) {
+              final TextPainter tp = TextPainter(
+                text: TextSpan(text: w, style: wordStyle),
+                textDirection: TextDirection.ltr,
+                textScaler: scaler,
+              )..layout();
+              widest = math.max(widest, tp.width);
+              tp.dispose();
+            }
+            if (widest + 26 <= box) {
+              return IntrinsicHeight(
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Text(
-                      '$n',
-                      style: weighted(
-                        Typo.row,
-                        600,
-                      ).copyWith(color: p.ink, fontSize: 20),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(word, style: style)),
+                    figure(held, 'learned'),
+                    const SizedBox(width: PaperSpace.s2),
+                    figure(ready, 'ready to learn'),
+                    const SizedBox(width: PaperSpace.s2),
+                    figure(ahead, 'ahead'),
                   ],
                 ),
               );
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            }
+            Widget line(int n, String word) => Container(
+              padding: const EdgeInsets.fromLTRB(14, 8, 12, 8),
+              decoration: sunk(),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: <Widget>[
-                  line(held, 'learned', lead: true),
-                  const SizedBox(height: 8),
-                  line(ready, 'ready to learn'),
-                  const SizedBox(height: 8),
-                  line(ahead, 'ahead'),
+                  Text('$n', style: figureStyle),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(word, style: wordStyle)),
                 ],
-              );
-            },
-          ),
-          if (next != null) ...<Widget>[
-            const SizedBox(height: 14),
-            Row(
+              ),
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: <InlineSpan>[
-                        TextSpan(
-                          text: 'Next to learn: ',
-                          style: Typo.body.copyWith(color: p.inkSoft),
-                        ),
-                        TextSpan(
-                          text: next,
-                          style: weighted(
-                            Typo.body,
-                            550,
-                          ).copyWith(color: p.ink),
-                        ),
-                      ],
-                    ),
-                  ),
+                line(held, 'learned'),
+                const SizedBox(height: PaperSpace.s2),
+                line(ready, 'ready to learn'),
+                const SizedBox(height: PaperSpace.s2),
+                line(ahead, 'ahead'),
+              ],
+            );
+          },
+        ),
+        if (next != null) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
+          Text.rich(
+            TextSpan(
+              children: <InlineSpan>[
+                TextSpan(
+                  text: 'Next to learn: ',
+                  style: PaperType.body.copyWith(color: p.inkSoft),
+                ),
+                TextSpan(
+                  text: next,
+                  style: _title.copyWith(color: p.ink),
                 ),
               ],
             ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
 
+/// The line from what is held to the whole path, in ink: solid to what is
+/// held, a lighter stroke on to what is ready, dots for the rest.
 class _HorizonLine extends CustomPainter {
   _HorizonLine({
     required this.held,
     required this.ready,
-    required this.accent,
+    required this.ink,
     required this.track,
   });
 
   final double held;
   final double ready;
-  final Color accent;
+  final Color ink;
   final Color track;
+
+  late final Paint _dots = Paint()..color = track;
+  late final Paint _ready = Paint()
+    ..color = ink.withValues(alpha: 0.3)
+    ..strokeWidth = 3
+    ..strokeCap = StrokeCap.round;
+  late final Paint _held = Paint()
+    ..color = ink
+    ..strokeWidth = 3
+    ..strokeCap = StrokeCap.round;
+  late final Paint _halo = Paint()..color = ink.withValues(alpha: 0.12);
+  late final Paint _dot = Paint()..color = ink;
+  late final Paint _end = Paint()
+    ..color = track
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.5;
 
   @override
   void paint(Canvas canvas, Size size) {
     final double y = size.height / 2;
     const double inset = 8;
     final double w = size.width - inset * 2;
-    final Paint dots = Paint()..color = track;
     for (double x = inset; x <= inset + w; x += 7) {
-      canvas.drawCircle(Offset(x, y), 1, dots);
+      canvas.drawCircle(Offset(x, y), 1, _dots);
     }
     final double h = inset + w * held;
     final double r = inset + w * ready;
-    canvas.drawLine(
-      Offset(h, y),
-      Offset(r, y),
-      Paint()
-        ..color = accent.withValues(alpha: 0.35)
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      Offset(inset, y),
-      Offset(h, y),
-      Paint()
-        ..color = accent
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawCircle(
-      Offset(h, y),
-      13,
-      Paint()..color = accent.withValues(alpha: 0.16),
-    );
-    canvas.drawCircle(Offset(h, y), 6, Paint()..color = accent);
-    canvas.drawCircle(
-      Offset(inset + w, y),
-      5,
-      Paint()
-        ..color = track
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5,
-    );
+    canvas.drawLine(Offset(h, y), Offset(r, y), _ready);
+    canvas.drawLine(Offset(inset, y), Offset(h, y), _held);
+    canvas.drawCircle(Offset(h, y), 13, _halo);
+    canvas.drawCircle(Offset(h, y), 6, _dot);
+    canvas.drawCircle(Offset(inset + w, y), 5, _end);
   }
 
   @override
   bool shouldRepaint(_HorizonLine old) =>
-      old.held != held || old.ready != ready || old.accent != accent;
+      old.held != held ||
+      old.ready != ready ||
+      old.ink != ink ||
+      old.track != track;
 }
 
-/// What is due, with the one filled button on Path (ADR-0159).
+/// What is due, with the one filled button on Path (ADR-0159): first under
+/// the head, as the redo drawing put it.
 class _ReviewRow extends StatelessWidget {
   const _ReviewRow({
     required this.cards,
@@ -1473,31 +1321,31 @@ class _ReviewRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Frost(
-      padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
-      child: Row(
+    final Paper p = Paper.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: PaperSpace.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Expanded(
+          MergeSemantics(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   '$cards ${cards == 1 ? 'card' : 'cards'} ready',
-                  style: Typo.row.copyWith(color: p.ink),
+                  style: PaperType.focus.copyWith(color: p.ink),
                 ),
                 Text(
                   'About $minutes min',
-                  style: Typo.sub.copyWith(color: p.inkFaint),
+                  style: PaperType.small.copyWith(color: p.inkFaint),
                 ),
               ],
             ),
           ),
-          Act(label: 'Begin review', onTap: onBegin, main: true),
+          const SizedBox(height: PaperSpace.s3),
+          InkButton(label: 'Start', onTap: onBegin),
         ],
       ),
     );
   }
 }
-
-/// Something decided and not built, said quietly where it will live.

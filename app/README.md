@@ -13,7 +13,7 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
 | Path | Owns |
 |---|---|
 | `lib/core/` | The FFI boundary. `brain.dart` binds the C API, `answers.dart` parses every DTO, `view.dart` holds `CoreHost` — the single read/write path. `worker.dart` reads the refresh on the core's own isolate, so the screen keeps drawing (ADR-0199); writes stay on the UI isolate, and under `flutter test` the refresh is read inline. |
-| `lib/design/` | The design system: palette, type, glyphs (stroke paths, never a font), the hue tiles a place wears (`hue.dart`), first light and frost (`atmosphere.dart`), metrics, motion, the sky painter, and the six haptics (`feel.dart`, ADR-0197: done, refused, toggle, step, graded, finished, behind Settings' Vibration switch; the two Android-only kinds go to `Feel.kt`). |
+| `lib/design/` | The design system: palette, type, glyphs (stroke paths, never a font), the hue tiles a place wears (`hue.dart`), the kind tints of a block (`atmosphere.dart`; its light and frost went in M5, ADR-0205), the paper look (`paper/`), metrics, motion, the sky painter, and the six haptics (`feel.dart`, ADR-0197: done, refused, toggle, step, graded, finished, behind Settings' Vibration switch; the two Android-only kinds go to `Feel.kt`). |
 | `lib/design/paper/` | **The new look** (ADR-0191), which Today, the + Ask sheet, the item sheet and, since M3, the first half of the sheets are drawn in: `Paper` colours held to the core's `design::paper` by `test/paper_test.dart` (`tokens.dart`), Bricolage and Plex (`type.dart`), springs from the core's (response, damping) pairs (`motion.dart`), the timed row, buttons, the pen tick and pictograms, and for the sheets the row, the entry (a row with buttons under its words), the field, the one-of choice, the sunk value box and the empty line (`kit.dart`), the three sheet templates - list, form, picker - over the grown sheet (`sheets.dart`, ADR-0198), and the day's sentence rewritten word by word (`say.dart`). The older screens read `lib/design/` until they convert. |
 | `lib/shell/` | Three peers (Today, Path, You), the bar with its **+ Ask** key (`bar.dart`), the sheet that grows out of what was tapped (`grow.dart` - a body with a foot under it, or a page a form lays out itself with `SheetScroll` and `SheetFoot`, ADR-0198), sheets and rooms, settings (`prefs.dart`) and the frame meter that *Speed on this phone* reads (`frames.dart`). **No `Navigator`, no Material.** |
 | `lib/screens/` | Day one (`begin.dart`), Today in the new look (`your_day.dart`, with the week in `your_week.dart` and the sections drawn as tiles in `day_tiles.dart`, ADR-0195 §6), Path (`path.dart`), You, the Atlas, and Review. Today draws the core's `day.sections` in order, as rows or tiles, and decides neither which nor how (I-89). The older Today (`today.dart`) went in M1 of the simple-first plan; `chat.dart` holds the cards and the thread the + Ask sheet shows; the full-screen Ask they came from went in M2 (ADR-0197). |
@@ -41,7 +41,7 @@ Deleted on 2 Sep 2026 and rebuilt from nothing over 2–3 Sep 2026.
 ```
 flutter analyze
 flutter test                      # assertions
-flutter test test/shots/shots.dart   # the camera: 369 golden screenshots
+flutter test test/shots/shots.dart   # the camera: 374 golden screenshots
 ```
 
 The camera is named `shots.dart`, not `shots_test.dart`, **so `flutter test` does

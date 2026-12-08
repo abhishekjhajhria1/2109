@@ -13,7 +13,6 @@ import 'package:flutter/services.dart'
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
-import 'atmosphere.dart' show GlassPaint, solidPanes;
 import 'glyph.dart';
 import 'metrics.dart';
 import 'motion.dart';
@@ -115,25 +114,17 @@ class Panel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: children,
     );
-    if (solidPanes(context)) {
-      // Solid with a rule under High contrast and on Paper.
-      return Squircle(
-        radius: R.panel,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: p.surface,
-            border: Border.all(color: p.rule, width: M.hair * 2),
-            borderRadius: BorderRadius.circular(R.panel),
-          ),
-          child: rows,
+    // Solid, with a rule: the glass went in M5 (ADR-0205).
+    return Squircle(
+      radius: R.panel,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.surface,
+          border: Border.all(color: p.rule, width: M.hair * 2),
+          borderRadius: BorderRadius.circular(R.panel),
         ),
-      );
-    }
-    // A pane of glass (ADR-0164), flat in the frost: a list casts no
-    // shadow (ADR-0178), only the pane that leads a screen does.
-    return CustomPaint(
-      painter: GlassPaint(dark: p.isDark, radius: R.panel, lift: false),
-      child: Squircle(radius: R.panel, child: rows),
+        child: rows,
+      ),
     );
   }
 }
@@ -164,6 +155,12 @@ class RowRule extends StatelessWidget {
     );
   }
 }
+
+/// A temperature's colour, for a painter that draws one beside its word
+/// (I-35): Path's route marks. The four stay in the old palette until they
+/// move into the paper's tokens with M7; [Pip] reads them the same way.
+Color temperatureColour(BuildContext context, Temperature t) =>
+    Skin.of(context).of(t);
 
 /// A temperature dot beside a label.
 ///

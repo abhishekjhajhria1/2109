@@ -1,6 +1,6 @@
 # One look everywhere, nothing broken, easy to use
 
-*Approved by the owner on 8 Dec 2026. Step 1 (the bridge) is built: ADR-0205. Step 2 (M4) is built, with five deferrals named in the memory node `feat-m4-remaining-sheets`: the concept trail's frame and `showSheet` go in M6, the share card's map in M7, the Settings rows with their rooms (M6), goals with Path (M5).*
+*Approved by the owner on 8 Dec 2026. Step 1 (the bridge) is built: ADR-0205. Step 2 (M4) is built, with five deferrals named in the memory node `feat-m4-remaining-sheets`: the concept trail's frame and `showSheet` go in M6, the share card's map in M7, the Settings rows with their rooms (M6), goals with Path (M5). Step 3 (M5) is built: Path, You and the Desk in paper, the glass, the moving light and the Background pref deleted; its four leftovers are in `feat-m5-path-you`.*
 
 ## Context
 

@@ -163,9 +163,9 @@ The October look made better, chosen on 5 Dec 2026: one sentence per screen
 in Bricolage, everything else in IBM Plex Sans, no colour but the **row
 colour**, black buttons. Its colours are `Paper` (`design/paper/`), held to
 the core's `design::paper` by a test; the older screens read `Palette`
-until they convert. Today, the + Ask sheet and the item sheet are drawn in
-it; Path and You are not yet. Not the **Paper** background (ADR-0161), the
-older look's solid cards.
+until they convert. Today, Path, You and the Desk, the + Ask sheet and
+every sheet but Settings' are drawn in it (M5, 8 Dec 2026). Not the
+**Paper** background (ADR-0161), the older look's solid cards.
 
 **The day's sentence** *(ADR-0191)*
 The one line at the top of Today, worded by the core for the stretch of the
@@ -790,11 +790,11 @@ read by the core (`deed.rs`) and **offered for one tap**. Nothing is
 written until the tap. Not a **job** (ADR-0157), which is handed to another
 app; not a **question about the day**, which is asked.
 
-**Glass** *(ADR-0164)*
-A pane as it is painted since 11 Nov 2026: a graded fill, a rim lit along
-the top, and a shadow outside the pane only (`GlassPaint`). Not a blur:
-the only blur in the app is the bar's. Solid under high contrast and on
-**Paper**.
+**Glass** *(ADR-0164; gone since M5)*
+A pane as it was painted from 11 Nov 2026: a graded fill, a rim lit along
+the top, and a shadow outside the pane only (`GlassPaint`). Deleted with
+`Frost` in M5 of the simple-first plan (ADR-0205): one paper look, with no
+glass.
 
 **A question about the day** *(ADR-0163)*
 Words typed in Ask that ask about the reader's own day - what is next,
@@ -812,20 +812,22 @@ is in the app and keeps what an answer read as.
 
 **Battery saver** *(ADR-0162)*
 The phone's own power-saving switch, asked at launch and on return to the
-front, never watched. While it is on the **moving light** holds still.
-Nothing is recorded.
+front, never watched. The **moving light** held still while it was on;
+since that went (M5) nothing reads it. Nothing is recorded.
 
 **Background** *(ADR-0161; no longer a choice since ADR-0205)*
 What stands behind the page. It was the reader's choice of four - **Calm**,
 **Soft light**, **Moving light** and **Paper** - until 8 Dec 2026, when one
 look (`dec-one-new-look`) left only **Paper**: every stored background opens
-as Paper and the choice is gone from Settings. The enum stays until the
-screens that read it are converted (M5). A look, so a pref and never an op.
+as Paper and the choice is gone from Settings. The enum went in M5 with the
+screens that read it; a stored `look` is no longer read. A look, so it was a
+pref and never an op.
 
 **Moving light** *(ADR-0159, a choice from ADR-0161 to ADR-0205)*
 Soft orbs of colour drifting slowly behind one painted frost. Since ADR-0205
-nobody can choose it and the palette has no orbs; the painter is deleted at
-M5. It stopped when a room or sheet covered it and under Reduce Motion.
+nobody could choose it, and in M5 it was deleted (`design/light.dart`): a
+mode stands on **PaperGround** instead. It stopped when a room or sheet
+covered it and under Reduce Motion.
 
 **Dusk** *(ADR-0098, gone since ADR-0205)*
 The theme between light and dark. One look, light and dark, ended it: a

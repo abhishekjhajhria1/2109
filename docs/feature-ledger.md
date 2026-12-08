@@ -435,7 +435,8 @@ same list as the first eight groups, in a reader's words.
 - **Frost over moving light, four tabs** (10 Nov 2026, ADR-0159, walked
   with the real core, not yet on a device): soft orbs of colour drifting
   under one frost, every screen on panes above it, *Moving light* in
-  Settings; the bar is Ask, Today, Path, You; Today has a Day / Week switch,
+  Settings (**the frost, the orbs and the setting are gone since M5,
+  8 Dec 2026**: every screen stands on plain paper, ADR-0205); the bar is Ask, Today, Path, You; Today has a Day / Week switch,
   the day's arc from waking to bed, the Now card and the day as a dotted
   timeline; **the week ahead** in a sentence and seven strips; **Your
   things** first on You, with the dates found in what was kept; Path as a
@@ -532,8 +533,9 @@ same list as the first eight groups, in a reader's words.
   lighter on a year of use (347 ms to 57 ms for a refresh, on a development
   machine - not yet measured on a phone); since ADR-0162 an answer that did
   not change is not read again, a further third off
-- **Battery saver** (10 Nov 2026, ADR-0162): the moving light holds still
-  while the phone is saving battery
+- **Battery saver** (10 Nov 2026, ADR-0162): the moving light held still
+  while the phone was saving battery - **nothing reads it since M5 (8 Dec
+  2026)**, because nothing on screen moves on its own any more
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this

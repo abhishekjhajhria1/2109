@@ -16,11 +16,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
-import '../design/kit.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/sheets.dart';
 import '../design/paper/tokens.dart';
@@ -39,24 +35,24 @@ void showHealth(BuildContext origin) {
 
 /// The row on You.
 class HealthRow extends StatelessWidget {
-  const HealthRow({super.key, required this.health});
+  const HealthRow({super.key, required this.health, this.rule = true});
 
   final Health health;
 
+  /// The hairline under the row; off for the last row of a block.
+  final bool rule;
+
   @override
-  Widget build(BuildContext context) => Frost(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-    child: AppRow(
-      flat: true,
-      leading: HueTile(hue: Hue.cyan, glyph: Glyphs.drop),
-      title: 'Food and water',
-      subtitle:
-          health.said.isEmpty || health.said == 'Nothing logged yet today.'
-          ? 'A glass of water, a meal - one tap each'
-          : health.said,
-      subtitleLines: 2,
-      onTap: () => showHealth(context),
-    ),
+  Widget build(BuildContext context) => PaperRow(
+    title: 'Food and water',
+    titleLines: 2,
+    sub: health.said.isEmpty || health.said == 'Nothing logged yet today.'
+        ? 'A glass of water, a meal - one tap each'
+        : health.said,
+    subLines: 2,
+    chevron: true,
+    rule: rule,
+    onTap: (BuildContext row) => showHealth(row),
   );
 }
 
