@@ -4002,6 +4002,41 @@ pub unsafe extern "C" fn brain_about_with(
     })
 }
 
+/// Focus time asked for, as an offer, or `null` (plan `2026-12-08-goldmine`
+/// step 2): *"focus on the deck for 2 hours"* held in the longest free
+/// stretch left in today's work hours. **Writes nothing**: the reply carries
+/// a task with a planned time, appended only when the reader taps. The task
+/// id is minted by the surface (ADR-0005). See `brain_wire::ready::focus_with`.
+///
+/// # Safety
+/// `handle` must be live, and the strings NUL-terminated UTF-8.
+#[no_mangle]
+pub unsafe extern "C" fn brain_focus_with(
+    handle: *mut Brain,
+    op_id: *const c_char,
+    task_id: *const c_char,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: *const c_char,
+    text: *const c_char,
+) -> *mut c_char {
+    let op_id = borrow(op_id).map(str::to_owned);
+    let task_id = borrow(task_id).map(str::to_owned);
+    let phone = borrow(phone_json).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "focus_with", move |brain| {
+        brain_wire::ready::focus_with(
+            &brain.session,
+            &op_id.ok_or("op_id was null or not valid UTF-8")?,
+            &task_id.ok_or("task_id was null or not valid UTF-8")?,
+            now_ms,
+            utc_offset_minutes,
+            &phone.ok_or("phone_json was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+        )
+    })
+}
+
 /// Something said to be done to the day, as an offer, or `null` (ADR-0165):
 /// a task done, dropped or moved in time, a class attended or missed, the
 /// session done or skipped, a skill practised. **Writes nothing**: the reply carries the op

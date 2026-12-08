@@ -50,13 +50,20 @@ pub const RECENT_DAYS: i64 = 14;
 /// The words that open an intention, longest first so that *remind me to* is
 /// taken whole before *remind me*. Each must end at a word's end: *must-read*
 /// and *reminders* open nothing.
-const MARKERS: [&str; 19] = [
+const MARKERS: [&str; 26] = [
     "don\u{2019}t forget to",
     "do not forget to",
+    "i said i would",
+    "i said i\u{2019}d",
     "don't forget to",
     "dont forget to",
+    "i promised to",
     "remind me to",
     "remember to",
+    "i agreed to",
+    "promised to",
+    "i said i'd",
+    "agreed to",
     "i need to",
     "i have to",
     "remind me",
@@ -203,7 +210,13 @@ fn read_as(
 ) -> Option<Intention> {
     let offset_ms = i64::from(utc_offset_minutes) * MINUTE_MS;
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    let (marked, rest) = strip_marker(&text);
+    // After a call or a meeting, what came of it (plan 2026-12-08-goldmine
+    // step 1): the lead-in names who it was with, and the rest is read as
+    // any intention is. Said, so it is offered with or without a time.
+    let call = after_a_call(&text).map(|(who, rest)| (who, rest.to_owned()));
+    let body = call.as_ref().map_or(text.as_str(), |(_, rest)| rest.as_str());
+    let (marked, rest) = strip_marker(body);
+    let marked = marked || call.is_some();
     let local = written.as_millis() + offset_ms;
     let today = local.div_euclid(DAY_MS);
     let now_minutes = u32::try_from(local.rem_euclid(DAY_MS) / MINUTE_MS).unwrap_or(0);
@@ -262,7 +275,86 @@ fn read_as(
         Some((person, tail)) => (format!("Get back to {person}{tail}"), Some(person)),
         None => (title, None),
     };
+    let title = match &call {
+        Some((who, _)) => format!("{title} ({who})"),
+        None => title,
+    };
     Some(Intention { title, said, day, minutes, deadline, marked, reply_to, offset_ms })
+}
+
+/// Words before the kind of call in a lead-in: *just had a call with*.
+const LEAD_IN: &[&str] = &[
+    "just", "had", "have", "finished", "done", "with", "got", "off", "after", "from", "a",
+    "an", "the", "my", "our",
+];
+
+/// The kinds of talk a lead-in names: *call*, *meeting*, *1:1*.
+const CALLS: &[&str] = &[
+    "call",
+    "meeting",
+    "chat",
+    "sync",
+    "1:1",
+    "standup",
+    "stand-up",
+    "catchup",
+    "catch-up",
+    "review",
+    "interview",
+    "discussion",
+    "talk",
+];
+
+/// A call or a meeting said before what came of it: *just had a call with
+/// Priya: deck by Friday*, *meeting with the design team - share the mocks
+/// by Thursday*. Who it was with, as typed (a lone lower-case name gets its
+/// capital), and the words after the break; `None` when the words before
+/// the break are anything else. Most work calls have no calendar invite
+/// (research 2026-12-08), so this is said, never read from a calendar, and
+/// a meeting's title is never parsed (ADR-0192).
+fn after_a_call(text: &str) -> Option<(String, &str)> {
+    let lower = text.to_lowercase();
+    // Byte offsets are shared below; a lead-in is ASCII, so anything whose
+    // length lowercasing changes is left as it is.
+    if lower.len() != text.len() {
+        return None;
+    }
+    let (at, gap) = [": ", " - ", " \u{2013} ", ", "]
+        .iter()
+        .filter_map(|gap| lower.find(gap).map(|at| (at, gap.len())))
+        .min()?;
+    let rest = text.get(at + gap..)?.trim();
+    let head: Vec<&str> = lower[..at].split_whitespace().collect();
+    let typed: Vec<&str> = text[..at].split_whitespace().collect();
+    let mut i = head.iter().take_while(|w| LEAD_IN.contains(w)).count();
+    if head.get(i..i + 2) == Some(&["catch", "up"][..]) {
+        i += 2;
+    } else if head.get(i).is_some_and(|w| CALLS.contains(w)) {
+        i += 1;
+    } else {
+        return None;
+    }
+    if head.get(i) != Some(&"with") {
+        return None;
+    }
+    i += 1;
+    if head.get(i) == Some(&"the") {
+        i += 1;
+    }
+    let who = typed.get(i..).filter(|who| (1..=4).contains(&who.len()))?;
+    // *A call with someone I met* names nobody; nor does *with him*.
+    if NOT_A_PERSON.contains(&head[i]) {
+        return None;
+    }
+    let who = who.join(" ");
+    let who =
+        if who.chars().all(|c| c.is_lowercase() || !c.is_alphabetic()) && !who.contains(' ') {
+            let mut chars = who.chars();
+            chars.next().map(|first| first.to_uppercase().chain(chars).collect()).unwrap_or(who)
+        } else {
+            who
+        };
+    (!rest.is_empty()).then_some((who, rest))
 }
 
 /// What opens a reply: *reply to Aman*, *get back to Mom*. Longest first.
@@ -734,6 +826,47 @@ mod tests {
             said("dentist on 25 october").when_said(now()).as_deref(),
             Some("Sunday 25 October")
         );
+    }
+
+    #[test]
+    fn what_came_of_a_call_is_kept_with_who_it_was_with() {
+        // Monday 12 Oct: Friday is the 16th, Thursday the 15th.
+        let deck = said("just had a call with Priya: deck by Friday");
+        assert_eq!(deck.title, "Deck (Priya)");
+        assert!(deck.marked && deck.deadline);
+        assert_eq!(deck.day, Some(civil(2026, 10, 16)));
+        let mocks = said("Meeting with the design team - share the mocks by Thursday 5 pm");
+        assert_eq!(mocks.title, "Share the mocks (design team)");
+        assert_eq!(mocks.minutes, Some(17 * 60));
+        // A lone name typed in lower case gets its capital.
+        assert_eq!(
+            said("1:1 with riya: thank her for the demo").title,
+            "Thank her for the demo (Riya)"
+        );
+        assert_eq!(
+            said("after the call with Arjun, send the numbers").title,
+            "Send the numbers (Arjun)"
+        );
+        // Said, so offered with no time: what was agreed is the point.
+        assert!(said("standup with the team: update the tracker").marked);
+
+        // What was agreed or promised is something to do.
+        for (words, title) in [
+            ("I agreed to send the numbers by Thursday", "Send the numbers"),
+            ("promised to review Kabir's PR tomorrow", "Review Kabir's PR"),
+            ("I said I'd share the notes tonight", "Share the notes"),
+        ] {
+            let read = said(words);
+            assert_eq!(read.title, title, "{words:?}");
+            assert!(read.marked, "{words:?}");
+        }
+
+        // Not a call before a break: read as ever, nobody added.
+        assert_eq!(said("call with priya at 5").title, "Call with priya");
+        assert_eq!(said("Groceries: milk and eggs tomorrow").title, "Groceries: milk and eggs");
+        assert!(!said("a call with someone I met, maybe a whole crowd of people: fine")
+            .title
+            .contains('('));
     }
 
     #[test]

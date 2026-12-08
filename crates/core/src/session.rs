@@ -2553,6 +2553,41 @@ impl Session {
             .map_or_else(|| "your exam".to_owned(), |exam| exam.as_str().to_uppercase())
     }
 
+    /// Focus time (plan `2026-12-08-goldmine` step 2): *"Focus on the deck
+    /// for 2 hours"* as the deck held in the longest free stretch left today
+    /// inside work hours, or before bed on a day without work - read from
+    /// the same plan Today draws, so a meeting, a class, the gym and a time
+    /// the reader chose are never moved. `task` is the new task's id, minted
+    /// by the surface (ADR-0005). `None` when the words are not that, or no
+    /// stretch of half an hour is left: Ask's reading then offers it as a
+    /// plain task. **Nothing is written here.**
+    pub fn focus(
+        &self,
+        text: &str,
+        now: Now,
+        utc_offset_minutes: i16,
+        phone: &Phone,
+        task: crate::ids::TaskId,
+    ) -> Option<Proposed> {
+        let asked = crate::focus::read(text)?;
+        let plan = self.planned_with(now, utc_offset_minutes, phone);
+        let held = crate::focus::hold(&plan, &asked, now, utc_offset_minutes)?;
+        Some(Proposed {
+            said: crate::focus::said(&asked, &held, utc_offset_minutes),
+            go: "Hold it",
+            done: "Done. It's on Today, and that time is yours.",
+            kind: OpKind::TaskSet {
+                task,
+                title: asked.what,
+                due: None,
+                planned: Some(held.starts),
+                minutes: u16::try_from(held.minutes).ok(),
+                concept: None,
+                source: None,
+            },
+        })
+    }
+
     /// Something said to be done to the day (ADR-0165), as the one change it
     /// asks for and the words that offer it - or `None` when the words are
     /// not that, or name nothing the log holds. **Nothing is written here**:

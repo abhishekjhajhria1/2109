@@ -200,6 +200,42 @@ pub fn deed_with(
     })
 }
 
+/// Focus time asked for (plan `2026-12-08-goldmine` step 2), as an offer,
+/// or `null`: `{said, go, done, op}` as [`deed_with`] gives them. *"Focus on
+/// the deck for 2 hours"* holds the deck in the longest free stretch left
+/// today inside work hours (before bed on a day without work), around the
+/// meetings in `phone_json`. `task_id` is the new task's id, minted by the
+/// surface (ADR-0005). Nothing is written here.
+pub fn focus_with(
+    session: &Session,
+    op_id: &str,
+    task_id: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    text: &str,
+) -> Result<String, String> {
+    if task_id.trim().is_empty() {
+        return Err("focus time needs a task id".to_owned());
+    }
+    let phone = super::signals::phone_from(phone_json)?;
+    let Some(offer) = session.focus(
+        text,
+        at(now_ms),
+        utc_offset_minutes,
+        &phone,
+        brain_core::ids::TaskId::new(task_id),
+    ) else {
+        return Ok("null".to_owned());
+    };
+    encode(&DeedDto {
+        said: offer.said,
+        go: offer.go,
+        done: offer.done,
+        op: encode_op(op_id, now_ms, offer.kind)?,
+    })
+}
+
 /// What the phone's own model understood of what the reader `said` (ADR-0180),
 /// answered as the rules answer the same thing: `{read_as, deed, told,
 /// intention}`. `read_as` is the
@@ -941,6 +977,121 @@ mod tests {
         assert!(two["lines"][1].as_str().unwrap().starts_with("Riya · "));
         // Said as something to do, it is not a question about replies.
         assert_ne!(ask(&session, "get back to Aman tomorrow")["topic"], "replies");
+    }
+
+    #[test]
+    fn what_came_of_a_call_reaches_the_intention_reading_and_nothing_before_it() {
+        let session = Session::new();
+        for (said, title) in [
+            ("just had a call with Priya: deck by Friday", "Deck (Priya)"),
+            (
+                "meeting with the design team - share the mocks by Thursday",
+                "Share the mocks (design team)",
+            ),
+            ("I agreed to send the numbers by Thursday", "Send the numbers"),
+            ("promised to review Kabir's PR tomorrow", "Review Kabir's PR"),
+        ] {
+            // Ask's order: a rule, a job, a deed, the day; then the reading.
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "r-1", said).unwrap(),
+                "null",
+                "{said}"
+            );
+            assert_eq!(job_with(&session, NOW, 330, "{}", said).unwrap(), "null", "{said}");
+            assert_eq!(deed_with(&session, "op-d", NOW, 330, said).unwrap(), "null", "{said}");
+            assert_eq!(about_with(&session, NOW, 330, "{}", said).unwrap(), "null", "{said}");
+            let read: Value = serde_json::from_str(
+                &super::super::intentions::intention_read(said, NOW, 330).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(read["title"], title, "{said}");
+            assert_eq!(read["offered"], true, "{said}");
+            assert_eq!(read["deadline"], said.contains(" by "), "{said}");
+        }
+    }
+
+    #[test]
+    fn focus_time_is_held_in_the_longest_free_stretch_of_work_around_meetings() {
+        let mut session = Session::new();
+        // NOW is Wednesday 12:30 in India. Work 9 to 6, Monday to Friday.
+        let hours = life_op(
+            "op-w",
+            NOW - 86_400_000.0,
+            "work_hours",
+            r#"{"slots":[{"day":"mon","start":540,"end":1080},{"day":"tue","start":540,"end":1080},{"day":"wed","start":540,"end":1080},{"day":"thu","start":540,"end":1080},{"day":"fri","start":540,"end":1080}]}"#,
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&hours).unwrap()).unwrap();
+        // The calendar's busy times count only with the reader's yes (rule 4).
+        session
+            .record(PendingOp::new(
+                brain_core::ids::OpId::new("op-c"),
+                brain_core::time::Timestamp::from_millis(1_000),
+                brain_core::op::OpKind::SignalAllowed {
+                    signal: brain_core::op::Signal::Calendar,
+                    allowed: true,
+                },
+            ))
+            .unwrap();
+        // Local minutes past midnight today, as an instant.
+        let local = |minute: f64| NOW + (minute - 750.0) * 60_000.0;
+        // A meeting 2:00 to 3:00: the free stretches are 12:30-2:00 and 3:00-6:00.
+        let phone =
+            format!(r#"{{"busy":[{{"from_ms":{},"to_ms":{}}}]}}"#, local(840.0), local(900.0));
+        let offer = |text: &str| -> Value {
+            serde_json::from_str(
+                &focus_with(&session, "op-f", "task-f", NOW, 330, &phone, text).unwrap(),
+            )
+            .unwrap()
+        };
+
+        let deck = offer("Focus on the deck for 2 hours");
+        assert_eq!(deck["said"], "Hold 3:00 pm to 5:00 pm for the deck?");
+        assert_eq!(deck["go"], "Hold it");
+        let op: Value = serde_json::from_str(deck["op"].as_str().unwrap()).unwrap();
+        let task = &op["kind"];
+        assert_eq!(task["op"], "task_set");
+        assert_eq!(task["task"], "task-f");
+        assert_eq!(task["title"], "The deck");
+        assert_eq!(task["minutes"], 120);
+        assert_eq!(task["planned"].as_f64(), Some(local(900.0)));
+
+        // No length said: the whole stretch, up to two hours.
+        assert_eq!(
+            offer("deep work: Q3 numbers")["said"],
+            "Hold 3:00 pm to 5:00 pm for Q3 numbers?"
+        );
+        // Longer than any stretch: what fits, said plainly.
+        assert_eq!(
+            offer("block 4 hours for the report")["said"],
+            "The longest free stretch left in your work hours today is 3 hours. Hold 3:00 pm to \
+             6:00 pm for the report?"
+        );
+        // Not focus, or with its own time: left for Ask's other readings.
+        for text in ["block Rahul on WhatsApp", "focus on the deck at 4 pm", "gym done"] {
+            assert_eq!(
+                focus_with(&session, "op-f", "task-f", NOW, 330, &phone, text).unwrap(),
+                "null",
+                "{text}"
+            );
+        }
+        // Nothing read before it in Ask takes these words first.
+        for text in [
+            "Focus on the deck for 2 hours",
+            "deep work: Q3 numbers",
+            "block 4 hours for the report",
+        ] {
+            assert_eq!(job_with(&session, NOW, 330, &phone, text).unwrap(), "null", "{text}");
+            assert_eq!(deed_with(&session, "op-d", NOW, 330, text).unwrap(), "null", "{text}");
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+                "null",
+                "{text}"
+            );
+        }
+        // A task id is the surface's to mint.
+        assert!(focus_with(&session, "op-f", " ", NOW, 330, &phone, "focus on it").is_err());
+        assert_eq!(session.op_count(), 2, "offering writes nothing");
     }
 
     #[test]

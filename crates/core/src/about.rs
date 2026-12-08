@@ -265,7 +265,11 @@ pub fn read(question: &str) -> Option<Asked> {
     }
     let has = |word: &str| words.iter().any(|w| w == word);
     let any = |list: &[&str]| list.iter().any(|word| has(word));
-    if any(KEPT) || DOING.contains(&words[0].as_str()) {
+    // Something to do, opened as a to-do is ("I need to review the PR",
+    // "promised to send the deck"), is for the reminders, not a question
+    // about the day: "review" there is not the cards.
+    if any(KEPT) || DOING.contains(&words[0].as_str()) || crate::intentions::is_marked(question)
+    {
         return None;
     }
     let text = words.join(" ");
@@ -1386,6 +1390,8 @@ mod tests {
             "what is a z score",
             "gmat",
             "get back to Aman tomorrow",
+            "I need to review the PR tomorrow",
+            "promised to review Kabir's PR tomorrow",
             "help me write a cover letter",
             "ratios",
             "",

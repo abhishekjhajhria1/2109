@@ -119,6 +119,11 @@ Exchange answerSaid(BuildContext context, String said, DateTime at) {
   // written, scheduled, planned - are that, not a line for the list.
   final Job? job = host.job(said);
   if (job != null) return Exchange(said: said, at: at, job: job);
+  // **Then focus time** (plan 2026-12-08-goldmine step 2): "focus on the
+  // deck for 2 hours" is offered as the deck held in the longest free
+  // stretch of today's work hours. Offered, not written.
+  final Deed? focus = host.focus(said);
+  if (focus != null) return Exchange(said: said, at: at, deed: focus);
   // **Then something said to be done** (ADR-0165): "gym done", "I
   // attended Physics". Before the day's questions, because "I attended
   // Physics class" names a class and asks nothing. Offered, not written.
@@ -198,6 +203,10 @@ Reading? readingOf(BuildContext context, String said, DateTime at) {
   // A job reads as nothing here, not as the reminder it might also parse
   // as: Go shows what it is.
   if (host.job(words) != null) return null;
+  final Deed? focus = host.focus(words);
+  if (focus != null) {
+    return Reading(title: focus.said, go: focus.go, deed: focus);
+  }
   final Deed? deed = host.deed(words);
   if (deed != null) return Reading(title: deed.said, go: deed.go, deed: deed);
   final Told? told = host.about(words);

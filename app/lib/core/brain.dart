@@ -761,6 +761,29 @@ typedef _DeedD =
       Pointer<Utf8>,
     );
 
+/// `brain_focus_with`: an op id, a task id, a moment, an offset, the
+/// phone and the words said.
+typedef _FocusC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _FocusD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
 typedef _MovedC =
     Pointer<Utf8> Function(
       Pointer<Void>,
@@ -2460,6 +2483,36 @@ class Brain {
       );
     } finally {
       calloc.free(opId);
+      calloc.free(words);
+    }
+  }
+
+  /// Focus time asked for - *"focus on the deck for 2 hours"* - as an offer
+  /// in the longest free stretch of today's work hours, or `null`:
+  /// `{said, go, done, op}`. **Writes nothing** - [append] the `op` only
+  /// when the reader taps. The task id is minted here (ADR-0005).
+  String focusWith(String text, DateTime now, String phoneJson) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = 'task-${mintOpId()}'.toNativeUtf8();
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_focus_with',
+        _lib.lookupFunction<_FocusC, _FocusD>('brain_focus_with')(
+          _handle,
+          opId,
+          task,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(phone);
       calloc.free(words);
     }
   }

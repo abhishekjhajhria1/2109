@@ -104,6 +104,7 @@ pub mod design;
 pub mod diagram;
 pub mod drift;
 pub mod facts;
+pub mod focus;
 pub mod fsrs;
 pub mod get_back;
 pub mod goals;

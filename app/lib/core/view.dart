@@ -1293,6 +1293,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       ) ??
       const <RuleSaid>[];
 
+  /// Focus time asked for, offered as a deed is: *"focus on the deck for 2
+  /// hours"* held in the longest free stretch of today's work hours, or
+  /// null. Writes nothing: the tap appends [Deed.op].
+  Deed? focus(String text) => query<Deed?>(
+    (Brain brain) =>
+        Deed.parse(brain.focusWith(text, DateTime.now(), _phone)),
+  );
+
   /// Something said to be done to the day, as an offer (ADR-0165), or null.
   /// Writes nothing: the reader's tap appends [Deed.op] through [act].
   Deed? deed(String text) => query<Deed?>(

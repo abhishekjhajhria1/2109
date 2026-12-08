@@ -195,7 +195,7 @@ fn is_duration_word(word: &str) -> bool {
 }
 
 /// `30min`, `2h`, `45m`: a number and its unit written together.
-fn duration_glued(word: &str) -> Option<u16> {
+pub(crate) fn duration_glued(word: &str) -> Option<u16> {
     let split = word.find(|c: char| !c.is_ascii_digit())?;
     let (digits, unit) = word.split_at(split);
     let n: u16 = digits.parse().ok()?;
@@ -208,7 +208,7 @@ fn duration_glued(word: &str) -> Option<u16> {
 
 /// The length of time the words say: `30 minutes`, `an hour`, `2 hours`,
 /// `half an hour`, `45min`. At most sixteen hours, as a session is.
-fn minutes_in(words: &[String]) -> Option<u16> {
+pub(crate) fn minutes_in(words: &[String]) -> Option<u16> {
     let joined = words.join(" ");
     if format!(" {joined} ").contains(" half an hour ") {
         return Some(30);

@@ -1178,6 +1178,13 @@ char *brain_job_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minu
 char *brain_about_with(BrainHandle *handle, double now_ms, int16_t utc_offset_minutes,
                        const char *phone_json, const char *text);
 
+/* Focus time asked for, as an offer, or null: {said, go, done, op}, the op a
+   task with a planned time in the longest free stretch of today's work
+   hours. `task_id` is minted by the surface. Writes nothing. */
+char *brain_focus_with(BrainHandle *handle, const char *op_id, const char *task_id,
+                       double now_ms, int16_t utc_offset_minutes,
+                       const char *phone_json, const char *text);
+
 /* Something said to be done to the day, as an offer, or null (ADR-0165):
    {said, go, done, op}. `op` is the whole op as a string, to append only
    when the reader taps `go`. Writes nothing. */

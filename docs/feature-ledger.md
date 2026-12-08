@@ -456,7 +456,11 @@ same list as the first eight groups, in a reader's words.
   days left, and what goes cold by then without review - a floor, never a
   forecast); **who is waiting on a reply**: "Who do I need to get back
   to?" (the longest waiting first); and "I work 9 to 6" is offered as work
-  hours
+  hours. **What came of a call**: "Just had a call with Priya: deck by
+  Friday" or "I agreed to send the numbers by Thursday" is offered as a task
+  with its date (and who, in brackets); **focus time**: "Focus on the deck
+  for 2 hours" is offered as the deck held in the longest free stretch of
+  today's work hours, around meetings, classes and the gym
 - **A small model on the phone understands what the rules miss** (15 Nov
   2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
   nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names
@@ -566,7 +570,9 @@ number says where it sits in the plan.
     opening a meeting in the calendar, and action items from meetings
     (deadlines on Today were built 7 Dec 2026, ADR-0193, people owed a
     reply the same day, ADR-0194, and *"I work 9 to 6"* told to + Ask,
-    offered as work hours and set on the tap, 8 Dec 2026)
+    offered as work hours and set on the tap, 8 Dec 2026; what came of a
+    call, said to + Ask, and focus time held in the work day, the same day -
+    the notification when a meeting ends waits on the owner)
 
 **Doing your best and improving**
 12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -
