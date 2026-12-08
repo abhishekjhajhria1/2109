@@ -31,7 +31,6 @@ import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../design/feel.dart';
-import '../design/glyph.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
@@ -48,11 +47,8 @@ enum ThemeChoice {
 
   light('Light'),
 
-  /// The in-between (ADR-0098): a lifted graphite ground for a dim room, where
-  /// paper is punishing and black is harsh. Never chosen by `Automatic` - the
-  /// phone only ever says light or dark.
-  dusk('Dusk'),
-
+  /// Dusk (ADR-0098, ADR-0179) went with ADR-0205: one look, light and dark
+  /// (`dec-one-new-look`). A reader who chose it opens in Dark.
   dark('Dark');
 
   const ThemeChoice(this.label);
@@ -62,8 +58,8 @@ enum ThemeChoice {
 
   static ThemeChoice parse(String? wire) => switch (wire) {
     'light' => ThemeChoice.light,
-    'dusk' => ThemeChoice.dusk,
-    'dark' => ThemeChoice.dark,
+    // Dusk is gone (ADR-0205); a stored choice of it opens as Dark.
+    'dusk' || 'dark' => ThemeChoice.dark,
     _ => ThemeChoice.system,
   };
 
@@ -72,8 +68,11 @@ enum ThemeChoice {
 
 /// What stands behind the page, and what the panes are made of (ADR-0161).
 ///
-/// The reader's choice, all four of them: the owner's words, 10 Nov 2026,
-/// *"Let user have all the choices about theme"*.
+/// **Paper, and only paper, since ADR-0205.** The owner settled one look,
+/// light and dark, with no orbs or glass (`dec-one-new-look`), so the choice
+/// left Settings and every stored value opens as [paper]. The enum stays
+/// until the screens that read it are converted (M5 of the simple-first
+/// plan), so the old panes draw solid and the moving light never runs.
 enum Backdrop {
   /// Frost panes on a quiet, flat ground. No light behind. The default: the
   /// owner, of the frame shot this way, *"Loved this theme"*, and *"I like it
@@ -95,12 +94,9 @@ enum Backdrop {
   /// What the control calls it.
   final String label;
 
-  static Backdrop parse(String? wire) => switch (wire) {
-    'soft' => Backdrop.soft,
-    'moving' => Backdrop.moving,
-    'paper' => Backdrop.paper,
-    _ => Backdrop.calm,
-  };
+  /// Every stored backdrop opens as [paper] (ADR-0205): a light that
+  /// painted nothing would still have asked for a frame sixty times a second.
+  static Backdrop parse(String? wire) => Backdrop.paper;
 
   String get wire => name;
 
@@ -155,7 +151,7 @@ class Settings {
   const Settings({
     this.theme = ThemeChoice.system,
     this.skyStyle = SkyStyle.constellation,
-    this.backdrop = Backdrop.calm,
+    this.backdrop = Backdrop.paper,
     this.rows = RowColour.calm,
     this.spacing = RowSpacing.roomy,
     this.drawnOn = '',
@@ -240,17 +236,16 @@ class Settings {
   /// The palette to draw, given what the phone says.
   Palette paletteFor(Brightness platform) => switch (theme) {
     ThemeChoice.light => Palette.light,
-    ThemeChoice.dusk => Palette.dusk,
     ThemeChoice.dark => Palette.dark,
     ThemeChoice.system =>
       platform == Brightness.dark ? Palette.dark : Palette.light,
   };
 
   /// The redo's paper for the same choice (ADR-0191): Light is paper light,
-  /// Dusk and Dark are paper dark, Automatic follows the phone.
+  /// Dark is paper dark, Automatic follows the phone.
   Paper paperFor(Brightness platform) => switch (theme) {
     ThemeChoice.light => Paper.light,
-    ThemeChoice.dusk || ThemeChoice.dark => Paper.dark,
+    ThemeChoice.dark => Paper.dark,
     ThemeChoice.system =>
       platform == Brightness.dark ? Paper.dark : Paper.light,
   };
@@ -585,27 +580,7 @@ class VibrationPicker extends StatelessWidget {
   }
 }
 
-/// What stands behind the page: calm, a soft light, a moving light, or the
-/// earlier paper (ADR-0161).
-class BackdropPicker extends StatelessWidget {
-  const BackdropPicker({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final Settings settings = SettingsHost.of(context);
-    final Palette p = Skin.of(context);
-    return Swatches<Backdrop>(
-      options: Backdrop.values,
-      selected: settings.backdrop,
-      label: (Backdrop b) => b.label,
-      preview: (Backdrop b) => _BackdropPreview(backdrop: b, palette: p),
-      onChanged: (Backdrop b) =>
-          SettingsHost.set(context, settings.copyWith(backdrop: b)),
-    );
-  }
-}
-
-/// Light, dusk, dark, or whatever the phone says.
+/// Light, dark, or whatever the phone says.
 class ThemePicker extends StatelessWidget {
   const ThemePicker({super.key});
 
@@ -618,7 +593,6 @@ class ThemePicker extends StatelessWidget {
       label: (ThemeChoice t) => t.label,
       preview: (ThemeChoice t) => switch (t) {
         ThemeChoice.light => const _ThemePreview(palette: Palette.light),
-        ThemeChoice.dusk => const _ThemePreview(palette: Palette.dusk),
         ThemeChoice.dark => const _ThemePreview(palette: Palette.dark),
         // Half the morning, half the night: it follows the phone.
         ThemeChoice.system => const Row(
@@ -885,68 +859,4 @@ class _ThemePreview extends StatelessWidget {
           ),
         ),
       );
-}
-
-/// A backdrop in miniature, in the reader's own theme: what stands behind
-/// the page, with one pane on it.
-class _BackdropPreview extends StatelessWidget {
-  const _BackdropPreview({required this.backdrop, required this.palette});
-
-  final Backdrop backdrop;
-  final Palette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = palette;
-    final bool paper = backdrop == Backdrop.paper;
-    final Widget ground = backdrop.lit
-        ? DecoratedBox(
-            decoration: BoxDecoration(
-              color: p.base,
-              gradient: LinearGradient(
-                begin: backdrop == Backdrop.moving
-                    ? Alignment.topRight
-                    : Alignment.topLeft,
-                end: backdrop == Backdrop.moving
-                    ? Alignment.bottomLeft
-                    : Alignment.bottomRight,
-                colors: <Color>[
-                  for (final Color c in p.orbs.take(3))
-                    c.withValues(alpha: c.a * 0.55),
-                ],
-              ),
-            ),
-            child: const SizedBox.expand(),
-          )
-        : ColoredBox(color: p.ground, child: const SizedBox.expand());
-    return Stack(
-      fit: StackFit.expand,
-      children: <Widget>[
-        ground,
-        Padding(
-          padding: const EdgeInsets.fromLTRB(9, 12, 9, 0),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: paper ? p.surface : p.pane,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(7),
-              ),
-              border: Border.all(
-                color: paper ? p.rule : p.rim,
-                width: paper ? 0.8 : 1,
-              ),
-            ),
-            child: const SizedBox.expand(),
-          ),
-        ),
-        // Moving light says so: the one swatch with a mark of motion.
-        if (backdrop == Backdrop.moving)
-          Positioned(
-            right: 8,
-            top: 6,
-            child: Glyph(Glyphs.wave, size: 14, color: p.inkSoft),
-          ),
-      ],
-    );
-  }
 }

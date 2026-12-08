@@ -141,6 +141,10 @@ class _PathScreenState extends State<PathScreen> {
                             Wrap(
                               alignment: WrapAlignment.spaceBetween,
                               crossAxisAlignment: WrapCrossAlignment.end,
+                              // A gap when they share the line: the narrower
+                              // sentence face (ADR-0205) fits both at 200%,
+                              // and they read as "Path1" without it.
+                              spacing: 16,
                               runSpacing: 4,
                               children: [
                                 Text(

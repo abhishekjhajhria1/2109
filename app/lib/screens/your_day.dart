@@ -67,6 +67,7 @@ import '../sheets/block.dart';
 import '../sheets/concept.dart';
 import '../sheets/due.dart';
 import '../sheets/edit_today.dart';
+import '../sheets/focus.dart' show FocusStartRow;
 import '../sheets/goals.dart' show showGoalForm;
 import '../sheets/health.dart' show showHealth;
 import '../sheets/life.dart' show showLife;
@@ -649,6 +650,20 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
           ),
         ),
       );
+      // *Start Study mode* under the study block on now or next (ADR-0128
+      // §3), only where the core says it may be offered: allowed, and a
+      // block of study. Nothing starts it but the tap.
+      if (b.focus && !done && b.ends != null) {
+        rows.add(
+          _reveal(
+            index++,
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              child: FocusStartRow(block: b),
+            ),
+          ),
+        );
+      }
     }
 
     if (fi < 0) {

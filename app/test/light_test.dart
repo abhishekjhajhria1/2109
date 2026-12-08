@@ -114,24 +114,29 @@ void main() {
     }
   });
 
-  test('Calm is where everyone starts, and an old switch is not read', () {
-    expect(const Settings().backdrop, Backdrop.calm);
-    expect(Settings.fromJson('{"moving":true}').backdrop, Backdrop.calm);
+  // ADR-0205: one look, no light (dec-one-new-look). The choice left
+  // Settings, and every stored backdrop opens as Paper, which never asks
+  // for a frame.
+  test('Paper is where everyone is, whatever was stored before', () {
+    expect(const Settings().backdrop, Backdrop.paper);
+    expect(Settings.fromJson('{"moving":true}').backdrop, Backdrop.paper);
     for (final Backdrop b in Backdrop.values) {
       final Settings kept = Settings.fromJson(Settings(backdrop: b).toJson());
-      expect(kept.backdrop, b, reason: '${b.label} survives a restart');
+      expect(
+        kept.backdrop,
+        Backdrop.paper,
+        reason: '${b.label} opens as Paper',
+      );
+      expect(kept.backdrop.lit, isFalse);
     }
   });
 
   test('the light stands on an opaque base in every theme', () {
-    for (final Palette p in <Palette>[
-      Palette.light,
-      Palette.dusk,
-      Palette.dark,
-    ]) {
+    for (final Palette p in <Palette>[Palette.light, Palette.dark]) {
       expect(p.base.a, 1.0, reason: 'a room drawn over a page must hide it');
-      expect(p.orbs, hasLength(5));
-      expect(p.frost.a, lessThan(1.0), reason: 'the orbs show through');
+      // No orbs since ADR-0205, and so no frost over them.
+      expect(p.orbs, isEmpty);
+      expect(p.frost.a, 0);
     }
   });
 }

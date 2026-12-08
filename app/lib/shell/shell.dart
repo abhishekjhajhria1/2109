@@ -30,8 +30,8 @@ import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
-import '../design/type.dart';
 import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/zone.dart';
 import 'bar.dart';
 import 'navbar.dart';
@@ -760,12 +760,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ? Brightness.light
               : Brightness.dark,
         ),
-        // **Black behind everything**, so a page receding under a sheet stands
-        // on something darker than itself - its own ground, scaled, would be
-        // a frame of the same colour and no depth at all.
+        // The paper's ground behind everything (ADR-0205). It was black while
+        // a page shrank under a sheet and needed something darker to stand
+        // on; the page holds still now, and only dims.
         child: ColoredBox(
           key: _below,
-          color: const Color(0xFF000000),
+          color: Paper.of(context).ground,
           child: Stack(
             children: [
               // **Everything under the sheets, and it leaves the semantics and
@@ -1146,11 +1146,12 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    // The paper look's ink pill (ADR-0205): ink, words in on-ink, Plex.
+    final Paper p = Paper.of(context);
     final bool still = reduced(context);
     final String? action = widget.said.action;
     final VoidCallback? onAction = widget.said.onAction;
-    final TextStyle said = Typo.sub.copyWith(color: p.ground);
+    final TextStyle said = PaperType.small.copyWith(color: p.onInk);
 
     final Widget body = Container(
       constraints: const BoxConstraints(minHeight: M.touch),
@@ -1191,10 +1192,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                           widthFactor: 1,
                           child: Text(
                             action,
-                            style: weighted(Typo.sub, 600).copyWith(
-                              color: p.ground,
+                            style: PaperType.label.copyWith(
+                              color: p.onInk,
                               decoration: TextDecoration.underline,
-                              decorationColor: p.ground.withValues(alpha: 0.6),
+                              decorationColor: p.onInk.withValues(alpha: 0.6),
                             ),
                           ),
                         ),
@@ -1259,7 +1260,8 @@ class _Rail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    // Paper's ground and hairline (ADR-0205), as the bar has them.
+    final Paper p = Paper.of(context);
     return Container(
       width: width,
       padding: EdgeInsets.only(
@@ -1268,9 +1270,7 @@ class _Rail extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: p.ground,
-        border: Border(
-          right: BorderSide(color: p.rule, width: M.hair),
-        ),
+        border: Border(right: BorderSide(color: p.hairline)),
       ),
       child: Column(
         children: [
@@ -1320,7 +1320,7 @@ class _RailTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double k = drawScale(context);
     final Color tint = selected ? p.ink : p.inkSoft;
 
@@ -1331,8 +1331,8 @@ class _RailTab extends StatelessWidget {
         duration: travel(context, D.destination),
         curve: ease,
         decoration: BoxDecoration(
-          color: selected ? p.surface : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(R.navPill),
+          color: selected ? p.sunk : const Color(0x00000000),
+          borderRadius: BorderRadius.circular(PaperRadius.press),
         ),
         constraints: BoxConstraints(minHeight: M.touch * k),
         padding: EdgeInsets.symmetric(vertical: 8 * k),
@@ -1345,10 +1345,13 @@ class _RailTab extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: weighted(
-                Typo.label,
-                selected ? 600 : 500,
-              ).copyWith(color: tint),
+              style: PaperType.control.copyWith(
+                color: tint,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                fontVariations: <FontVariation>[
+                  FontVariation('wght', selected ? 600 : 500),
+                ],
+              ),
             ),
           ],
         ),
@@ -1387,13 +1390,11 @@ class _PaneAtRest extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(
-          left: BorderSide(color: p.rule, width: M.hair),
-        ),
+        color: p.sheet,
+        border: Border(left: BorderSide(color: p.hairline)),
       ),
       child: Center(
         child: Padding(
@@ -1401,7 +1402,7 @@ class _PaneAtRest extends StatelessWidget {
           child: Text(
             'What you open appears here.',
             textAlign: TextAlign.center,
-            style: Typo.label.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
         ),
       ),

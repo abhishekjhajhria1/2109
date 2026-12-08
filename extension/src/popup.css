@@ -85,15 +85,15 @@
 }
 
 :root {
-  /* Warm paper (ADR-0118, which replaced ADR-0054's graphite). The same
-     values as the phone's `Palette.light` - the browser and the phone draw one
-     learner in one set of colours. */
-  --ground: #f0f1f8;
+  /* Paper (ADR-0205): the same values as the phone's `Palette.light`, which
+     since 8 Dec 2026 draws the paper look's colours everywhere - the browser
+     and the phone draw one learner in one set of colours. */
+  --ground: #faf8f4;
   --surface: #ffffff;
-  --surface-sunk: #e8eaf4;
-  --surface-hover: #eef0f8;
-  --rule: #c2c6d6;
-  --rule-soft: #dee1ec;
+  --surface-sunk: #efebe4;
+  --surface-hover: #f4f1eb;
+  --rule: #c9c3b8;
+  --rule-soft: #e3ded5;
   --ink: #1f2328;
   --ink-soft: #4a5059;
   --ink-faint: #646973;
@@ -128,23 +128,23 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Warm charcoal (ADR-0118), the phone's `Palette.dark`: never pure
-       black, which smears light text for readers with astigmatism. The panel
-       separates from the ground by value, #25231f on #1a1917. */
-    --ground: #0a0c18;
-    --surface: #151830;
-    --surface-sunk: #070815;
-    --surface-hover: #1c2038;
-    --rule: #3a3f5c;
-    --rule-soft: #232740;
-    --ink: #f1f2f8;
-    --ink-soft: #c3c7d9;
-    --ink-faint: #a3a8be;
+    /* Paper at night (ADR-0205), the phone's `Palette.dark`: warm near-black,
+       never pure black, which smears light text for readers with astigmatism.
+       The panel separates from the ground by value, #25231f on #1a1917. */
+    --ground: #1a1917;
+    --surface: #25231f;
+    --surface-sunk: #131210;
+    --surface-hover: #2c2a25;
+    --rule: #4a4640;
+    --rule-soft: #302e2a;
+    --ink: #eeebe5;
+    --ink-soft: #c0bbb2;
+    --ink-faint: #a29d94;
 
     /* The same sequence, as emitted light — a step brighter than on paper, so
        on a black ground each reads as light rather than as paint. */
-    --t-unlit: #7a7f96;
-    --t-unlit-ring: #55585f;
+    --t-unlit: #8a857d;
+    --t-unlit-ring: #57534c;
     --t-seen: #c57444;
     --t-encoded: #ddb458;
     --t-mastered: #9defba;
@@ -152,7 +152,7 @@
 
     --d-link: rgba(236, 237, 239, 0.11);
 
-    --glass: rgba(22, 23, 26, 0.74);
+    --glass: rgba(37, 35, 31, 0.86);
     --glass-edge: rgba(255, 255, 255, 0.09);
     --lift: 0 10px 34px rgba(0, 0, 0, 0.62), 0 1px 0 rgba(255, 255, 255, 0.055) inset;
     --panel: 0 0 0 1px rgba(255, 255, 255, 0.045);

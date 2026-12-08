@@ -17,6 +17,7 @@ import '../core/focus.dart';
 import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart';
+import '../design/paper/kit.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
@@ -243,23 +244,21 @@ class _FocusStartRowState extends State<FocusStartRow> {
     final DateTime? ends = widget.block.ends;
     if (ends == null) return const SizedBox.shrink();
     final DateTime? until = _state.until;
+    // A paper row under Today's now row (ADR-0128 §3, drawn again since
+    // ADR-0205): it went undrawn when Today was rebuilt in the new look.
     if (_state.running && until != null) {
-      return AppRow(
-        flat: true,
-        chevron: false,
+      return PaperRow(
         title: 'Study mode is on',
-        subtitle: 'Quiet until ${_clock(until)} · tap to end',
-        onTap: _end,
+        sub: 'Quiet until ${_clock(until)} · tap to end',
+        onTap: (BuildContext _) => _end(),
       );
     }
-    return AppRow(
-      flat: true,
-      chevron: false,
+    return PaperRow(
       title: 'Start Study mode',
-      subtitle: _state.access
+      sub: _state.access
           ? 'A quiet phone until ${_clock(ends)}'
           : 'First let Saekhi use Do Not Disturb, in Android’s screen',
-      onTap: _start,
+      onTap: (BuildContext _) => _start(),
     );
   }
 }

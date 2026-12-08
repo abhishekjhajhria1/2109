@@ -192,6 +192,32 @@ void main() {
     expect(find.text('Did you go?'), findsOneWidget, reason: 'Maths asks');
   });
 
+  // ADR-0128 §3, drawn again since ADR-0205: *Start Study mode* sits under
+  // the study block on now or next, and only where the core's `focus` says
+  // it may be offered - allowed, and a block of study.
+  testWidgets('Study mode is offered under now only where the core says so', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester);
+    expect(find.text('Start Study mode'), findsNothing, reason: 'not allowed');
+
+    final Map<String, Object?> day =
+        jsonDecode(dayAnswer()) as Map<String, Object?>;
+    final List<Object?> blocks = day['blocks']! as List<Object?>;
+    (blocks.first! as Map<String, Object?>)['focus'] = true;
+    await _pump(tester, day: jsonEncode(day));
+    expect(find.text('Start Study mode'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Start Study mode')).dy,
+      greaterThan(tester.getTopLeft(find.text('Ratios review')).dy),
+      reason: 'under the study block on now',
+    );
+    expect(
+      tester.getTopLeft(find.text('Start Study mode')).dy,
+      lessThan(tester.getTopLeft(find.text('Needs you')).dy),
+    );
+  });
+
   testWidgets('each tick writes the op the core named, and only that', (
     WidgetTester tester,
   ) async {

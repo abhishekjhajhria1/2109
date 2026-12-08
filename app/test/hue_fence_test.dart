@@ -20,7 +20,7 @@ const Set<String> _legacy = <String>{
   'lib/design/atmosphere.dart',
   'lib/design/hue.dart',
   'lib/design/scene.dart',
-  'lib/design/tokens.dart',
+  // tokens.dart left on 8 Dec 2026: its indigo accent became ink (ADR-0205).
 };
 
 Map<String, List<String>> _fencedLiterals() {

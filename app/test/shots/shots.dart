@@ -871,17 +871,11 @@ void main() {
       },
     );
 
-    // **You as the app draws it, in each of the four backgrounds**
-    // (ADR-0161): inside the shell, with the bar. Calm is the default; Soft
-    // light and Moving light put colour behind the frost (the camera holds
-    // it still, so they photograph alike and one frame stands for both);
-    // Paper is the earlier look's solid cards. The owner chose between them
-    // from these frames.
-    for (final Backdrop backdrop in <Backdrop>[
-      Backdrop.calm,
-      Backdrop.soft,
-      Backdrop.paper,
-    ]) {
+    // **You as the app draws it** inside the shell, with the bar. It was
+    // shot in each of the backgrounds the owner chose between (ADR-0161);
+    // since ADR-0205 there is one look and one background, Paper, and the
+    // calm and soft frames photographed a state no reader can reach.
+    for (final Backdrop backdrop in <Backdrop>[Backdrop.paper]) {
       for (final bool dark in [false, true]) {
         await _shoot(
           tester,
@@ -1441,13 +1435,10 @@ void main() {
     }
   });
 
-  testWidgets('dusk', (WidgetTester tester) async {
-    // **The in-between theme** (ADR-0098), which no reader reaches by accident:
-    // `Automatic` only ever lands on light or dark, so every one of these is a
-    // screen somebody chose. One of each kind of surface - the map, a
-    // settings page, a lesson - rather than the whole camera a third
-    // time; the palette is one set of tokens and these are the places it meets
-    // something other than a panel of text.
+  testWidgets('the look room', (WidgetTester tester) async {
+    // Dusk went with ADR-0205 (one look, light and dark): the map and the
+    // lesson it shot are shot in dark with everything else. What stays is
+    // the Look room's picker at 200% on the narrow phone, in dark.
     final Territory world = _shippedWorld();
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView view = _weekView(
@@ -1455,18 +1446,8 @@ void main() {
       nodes: _fullSky(base),
       territory: world,
     );
-    await _shoot(
-      tester,
-      phone: phones.first,
-      dark: true,
-      scale: 1.0,
-      name: 'atlas',
-      palette: Palette.dusk,
-      child: SettingsHost(child: Atlas(view: view)),
-    );
-
-    // **The picker that offers it, at 200% on the narrow phone**: four words
-    // that no longer fit one row, so they stack - scrolled to, because at this
+    // **The picker, at 200% on the narrow phone**: three words that no longer
+    // fit one row, so they go two to a row - scrolled to, because at this
     // size it is well below the fold.
     await _shoot(
       tester,
@@ -1474,7 +1455,7 @@ void main() {
       dark: true,
       scale: 2.0,
       name: 'theme',
-      palette: Palette.dusk,
+      palette: Palette.dark,
       // In Settings, *Look and voice*, where the picker has lived since
       // ADR-0139 - not on You, where this shot still looked for it.
       child: SettingsHost(
@@ -1488,41 +1469,6 @@ void main() {
         await t.ensureVisible(find.text('Automatic'));
         await t.drag(find.byType(Scrollable).first, const Offset(0, 160));
         await t.pumpAndSettle();
-      },
-    );
-
-    final Map<String, dynamic> lesson = _fixture('lesson.json');
-    ({String? concept, String? workings}) read(String id) {
-      final Object? c = (lesson['concept'] as Map<String, dynamic>)[id];
-      return (concept: c == null ? null : jsonEncode(c), workings: null);
-    }
-
-    late BuildContext inner;
-    await _shoot(
-      tester,
-      phone: phones.first,
-      dark: true,
-      scale: 1.0,
-      name: 'lesson-flow',
-      palette: Palette.dusk,
-      child: Shell(
-        destinations: const <Dest>[Dest.today],
-        build: (BuildContext context, Dest _) {
-          inner = context;
-          return const SizedBox.expand();
-        },
-      ),
-      drive: (WidgetTester tester) async {
-        ShellScope.of(inner).pushSheet(
-          (BuildContext _) => ConceptTrail(
-            start: 'lesson/polity/bill-to-act',
-            view: _weekView(weekIn),
-            read: read,
-          ),
-        );
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byType(DrawingView));
-        await tester.pumpAndSettle();
       },
     );
   });
@@ -2278,9 +2224,7 @@ Future<void> _shoot(
     await tester.pumpAndSettle();
   }
 
-  final String tint = identical(paint, Palette.dusk)
-      ? 'dusk'
-      : (dark ? 'dark' : 'light');
+  final String tint = dark ? 'dark' : 'light';
   final String pct = (scale * 100).round().toString();
   await expectLater(
     find.byType(Chrome),

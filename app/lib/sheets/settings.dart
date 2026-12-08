@@ -559,16 +559,6 @@ class SettingsGroupBody extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           const _Field(
-            label: 'Background',
-            // The pictures say what each is (ADR-0179); the note keeps only
-            // what a picture cannot.
-            note:
-                'Moving light drifts slowly, and holds still when your phone '
-                'asks for less motion.',
-            child: BackdropPicker(),
-          ),
-          const SizedBox(height: 16),
-          const _Field(
             label: 'The sky',
             note: 'Stellar stream drifts slowly. Constellation holds still.',
             child: SkyStylePicker(),

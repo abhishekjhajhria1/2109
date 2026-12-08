@@ -1,27 +1,30 @@
-/// The type scale. Three families, each with one job (ADR-0159).
+/// The old type scale, drawn in the paper look's two faces (ADR-0205).
 ///
-/// - **Newsreader** is the voice: headlines, and the question on a review
-///   card - anything the reader is meant to *consider* rather than scan. Set
-///   light and tight, as on saekhi.com, so the app and the site read as one.
-/// - **Geist** is the interface: rows, sublines, labels, running copy.
-/// - **IBM Plex Mono** is for figures that must line up in a column, and
-///   nothing else since ADR-0118 - labels are words, in the interface face.
+/// **This file is a bridge.** The paper look (ADR-0191, `paper/type.dart`)
+/// has two faces, each with one job, and since 8 Dec 2026 every role below
+/// draws in them, so a screen not yet converted to paper reads in the same
+/// type as one that is:
+///
+/// - **Bricolage Grotesque** says the one sentence a screen: [Typo.hero], at
+///   width 80 and weight 700 as the paper's sentence is.
+/// - **IBM Plex Sans** is everything else: titles, the question on a review
+///   card, rows, labels, running copy, and the figures, with tabular figures
+///   so a count that changes never makes the line beside it jump.
+///
+/// Newsreader, Geist and IBM Plex Mono were the voice, the interface and the
+/// figures from ADR-0159 until ADR-0205. Their files stay in `fonts/` until
+/// the last old screen is converted (M7 of the simple-first plan), when this
+/// file is deleted.
 ///
 /// ## The trap in the variable faces
 ///
 /// A variable face renders at its `fvar` defaults when no variation is named,
 /// and a default that is not the weight you meant survives review because it
-/// looks like a choice. Every style below therefore names its axes, and
-/// [_newsreader] is the only place the serif's are named.
+/// looks like a choice. Every style below therefore names its axes.
 ///
 /// `opsz` tracks the actual point size, which is the entire purpose of an
-/// optical-size axis: the same outline at 12pt and at 34pt is wrong at one of
-/// them. It is fed the *scaled* size, so a reader at 200% gets the display
-/// drawing rather than a magnified caption drawing. Newsreader's axis runs
-/// from 6 to 72.
-///
-/// Fraunces and IBM Plex Sans were the voice and the interface until
-/// ADR-0159; the owner chose the site's faces with the frost look.
+/// optical-size axis. It is fed the *scaled* size, so a reader at 200% gets
+/// the display drawing rather than a magnified caption drawing.
 ///
 /// ## Scaling
 ///
@@ -33,43 +36,57 @@ library;
 
 import 'package:flutter/widgets.dart';
 
-/// The serif's family name, for the tests that count serif blocks on a
-/// screen (one voice per screen).
-const String serifFamily = 'Newsreader';
+import 'paper/type.dart' show plexFamily, sayFamily;
 
-/// The interface family.
-const String sansFamily = 'Geist';
+/// The interface family: IBM Plex Sans since ADR-0205.
+const String sansFamily = plexFamily;
 
-List<FontVariation> _newsreader(double weight, double opticalSize) => [
-  FontVariation('opsz', opticalSize.clamp(6.0, 72.0)),
-  FontVariation('wght', weight),
-];
+const List<FontFeature> _tabular = <FontFeature>[FontFeature.tabularFigures()];
 
 /// The scale.
 ///
 /// Sizes are unscaled logical points; Flutter applies the reader's text scale on
-/// top. The one place that needs the *scaled* number is `opsz`, so each display
+/// top. The one place that needs the *scaled* number is `opsz`, so the sentence
 /// style is a function of the context rather than a constant.
 abstract final class Typo {
-  /// The single headline on a screen. Wraps freely — it is the content.
-  static TextStyle hero(BuildContext context) =>
-      _serif(context, 34, 320, -0.6, 1.1);
+  /// The single headline on a screen: the screen's one sentence, in
+  /// Bricolage as the paper's is. Wraps freely — it is the content.
+  static TextStyle hero(BuildContext context) {
+    const double size = 34;
+    final double scaled = MediaQuery.textScalerOf(context).scale(size);
+    return TextStyle(
+      fontFamily: sayFamily,
+      fontSize: size,
+      height: 1.08,
+      letterSpacing: -0.024 * size,
+      fontWeight: FontWeight.w700,
+      fontVariations: <FontVariation>[
+        FontVariation('opsz', scaled.clamp(12.0, 96.0)),
+        const FontVariation('wdth', 80),
+        const FontVariation('wght', 700),
+      ],
+      // A line box tighter than the face's ascenders clips the first line
+      // against whatever is above it - invisible at 100% and severe at 200%,
+      // the class of bug the camera exists to catch. Even leading puts the
+      // slack above and below rather than all below.
+      leadingDistribution: TextLeadingDistribution.even,
+    );
+  }
 
-  /// A section or screen title.
-  static TextStyle title(BuildContext context) =>
-      _serif(context, 24, 400, -0.3, 1.22);
+  /// A section or screen title: Plex 600 at 22, the paper's sheet title.
+  static TextStyle title(BuildContext context) => _plexDisplay(22, 600, 1.25);
 
-  /// The question on a review card. Wraps freely, and is the reason the card has
-  /// a minimum height rather than a height.
+  /// The question on a review card: Plex 500 at 26, the paper's prompt. Wraps
+  /// freely, and is the reason the card has a minimum height rather than a
+  /// height.
   static TextStyle question(BuildContext context) =>
-      _serif(context, 28, 400, -0.3, 1.25);
+      _plexDisplay(26, 500, 1.28);
 
   /// A row title. One line, then ellipsis.
   static const TextStyle row = TextStyle(
     fontFamily: sansFamily,
     fontSize: 16,
     height: 1.3,
-    letterSpacing: -0.1,
     fontWeight: FontWeight.w500,
     fontVariations: [FontVariation('wght', 500)],
   );
@@ -97,28 +114,24 @@ abstract final class Typo {
     fontFamily: sansFamily,
     fontSize: 13,
     height: 1.2,
-    letterSpacing: 0.1,
     fontWeight: FontWeight.w500,
     fontVariations: [FontVariation('wght', 500)],
   );
 
-  /// The label above a block of rows. Never a sentence, never a serif.
+  /// The label above a block of rows. Never a sentence.
   ///
-  /// **One serif voice per screen**, and it belongs to the finding. A section
-  /// label is a signpost, not a statement: small, quiet and plain is what lets
-  /// the one loud thing on the screen be the loud thing.
+  /// A section label is a signpost, not a statement: small, quiet and plain is
+  /// what lets the one loud thing on the screen be the loud thing.
   ///
   /// **Sentence case in the interface face since ADR-0118.** ADR-0054 set it
   /// in Plex Mono capitals, tracked wide, as an instrument's label; a tester
   /// found the result "nice but hard", and the measurements agreed - capitals
-  /// are slower to read in running text, and `NOTES` at 11pt in the faint grey
-  /// failed contrast. "Notes" at 14pt semibold in the soft ink reads at a
-  /// glance and still sits below a row title in the hierarchy.
+  /// are slower to read in running text. "Notes" at 14pt semibold in the soft
+  /// ink reads at a glance and still sits below a row title in the hierarchy.
   static const TextStyle section = TextStyle(
     fontFamily: sansFamily,
     fontSize: 14,
     height: 1.3,
-    letterSpacing: 0.1,
     fontWeight: FontWeight.w600,
     fontVariations: [FontVariation('wght', 600)],
   );
@@ -130,19 +143,20 @@ abstract final class Typo {
     fontFamily: sansFamily,
     fontSize: 13,
     height: 1.3,
-    letterSpacing: 0.1,
     fontWeight: FontWeight.w500,
     fontVariations: [FontVariation('wght', 500)],
   );
 
-  /// A figure read at a glance — "03" over "of 52 held". Mono, so a count that
-  /// changes never makes the line beside it jump (ADR-0054).
+  /// A figure read at a glance — "03" over "of 52 held". Tabular figures, so
+  /// a count that changes never makes the line beside it jump (ADR-0054).
   static const TextStyle readout = TextStyle(
-    fontFamily: 'IBMPlexMono',
+    fontFamily: sansFamily,
     fontSize: 30,
     height: 1.05,
-    letterSpacing: -1.2,
-    fontWeight: FontWeight.w400,
+    letterSpacing: -0.6,
+    fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+    fontFeatures: _tabular,
   );
 
   /// A unit, a timestamp, a count's caption. Never a sentence. 13pt, the floor
@@ -151,43 +165,31 @@ abstract final class Typo {
     fontFamily: sansFamily,
     fontSize: 13,
     height: 1.25,
-    letterSpacing: 0.2,
     fontWeight: FontWeight.w500,
     fontVariations: [FontVariation('wght', 450)],
   );
 
-  /// A figure that has to line up with the figure under it. Tabular by virtue of
-  /// being monospaced, which is cheaper and more reliable than a `tnum` feature
-  /// that a face may not carry.
+  /// A figure that has to line up with the figure under it: Plex with
+  /// tabular figures, which the face carries.
   static const TextStyle numeral = TextStyle(
-    fontFamily: 'IBMPlexMono',
+    fontFamily: sansFamily,
     fontSize: 15,
     height: 1.2,
     fontWeight: FontWeight.w500,
+    fontVariations: [FontVariation('wght', 500)],
+    fontFeatures: _tabular,
   );
 
-  static TextStyle _serif(
-    BuildContext context,
-    double size,
-    double weight,
-    double tracking,
-    double lineHeight,
-  ) {
-    final double scaled = MediaQuery.textScalerOf(context).scale(size);
-    return TextStyle(
-      fontFamily: serifFamily,
-      fontSize: size,
-      height: lineHeight,
-      letterSpacing: tracking,
-      fontWeight: FontWeight.w400,
-      fontVariations: _newsreader(weight, scaled),
-      // A line box tighter than the face's ascenders clips the first line
-      // against whatever is above it - invisible at 100% and severe at 200%,
-      // the class of bug the camera exists to catch. Even leading puts the
-      // slack above and below rather than all below.
-      leadingDistribution: TextLeadingDistribution.even,
-    );
-  }
+  static TextStyle _plexDisplay(double size, double weight, double height) =>
+      TextStyle(
+        fontFamily: sansFamily,
+        fontSize: size,
+        height: height,
+        letterSpacing: -0.01 * size,
+        fontWeight: weight >= 600 ? FontWeight.w600 : FontWeight.w500,
+        fontVariations: <FontVariation>[FontVariation('wght', weight)],
+        leadingDistribution: TextLeadingDistribution.even,
+      );
 }
 
 /// Applies a weight to an interface style.

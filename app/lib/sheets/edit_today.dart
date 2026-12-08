@@ -471,8 +471,10 @@ class _Lifted extends StatelessWidget {
               color: p.ground,
               borderRadius: BorderRadius.circular(PaperRadius.fill),
               boxShadow: <BoxShadow>[
+                // From the scrim, not ink (ADR-0205): ink is light in dark,
+                // and a shadow drawn in it glowed round the lifted row.
                 BoxShadow(
-                  color: p.ink.withValues(alpha: 0.10 * t),
+                  color: p.scrim.withValues(alpha: p.scrim.a * 0.5 * t),
                   blurRadius: 18 * t,
                   offset: Offset(0, 6 * t),
                 ),

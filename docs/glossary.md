@@ -815,16 +815,22 @@ The phone's own power-saving switch, asked at launch and on return to the
 front, never watched. While it is on the **moving light** holds still.
 Nothing is recorded.
 
-**Background** *(ADR-0161)*
-What stands behind the page, the reader's choice of four: **Calm** (the
-default - frost panes on a flat ground), **Soft light** (a faint still wash
-of colour), **Moving light** (the same, drifting) and **Paper** (the earlier
-look's solid cards). A look, so a pref and never an op.
+**Background** *(ADR-0161; no longer a choice since ADR-0205)*
+What stands behind the page. It was the reader's choice of four - **Calm**,
+**Soft light**, **Moving light** and **Paper** - until 8 Dec 2026, when one
+look (`dec-one-new-look`) left only **Paper**: every stored background opens
+as Paper and the choice is gone from Settings. The enum stays until the
+screens that read it are converted (M5). A look, so a pref and never an op.
 
-**Moving light** *(ADR-0159, a choice since ADR-0161)*
-Soft orbs of colour drifting slowly behind one painted frost. One of the
-four **backgrounds**, not the default. It stops when a room or sheet covers
-it and under Reduce Motion.
+**Moving light** *(ADR-0159, a choice from ADR-0161 to ADR-0205)*
+Soft orbs of colour drifting slowly behind one painted frost. Since ADR-0205
+nobody can choose it and the palette has no orbs; the painter is deleted at
+M5. It stopped when a room or sheet covered it and under Reduce Motion.
+
+**Dusk** *(ADR-0098, gone since ADR-0205)*
+The theme between light and dark. One look, light and dark, ended it: a
+reader who chose Dusk opens in Dark, and the picker offers Automatic, Light
+and Dark.
 
 **Your things** *(ADR-0159)*
 The first section of You, and the core's answer behind it

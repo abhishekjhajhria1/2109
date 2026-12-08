@@ -243,7 +243,12 @@ class InkButton extends StatelessWidget {
                         : PaperType.control)
                     .copyWith(
                       color: ready ? p.onInk : p.inkFaint,
+                      // The axis too: `fontWeight` alone leaves a variable
+                      // face at the weight its `wght` variation names.
                       fontWeight: FontWeight.w600,
+                      fontVariations: const <FontVariation>[
+                        FontVariation('wght', 600),
+                      ],
                     ),
           ),
         ),
@@ -274,6 +279,7 @@ class QuietButton extends StatelessWidget {
           style: PaperType.control.copyWith(
             color: p.ink,
             fontWeight: FontWeight.w600,
+            fontVariations: const <FontVariation>[FontVariation('wght', 600)],
           ),
         ),
       ),

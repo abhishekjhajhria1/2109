@@ -1,11 +1,10 @@
-/// The three themes, and the control that chooses between them (ADR-0098).
+/// The two themes, and the control that chooses between them (ADR-0098,
+/// ADR-0205).
 ///
-/// Dusk is a palette nothing else exercises: the camera shoots light and dark,
-/// and `Automatic` can never land on it because a phone only ever says one or
-/// the other. So what it has to hold is pinned here - that it survives a
-/// restart, that the system never picks it, that its words are readable on its
-/// own ground, and that the picker offering four options can still be read at
-/// 200% on the narrowest phone.
+/// Dusk went with ADR-0205 (one look, light and dark): what is pinned here is
+/// that a reader who chose it opens in Dark, that every theme's words are
+/// readable on its own ground, and that the picker can still be read at 200%
+/// on the narrowest phone.
 library;
 
 import 'dart:math' as math;
@@ -46,7 +45,7 @@ Future<void> _mountPicker(WidgetTester tester, double scale) async {
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Chrome(
-          palette: Palette.dusk,
+          palette: Palette.dark,
           child: const SettingsHost(
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 24),
@@ -66,15 +65,21 @@ Future<void> _mountPicker(WidgetTester tester, double scale) async {
 void main() {
   setUpAll(loadShippedFonts);
 
-  test('dusk survives a restart, and Automatic never chooses it', () {
-    const Settings chosen = Settings(theme: ThemeChoice.dusk);
-    final Settings back = Settings.fromJson(chosen.toJson());
-    expect(back.theme, ThemeChoice.dusk);
-    expect(back.paletteFor(Brightness.light), same(Palette.dusk));
-    expect(back.paletteFor(Brightness.dark), same(Palette.dusk));
+  test('a reader who chose Dusk opens in Dark, and Automatic follows the '
+      'phone', () {
+    // ADR-0205: Dusk is gone. A settings file that says it opens as Dark,
+    // in both looks, and is written back as Dark.
+    final Settings dusk = Settings.fromJson('{"theme":"dusk"}');
+    expect(dusk.theme, ThemeChoice.dark);
+    expect(dusk.paletteFor(Brightness.light), same(Palette.dark));
+    expect(dusk.paperFor(Brightness.light).isDark, isTrue);
+    expect(Settings.fromJson(dusk.toJson()).theme, ThemeChoice.dark);
+    expect(ThemeChoice.values.map((ThemeChoice t) => t.label), <String>[
+      'Automatic',
+      'Light',
+      'Dark',
+    ]);
 
-    // The phone says light or dark and nothing between, so a reader who never
-    // chose Dusk never gets it.
     const Settings auto = Settings();
     expect(auto.paletteFor(Brightness.light), same(Palette.light));
     expect(auto.paletteFor(Brightness.dark), same(Palette.dark));
@@ -87,7 +92,6 @@ void main() {
   test('every theme keeps its words readable on its own ground', () {
     for (final (String name, Palette p) in <(String, Palette)>[
       ('light', Palette.light),
-      ('dusk', Palette.dusk),
       ('dark', Palette.dark),
     ]) {
       for (final Color under in <Color>[p.ground, p.surface]) {
@@ -135,11 +139,7 @@ void main() {
   });
 
   test('the words on an action are readable on the action', () {
-    for (final Palette p in <Palette>[
-      Palette.light,
-      Palette.dusk,
-      Palette.dark,
-    ]) {
+    for (final Palette p in <Palette>[Palette.light, Palette.dark]) {
       expect(_contrast(p.onAccent, p.accent), greaterThanOrEqualTo(4.5));
     }
   });
@@ -151,27 +151,22 @@ void main() {
     final Palette paper = Palette.light;
     expect(l(paper.seen), greaterThan(l(paper.encoded)));
     expect(l(paper.encoded), greaterThan(l(paper.mastered)));
-    for (final Palette night in <Palette>[Palette.dusk, Palette.dark]) {
-      expect(l(night.seen), lessThan(l(night.encoded)));
-      expect(l(night.encoded), lessThan(l(night.mastered)));
-    }
+    final Palette night = Palette.dark;
+    expect(l(night.seen), lessThan(l(night.encoded)));
+    expect(l(night.encoded), lessThan(l(night.mastered)));
   });
 
-  test('dusk narrows the range: softer than night at both ends', () {
-    // The design book's whole argument for the theme. If Dusk ever ends up
-    // with night's black or paper's white, it is one of those two again.
-    expect(
-      _contrast(Palette.dusk.ink, Palette.dusk.ground),
-      lessThan(_contrast(Palette.dark.ink, Palette.dark.ground)),
-    );
-    // Night is itself warm charcoal since ADR-0118, not black; dusk sits
-    // above it.
-    expect(
-      _luminance(Palette.dusk.ground),
-      greaterThan(_luminance(Palette.dark.ground) * 1.4),
-      reason: 'lifted off night',
-    );
-    expect(Palette.dusk.glow, 0.5, reason: 'the stars have begun to glow');
+  test('the old palette draws the paper look\'s colours (ADR-0205)', () {
+    // The bridge: a screen still drawn from Palette sits beside a paper one
+    // without a seam, and nothing is indigo any more.
+    expect(Palette.light.ground, const Color(0xFFFAF8F4));
+    expect(Palette.light.surface, const Color(0xFFFFFFFF));
+    expect(Palette.dark.ground, const Color(0xFF1A1917));
+    expect(Palette.dark.surface, const Color(0xFF25231F));
+    for (final Palette p in <Palette>[Palette.light, Palette.dark]) {
+      expect(p.accent, p.ink, reason: 'an action is ink, as in paper');
+      expect(p.orbs, isEmpty, reason: 'no orbs (dec-one-new-look)');
+    }
   });
 
   test('a change of theme turns through the colours between (ADR-0179)', () {
@@ -191,29 +186,24 @@ void main() {
     expect(Palette.lerp(Palette.light, Palette.dark, 0.6).isDark, isTrue);
   });
 
-  test('dusk is of the cool family now, not the warm paper (ADR-0179)', () {
-    final Color g = Palette.dusk.ground;
-    expect(g.b, greaterThan(g.r), reason: 'a slate, blue over red');
-  });
-
-  testWidgets('four themes share one row of pictures at ordinary size', (
+  testWidgets('the three choices share one row of pictures at ordinary size', (
     WidgetTester tester,
   ) async {
     await _mountPicker(tester, 1.0);
     final double y = tester.getCenter(find.text('Automatic')).dy;
-    for (final String word in <String>['Light', 'Dusk', 'Dark']) {
+    for (final String word in <String>['Light', 'Dark']) {
       expect(tester.getCenter(find.text(word)).dy, y, reason: word);
     }
   });
 
   testWidgets(
-    'at 200% on the narrow phone they go two by two, and every word is whole',
+    'at 200% on the narrow phone they go two to a row, and every word is whole',
     (WidgetTester tester) async {
-      // Four pictures leave about seventy points a name here; *Automatic* at
-      // 200% needs more, and on one row it would come out as *Autom…*
-      // (ADR-0179: the pictures go two by two instead).
+      // Three pictures leave about ninety-seven points a name here;
+      // *Automatic* at 200% needs more, and on one row it would come out as
+      // *Autom…* (ADR-0179: the pictures go two by two instead).
       await _mountPicker(tester, 2.0);
-      final List<String> words = <String>['Automatic', 'Light', 'Dusk', 'Dark'];
+      final List<String> words = <String>['Automatic', 'Light', 'Dark'];
       for (final String word in words) {
         final RenderParagraph text = tester.renderObject(find.text(word));
         expect(
@@ -225,16 +215,16 @@ void main() {
       final double top = tester.getCenter(find.text('Automatic')).dy;
       expect(tester.getCenter(find.text('Light')).dy, top, reason: 'a pair');
       expect(
-        tester.getCenter(find.text('Dusk')).dy,
+        tester.getCenter(find.text('Dark')).dy,
         greaterThan(top),
-        reason: 'the second pair below',
+        reason: 'the second row below',
       );
 
       // And the choice still works from the second row.
-      await tester.tap(find.text('Dusk'));
+      await tester.tap(find.text('Dark'));
       await tester.pump(const Duration(milliseconds: 400));
       final BuildContext context = tester.element(find.byType(ThemePicker));
-      expect(SettingsHost.of(context).theme, ThemeChoice.dusk);
+      expect(SettingsHost.of(context).theme, ThemeChoice.dark);
     },
   );
 }

@@ -1,11 +1,17 @@
 /// The palette, and the two meanings colour may carry.
 ///
-/// **Colour means a learning temperature, or that something can be acted on,
-/// and nothing else** (ADR-0118, narrowing ADR-0053). The temperatures are the
-/// data; [Palette.accent] is the one calm blue on a button, a switch that is
-/// on, a link or the chosen option. There is still no brand colour and no
-/// decoration, which is why the app is not a `MaterialApp` - Material arrives
-/// carrying a seed colour and paints everything with it.
+/// **Colour means a learning temperature and nothing else** (ADR-0118,
+/// narrowing ADR-0053; ADR-0205). The temperatures are the data. Since
+/// ADR-0205 [Palette.accent] is ink: a primary action is an ink button, as it
+/// is everywhere in the paper look, and the indigo it replaced fell inside the
+/// owner's no-purple fence. There is still no brand colour and no decoration,
+/// which is why the app is not a `MaterialApp` - Material arrives carrying a
+/// seed colour and paints everything with it.
+///
+/// **This palette is a bridge** (ADR-0205, 8 Dec 2026). The paper look
+/// (`design/paper/tokens.dart`, ADR-0191) is the one look; every screen and
+/// sheet still drawn from [Palette] takes the paper's own values from here
+/// until it is converted, and this file is deleted with the last of them.
 ///
 /// **Since ADR-0152, one more meaning, in one place**: the kind of a block in
 /// the day - a class, study, exercise, practice, a task, busy - drawn beside
@@ -16,8 +22,7 @@
 ///
 /// **The browser carries this palette too** (since 25 Oct 2026):
 /// `extension/src/popup.css` and `content.js` repeat it, held to it by
-/// `extension/test/palette.cjs`. Dusk is the phone's alone: the popup follows
-/// the OS.
+/// `extension/test/palette.cjs`. The popup follows the OS.
 library;
 
 import 'dart:ui' show Color;
@@ -52,8 +57,8 @@ enum Temperature {
   final String word;
 }
 
-/// One theme's worth of colour. Three const instances, [light], [dusk] and
-/// [dark].
+/// One theme's worth of colour: [light] and [dark]. [dusk] is kept as a name
+/// for [dark], so a reader who chose Dusk before ADR-0205 opens in Dark.
 ///
 /// Dark is **the sky**; light is **the chart of the sky**, not an inversion of
 /// it. The sky renders the sequence as emitted light and the chart renders it
@@ -93,21 +98,17 @@ class Palette {
     required this.rim,
   });
 
-  /// Dawn: cool morning light (ADR-0154, after ADR-0118's warm paper).
-  ///
-  /// The ground the site's first light falls on - a few points cool of white,
-  /// so frost and the coloured tiles read as light rather than as stickers on
-  /// cream. Kept from the paper: ink a little off black, every grey raised
-  /// until it reads (the faint grey was 2.85:1 and is now 5.2), and the four
-  /// temperatures ordered by depth - on paper more known is deeper ink, so a
-  /// reader who cannot tell the hues apart still gets the order.
+  /// Paper by day (ADR-0205): the paper look's own values
+  /// (`design/paper/tokens.dart`), so a screen drawn from this palette sits
+  /// beside a paper one without a seam. The sheet is [surface] and [pane];
+  /// the hairline is [ruleSoft] and [rim]; there are no orbs and no frost.
   static const Palette light = Palette(
-    ground: Color(0xFFF0F1F8),
+    ground: Color(0xFFFAF8F4),
     surface: Color(0xFFFFFFFF),
-    surfaceSunk: Color(0xFFE8EAF4),
-    surfaceHover: Color(0xFFEEF0F8),
-    rule: Color(0xFFC2C6D6),
-    ruleSoft: Color(0xFFDEE1EC),
+    surfaceSunk: Color(0xFFEFEBE4),
+    surfaceHover: Color(0xFFF4F1EB),
+    rule: Color(0xFFC9C3B8),
+    ruleSoft: Color(0xFFE3DED5),
     ink: Color(0xFF1F2328),
     inkSoft: Color(0xFF4A5059),
     inkFaint: Color(0xFF646973),
@@ -116,117 +117,62 @@ class Palette {
     encoded: Color(0xFF896600),
     mastered: Color(0xFF05542E),
     cooling: Color(0xFFA24174),
-    accent: Color(0xFF3451C7),
+    accent: Color(0xFF1F2328),
     onAccent: Color(0xFFFFFFFF),
     link: Color(0x241F2328),
-    land: Color(0xFFE8EAF4),
+    land: Color(0xFFEFEBE4),
     landRise: Color(0xFFFFFFFF),
-    glass: Color(0xD9FFFFFF),
-    glassEdge: Color(0x1A1F2328),
+    glass: Color(0xFFFFFFFF),
+    glassEdge: Color(0xFFE3DED5),
     glow: 0,
     isDark: false,
-    base: Color(0xFFECEEF6),
-    orbs: <Color>[
-      Color(0xF28E9BFF),
-      Color(0xF2C9A6FF),
-      Color(0xF27EDFEE),
-      Color(0xF2FFB6CC),
-      Color(0xF2A6EFCD),
-    ],
-    frost: Color(0x4DF6F7FC),
-    pane: Color(0x8CFFFFFF),
-    paneStrong: Color(0xC7FFFFFF),
-    rim: Color(0xCCFFFFFF),
+    base: Color(0xFFFAF8F4),
+    orbs: <Color>[],
+    frost: Color(0x00FAF8F4),
+    pane: Color(0xFFFFFFFF),
+    paneStrong: Color(0xFFFFFFFF),
+    rim: Color(0xFFE3DED5),
   );
 
-  /// Night (ADR-0152, after ADR-0118's warm charcoal).
-  ///
-  /// **Deep blue, not black**, the night of saekhi.com: pure black behind
-  /// light text smears for readers with astigmatism, and a blue this deep
-  /// still reads as night on an OLED screen while letting the dawn's aurora
-  /// and the frosted panes over it be seen. The temperatures are the warm
-  /// charcoal's, light on it and brighter the more is known.
+  /// Paper at night (ADR-0205): warm near-black, the paper look's dark. Pure
+  /// black behind light text smears for readers with astigmatism, so the
+  /// ground is #1A1917 and the sheet separates from it by value. The navy
+  /// it replaced (ADR-0152) clashed with every paper screen beside it.
   static const Palette dark = Palette(
-    ground: Color(0xFF0A0C18),
-    surface: Color(0xFF151830),
-    surfaceSunk: Color(0xFF070815),
-    surfaceHover: Color(0xFF1C2038),
-    rule: Color(0xFF3A3F5C),
-    ruleSoft: Color(0xFF232740),
-    ink: Color(0xFFF1F2F8),
-    inkSoft: Color(0xFFC3C7D9),
-    inkFaint: Color(0xFFA3A8BE),
-    unlit: Color(0xFF7A7F96),
+    ground: Color(0xFF1A1917),
+    surface: Color(0xFF25231F),
+    surfaceSunk: Color(0xFF131210),
+    surfaceHover: Color(0xFF2C2A25),
+    rule: Color(0xFF4A4640),
+    ruleSoft: Color(0xFF302E2A),
+    ink: Color(0xFFEEEBE5),
+    inkSoft: Color(0xFFC0BBB2),
+    inkFaint: Color(0xFFA29D94),
+    unlit: Color(0xFF8A857D),
     seen: Color(0xFFC57444),
     encoded: Color(0xFFDDB458),
     mastered: Color(0xFF9DEFBA),
     cooling: Color(0xFFD187AA),
-    accent: Color(0xFFADBEFF),
-    onAccent: Color(0xFF14214F),
-    link: Color(0x21F1F2F8),
-    land: Color(0xFF12152A),
-    landRise: Color(0xFF1C2038),
-    glass: Color(0xD9141730),
-    glassEdge: Color(0x1AFFFFFF),
+    accent: Color(0xFFEEEBE5),
+    onAccent: Color(0xFF1A1917),
+    link: Color(0x21EEEBE5),
+    land: Color(0xFF131210),
+    landRise: Color(0xFF25231F),
+    glass: Color(0xFF25231F),
+    glassEdge: Color(0xFF302E2A),
     glow: 1,
     isDark: true,
-    base: Color(0xFF070912),
-    orbs: <Color>[
-      Color(0x8C4F5BFF),
-      Color(0x8C9B5CFF),
-      Color(0x8C1FC8E0),
-      Color(0x8CFF5C9A),
-      Color(0x8C2FD38E),
-    ],
-    frost: Color(0x61080A16),
-    pane: Color(0x14FFFFFF),
-    paneStrong: Color(0x1FFFFFFF),
-    rim: Color(0x24FFFFFF),
+    base: Color(0xFF1A1917),
+    orbs: <Color>[],
+    frost: Color(0x001A1917),
+    pane: Color(0xFF25231F),
+    paneStrong: Color(0xFF25231F),
+    rim: Color(0xFF302E2A),
   );
 
-  /// Dusk, the hour between (ADR-0179, after ADR-0118's warm graphite and
-  /// ADR-0098): a slate lifted off Night, of the same cool family as Dawn
-  /// and Night, so the action blue belongs on it. The warm brown it replaced
-  /// was the last of the paper look, and the cool accent sat on it like a
-  /// sticker. The contrast range is still narrowed at both ends - the ground
-  /// is well above Night's, ink is never white - and the stars half glow.
-  static const Palette dusk = Palette(
-    ground: Color(0xFF1E2231),
-    surface: Color(0xFF282D3F),
-    surfaceSunk: Color(0xFF171A27),
-    surfaceHover: Color(0xFF2F3448),
-    rule: Color(0xFF4A506A),
-    ruleSoft: Color(0xFF343950),
-    ink: Color(0xFFE4E6F0),
-    inkSoft: Color(0xFFBBBFD2),
-    inkFaint: Color(0xFF9FA4BA),
-    unlit: Color(0xFF787D95),
-    seen: Color(0xFFC9784A),
-    encoded: Color(0xFFD2A955),
-    mastered: Color(0xFF7BD3A2),
-    cooling: Color(0xFFC98AAA),
-    accent: Color(0xFFA8B9F7),
-    onAccent: Color(0xFF14214F),
-    link: Color(0x24E4E6F0),
-    land: Color(0xFF232738),
-    landRise: Color(0xFF2C3145),
-    glass: Color(0xD9222636),
-    glassEdge: Color(0x1FFFFFFF),
-    glow: 0.5,
-    isDark: true,
-    base: Color(0xFF191C29),
-    orbs: <Color>[
-      Color(0x806E7BE0),
-      Color(0x80A07FD0),
-      Color(0x805FA8C0),
-      Color(0x80D98AA8),
-      Color(0x8070B8A0),
-    ],
-    frost: Color(0x5C1E2231),
-    pane: Color(0x14FFFFFF),
-    paneStrong: Color(0x1FFFFFFF),
-    rim: Color(0x24FFFFFF),
-  );
+  /// Dusk is gone (ADR-0205, `dec-one-new-look`: one look, light and dark).
+  /// The name stays so a stored choice of Dusk opens as [dark].
+  static const Palette dusk = dark;
 
   /// The palette [t] of the way from [a] to [b] (ADR-0179): what a change
   /// of theme is drawn through, so the app turns from one to the other
@@ -316,9 +262,9 @@ class Palette {
   final Color cooling;
 
   /// **What can be acted on, and nothing else** (ADR-0118): a primary button's
-  /// fill, a switch that is on, a link, the selected choice. One calm blue, kept
-  /// clear of every temperature hue so an action can never be read as a state.
-  /// Never a heading, never a decoration, never a panel.
+  /// fill, a switch that is on, a link, the selected choice. Ink since
+  /// ADR-0205, as the paper look's ink button is, so an action is never
+  /// read as a temperature. Never a heading, never a decoration, never a panel.
   final Color accent;
 
   /// Words and glyphs drawn on [accent].
@@ -354,7 +300,7 @@ class Palette {
   /// The hairline that keeps a glass layer from bleeding into what it covers.
   final Color glassEdge;
 
-  /// 1 in dark, 0.5 at dusk, 0 in light. **Stars glow in the sky and do not
+  /// 1 in dark, 0 in light. **Stars glow in the sky and do not
   /// glow on paper** — a glow on paper is a smudge. Read as a multiplier, so the drawing code
   /// stays one branch-free expression.
   final double glow;
@@ -363,7 +309,8 @@ class Palette {
   final Color base;
 
   /// The orbs of colour that drift behind the frost, each with its own alpha.
-  /// Never a meaning - the light the app sits in, as the sky was.
+  /// Never a meaning - the light the app sits in, as the sky was. Empty since
+  /// ADR-0205: one look, no orbs (`dec-one-new-look`).
   final List<Color> orbs;
 
   /// The frost painted over the orbs. A fill, not a blur: the orbs are soft
@@ -381,9 +328,7 @@ class Palette {
   final Color rim;
 
   /// Whether this is the sky. Used only where the themes genuinely differ in
-  /// kind rather than in value — a glow, a ring on a near-black panel. Dusk is
-  /// the sky too: its ground is dark, so it wants light status-bar icons and a
-  /// rule round its panels exactly as night does.
+  /// kind rather than in value — a glow, a ring on a near-black panel.
   final bool isDark;
 
   /// The fill for one temperature.

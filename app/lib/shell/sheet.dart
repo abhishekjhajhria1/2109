@@ -37,6 +37,7 @@ import 'package:flutter/widgets.dart';
 import '../design/kit.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
+import '../design/paper/tokens.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
 import '../design/type.dart';
@@ -119,9 +120,6 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
   /// The finger's own travel past the rest, before the band is applied.
   double _overRaw = 0;
 
-  /// The page behind, which recedes as this rises. Null for a pane.
-  Lift? _lift;
-
   /// The body's scroll physics, holding the routing between body and sheet.
   late final SheetBody _body = SheetBody(
     lowered: () => _c.value < 0.999 || _overRaw > 0,
@@ -149,9 +147,9 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     if (_presented) return;
     _presented = true;
     final ShellScope scope = ShellScope.of(context);
-    if (host?.region == null) {
-      _lift = scope.lift?..attach(_c);
-    }
+    // **The page holds still under a sheet** (ADR-0205): it dims under the
+    // scrim, as it does under a grown sheet, and no longer shrinks over a
+    // black ground. One sheet, one way of covering the page, in both looks.
     // Every way out moves (R0): system back and a close from inside the
     // sheet run the same leaving as the handle, and a predictive back swipe
     // lowers the panel under the finger.
@@ -175,7 +173,6 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _lift?.detach(_c);
     _c.dispose();
     _over.dispose();
     super.dispose();
@@ -353,6 +350,7 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
     // scope is what tells a screen reader that a new surface arrived, rather
     // than that a few controls appeared out of nowhere.
     final bool dimmed = UnderSheet.dimmedOf(context);
+    final Color scrim = Paper.of(context).scrim;
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
@@ -381,10 +379,12 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
                     onTap: _close,
                     // Clear over a sheet that already dims (ADR-0198): the
                     // page darkens once, however deep.
+                    // The paper look's scrim (ADR-0205), as a grown sheet
+                    // draws it, so every sheet dims the page the same way.
                     child: ColoredBox(
-                      color: const Color(
-                        0xFF000000,
-                      ).withValues(alpha: dimmed ? 0 : 0.44 * _c.value),
+                      color: scrim.withValues(
+                        alpha: dimmed ? 0 : scrim.a * _c.value,
+                      ),
                     ),
                   ),
                 ),
@@ -536,38 +536,25 @@ class _SheetState extends State<Sheet> with TickerProviderStateMixin {
 }
 
 /// The sheet's panel: a page lifted over the screen it came from (ADR-0156,
-/// after ADR-0154's glass).
+/// after ADR-0154's glass), drawn as the paper look's sheet since ADR-0205 -
+/// the paper's own colour and radius, no hairline and no shadow, so an old
+/// sheet and a grown one are the same object until the last old one goes.
 class _Paper extends StatelessWidget {
   const _Paper({required this.child});
 
   final Widget child;
 
-  static const BorderRadius _top = BorderRadius.vertical(
-    top: Radius.circular(R.sheet),
-  );
-
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    // **Paper, not glass** (ADR-0156, the owner: "minimal and cool, inspired
-    // from earlier design"): a solid surface, a hairline along the top, the
-    // shade of a lifted page. Glass is the bar's alone.
+    final Paper p = Paper.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: _top,
-        border: Border(
-          top: BorderSide(color: p.rule, width: M.hair),
+        color: p.sheet,
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(PaperRadius.sheet),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: p.isDark ? const Color(0xB3000000) : const Color(0x24171A22),
-            blurRadius: 40,
-            offset: const Offset(0, -8),
-          ),
-        ],
       ),
-      child: Squircle(radius: R.sheet, topOnly: true, child: child),
+      child: Squircle(radius: PaperRadius.sheet, topOnly: true, child: child),
     );
   }
 }
