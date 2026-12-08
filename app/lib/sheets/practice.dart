@@ -13,12 +13,12 @@
 /// file (`core/practice_clock.dart`), recorded only when it is stopped.
 library;
 
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/beat.dart';
 import '../core/brain.dart';
 import '../core/practice_clock.dart';
 import '../core/view.dart';
@@ -522,7 +522,7 @@ class _Clock extends StatefulWidget {
 }
 
 class _ClockState extends State<_Clock> {
-  Timer? _tick;
+  Beat? _tick;
 
   /// Minutes waiting to be kept: from the clock just stopped, or chosen.
   int? _minutes;
@@ -548,7 +548,7 @@ class _ClockState extends State<_Clock> {
   @override
   void dispose() {
     PracticeClock.running.removeListener(_follow);
-    _tick?.cancel();
+    _tick?.dispose();
     _focus.dispose();
     _next.dispose();
     super.dispose();
@@ -558,11 +558,15 @@ class _ClockState extends State<_Clock> {
   void _follow() {
     final bool mine = PracticeClock.running.value?.skill == s.skill;
     if (mine && _tick == null) {
-      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
-      });
+      // On the second, and only while the app is in front (ADR-0200).
+      _tick = Beat(
+        every: const Duration(seconds: 1),
+        onBeat: () {
+          if (mounted) setState(() {});
+        },
+      );
     } else if (!mine) {
-      _tick?.cancel();
+      _tick?.dispose();
       _tick = null;
     }
     if (mounted) setState(() {});

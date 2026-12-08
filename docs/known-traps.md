@@ -3552,3 +3552,31 @@ matter are the copies in `jniLibs/`.
 **If you change it:** nothing in the repo depends on debug info in the test
 binaries; a backtrace still names the test.
 **See:** the `ship-check` skill.
+
+### `sense()` asks everything; coming back does not
+**Looks like:** after a resume a fresh step count or screen time did not
+reach the plan, though `sense()` reads them every time.
+**Actually:** coming back calls `_senseAgain`, which asks the calendar every
+time but Usage access and Health Connect only after five minutes, a grant
+change, or a short answer (ADR-0200). `sense()` - what a screen calls after
+the reader changed a grant or a permission - still asks everything, and a
+pass running when it is called is followed by one fresh pass. Every pass is
+shared (`OnePass`), so two callers never read the phone twice.
+**If you change it:** call `sense()` from a screen that just changed what
+may be read, never `_senseAgain`; and do not add a second pass beside the
+shared one, which is the waste this removed.
+**See:** ADR-0200, `core/sensing.dart`, `core/view.dart` (`_sense`).
+
+### A `Timer.periodic` keeps running behind `TickerMode` and in the background
+**Looks like:** the shell quiets hidden tabs with `TickerMode(enabled:
+false)`, so a hidden screen's timer is quiet too.
+**Actually:** `TickerMode` stops `Ticker`s - animations - and never a
+`Timer`. Today's minute timer rebuilt it behind the other tabs and with the
+phone in a pocket until 8 Dec 2026. Anything that follows the clock on
+screen uses a `Beat` (`core/beat.dart`): it fires on the boundary, stops in
+the background, and is told `seen` from `TickerMode.valuesOf(context)` in
+`didChangeDependencies`. `seen` never beats - it is set mid-build, and a
+setState there would throw.
+**If you change it:** dispose a `Beat` inside a widget test's body, not in
+`addTearDown`: the binding checks for pending timers first.
+**See:** ADR-0200, `screens/your_day.dart` (`_minute`).

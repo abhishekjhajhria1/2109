@@ -38,6 +38,7 @@ import 'practice_clock.dart';
 import 'read_once.dart';
 import 'rest.dart';
 import 'screen.dart';
+import 'sensing.dart';
 import 'sleep_sensing.dart';
 import 'scroll.dart';
 import 'territory.dart';
@@ -795,10 +796,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // (ADR-0096): coming back to the app is opening it.
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_syncParty());
 
-    // The day is planned against how the reader is living it, so last night
-    // and today's screen time are asked again whenever the app comes back -
-    // which is also when a Usage access switch flipped in settings arrives.
-    if (state == AppLifecycleState.resumed) unawaited(sense());
+    // The day is planned against how the reader is living it, so the phone
+    // is asked again when the app comes back - which is also when a Usage
+    // access switch flipped in settings arrives. Once, shared with the
+    // connectors' refresh below, and only what is due (ADR-0200).
+    if (state == AppLifecycleState.resumed) unawaited(_senseAgain());
 
     // What Ward sent while the app was away, and whether it was opened -
     // written back so the limit can learn (ADR-0138).
@@ -1729,49 +1731,113 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (!_safe) unawaited(scroll.set(next.scrollWatch));
   }
 
-  /// Asks the phone for last night's sleep and today's screen time, and
-  /// replans when either changed (ADR-0103).
+  /// Asks the phone for last night's sleep, today's screen time and the rest,
+  /// and replans when any changed (ADR-0103) - everything, now. For a screen
+  /// that just changed a grant or a permission, and for the first open.
+  Future<void> sense() => _sensing(fresh: true);
+
+  /// [sense] on coming back: only what is due (ADR-0200). The calendar every
+  /// time; screen time and Health Connect when [_askAgain] has passed, a
+  /// grant changed, or the last answer came back short.
+  Future<void> _senseAgain() => _sensing(fresh: false);
+
+  late final OnePass _sensing = OnePass(_sense);
+
+  /// When each of the phone's sources was last asked.
+  final Freshness _asked = Freshness();
+
+  /// How long an answer from Health Connect or Usage access is used again on
+  /// coming back. Sleep changes once a day and the plan is drawn to the
+  /// quarter hour; five minutes of an old step count is not a wrong plan.
+  static const Duration _askAgain = Duration(minutes: 5);
+
+  /// The grants the last pass read under. A change makes every source due.
+  String _sensedUnder = '';
+
+  /// What the Sleep API was last told: subscribed, unsubscribed, or not yet
+  /// this run (null). Told again only when the grants change it - each
+  /// telling is a call into Play services, and *stop* deletes a file.
+  bool? _sleepTold;
+
+  /// One pass of [sense], [fresh] or only what is due.
   ///
   /// **Screen time only with the grant in the log** — [Brain.mayWatch] first,
   /// then the system's Usage access. Sleep only where the reader gave Health
   /// Connect the permission; the platform answers no nights otherwise. Neither
   /// is kept past the next question.
-  Future<void> sense() async {
+  Future<void> _sense({required bool fresh}) async {
     final Brain? brain = _brain;
     if (brain == null || _safe) return;
-    final int? minutes = brain.mayWatch ? await screen.today() : null;
+    final DateTime now = DateTime.now();
+    final bool watching = brain.mayWatch;
+    final String signals = brain.signals();
+    final String under = '$watching $signals';
+    if (fresh || under != _sensedUnder) _asked.forget();
+    // A subscription does not survive a restart of the phone: told once a
+    // run, and again whenever the reader asks for everything.
+    if (fresh) _sleepTold = null;
+    final bool screenDue = _asked.due('screen', _askAgain, now);
+    final bool healthDue = _asked.due('health', _askAgain, now);
+    final int? minutes = !watching
+        ? null
+        : screenDue
+        ? await screen.today()
+        : _screenMinutes;
     // Each only with its own grant in the log (ADR-0141): the core ignores
     // them otherwise anyway, and asking the phone would still be reading.
     final Map<String, Object?> allowed =
-        jsonDecode(brain.signals()) as Map<String, Object?>;
+        jsonDecode(signals) as Map<String, Object?>;
     // Sleep too, since ADR-0174: Android's permission alone is not the
     // reader's yes.
     // And the phone's own sensing, for a reader with no watch (ADR-0181):
-    // subscribed again on every open while both grants stand, and stopped -
-    // its nights deleted - the moment either does not.
+    // subscribed while both grants stand, and stopped - its nights deleted -
+    // the moment either does not.
     final bool sensing = allowed['sleep_sensed'] == true;
-    if (sensing) {
-      unawaited(SleepSensing.start());
-    } else {
-      unawaited(SleepSensing.stop());
+    if (sensing != _sleepTold) {
+      _sleepTold = sensing;
+      unawaited(
+        sensing
+            ? SleepSensing.start().then((bool ok) {
+                // No permission or no Play services yet: try again next time.
+                if (!ok) _sleepTold = null;
+              })
+            : SleepSensing.stop(),
+      );
     }
-    final String nights = allowed['sleep'] == true
-        ? Rest.encode(
+    final String nights = allowed['sleep'] != true
+        ? '[]'
+        : !healthDue
+        ? _nights
+        : Rest.encode(
             sensing
                 ? SleepSensing.merged(
                     await Rest.read(),
                     await SleepSensing.nights(),
                   )
                 : await Rest.read(),
-          )
-        : '[]';
-    final List<Map<String, Object?>> workouts = allowed['workouts'] == true
+          );
+    final List<Map<String, Object?>> workouts = allowed['workouts'] != true
+        ? const <Map<String, Object?>>[]
+        : healthDue
         ? await Rest.workouts()
-        : const <Map<String, Object?>>[];
-    final List<Map<String, Object?>> apps = allowed['apps'] == true
+        : _workouts;
+    final List<Map<String, Object?>> apps = allowed['apps'] != true
+        ? const <Map<String, Object?>>[]
+        : screenDue
         ? await screen.apps()
-        : const <Map<String, Object?>>[];
-    final int? steps = allowed['steps'] == true ? await Rest.steps() : null;
+        : _apps;
+    final int? steps = allowed['steps'] != true
+        ? null
+        : healthDue
+        ? await Rest.steps()
+        : _steps;
+    if (healthDue) _asked.asked('health', now);
+    // A grant with no answer is a Usage access switch still off in Android's
+    // settings: asked again on the next return, which is when it arrives.
+    if (screenDue && !(watching && minutes == null)) {
+      _asked.asked('screen', now);
+    }
+    _sensedUnder = under;
     // A meeting's name only with the core's yes to names too (ADR-0192):
     // without it the phone does not even ask the calendar for one.
     final List<Map<String, Object?>> busy = allowed['calendar'] == true
@@ -1904,7 +1970,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Publishes the connectors again after [sense], so the day lent is the
   /// day Today shows (ADR-0175). See [Lender.publishIfStale].
   Future<void> _lendAgain() async {
-    await sense();
+    await _senseAgain();
     final Brain? brain = _brain;
     final Lender? lender = _lender;
     if (!mounted || brain == null || lender == null) return;

@@ -25,6 +25,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'beat.dart';
+
 /// Where the model is fetched from: set at build time
 /// (`--dart-define=BRAIN_MODEL_URL=...`, `tools/build-apk.cjs`). Empty in a
 /// build that names none, and then the model is not offered.
@@ -84,7 +86,7 @@ class Understanding extends ChangeNotifier {
   /// Whether the reader said *Not now* to Ask's one offer of it.
   bool declined = false;
 
-  Timer? _watch;
+  Beat? _watch;
 
   /// Whether this build can fetch the model at all. A phone other than
   /// Android has no runtime for it yet.
@@ -191,9 +193,11 @@ class Understanding extends ChangeNotifier {
         next == ModelState.fetching ||
         next == ModelState.checking;
     if (moving) {
-      _watch ??= Timer.periodic(const Duration(seconds: 1), (_) => refresh());
+      // Only while the app is in front (ADR-0200): the download carries on
+      // without us, and coming back looks at once.
+      _watch ??= Beat(every: const Duration(seconds: 1), onBeat: refresh);
     } else {
-      _watch?.cancel();
+      _watch?.dispose();
       _watch = null;
     }
     notifyListeners();
@@ -214,7 +218,7 @@ class Understanding extends ChangeNotifier {
 
   @override
   void dispose() {
-    _watch?.cancel();
+    _watch?.dispose();
     super.dispose();
   }
 }

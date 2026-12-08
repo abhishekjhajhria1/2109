@@ -52,6 +52,7 @@ import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/beat.dart';
 import '../core/brain.dart';
 import '../core/messages.dart';
 import '../core/view.dart';
@@ -161,20 +162,31 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
   final GlobalKey _nowRow = GlobalKey();
   double _ruleTo = 0;
 
-  Timer? _minute;
+  Beat? _minute;
 
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    // Now moves on: the sentence and the now row follow it, each minute.
+    // Now moves on: the sentence and the now row follow it, on each minute,
+    // while Today is the screen showing and the app is in front (ADR-0200).
     if (widget.clock == null) {
-      _minute = Timer.periodic(const Duration(minutes: 1), (_) {
-        if (mounted) setState(() {});
-      });
+      _minute = Beat(
+        every: const Duration(minutes: 1),
+        onBeat: () {
+          if (mounted) setState(() {});
+        },
+      );
     }
     WidgetsBinding.instance.addPostFrameCallback((_) => _maybeDraw());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The shell mutes every destination but the current one.
+    _minute?.seen = TickerMode.valuesOf(context).enabled;
   }
 
   @override
@@ -189,7 +201,7 @@ class _YourDayState extends State<YourDay> with TickerProviderStateMixin {
 
   @override
   void dispose() {
-    _minute?.cancel();
+    _minute?.dispose();
     _zoom.dispose();
     _draw.dispose();
     _after.dispose();

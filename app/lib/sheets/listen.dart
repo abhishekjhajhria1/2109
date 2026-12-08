@@ -21,6 +21,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/beat.dart';
 import '../core/brain.dart';
 import '../core/ears.dart';
 import '../core/view.dart';
@@ -61,7 +62,7 @@ class _ListenSheetState extends State<ListenSheet> {
 
   /// When this take started, so the sheet can say how long it has been going.
   DateTime? _since;
-  Timer? _tick;
+  Beat? _tick;
 
   @override
   void initState() {
@@ -72,7 +73,7 @@ class _ListenSheetState extends State<ListenSheet> {
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick?.dispose();
     _ears.removeListener(_moved);
     _ears.dispose();
     _fixed.dispose();
@@ -108,7 +109,7 @@ class _ListenSheetState extends State<ListenSheet> {
       _fixed.text = brain == null
           ? _ears.said
           : parsePolished(brain.polish(_ears.said));
-      _tick?.cancel();
+      _tick?.dispose();
     }
     setState(() {});
   }
@@ -350,13 +351,19 @@ class _ListenSheetState extends State<ListenSheet> {
     await _ears.start();
     if (!mounted) return;
     _since = DateTime.now();
-    _tick = Timer.periodic(const Duration(seconds: 1), (Timer _) {
-      if (mounted && _ears.state == Hearing.listening) setState(() {});
-    });
+    // On the second while the app is in front; coming back shows the
+    // time at once (ADR-0200).
+    _tick?.dispose();
+    _tick = Beat(
+      every: const Duration(seconds: 1),
+      onBeat: () {
+        if (mounted && _ears.state == Hearing.listening) setState(() {});
+      },
+    );
   }
 
   Future<void> _stop() async {
-    _tick?.cancel();
+    _tick?.dispose();
     await _ears.stop(language: Ears.here);
   }
 
