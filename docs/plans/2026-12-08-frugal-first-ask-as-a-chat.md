@@ -227,7 +227,7 @@ Each milestone goes to the owner as a test APK, the way Phase 0 settles. Play in
 - Smart files.
 - Group splits.
 - One group, three uses (class, team).
-- The rest of the working day: holidays done in Phase 3; *"I work 9 to 6"* in Ask; open a meeting; action items.
+- The rest of the working day: holidays done in Phase 3; ~~*"I work 9 to 6"* in Ask~~ (built 8 Dec 2026, `feat-ask-work-hours`); open a meeting; action items.
 - The laptop app.
 
 ### Phase 6 - after the Play closed test (decided, needs money, servers or models)

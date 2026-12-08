@@ -109,6 +109,7 @@ pub mod get_back;
 pub mod goals;
 pub mod graph;
 pub mod health;
+pub mod hours;
 pub mod ids;
 pub mod inbound;
 pub mod ingest;

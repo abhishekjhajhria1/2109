@@ -730,6 +730,48 @@ mod tests {
     }
 
     #[test]
+    fn work_hours_said_in_ask_are_offered_and_set_only_on_the_tap() {
+        let mut session = Session::new();
+        let before = session.op_count();
+        let offer = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&deed_with(session, "op-w", NOW, 330, text).unwrap()).unwrap()
+        };
+
+        let office = offer(&session, "I work 9 to 6");
+        assert_eq!(office["said"], "Set your work hours to Mon to Fri, 9 to 6?");
+        assert_eq!(office["go"], "Set work hours");
+        let op = office["op"].as_str().unwrap().to_owned();
+        assert!(op.contains("work_hours_set"), "{op}");
+        assert_eq!(op.matches("\"day\"").count(), 5, "{op}");
+
+        assert_eq!(
+            offer(&session, "night shift 10 pm to 6 am")["said"],
+            "Set your work hours to Mon to Fri, 10 pm to 6 am?"
+        );
+        assert_eq!(offer(&session, "no fixed hours")["said"], "No fixed work hours?");
+        // Ask tries a rule and a job before a deed: neither takes these words.
+        for said in ["I work 9 to 6", "night shift 10 pm to 6 am", "no fixed hours"] {
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "r-1", said).unwrap(),
+                "null",
+                "{said}"
+            );
+            assert_eq!(job_with(&session, NOW, 330, "{}", said).unwrap(), "null", "{said}");
+        }
+
+        // Not a working week: nothing is offered as hours.
+        for other in ["I work out at 6", "homework 9 to 6", "what are my work hours?"] {
+            let said = deed_with(&session, "op-w", NOW, 330, other).unwrap();
+            assert!(!said.contains("work_hours_set"), "{other}: {said}");
+        }
+        assert_eq!(session.op_count(), before, "offering writes nothing");
+
+        // The tap writes it, and settings says it back the same way.
+        session.record(serde_json::from_str::<PendingOp>(&op).unwrap()).unwrap();
+        assert_eq!(session.op_count(), before + 1);
+    }
+
+    #[test]
     fn what_the_phones_model_understood_is_offered_as_the_rules_offer_it() {
         let mut session = Session::new();
         record(

@@ -556,9 +556,10 @@ number says where it sits in the plan.
     building small apps on the phone - left out by the owner
 11b. The rest of a working day (plan Part 6c): days off and holidays (work
     hours still apply on a day off, since all-day events are skipped),
-    *"I work 9 to 6"* told to + Ask, opening a meeting in the calendar,
-    and action items from meetings (deadlines on Today were built 7 Dec
-    2026, ADR-0193, and people owed a reply the same day, ADR-0194)
+    opening a meeting in the calendar, and action items from meetings
+    (deadlines on Today were built 7 Dec 2026, ADR-0193, people owed a
+    reply the same day, ADR-0194, and *"I work 9 to 6"* told to + Ask,
+    offered as work hours and set on the tap, 8 Dec 2026)
 
 **Doing your best and improving**
 12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -

@@ -2532,6 +2532,28 @@ impl Session {
     /// the surface shows the offer, and appends the op only on a tap.
     pub fn deed(&self, text: &str, now: Now, utc_offset_minutes: i16) -> Option<Proposed> {
         use crate::deed::read;
+        // Work hours (ADR-0192, plan Part 6c): "I work 9 to 6", "mera
+        // office 9 se 6", "night shift 10 pm to 6 am". First, because the
+        // reader is saying how every working day goes, and two clock numbers
+        // are not a spend. The same `WorkHoursSet` Settings writes, so the
+        // day is planned around it the moment the reader taps.
+        if let Some(slots) = crate::hours::heard(text) {
+            return Some(if slots.is_empty() {
+                Proposed {
+                    said: "No fixed work hours?".to_owned(),
+                    go: "Set it",
+                    done: "Done. Your days are planned without work hours.",
+                    kind: OpKind::WorkHoursSet { slots },
+                }
+            } else {
+                Proposed {
+                    said: format!("Set your work hours to {}?", crate::life::work_said(&slots)),
+                    go: "Set work hours",
+                    done: "Done. Study, practice and the gym go around work from today.",
+                    kind: OpKind::WorkHoursSet { slots },
+                }
+            });
+        }
         // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
         // says a number and a thing, as practice does; the money reader
         // refuses a number followed by a length of time.
