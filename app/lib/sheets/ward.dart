@@ -93,9 +93,24 @@ class _WardSettingsState extends State<WardSettings> {
     super.dispose();
   }
 
+  /// What this sheet last wrote, until the core's answer arrives with it
+  /// (ADR-0199): the refresh after a write comes a moment later, and a second
+  /// change made meanwhile must build on the first, not on what the screen
+  /// still shows - or a new evening would put the old morning back.
+  WardSetting? _written;
+
   WardSetting get _setting =>
+      _written ??
       widget.view.ward.setting ??
       const WardSetting(speaks: true, morning: 7 * 60 + 30, evening: 21 * 60);
+
+  @override
+  void didUpdateWidget(WardSettings old) {
+    super.didUpdateWidget(old);
+    // A new answer from the core is after the write: the host shows no
+    // refresh read before the last write (`CoreHost._rereadAway`).
+    if (!identical(old.view, widget.view)) _written = null;
+  }
 
   void _write(
     CoreHostState? host, {
@@ -107,20 +122,25 @@ class _WardSettingsState extends State<WardSettings> {
     if (host == null) return;
     final WardSetting s = _setting;
     final String called = (name ?? _name.text).trim();
+    final WardSetting next = WardSetting(
+      speaks: speaks ?? s.speaks,
+      morning: morning != null ? morning() : s.morning,
+      evening: evening != null ? evening() : s.evening,
+    );
     host.act(
       (Brain brain) => brain.setButler(
         // Empty is "no name chosen": the core answers with its default
         // (ADR-0144), rather than this sheet writing one into the log.
         name: called,
-        speaks: speaks ?? s.speaks,
-        morning: morning != null ? morning() : s.morning,
-        evening: evening != null ? evening() : s.evening,
+        speaks: next.speaks,
+        morning: next.morning,
+        evening: next.evening,
       ),
     );
-    final bool speaksNow = speaks ?? s.speaks;
-    final int? m = morning != null ? morning() : s.morning;
-    final int? e = evening != null ? evening() : s.evening;
-    if (speaksNow && (m != null || e != null)) unawaited(host.nudges.ask());
+    if (mounted) _written = next;
+    if (next.speaks && (next.morning != null || next.evening != null)) {
+      unawaited(host.nudges.ask());
+    }
   }
 
   /// Saekhi, or a name of the reader's own. Going back to Saekhi writes the

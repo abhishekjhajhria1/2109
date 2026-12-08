@@ -3520,7 +3520,13 @@ write is read on the core's own isolate (ADR-0199) and arrives a refresh
 later - about 35 ms on the build machine for a year of ops. A screen that
 writes and then reads `view` in the same handler sees the answers from
 before the write. Read what you need **before** writing (as `look_back.dart`
-and `_heard` do), or let the rebuild that follows the refresh draw it.
+and `_heard` do), or let the rebuild that follows the refresh draw it. A
+screen that builds a write from what it shows - a whole setting, the
+opposite of a switch - keeps what it last wrote until the next view arrives
+(`ward.dart`'s `_written`, Today's `_ticking`): the host never shows a read
+older than the last write, so the next view always has it. A write on
+something the first tap already took (a second tap on *Go now*) throws
+`BrainError`; `goAhead` answers null for it.
 **If you change it:** do not make the refresh synchronous again to fix one
 screen; draw that screen's pending state instead. `worker_test.dart`
 drives the real isolate; widget tests never will.
@@ -3531,7 +3537,10 @@ drives the real isolate; widget tests never will.
 instead of closing it, and sometimes it outlives the host.
 **Actually:** a refresh read on the core's isolate is fifty-odd calls. The
 library's gate keeps out one call at a time, not a whole refresh, so a
-handle freed between two of them would be read after it was gone. `_retire`
+handle freed between two of them would be read after it was gone. For the
+same reason a reply is only checked against the live log
+(`brain.opCount == reading.opsAfter`) once it is known to be for the
+current handle: `_retired()` may just have freed the old one. `_retire`
 frees it at once when no read is in flight, else when the read comes back
 (`_retired`). The same goes for ending the isolate.
 **If you change it:** never call `brain.close()` on the host's handle

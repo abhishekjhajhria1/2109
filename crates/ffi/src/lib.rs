@@ -138,6 +138,11 @@ pub struct Brain {
     meter: meter::Meter,
 }
 
+/// How many threads' reasons a handle keeps (ADR-0199): enough for every
+/// thread the app calls from, few enough that reasons left by threads that
+/// never call again cannot pile up.
+const REASONS_KEPT: usize = 8;
+
 /// What every refused call says once a handle is poisoned.
 const POISONED: &str = "an earlier call on this handle panicked, or failed after taking ops into \
                         memory (a write to the log file that failed, say), so what it holds can \
@@ -148,6 +153,12 @@ impl Brain {
     fn say(&mut self, why: String) {
         let me = thread::current().id();
         self.last_error.retain(|(who, _)| *who != me);
+        // A thread that failed and never called again leaves its reason here.
+        // Dart moves an isolate between pool threads, so over a long run there
+        // can be many; only the newest few can still be asked for.
+        if self.last_error.len() >= REASONS_KEPT {
+            self.last_error.remove(0);
+        }
         self.last_error.push((me, why));
     }
 
@@ -5227,6 +5238,27 @@ mod tests {
             assert_eq!(brain_op_count(brain.handle()), 300, "every write is held once");
             brain_free(brain.handle());
         }
+    }
+
+    #[test]
+    fn reasons_left_by_threads_that_never_call_again_do_not_pile_up() {
+        let handle = brain_new();
+        for i in 0..40 {
+            let shared = Shared(handle as usize);
+            std::thread::spawn(move || {
+                let _inside = gate::enter();
+                // SAFETY: a live handle from brain_new, made a reference only
+                // inside the gate.
+                let brain = unsafe { &mut *shared.handle() };
+                brain.say(format!("thread {i} failed"));
+            })
+            .join()
+            .expect("the thread finishes");
+        }
+        // SAFETY: as above, and no other thread is left.
+        let kept = unsafe { (*handle).last_error.len() };
+        assert!(kept <= REASONS_KEPT, "{kept} reasons kept");
+        unsafe { brain_free(handle) };
     }
 
     #[test]

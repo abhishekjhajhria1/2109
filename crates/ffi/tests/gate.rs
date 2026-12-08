@@ -4,11 +4,22 @@
 //! the gate is all that keeps two threads from holding `&mut Brain` at once.
 //! A new entry point that forgot it would compile, pass every single-threaded
 //! test, and be undefined behaviour on the phone. So this reads `lib.rs` and
-//! fails for any exported function taking a `Brain` whose body neither
-//! enters the gate itself, goes through `answering` (which does), nor hands
-//! straight to another entry point (which does, reentrantly).
+//! fails for any exported function taking a `Brain` that makes something of
+//! the pointer before entering the gate - itself, or through `answering` -
+//! unless it never touches the pointer and only hands it straight to another
+//! entry point, which enters the gate reentrantly.
 
 use std::fs;
+
+/// Every way an entry point makes something of the raw pointer.
+const TOUCHES: [&str; 6] = [
+    "handle.as_mut()",
+    "handle.as_ref()",
+    "&mut *handle",
+    "&*handle",
+    "(*handle)",
+    "Box::from_raw(handle",
+];
 
 #[test]
 fn every_entry_point_that_takes_a_handle_enters_the_gate() {
@@ -37,10 +48,21 @@ fn every_entry_point_that_takes_a_handle_enters_the_gate() {
             continue;
         }
         checked += 1;
-        let hands_over = functions
-            .iter()
-            .any(|&(other, _, _)| other != name && body.contains(&format!("{other}(")));
-        if !(body.contains("gate::enter()") || body.contains("answering(") || hands_over) {
+        // Where the body first makes something of the pointer, if it does.
+        let touches = TOUCHES.iter().filter_map(|t| body.find(t)).min();
+        let entered = body.find("gate::enter()").or_else(|| body.find("answering("));
+        let gated = match (entered, touches) {
+            // The gate first, then the pointer.
+            (Some(gate), Some(touch)) => gate < touch,
+            (Some(_), None) => true,
+            // Never touching the pointer itself, only handing it straight to
+            // another entry point, which enters the gate (reentrantly).
+            (None, None) => functions.iter().any(|&(other, _, _)| {
+                other != name && body.contains(&format!("{other}(handle"))
+            }),
+            (None, Some(_)) => false,
+        };
+        if !gated {
             ungated.push(name.to_owned());
         }
     }
@@ -48,6 +70,6 @@ fn every_entry_point_that_takes_a_handle_enters_the_gate() {
     assert!(checked > 150, "only {checked} entry points were found: the parse broke");
     assert!(
         ungated.is_empty(),
-        "these take a handle without entering the gate (ADR-0199): {ungated:?}"
+        "these make something of a handle before entering the gate (ADR-0199): {ungated:?}"
     );
 }

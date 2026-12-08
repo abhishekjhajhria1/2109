@@ -860,6 +860,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       // `null` is the ordinary answer and is not a failure: it means the fit
       // landed on the curve already in use, so nothing was rebuilt.
       final String fitted = brain.refit();
+      _changes += 1;
       if (fitted.trim() != 'null' && mounted) _reread();
     } on Object catch (error) {
       // A fit that could not run leaves the reader on the population default,
@@ -908,6 +909,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       // matters most: a fit that did not beat the population default on chains
       // it never saw. Nothing is rebuilt and nobody is rescheduled (I-25).
       final String fitted = brain.refitAll();
+      _changes += 1;
       if (fitted.trim() != 'null' && mounted) _reread();
     } on Object catch (error) {
       debugPrint('[constellation] the weights were not refitted: $error');
@@ -1001,6 +1003,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _Bundles bundles = await _bundledContent(cache);
       try {
         brain.loadContent(bundles.json);
+        _changes += 1;
       } on Object {
         // **A bad bundle must not brick the app.** The core refuses content it
         // cannot make a graph of — a cycle formed across two files, a weight
@@ -1011,6 +1014,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         cache.clear();
         bundles = await _bundledContent();
         brain.loadContent(bundles.json);
+        _changes += 1;
       }
       _examNames = bundles.examNames;
       _examGroups = bundles.examGroups;
@@ -1184,6 +1188,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     try {
       final _Bundles bundles = await _bundledContent(cache);
       brain.loadContent(bundles.json);
+      _changes += 1;
       _examNames = bundles.examNames;
       _examGroups = bundles.examGroups;
       _examBlurbs = bundles.examBlurbs;
@@ -1230,7 +1235,13 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Null when the core is not open.
   String? goAhead(String key, {bool other = false}) {
     String? id;
-    act((Brain brain) => id = brain.readyGo(key, _phone, other: other));
+    try {
+      act((Brain brain) => id = brain.readyGo(key, _phone, other: other));
+    } on BrainError {
+      // Nothing is ready under [key] any more: a second tap on an offer the
+      // first already took, before the screen caught up. Nothing to do.
+      return null;
+    }
     return id;
   }
 
@@ -1444,6 +1455,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     }
     final Brain brain = _brain!;
     final ReadAsk ask = _asking(brain);
+    final int changes = _changes;
     _reading = true;
     _again = false;
     final Stopwatch watch = Stopwatch()..start();
@@ -1454,20 +1466,33 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         if (!mounted) return;
         final bool current = identical(_brain, brain);
         if (current && reading == null) {
-          // It could not be read there. Read it here, which meets the same
-          // failure - a poisoned handle reopens - the way it always has.
+          // It could not be read there - a failed call, or an isolate that
+          // is gone, which is not started again. Read it here, now, which
+          // answers every ask meanwhile and meets the same failure - a
+          // poisoned handle reopens - the way it always has.
+          if (worker.stopped) _worker = null;
+          _again = false;
           _rereadHere();
           return;
         }
-        if (current && reading != null && reading.whole) {
+        // Whole, and still the log as it stands: a read that finished just
+        // before a tap, answered just after it, is older than the write and
+        // would clear a screen's pending tick (ADR-0199).
+        final bool whole =
+            reading != null &&
+            reading.whole &&
+            _changes == changes &&
+            current &&
+            brain.opCount == reading.opsAfter;
+        if (current && whole) {
           final int read = watch.elapsedMicroseconds;
           _apply(reading);
-          final int whole = watch.elapsedMicroseconds;
-          _measured(whole, whole - read, read: read);
+          final int all = watch.elapsedMicroseconds;
+          _measured(all, all - read, read: read);
         }
         // A write landed meanwhile, or something asked again: read once
         // more, with what the phone knows now.
-        if (_brain != null && (_again || !(reading?.whole ?? true))) {
+        if (_brain != null && (_again || (reading != null && !whole))) {
           _reread();
         }
       }),
@@ -1492,6 +1517,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// Whether a refresh was asked for while one was in flight.
   bool _again = false;
+
+  /// Changes made to the core that add no op - content loaded, a curve
+  /// refitted - counted here, where every one of them is made. A read that
+  /// one landed in is not whole, though the log's count did not move.
+  int _changes = 0;
 
   /// Handles replaced while a read was in flight, freed once it is not.
   final List<Brain> _toFree = <Brain>[];

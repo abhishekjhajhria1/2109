@@ -174,6 +174,12 @@ class CoreWorker {
     replies.listen((Object? message) {
       if (message is SendPort) {
         ready.complete(message);
+      } else if (message == null) {
+        // The isolate ended (`onExit`): whatever was waiting will not come.
+        worker?._ended();
+        if (!ready.isCompleted) {
+          ready.completeError(StateError('the core isolate ended'));
+        }
       } else {
         worker?._answered(message);
       }
@@ -184,6 +190,9 @@ class CoreWorker {
         _serve,
         replies.sendPort,
         debugName: 'core',
+        // An isolate that dies - an error nothing caught - says so with a
+        // null, so the host stops waiting on it and reads for itself.
+        onExit: replies.sendPort,
       );
     } on Object {
       replies.close();
@@ -228,17 +237,25 @@ class CoreWorker {
     );
   }
 
-  /// Ends the isolate. Only once no read is in flight - the host's to see to
-  /// - or one could still be inside a handle being freed.
-  void stop() {
-    if (_stopped) return;
+  /// Whether it has stopped or ended. A stopped worker answers every read
+  /// with null at once.
+  bool get stopped => _stopped;
+
+  void _ended() {
     _stopped = true;
-    _isolate.kill(priority: Isolate.immediate);
     _replies.close();
     for (final Completer<Reading?> done in _waiting.values) {
       done.complete();
     }
     _waiting.clear();
+  }
+
+  /// Ends the isolate. Only once no read is in flight - the host's to see to
+  /// - or one could still be inside a handle being freed.
+  void stop() {
+    if (_stopped) return;
+    _isolate.kill(priority: Isolate.immediate);
+    _ended();
   }
 }
 
