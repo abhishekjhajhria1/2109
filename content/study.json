@@ -365,7 +365,7 @@
         "provisioning",
         "TestFlight"
       ],
-      "explanation": "Apple requires a paid developer account before code will run on a physical device, which surprises people at the worst possible moment. Rejections cluster around the same causes: a permission whose purpose string does not explain the use, an account or payment path that breaks the store's rules, and features the reviewer cannot reach.",
+      "explanation": "Every build that runs on an iPhone must be signed with a certificate Apple issued. A free Apple ID covers your own devices, with builds that stop opening after seven days; reaching testers or the store needs the paid developer account, which surprises people at the worst possible moment. Rejections cluster around the same causes: a permission whose purpose string does not explain the use, an account or payment path that breaks the store's rules, and features the reviewer cannot reach.",
       "example": "An expense app is rejected twice in one week. First, its camera prompt said only that the app needs the camera; Apple wants the purpose string to say what for, such as to photograph receipts so you do not type the amounts. Second, the reviewer could not get past the login screen, because no demo account was given in the review notes. Neither was a bug in the code. Both are among the commonest causes of rejection.",
       "hook": "Say why you need each permission, and give the reviewer a way in. Most rejections are about explaining, not code."
     },
@@ -2142,8 +2142,8 @@
     {
       "id": "s-ios-release-01",
       "concept": "tech/ios/release",
-      "prompt": "Why does iOS development need a paid account before a device test?",
-      "answer": "Every build that runs on hardware must be signed by a certificate Apple issued. There is no unsigned path, unlike Android."
+      "prompt": "Why can a build not simply be copied onto an iPhone to test it?",
+      "answer": "Every build that runs on hardware must be signed by a certificate Apple issued. A free Apple ID signs for your own devices for seven days; testers and the store need the paid account. There is no unsigned path, unlike Android."
     },
     {
       "id": "s-ios-release-02",
