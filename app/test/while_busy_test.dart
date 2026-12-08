@@ -44,17 +44,20 @@ void main() {
   });
 
   test(
-    'a build without the listener says so, and nothing else changes',
+    'a build without the listener or SMS says so, and nothing else changes',
     () async {
       // **The test APK handed over by hand** has no notification listener:
       // Play Protect in India will not install a sideloaded app that declares
       // one (src/sideload/AndroidManifest.xml). Settings then offers nothing
       // to switch on, which it can only know from the phone's answer here.
+      // Since 8 Dec 2026 it leaves SEND_SMS out too, so *Send texts for me*
+      // offers no switch either.
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (MethodCall call) async {
             calls.add(call);
             return switch (call.method) {
               'listener' => false,
+              'texts' => false,
               'access' => false,
               'people' => '[]',
               _ => null,
@@ -63,6 +66,8 @@ void main() {
       final Messaging bare = Messaging(android: true);
       await bare.look();
       expect(bare.listener, isFalse);
+      expect(bare.texts, isFalse);
+      expect(bare.smsReady, isFalse);
       expect(bare.access, isFalse);
       expect(
         calls.map((MethodCall c) => c.method),
@@ -76,6 +81,7 @@ void main() {
       final Messaging older = Messaging(android: true);
       await older.look();
       expect(older.listener, isTrue);
+      expect(older.texts, isTrue);
     },
   );
 

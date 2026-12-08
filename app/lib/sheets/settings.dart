@@ -2203,39 +2203,54 @@ class _BusyMessagesState extends State<_BusyMessages>
                 ],
               ],
               // **A text sent by Saekhi itself**: only as the phone's
-              // assistant, which is the one case Play allows.
+              // assistant, which is the one case Play allows. **The test APK
+              // cannot** (src/sideload/AndroidManifest.xml): it leaves
+              // SEND_SMS out, so there is no switch to offer.
               const SizedBox(height: 20),
-              _Field(
-                label: 'Send texts for me',
-                note: m.assistant
-                    ? 'When you ask Saekhi to message someone you added, '
-                          'with a number, it sends the text itself - with a '
-                          'few seconds to undo. Android asks for SMS once.'
-                    : 'Saekhi can send a text you ask for only while it is '
-                          'your phone\'s assistant (Settings > Ways in). '
-                          'Until then a message opens written, in WhatsApp '
-                          'or Messages, for you to send.',
-                child: m.assistant
-                    ? Segmented<bool>(
-                        isSwitch: true,
-                        options: const <bool>[true, false],
-                        selected: texting && m.smsReady,
-                        label: (bool v) => v ? 'On' : 'Off',
-                        onChanged: (bool v) async {
-                          if (v && !m.smsReady) await m.askSms();
-                          if (!context.mounted) return;
-                          if (!v || m.smsReady) {
-                            _act(
-                              (Brain brain) => brain.allowActing('send_sms', v),
-                            );
-                          }
-                        },
-                      )
-                    : Text(
-                        'Off: Saekhi is not your phone\'s assistant',
-                        style: Typo.body.copyWith(color: p.inkSoft),
-                      ),
-              ),
+              if (!m.texts)
+                _Field(
+                  label: 'Send texts for me',
+                  note:
+                      'Not in this test build, which leaves out sending texts '
+                      'so that Play Protect lets it install. A message you '
+                      'ask for opens written, in WhatsApp or Messages, for '
+                      'you to send. It comes back once Saekhi installs from '
+                      'the Play Store.',
+                  child: const SizedBox.shrink(),
+                )
+              else
+                _Field(
+                  label: 'Send texts for me',
+                  note: m.assistant
+                      ? 'When you ask Saekhi to message someone you added, '
+                            'with a number, it sends the text itself - with a '
+                            'few seconds to undo. Android asks for SMS once.'
+                      : 'Saekhi can send a text you ask for only while it is '
+                            'your phone\'s assistant (Settings > Ways in). '
+                            'Until then a message opens written, in WhatsApp '
+                            'or Messages, for you to send.',
+                  child: m.assistant
+                      ? Segmented<bool>(
+                          isSwitch: true,
+                          options: const <bool>[true, false],
+                          selected: texting && m.smsReady,
+                          label: (bool v) => v ? 'On' : 'Off',
+                          onChanged: (bool v) async {
+                            if (v && !m.smsReady) await m.askSms();
+                            if (!context.mounted) return;
+                            if (!v || m.smsReady) {
+                              _act(
+                                (Brain brain) =>
+                                    brain.allowActing('send_sms', v),
+                              );
+                            }
+                          },
+                        )
+                      : Text(
+                          'Off: Saekhi is not your phone\'s assistant',
+                          style: Typo.body.copyWith(color: p.inkSoft),
+                        ),
+                ),
             ],
           ),
         );

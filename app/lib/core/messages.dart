@@ -135,6 +135,13 @@ class Messaging extends ChangeNotifier {
   /// then there is nothing for Android's switch to turn on.
   bool listener = true;
 
+  /// Whether this build may send a text itself. The test APK leaves SEND_SMS
+  /// out with the listener (8 Dec 2026): Play Protect refused the 7 Dec one,
+  /// which had no listener and still declared it. A text the reader asks for
+  /// then opens written in their own app, as it does for anyone who has not
+  /// made Saekhi the assistant.
+  bool texts = true;
+
   /// Whether Saekhi is the phone's assistant: the one case a text may be
   /// sent without the messaging app.
   bool assistant = false;
@@ -172,6 +179,7 @@ class Messaging extends ChangeNotifier {
     }
     try {
       listener = await _channel.invokeMethod<bool>('listener') ?? true;
+      texts = await _channel.invokeMethod<bool>('texts') ?? true;
     } on Object {
       // A phone side that cannot say: the whole app, as before.
     }

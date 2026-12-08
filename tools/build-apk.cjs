@@ -13,14 +13,20 @@
 //   node tools/build-apk.cjs --no-message-watch
 //                                       # the test APK handed over by hand,
 //                                       # without the notification listener
+//                                       # or SEND_SMS
 //
 // **Why a test APK leaves the listener out** (7 Dec 2026): Play Protect in
 // India refuses an app installed from a browser, a chat app or a file
 // manager when its manifest declares notification access, and offers no
 // way to install anyway. It reads the manifest at install, so no prompt the
 // app shows can get round it; the Play Store is not refused. The test APK
-// is the whole app but busy replies (ADR-0182), and lands beside the full
-// one as app-arm64-v8a-release-sideload.apk. See docs/known-traps.md.
+// is the whole app but busy replies and texts Saekhi sends itself
+// (ADR-0182), and lands beside the full one as
+// app-arm64-v8a-release-sideload.apk. See docs/known-traps.md.
+//
+// **And SEND_SMS** (8 Dec 2026): the 7 Dec test APK, listener gone, was
+// still refused on the owner's phone, and SEND_SMS was its one SMS
+// permission. Google's page does not name it; it is the likeliest cause.
 //
 // Every build ends with tools/check-16kb.cjs: Play refuses an app whose
 // native libraries are not 16 KB aligned, and the core is not the only one.
@@ -163,12 +169,30 @@ if (!bundle) {
     console.error("The full APK has no notification listener; busy replies would be gone.");
     process.exit(1);
   }
+  // **Nor anything else Play Protect is known to refuse** (8 Dec 2026): the
+  // three other permissions Google names, and SEND_SMS, which Google does
+  // not name but which the 7 Dec test APK still declared when the owner's
+  // phone refused it. A library can merge any of these in unseen.
+  const refused = [
+    "android.permission.SEND_SMS",
+    "android.permission.RECEIVE_SMS",
+    "android.permission.READ_SMS",
+    "android.permission.BIND_ACCESSIBILITY_SERVICE",
+  ].filter((name) => tree.includes(`"${name}"`));
+  if (sideload && refused.length) {
+    console.error(`The test APK still declares ${refused.join(", ")}; Play Protect would refuse it.`);
+    process.exit(1);
+  }
+  if (!sideload && !tree.includes('"android.permission.SEND_SMS"')) {
+    console.error("The full APK does not declare SEND_SMS; a text Saekhi sends itself would be gone.");
+    process.exit(1);
+  }
   if (sideload) {
     landed = out.replace(/\.apk$/, "-sideload.apk");
     fs.copyFileSync(out, landed);
   }
   console.log(sideload
-    ? "\nNo notification listener: Play Protect's India block does not apply."
+    ? "\nNo notification listener, no SMS permission: none of what Play Protect's India block is known to refuse."
     : "\nThe whole app, notification listener included.");
 }
 console.log(`\n${bundle ? "Bundle" : "APK"}: ${landed}`);

@@ -3258,10 +3258,11 @@ night shift running past bed has no "after" today, so study goes around it.
 **See:** ADR-0192, `crates/core/src/day.rs` (`WorkStretch`, `plan`),
 `crates/core/src/life.rs` (`work_stretches`, `work_around_gym`).
 
-### The APK handed over by hand has no notification listener, on purpose
+### The APK handed over by hand has no notification listener and no SEND_SMS, on purpose
 **Looks like:** a broken build. `app-arm64-v8a-release-sideload.apk` has no
-`MessageWatch` service, and Settings says busy replies are *Not in this test
-build*, though the code, the core's consent and every test are all there.
+`MessageWatch` service and does not declare SEND_SMS, and Settings says busy
+replies and *Send texts for me* are *Not in this test build*, though the
+code, the core's consent and every test are all there.
 **Actually:** Play Protect in India refuses an app installed from a browser,
 a chat app or a file manager when its manifest declares notification access
 (one of four permissions Google names: RECEIVE_SMS, READ_SMS, notification
@@ -3274,14 +3275,25 @@ every APK since ADR-0182 (15 Nov) probably did. So `node tools/build-apk.cjs
 (`tools:node="remove"`) into the release build only, and reads the built
 manifest back with `aapt2`. A plain `flutter build apk`, CI and the Play
 bundle are the whole app.
+**SEND_SMS went too, on 8 Dec 2026**: the 7 Dec test APK - no listener,
+none of the other three - was refused on the owner's phone with the same
+words (*This app can request access to sensitive data*). SEND_SMS was its
+one SMS permission left, and one developer whose app had only that one
+reports the block gone once it went. Google's page (developers.google.com,
+*warning-dev-guidance*) still names only the four, so this is the likeliest
+cause, not a proven one; if a test APK without it is still refused, the next
+suspect is the debug signing key, and the way round is Play internal testing
+or *Scan apps with Play Protect* off for the one install.
 **If you change it:** `build-apk.cjs` refuses a test APK that still
-declares the listener and a full APK that lost it; `while_busy_test.dart`'s
-*a build without the listener says so* fails if `Messaging.listener` stops
-reading the phone's answer. Adding RECEIVE_SMS, READ_SMS or an accessibility
-service to the main manifest brings the block back for every test APK - add
-it to the sideload manifest's removals too, or the owner cannot install.
+declares the listener, SEND_SMS, RECEIVE_SMS, READ_SMS or an accessibility
+service, and a full APK that lost the listener or SEND_SMS;
+`while_busy_test.dart`'s *a build without the listener or SMS says so* fails
+if `Messaging.listener` or `Messaging.texts` stops reading the phone's
+answer. Adding any of those to the main manifest brings the block back for
+every test APK - add it to the sideload manifest's removals too, or the
+owner cannot install.
 **See:** `feat-sideload-apk` in `docs/memory/graph.json`, ADR-0182,
-`app/android/app/build.gradle.kts`, `Messages.kt` (`listener`).
+`app/android/app/build.gradle.kts`, `Messages.kt` (`listener`, `texts`).
 
 ### A deadline said to Ask has no reminder time, on purpose
 **Looks like:** a lost field. *"Submit the form by Friday"* becomes a task

@@ -67,6 +67,17 @@ class Messages(private val activity: Activity, private val channel: MethodChanne
                 ).isNotEmpty(),
             )
 
+            // Whether this build may send a text at all: the test APK
+            // leaves SEND_SMS out with the listener (8 Dec 2026), and a
+            // permission the manifest does not declare is refused without a
+            // prompt, so Settings must not offer the switch.
+            "texts" -> result.success(
+                activity.packageManager.getPackageInfo(
+                    activity.packageName,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+                ).requestedPermissions?.contains(Manifest.permission.SEND_SMS) == true,
+            )
+
             "openAccess" -> {
                 val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
                     .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, listener.flattenToString())

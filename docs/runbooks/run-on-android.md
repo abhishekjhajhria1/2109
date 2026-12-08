@@ -254,14 +254,18 @@ of it will get**:
 
 Play Protect in India refuses to install an APK from a browser, a chat app
 or a file manager when its manifest declares notification access, and the
-whole app does (busy replies, ADR-0182). Build the test APK instead:
+whole app does (busy replies, ADR-0182). It refused the 7 Dec test APK too,
+which still declared SEND_SMS, so since 8 Dec the test APK leaves that out
+as well (texts Saekhi sends itself; a text you ask for opens written in
+your own app). Build the test APK instead:
 
 ```bash
 node tools/build-apk.cjs --no-message-watch
 ```
 
 It lands as `app/build/app/outputs/flutter-apk/app-arm64-v8a-release-sideload.apk`:
-everything but busy replies, checked with `aapt2` to carry no listener.
+everything but busy replies and texts Saekhi sends itself, checked with
+`aapt2` to carry no listener and no SMS or accessibility permission.
 Play Protect still warns about an app from an unknown developer; on the
 warning, *More details* then *Install anyway*. If a phone still refuses,
 Play Store › your picture › Play Protect › the gear › turn off *Scan apps
