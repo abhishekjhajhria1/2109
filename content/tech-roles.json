@@ -11,7 +11,9 @@
         "space complexity",
         "asymptotic analysis"
       ],
-      "explanation": "How the cost of an algorithm grows as the input grows, with the constants thrown away. That discarding is the point: constants depend on the machine and the growth does not, so O(n log n) beats O(n squared) on every machine once the input is big enough. It says nothing about which is faster on twenty elements, and interviews and production disagree about that more often than people admit."
+      "explanation": "How the cost of an algorithm grows as the input grows, with the constants thrown away. That discarding is the point: constants depend on the machine and the growth does not, so O(n log n) beats O(n squared) on every machine once the input is big enough. It says nothing about which is faster on twenty elements, and interviews and production disagree about that more often than people admit.",
+      "example": "A clerk must find a repeated roll number among 3,000 answer sheets. Comparing every sheet with every other is about 4.5 million comparisons; sorting the pile by roll number and checking neighbours is about 40,000 steps. A clerk ten times quicker at the first method still loses to a slow clerk using the second, yet on twenty sheets nobody would notice a difference. Only the growth survives a change of clerk: that is asymptotic complexity.",
+      "hook": "Throw away the constants and keep the shape of the curve: big inputs punish the steeper one, small inputs forgive anything."
     },
     {
       "id": "tech/dsa/amortised",
@@ -20,7 +22,9 @@
         "amortized analysis",
         "amortized cost"
       ],
-      "explanation": "The cost of an operation averaged over a sequence of them, when a rare expensive step pays for many cheap ones. A dynamic array that doubles copies everything occasionally, but each element is copied a bounded number of times across its life, so the cost per push stays constant. It is a worst-case statement about the whole sequence, not a hope about the average input."
+      "explanation": "The cost of an operation averaged over a sequence of them, when a rare expensive step pays for many cheap ones. A dynamic array that doubles copies everything occasionally, but each element is copied a bounded number of times across its life, so the cost per push stays constant. It is a worst-case statement about the whole sequence, not a hope about the average input.",
+      "example": "A hostel stores rice sacks in a room. When the room is full, the warden rents one twice the size and carries every sack across, a miserable day. But the next move comes only after as many new sacks have arrived as the room already held, so over the year the carrying works out to fewer than two extra trips per sack, however the sacks arrive. The rare bad day is prepaid by the easy ones: that is amortised analysis.",
+      "hook": "One expensive step, paid for by the cheap ones around it. Amortised is a worst-case promise about the whole sequence, not a hope about inputs."
     },
     {
       "id": "tech/dsa/arrays",
@@ -30,7 +34,9 @@
         "cache locality",
         "contiguous memory"
       ],
-      "explanation": "A block of equal-sized slots laid out end to end, which is why an index is arithmetic rather than a search. The property that matters in practice is contiguity: the processor fetches a whole cache line at a time, so the next element is usually already there. Most of the speed difference between an array and a pointer structure is memory, not instructions."
+      "explanation": "A block of equal-sized slots laid out end to end, which is why an index is arithmetic rather than a search. The property that matters in practice is contiguity: the processor fetches a whole cache line at a time, so the next element is usually already there. Most of the speed difference between an array and a pointer structure is memory, not instructions.",
+      "example": "On a street of equal plots numbered in order, house 47 is exactly 46 plot-widths from house 1, so a delivery rider rides straight to it instead of asking at every door. The postman picks up the letters for a whole stretch of neighbouring houses in one grab, so the next house's post is already in his hand. Address by arithmetic, neighbours fetched together: that is an array and the cache line.",
+      "hook": "Address = start + index × size. Contiguous slots mean the next element usually arrived on the same cache line as this one."
     },
     {
       "id": "tech/dsa/hashing",
@@ -41,7 +47,9 @@
         "dictionary",
         "hashmap"
       ],
-      "explanation": "Turning a key into a number and using it as an index. Constant-time lookup is the headline and it is an average, not a guarantee: collisions, a bad hash or an adversarial input all degrade it. The two rules that keep it honest are that equal keys must hash equally, and that a key must not change while it is in the map."
+      "explanation": "Turning a key into a number and using it as an index. Constant-time lookup is the headline and it is an average, not a guarantee: collisions, a bad hash or an adversarial input all degrade it. The two rules that keep it honest are that equal keys must hash equally, and that a key must not change while it is in the map.",
+      "example": "A wedding gift counter files envelopes into 26 boxes by the first letter of the guest's surname, so finding the Mehtas' envelope means opening box M and nothing else. It stays quick only while boxes stay small: at a Sharma family wedding, box S holds half the envelopes and the lookup becomes a search again. And if a guest's surname is corrected after filing, you open the wrong box. That is a hash map and its collisions.",
+      "hook": "Key to number to slot. Fast on average, never by promise: equal keys must land together, and a stored key must never change."
     },
     {
       "id": "tech/dsa/linked-lists",
@@ -49,7 +57,9 @@
       "aliases": [
         "linked list"
       ],
-      "explanation": "Nodes that each hold a value and a pointer to the next. Insertion and removal are constant time once you are holding the right node, which is the only thing they do better than an array. They pay for it in every other way: no indexing, a pointer chase per step, and an allocation per element."
+      "explanation": "Nodes that each hold a value and a pointer to the next. Insertion and removal are constant time once you are holding the right node, which is the only thing they do better than an array. They pay for it in every other way: no indexing, a pointer chase per step, and an allocation per element.",
+      "example": "In a treasure hunt, each clue says where the next one is hidden. Adding a stop after clue 4 is quick once you are standing at clue 4: rewrite it to point to the new spot, and have the new clue point to where clue 4 used to send people. But nobody can jump to clue 9; they must visit the eight before it, each in a different corner of the campus. That is a linked list.",
+      "hook": "Cheap to splice, slow to find: a linked list gives up indexing and locality to make insertion constant once you hold the node."
     },
     {
       "id": "tech/dsa/stacks-queues",
@@ -60,7 +70,9 @@
         "lifo",
         "fifo"
       ],
-      "explanation": "Two disciplines for deciding what to take out next. A stack takes the most recent, which matches anything with nesting: brackets, undo, the call stack itself. A queue takes the oldest, which matches anything where fairness or level-by-level order matters. Choosing between them is usually the whole algorithm, and it is why depth-first and breadth-first search are the same code with a different container."
+      "explanation": "Two disciplines for deciding what to take out next. A stack takes the most recent, which matches anything with nesting: brackets, undo, the call stack itself. A queue takes the oldest, which matches anything where fairness or level-by-level order matters. Choosing between them is usually the whole algorithm, and it is why depth-first and breadth-first search are the same code with a different container.",
+      "example": "Plates at a wedding buffet form a stack: the last one washed is the first one taken. A railway ticket window runs a queue: whoever came first is served first. Now explore a mall with a list of shops still to visit. Always take the newest entry and you go deep down one corridor before backtracking; always take the oldest and you sweep outward, nearest shops first. Same walk, different container: stack or queue.",
+      "hook": "Stack: newest out first, for nesting and undo. Queue: oldest out first, for fairness. Swap one for the other and DFS becomes BFS."
     },
     {
       "id": "tech/dsa/recursion",
@@ -69,7 +81,9 @@
         "recursive",
         "base case"
       ],
-      "explanation": "A function defined in terms of itself, with a base case that stops it. It is the natural shape for anything defined recursively, which is most tree and divide-and-conquer work. The cost is a stack frame per level, so a recursion as deep as the input is a stack overflow waiting for a large one."
+      "explanation": "A function defined in terms of itself, with a base case that stops it. It is the natural shape for anything defined recursively, which is most tree and divide-and-conquer work. The cost is a stack frame per level, so a recursion as deep as the input is a stack overflow waiting for a large one.",
+      "example": "In a dark cinema you want your row number, so you ask the person in front, who asks the person in front of them, until someone in the first row says one. Each answer travels back with one added, and you get yours. Everyone in the chain waits, holding a question, until the answer returns; each waiting person is a stack frame, and a hall a million rows deep would overflow the stack. That is recursion.",
+      "hook": "Trust the smaller call, guard the base case, and count the depth: every level waiting for an answer is a stack frame."
     },
     {
       "id": "tech/dsa/binary-search",
@@ -77,7 +91,9 @@
       "aliases": [
         "binary search"
       ],
-      "explanation": "Halving the search space on every step, which needs the space to be ordered with respect to what you are asking. The insight worth carrying is that the array is not the point: any monotonic predicate can be binary searched, which is how you find the smallest capacity that works or the earliest time that passes."
+      "explanation": "Halving the search space on every step, which needs the space to be ordered with respect to what you are asking. The insight worth carrying is that the array is not the point: any monotonic predicate can be binary searched, which is how you find the smallest capacity that works or the earliest time that passes.",
+      "example": "A cricket fan wants the cheapest of sixteen broadband plans, listed from slowest to fastest, that streams a match without buffering. If a plan streams smoothly, every faster one will too, so testing the middle plan rules out half the list either way: buffering discards it and everything slower, smooth discards everything faster. Four or five trials settle sixteen plans. No sorted array is being searched; a yes-or-no answer flips once. That is binary search.",
+      "hook": "If yes stays yes once it flips, you can halve. Binary search needs a monotonic question, not a sorted array."
     },
     {
       "id": "tech/dsa/sorting",
@@ -88,7 +104,9 @@
         "mergesort",
         "stable sort"
       ],
-      "explanation": "Putting things in order, and mostly a decision about which library sort to call. What is worth knowing is what the choice costs: stability preserves the order of equal elements and is what makes sorting by two keys in two passes work; comparison sorts cannot beat n log n; and counting or radix sorts can, because they do not compare."
+      "explanation": "Putting things in order, and mostly a decision about which library sort to call. What is worth knowing is what the choice costs: stability preserves the order of equal elements and is what makes sorting by two keys in two passes work; comparison sorts cannot beat n log n; and counting or radix sorts can, because they do not compare.",
+      "example": "A teacher sorts the class list by name, then sorts it again by marks. If the second sort is stable, students with equal marks stay in name order, so two passes give a list by marks with ties broken alphabetically. To split 500 answer sheets by section, A to E, she just drops each into one of five piles, never comparing two sheets, which is why that can beat n log n. That is sorting, stability and counting sort.",
+      "hook": "Stable keeps ties in order: sort by the minor key first, the major key last. Comparison sorts need n log n comparisons; piles do not."
     },
     {
       "id": "tech/dsa/trees",
@@ -97,7 +115,9 @@
         "tree",
         "tree traversal"
       ],
-      "explanation": "A graph with no cycles and one path between any two nodes, which is what makes recursion on it terminate. Almost every tree question is a traversal with something done at the right moment: in-order for a sorted reading, pre-order to copy structure, post-order to free or to aggregate children before the parent."
+      "explanation": "A graph with no cycles and one path between any two nodes, which is what makes recursion on it terminate. Almost every tree question is a traversal with something done at the right moment: in-order for a sorted reading, pre-order to copy structure, post-order to free or to aggregate children before the parent.",
+      "example": "Folders on a phone form a tree: every folder except the top one sits inside exactly one parent, so there is one path between any two and no loops. To show how much space Photos uses, the phone totals each subfolder first and then adds them up, children before parent. To copy the structure to a new phone, it creates each folder before the folders inside it, parent before children. That is post-order and pre-order traversal.",
+      "hook": "Most tree questions are a walk plus timing: pre-order to copy, in-order to read a BST sorted, post-order to total the children first."
     },
     {
       "id": "tech/dsa/bst",
@@ -106,7 +126,9 @@
         "binary search tree",
         "bst"
       ],
-      "explanation": "A tree with an ordering invariant: everything left of a node is smaller, everything right is larger. That gives search, insert and delete in the height of the tree, which is logarithmic only while the tree stays balanced. Inserting sorted data into an unbalanced BST produces a linked list with extra steps, which is why the self-balancing variants exist."
+      "explanation": "A tree with an ordering invariant: everything left of a node is smaller, everything right is larger. That gives search, insert and delete in the height of the tree, which is logarithmic only while the tree stays balanced. Inserting sorted data into an unbalanced BST produces a linked list with extra steps, which is why the self-balancing variants exist.",
+      "example": "A librarian files cards on a branching chart: at each card, go left if the new title comes earlier in the alphabet, right if later. Kept bushy and balanced, the chart finds any of a million titles in about twenty steps. But feed it titles already in alphabetical order and every card goes right, leaving one long line that can take a million steps to walk. That is a binary search tree, and why self-balancing ones exist.",
+      "hook": "Left smaller, right larger, and every operation costs the height. Sorted inserts turn it into a linked list, so balance is the whole game."
     },
     {
       "id": "tech/dsa/heaps",
@@ -115,7 +137,9 @@
         "heap",
         "priority queue"
       ],
-      "explanation": "A tree that keeps only one promise: the root is the smallest, or the largest. Nothing else is ordered, and that weaker promise is what makes insert and extract logarithmic and construction linear. It is the right structure whenever you repeatedly need the next-best item and never need the whole order."
+      "explanation": "A tree that keeps only one promise: the root is the smallest, or the largest. Nothing else is ordered, and that weaker promise is what makes insert and extract logarithmic and construction linear. It is the right structure whenever you repeatedly need the next-best item and never need the whole order.",
+      "example": "In a hospital casualty ward, the doctor only ever asks one question: who is most urgent right now? The triage nurse does not keep the whole waiting room ranked from first to last; she keeps just enough order that the most serious case is always at the front. A new arrival is compared with a few people, not with everyone. That is a heap: a priority queue that promises only the top, so insert and remove-top stay logarithmic.",
+      "hook": "A heap keeps one promise, the best is on top, and that weak promise buys logarithmic insert and pop and linear build."
     },
     {
       "id": "tech/dsa/graphs",
@@ -125,7 +149,9 @@
         "adjacency list",
         "adjacency matrix"
       ],
-      "explanation": "Nodes and the connections between them, which is the general case that trees and lists are special cases of. The two representations trade the same way every time: an adjacency list is small and iterates neighbours quickly, an adjacency matrix answers is-there-an-edge in constant time and costs n squared. Density decides."
+      "explanation": "Nodes and the connections between them, which is the general case that trees and lists are special cases of. The two representations trade the same way every time: an adjacency list is small and iterates neighbours quickly, an adjacency matrix answers is-there-an-edge in constant time and costs n squared. Density decides.",
+      "example": "A metro map is a graph: stations are nodes and the track between neighbouring stations is an edge. Most stations touch two to four others, so each station's list of neighbours is short. A grid with a row and a column for every station, ticking connected pairs, would be almost all blanks. Among ten friends who have all messaged each other, the same grid is full and answers any pair at a glance. Density decides: adjacency list or matrix.",
+      "hook": "Sparse graph, adjacency list; dense graph, matrix. A list costs space per edge, a matrix costs n² whatever you store."
     },
     {
       "id": "tech/dsa/traversal",
@@ -136,7 +162,9 @@
         "breadth first search",
         "depth first search"
       ],
-      "explanation": "Visiting every reachable node exactly once. Depth-first goes as deep as it can before backtracking and is naturally recursive; breadth-first sweeps outward in rings and needs a queue. The ring order is why breadth-first finds the fewest-edges path, and why it is the right default when edges are unweighted."
+      "explanation": "Visiting every reachable node exactly once. Depth-first goes as deep as it can before backtracking and is naturally recursive; breadth-first sweeps outward in rings and needs a queue. The ring order is why breadth-first finds the fewest-edges path, and why it is the right default when edges are unweighted.",
+      "example": "To reach a recruiter through introductions, you could ask every friend first, then every friend of a friend, then the ring after that. The first time the recruiter appears, you have found the shortest chain, the fewest introductions. Following one friend's friend's friend as far as it goes, then backing up, also reaches them, but the chain you find may be long. Either way you never ask anyone twice. That is breadth-first versus depth-first search.",
+      "hook": "BFS spreads in rings with a queue and finds the fewest-edges path; DFS dives with a stack and backtracks. Both visit each node once."
     },
     {
       "id": "tech/dsa/shortest-paths",
@@ -146,7 +174,9 @@
         "shortest path",
         "bellman ford"
       ],
-      "explanation": "Finding the cheapest route through a weighted graph. Dijkstra is breadth-first search with a priority queue instead of a queue, and it depends on never needing to revisit a settled node, which is exactly what a negative edge breaks. Bellman-Ford tolerates negatives by relaxing repeatedly, and pays for it."
+      "explanation": "Finding the cheapest route through a weighted graph. Dijkstra is breadth-first search with a priority queue instead of a queue, and it depends on never needing to revisit a settled node, which is exactly what a negative edge breaks. Bellman-Ford tolerates negatives by relaxing repeatedly, and pays for it.",
+      "example": "A navigation app picks a route through monsoon traffic by minutes, not by number of turns: a short flooded lane can cost more than a long main road. Dijkstra keeps extending the quickest known routes and, once a junction is settled, never reopens it, which is safe because every extra road adds minutes. If cost were rupees and one ride paid cashback bigger than its fare, a settled junction could later get cheaper; Bellman-Ford, rechecking every road repeatedly, handles that.",
+      "hook": "Dijkstra is BFS with a priority queue and assumes no negative edges. With negatives, use Bellman-Ford and pay O(V × E)."
     },
     {
       "id": "tech/dsa/dynamic-programming",
@@ -157,7 +187,9 @@
         "memoization",
         "tabulation"
       ],
-      "explanation": "Solving a problem by solving its subproblems once and remembering the answers. It applies when the optimal answer is built from optimal answers to subproblems, and when those subproblems repeat. Writing the recursion first and adding memoisation second is almost always easier than inventing the table, and produces the same algorithm."
+      "explanation": "Solving a problem by solving its subproblems once and remembering the answers. It applies when the optimal answer is built from optimal answers to subproblems, and when those subproblems repeat. Writing the recursion first and adding memoisation second is almost always easier than inventing the table, and produces the same algorithm.",
+      "example": "Climbing 10 stairs one or two at a time, how many different ways are there? The ways to reach stair 10 are the ways to reach stair 9 plus the ways to reach stair 8, and so on down. Worked out blindly, the count for stair 3 gets computed 21 times. Write each stair's answer on a chit once and the whole job is eight additions, giving 89. Solve each subproblem once and remember it: that is dynamic programming.",
+      "hook": "Repeating subproblems plus optimal substructure: write the recursion, then memoise it. Same algorithm as the table, and far easier to invent."
     },
     {
       "id": "tech/dsa/greedy",
@@ -165,7 +197,9 @@
       "aliases": [
         "greedy algorithm"
       ],
-      "explanation": "Taking the locally best option at each step and never reconsidering. It is the fastest thing that could possibly work and it is usually wrong, so the interesting part is the proof: either an exchange argument showing any optimal solution can be reshaped into the greedy one, or a matroid structure underneath. Without one of those, a greedy algorithm is a guess that passed the examples."
+      "explanation": "Taking the locally best option at each step and never reconsidering. It is the fastest thing that could possibly work and it is usually wrong, so the interesting part is the proof: either an exchange argument showing any optimal solution can be reshaped into the greedy one, or a matroid structure underneath. Without one of those, a greedy algorithm is a guess that passed the examples.",
+      "example": "A shopkeeper owes ₹14 in change and has only ₹1, ₹7 and ₹10 coins. Grabbing the biggest coin that fits gives 10 + 1 + 1 + 1 + 1, five coins, when two ₹7 coins would do. With India's everyday coins, ₹1, ₹2, ₹5, ₹10 and ₹20, the same grab-the-biggest rule always gives the fewest coins, but that is a property of those coins that has to be proved. That is a greedy algorithm.",
+      "hook": "Greedy is a guess until proved: show any best answer can be swapped step by step into the greedy one, or distrust it."
     },
     {
       "id": "tech/dsa/two-pointers",
@@ -174,7 +208,9 @@
         "two pointer",
         "sliding window"
       ],
-      "explanation": "Two indices moving through a sequence under a rule, so that work that looks quadratic becomes linear. It is valid exactly when moving one pointer can never make you want to move the other backwards, which is what sortedness or a monotone window condition buys you. Sliding windows are the same idea where the pointers bound a range."
+      "explanation": "Two indices moving through a sequence under a rule, so that work that looks quadratic becomes linear. It is valid exactly when moving one pointer can never make you want to move the other backwards, which is what sortedness or a monotone window condition buys you. Sliding windows are the same idea where the pointers bound a range.",
+      "example": "With a ₹500 gift voucher and a menu sorted by price, you want two dishes that use it exactly. Put one finger on the cheapest and one on the dearest. Too expensive: move the right finger to a cheaper dish. Too cheap: move the left finger up. Neither finger ever needs to go back, so one pass replaces checking every pair. That is two pointers, and the sorted menu is what makes it valid.",
+      "hook": "Two pointers work when moving one never makes you want the other back: sortedness or a monotone window buys that, and n² becomes n."
     },
     {
       "id": "tech/lld/encapsulation",
@@ -182,7 +218,9 @@
       "aliases": [
         "information hiding"
       ],
-      "explanation": "Keeping the invariants of a thing inside the thing. What is being protected is not the data but the guarantees about it: a balance that must never go negative, a list and its length agreeing. Fields hidden behind getters and setters that let anyone set anything are not encapsulated; they are public fields with more typing."
+      "explanation": "Keeping the invariants of a thing inside the thing. What is being protected is not the data but the guarantees about it: a balance that must never go negative, a list and its length agreeing. Fields hidden behind getters and setters that let anyone set anything are not encapsulated; they are public fields with more typing.",
+      "example": "You cannot type a new balance into your savings account yourself. You deposit or withdraw, and the bank refuses any withdrawal that would take the balance below zero, so the rule lives with the account and holds whoever is asking. A bank that let anyone set the balance to any number, provided they filled in the official form, would have all the paperwork and none of the protection. That is encapsulation, and a setter that checks nothing.",
+      "hook": "Encapsulation guards promises, not fields. A setter that accepts anything is a public field with extra typing."
     },
     {
       "id": "tech/lld/interfaces",
@@ -192,7 +230,9 @@
         "abstraction",
         "dependency inversion"
       ],
-      "explanation": "Depending on what something does rather than on which thing it is. The value arrives when you need a second implementation, a test double, or a change behind the boundary that callers should not see. The cost is one more indirection to read through, so an interface invented for an implementation that does not exist yet is usually a guess about the future."
+      "explanation": "Depending on what something does rather than on which thing it is. The value arrives when you need a second implementation, a test double, or a change behind the boundary that callers should not see. The cost is one more indirection to read through, so an interface invented for an implementation that does not exist yet is usually a guess about the future.",
+      "example": "A phone with a USB-C socket does not care whether power comes from its own charger, a friend's, a power bank or a laptop. Each works because the phone depends on what the socket promises, not on who made the plug. The standard earns its place because there really are many chargers; inventing a universal port for a gadget that will only ever have one charger would be a guess. That is programming to an interface.",
+      "hook": "Depend on what it does, not what it is. An interface pays for itself at the second implementation, or the first test double."
     },
     {
       "id": "tech/lld/composition",
@@ -201,7 +241,9 @@
         "composition over inheritance",
         "inheritance"
       ],
-      "explanation": "Building behaviour by holding other objects rather than by inheriting from them. Inheritance binds you to a parent's data, lifecycle and every future change to it, and the classic trap is a subclass that inherits a method it cannot honour. Composition keeps the relationship explicit and changeable at runtime."
+      "explanation": "Building behaviour by holding other objects rather than by inheriting from them. Inheritance binds you to a parent's data, lifecycle and every future change to it, and the classic trap is a subclass that inherits a method it cannot honour. Composition keeps the relationship explicit and changeable at runtime.",
+      "example": "A mixer-grinder is one motor with jars you swap: the small jar for chutney, the big one for idli batter, the juicer for mosambi. The motor holds whichever jar is fitted, and a new jar can be fitted at any time without touching the motor. Had it been built as a kind of juicer, it would carry the juicer's strainer and spout into every job, including the ones they spoil. That is composition over inheritance.",
+      "hook": "Has-a beats is-a when in doubt: hold the behaviour you need instead of inheriting a parent's every promise and future change."
     },
     {
       "id": "tech/lld/solid",
@@ -212,7 +254,9 @@
         "liskov substitution",
         "open closed principle"
       ],
-      "explanation": "Five principles about where to put a change so it does not spread. The two that carry most of the weight are single responsibility, which is really about having one reason to change rather than one job, and Liskov substitution, which forbids a subtype from weakening what callers were promised. The other three follow from taking those seriously."
+      "explanation": "Five principles about where to put a change so it does not spread. The two that carry most of the weight are single responsibility, which is really about having one reason to change rather than one job, and Liskov substitution, which forbids a subtype from weakening what callers were promised. The other three follow from taking those seriously.",
+      "example": "A restaurant's billing code must change when GST rules change, and its receipt layout must change when the owner wants a new logo. Two reasons to change, so they belong in two places, or a logo tweak can break the tax sums. And if every ticket in a booking system promises a refund on cancellation, a non-refundable fare added as just another ticket breaks every screen that relied on that promise. That is single responsibility and Liskov substitution.",
+      "hook": "S: one reason to change, not one job. L: a subtype may promise more, never less. O, I and D follow."
     },
     {
       "id": "tech/lld/creational",
@@ -222,7 +266,9 @@
         "builder pattern",
         "singleton"
       ],
-      "explanation": "Patterns for the moment an object comes into existence: factories, builders, and the rest. They exist because construction is where a design usually leaks its concrete types, and pulling it into one place is what lets everything else depend on interfaces. A singleton is on this list and is usually global mutable state with a nicer name."
+      "explanation": "Patterns for the moment an object comes into existence: factories, builders, and the rest. They exist because construction is where a design usually leaks its concrete types, and pulling it into one place is what lets everything else depend on interfaces. A singleton is on this list and is usually global mutable state with a nicer name.",
+      "example": "At a food court you ask the counter for one masala dosa; you never choose the cook, the batter supplier or the tawa. The kitchen can change all three and your order stays the same, which is a factory. Ordering a pizza crust first, then sauce, then each topping, then saying bake, is a builder. The one shared register that every staff member scribbles in is a singleton. Those are creational patterns.",
+      "hook": "Keep construction in one place: factories hide which class, builders assemble step by step, and a singleton is usually a global in disguise."
     },
     {
       "id": "tech/lld/structural",
@@ -232,7 +278,9 @@
         "decorator pattern",
         "facade"
       ],
-      "explanation": "Patterns for putting pieces together: adapters that make two incompatible interfaces meet, decorators that wrap behaviour without subclassing, facades that hide a subsystem behind one door. Almost all of them are composition with a name, and the name is worth having because it tells a reader which kind of composition they are looking at."
+      "explanation": "Patterns for putting pieces together: adapters that make two incompatible interfaces meet, decorators that wrap behaviour without subclassing, facades that hide a subsystem behind one door. Almost all of them are composition with a name, and the name is worth having because it tells a reader which kind of composition they are looking at.",
+      "example": "A travel plug adapter lets an Indian charger fit a British socket without rebuilding either. A phone cover adds grip and a card slot while the phone inside works exactly as before, and a screen guard can be stacked on top. A travel agent books the train, the hotel and the cab behind one desk, so you never deal with three systems. Adapter, decorator and facade: those are structural patterns.",
+      "hook": "Adapter converts, decorator adds, facade simplifies. All three are composition with a name that tells the reader which kind."
     },
     {
       "id": "tech/lld/behavioural",
@@ -242,7 +290,9 @@
         "observer pattern",
         "behavioral patterns"
       ],
-      "explanation": "Patterns about how objects talk. Strategy replaces a conditional that keeps growing with an object you can swap; observer decouples a producer from consumers it should not know about, at the cost of a control flow you cannot read in one place. The trade in nearly every one is flexibility bought with indirection."
+      "explanation": "Patterns about how objects talk. Strategy replaces a conditional that keeps growing with an object you can swap; observer decouples a producer from consumers it should not know about, at the cost of a control flow you cannot read in one place. The trade in nearly every one is flexibility bought with indirection.",
+      "example": "A navigation app offers fastest, shortest and no-tolls routes. Instead of one routing function with a growing pile of if-else, each choice is a strategy object, and the tap only swaps which one is used. When a match score changes, the scoring service announces it and every subscribed phone, widget and TV graphic updates without the scorer knowing who listens; finding why one screen updated twice means hunting through subscribers. Strategy and observer: behavioural patterns.",
+      "hook": "Strategy swaps an algorithm instead of growing an if-else; observer broadcasts without knowing its listeners. Both buy flexibility with indirection."
     },
     {
       "id": "tech/lld/immutability",
@@ -251,7 +301,9 @@
         "immutable",
         "immutable data"
       ],
-      "explanation": "A value that cannot change after it is made. It removes a whole class of bugs, because nothing can be modified underneath you and no lock is needed to share it. The cost is allocation and copying, which bites in hot loops and large structures, and is why persistent data structures exist."
+      "explanation": "A value that cannot change after it is made. It removes a whole class of bugs, because nothing can be modified underneath you and no lock is needed to share it. The cost is allocation and copying, which bites in hot loops and large structures, and is why persistent data structures exist.",
+      "example": "A printed exam paper can sit in front of five hundred students at once with nobody guarding it, because no one can change a question under anyone else. Fixing a typo means printing a new edition, which costs paper and time. Reprinting the whole booklet for every typo would be ruinous, so the new edition reuses every unchanged page and the old one stays valid. That is immutability, and the page-sharing is a persistent data structure.",
+      "hook": "What cannot change needs no lock. You pay in copies, and share the unchanged parts once copies get expensive."
     },
     {
       "id": "tech/lld/concurrency",
@@ -262,7 +314,9 @@
         "mutex",
         "thread safety"
       ],
-      "explanation": "The primitives that make shared mutable state safe: locks, atomics, channels. A race is not merely two threads at once; it is two accesses where at least one writes, with no ordering between them. Most deadlocks are the same bug twice, two locks taken in different orders, which is why a global lock order is a real design decision."
+      "explanation": "The primitives that make shared mutable state safe: locks, atomics, channels. A race is not merely two threads at once; it is two accesses where at least one writes, with no ordering between them. Most deadlocks are the same bug twice, two locks taken in different orders, which is why a global lock order is a real design decision.",
+      "example": "Two flatmates share a wallet balance of ₹1,000 and each pays ₹800 at the same moment. If the app reads the balance, checks it and debits it as separate steps, both payments can pass and ₹1,600 leaves a ₹1,000 wallet: a race. Two clerks each need the cash book and the stamp; one grabs the book, the other the stamp, and both wait forever: a deadlock. The fix is a rule: always the book first.",
+      "hook": "A race is two accesses, at least one a write, with no order between them. Most deadlocks are two locks taken in opposite orders."
     },
     {
       "id": "tech/lld/idempotency",
@@ -271,7 +325,9 @@
         "idempotent",
         "idempotency key"
       ],
-      "explanation": "An operation that can be applied twice and leave the same result as applying it once. It is what makes a retry safe, which makes it the foundation of every distributed system that has to survive a timeout with an unknown outcome. The usual mechanism is a client-supplied key that the server remembers."
+      "explanation": "An operation that can be applied twice and leave the same result as applying it once. It is what makes a retry safe, which makes it the foundation of every distributed system that has to survive a timeout with an unknown outcome. The usual mechanism is a client-supplied key that the server remembers.",
+      "example": "You pay ₹450 for a food order on a weak signal; the app spins and times out, and you cannot tell whether the money left. If every attempt carries the same request id, the payment server sees that id again and returns the first result instead of charging twice, so pressing retry is safe. Pressing a lift's call button five times works the same way: one lift comes. That is idempotency.",
+      "hook": "Twice must equal once. A client-chosen key that the server remembers turns an unknown outcome into a safe retry."
     },
     {
       "id": "tech/lld/api-design",
@@ -280,7 +336,9 @@
         "api design",
         "public api"
       ],
-      "explanation": "Designing the surface other code has to live with. The goal is that the wrong call is hard to write rather than merely documented: types that make an invalid state unrepresentable, required arguments that cannot be transposed, and errors that say what to do. Documentation is what you fall back on when the design failed."
+      "explanation": "Designing the surface other code has to live with. The goal is that the wrong call is hard to write rather than merely documented: types that make an invalid state unrepresentable, required arguments that cannot be transposed, and errors that say what to do. Documentation is what you fall back on when the design failed.",
+      "example": "A SIM card has one corner cut off, so it fits the tray only one way and nobody needs instructions. A form that asks for a date in two boxes labelled day and month cannot be read as the third of April by one person and the fourth of March by another. An ATM that says insufficient balance instead of error 51 tells you what to do next. That is API design: make the wrong call hard to make.",
+      "hook": "Make the wrong call impossible to write, not merely documented. Documentation is the fallback for a design that failed."
     },
     {
       "id": "tech/lld/error-handling",
@@ -289,7 +347,9 @@
         "exception handling",
         "error handling"
       ],
-      "explanation": "Deciding what a caller can do about a failure, and giving them exactly that. Catching an error you cannot act on turns a loud failure into a quiet wrong answer, which is worse; returning a default instead of an error hides the problem in data that flows somewhere else. Handle where you can act, propagate everywhere else."
+      "explanation": "Deciding what a caller can do about a failure, and giving them exactly that. Catching an error you cannot act on turns a loud failure into a quiet wrong answer, which is worse; returning a default instead of an error hides the problem in data that flows somewhere else. Handle where you can act, propagate everywhere else.",
+      "example": "A delivery rider cannot find the address. Calling the customer, who can fix it, is handling the error where someone can act. If nobody answers, he takes the parcel back to the hub and records why, which is propagating it. What he must not do is mark it delivered and leave it at a random gate: the failure goes quiet and returns days later as an angry customer and a missing parcel. That is error handling.",
+      "hook": "Handle where you can act, propagate everywhere else. A swallowed error is a loud failure turned into a quiet wrong answer."
     },
     {
       "id": "tech/hld/latency-numbers",
@@ -298,7 +358,9 @@
         "latency numbers",
         "napkin numbers"
       ],
-      "explanation": "The rough costs of the operations a design is built from: nanoseconds for memory, microseconds for a datacentre round trip, milliseconds for disk and for crossing a continent. They are worth memorising to one order of magnitude because they turn an argument about architecture into arithmetic, and because the speed of light does not get faster next year."
+      "explanation": "The rough costs of the operations a design is built from: nanoseconds for memory, microseconds for a datacentre round trip, milliseconds for disk and for crossing a continent. They are worth memorising to one order of magnitude because they turn an argument about architecture into arithmetic, and because the speed of light does not get faster next year.",
+      "example": "Scale time up so that one read from main memory takes a second, about as long as taking a jar off the kitchen shelf. A round trip to another machine in the same datacentre then takes tens of minutes, a trip to the market. One seek on a spinning disk takes about a day. A round trip from India to California takes three or four weeks. Those gaps, not the exact figures, are why latency numbers matter.",
+      "hook": "Nanoseconds for memory, microseconds across the datacentre, milliseconds for a disk seek or a continent. Light will not get faster next year."
     },
     {
       "id": "tech/hld/estimation",
@@ -308,7 +370,9 @@
         "capacity planning",
         "back of envelope"
       ],
-      "explanation": "Working out whether a design can possibly work, before designing it. One or two numbers usually decide everything: requests per second, and bytes stored per day. Getting them within an order of magnitude tells you whether this is one machine or a fleet, which is the actual question, and it costs two minutes."
+      "explanation": "Working out whether a design can possibly work, before designing it. One or two numbers usually decide everything: requests per second, and bytes stored per day. Getting them within an order of magnitude tells you whether this is one machine or a fleet, which is the actual question, and it costs two minutes.",
+      "example": "A food-delivery startup expects 2 lakh orders a day in one city. Divided by the 86,400 seconds in a day, that is about two new orders a second, perhaps five times that at the dinner peak. At about a kilobyte per order, storage grows by 200 MB a day, roughly 73 GB a year. One sensible database server handles that; no fleet is needed. Two minutes of arithmetic settled it: that is back-of-envelope estimation.",
+      "hook": "Two numbers decide most designs: requests per second and bytes per day. A day is about 100,000 seconds."
     },
     {
       "id": "tech/hld/load-balancing",
@@ -318,7 +382,9 @@
         "consistent hashing",
         "round robin"
       ],
-      "explanation": "Spreading work across machines. The interesting part is what the strategy assumes: round robin assumes requests are interchangeable, which stops being true the moment a server holds session state. Consistent hashing exists so that adding or removing a machine moves a small fraction of keys rather than remapping all of them."
+      "explanation": "Spreading work across machines. The interesting part is what the strategy assumes: round robin assumes requests are interchangeable, which stops being true the moment a server holds session state. Consistent hashing exists so that adding or removing a machine moves a small fraction of keys rather than remapping all of them.",
+      "example": "A bank's token machine sends customers to five counters in turn, which works while any counter can serve anyone. Once a customer's half-finished loan file sits at counter 3, sending them anywhere else fails. Now assign customers by account number instead. Dividing by five and using the remainder means a sixth counter reshuffles most customers; consistent hashing moves only about a sixth of them. That is load balancing, and what each strategy assumes.",
+      "hook": "Round robin assumes any server will do; session state breaks that. Consistent hashing moves about 1/n of the keys when a server joins."
     },
     {
       "id": "tech/hld/caching",
@@ -328,7 +394,9 @@
         "cache stampede",
         "thundering herd"
       ],
-      "explanation": "Keeping a copy of an answer closer to whoever asked. It buys latency and load and costs correctness: every cache is a second copy of the truth that can be wrong. The costs people forget are the cold start, the stampede when a popular key expires and every request rushes the origin at once, and the behaviour when the cache itself is down."
+      "explanation": "Keeping a copy of an answer closer to whoever asked. It buys latency and load and costs correctness: every cache is a second copy of the truth that can be wrong. The costs people forget are the cold start, the stampede when a popular key expires and every request rushes the origin at once, and the behaviour when the cache itself is down.",
+      "example": "A kirana shopkeeper remembers the prices of his twenty best-selling items instead of opening the ledger each time, which is fast. But when the distributor raises the price of oil, his memory is wrong until he checks. A new assistant on day one remembers nothing and opens the ledger for everything. And when a cached score page expires during a cricket final, every waiting phone hits the origin server at once. That is caching.",
+      "hook": "Every cache is a second copy of the truth that can be wrong. Plan for the cold start, the stampede and the cache being down."
     },
     {
       "id": "tech/hld/invalidation",
@@ -337,7 +405,9 @@
         "cache invalidation",
         "ttl"
       ],
-      "explanation": "Deciding when a cached copy stops being usable. It is hard because the cache does not know what the source did, so you either accept staleness with a TTL or take on the job of telling every copy, in order, without losing a message. TTLs are simple and always a bit wrong; explicit invalidation is exact and another distributed system."
+      "explanation": "Deciding when a cached copy stops being usable. It is hard because the cache does not know what the source did, so you either accept staleness with a TTL or take on the job of telling every copy, in order, without losing a message. TTLs are simple and always a bit wrong; explicit invalidation is exact and another distributed system.",
+      "example": "A restaurant chain prints menus for its branches. It can reprint every month and accept that a price raised mid-month is wrong for a few weeks: simple, and always a little stale. Or head office can message every branch the moment a price changes, which is exact, but a branch that missed one message, or got two in the wrong order, shows a wrong price indefinitely. A TTL or explicit invalidation: that is cache invalidation.",
+      "hook": "TTLs are simple and always a bit wrong; explicit invalidation is exact and is one more distributed system to run."
     },
     {
       "id": "tech/hld/replication",
@@ -347,7 +417,9 @@
         "leader follower",
         "primary replica"
       ],
-      "explanation": "Keeping the same data on more than one machine, for availability and for read capacity. The cost is that the copies are not the same at every instant. Synchronous replication removes that window and puts the slowest replica on the write path; asynchronous keeps writes fast and admits that a failover can lose the tail."
+      "explanation": "Keeping the same data on more than one machine, for availability and for read capacity. The cost is that the copies are not the same at every instant. Synchronous replication removes that window and puts the slowest replica on the write path; asynchronous keeps writes fast and admits that a failover can lose the tail.",
+      "example": "A clinic keeps patient records at its main branch and a copy at a second branch, so a fire does not stop treatment and both can answer queries. If every new entry must be written in both books before the patient leaves, nothing is lost, but each visit waits on the slower clerk. If the copy is sent over at closing time, visits are quick, but a fire at noon loses the morning. That is replication.",
+      "hook": "Synchronous puts the slowest replica on every write; asynchronous keeps writes fast and can lose the tail on failover. Pick your pain."
     },
     {
       "id": "tech/hld/sharding",
@@ -357,7 +429,9 @@
         "partitioning",
         "shard key"
       ],
-      "explanation": "Splitting data across machines so that no one machine holds it all. The shard key decides everything: a bad one puts most traffic on one shard, and a key that does not appear in your common queries makes every read a scatter-gather. What becomes hard immediately is anything spanning shards, which is joins, transactions and unique constraints."
+      "explanation": "Splitting data across machines so that no one machine holds it all. The shard key decides everything: a bad one puts most traffic on one shard, and a key that does not appear in your common queries makes every read a scatter-gather. What becomes hard immediately is anything spanning shards, which is joins, transactions and unique constraints.",
+      "example": "A railway splits its bookings across five servers by train number, so a question about one train goes to one server. Finding every booking made from one phone number must ask all five and merge the answers, because phone number is not the shard key. A Diwali-season train can swamp its server while the others idle. And a per-passenger monthly ticket limit now spans servers. That is sharding: the shard key decides what stays easy.",
+      "hook": "The shard key decides everything: queries that include it hit one shard, queries that do not hit every shard."
     },
     {
       "id": "tech/hld/cap",
@@ -365,7 +439,9 @@
       "aliases": [
         "cap theorem"
       ],
-      "explanation": "Under a network partition, a system must choose between staying consistent and staying available. That is all it says, and the misuse is treating it as a permanent architectural choice rather than a statement about behaviour during a partition. Most real systems are choosing latency against consistency the rest of the time, which CAP is silent about."
+      "explanation": "Under a network partition, a system must choose between staying consistent and staying available. That is all it says, and the misuse is treating it as a permanent architectural choice rather than a statement about behaviour during a partition. Most real systems are choosing latency against consistency the rest of the time, which CAP is silent about.",
+      "example": "Two branches of a bank share every account over a network line, and a storm cuts it. A customer at one branch asks to withdraw. The branch can refuse until the line returns, staying consistent but unavailable, or pay out and risk the same money leaving from the other branch too, staying available but inconsistent. With the line up, the only question is how long to wait for the other branch to confirm. That is CAP.",
+      "hook": "CAP speaks only during a partition: consistency or availability. The rest of the time you trade latency against consistency, and CAP is silent."
     },
     {
       "id": "tech/hld/consistency",
@@ -376,7 +452,9 @@
         "read your writes",
         "strong consistency"
       ],
-      "explanation": "The guarantees a system makes about what a read can see. They form a ladder from linearisable, where everything behaves as one copy, down to eventual, where the only promise is that the copies converge if the writes stop. The useful middle ones are session guarantees like read-your-writes, which are cheap and are what users actually notice."
+      "explanation": "The guarantees a system makes about what a read can see. They form a ladder from linearisable, where everything behaves as one copy, down to eventual, where the only promise is that the copies converge if the writes stop. The useful middle ones are session guarantees like read-your-writes, which are cheap and are what users actually notice.",
+      "example": "You change your profile photo on a messaging app, reload, and the old photo is back; you assume the change failed and try again. A friend in another city seeing the old photo for a few more seconds bothers nobody. The system needed only to promise that you see your own change at once, called read-your-writes, not that every read everywhere sees the latest write as if there were one copy, which is linearisability. That is consistency models.",
+      "hook": "Linearisable acts like one copy; eventual promises only convergence. Read-your-writes sits between, is cheap, and is what users actually notice."
     },
     {
       "id": "tech/hld/queues",
@@ -386,7 +464,9 @@
         "back pressure",
         "backpressure"
       ],
-      "explanation": "Putting a buffer between a producer and a consumer, so a slow consumer does not fail a fast producer. What you buy is smoothing and decoupling; what you take on is out-of-order and duplicate delivery, and an unbounded backlog. Back-pressure is the missing half: without it a queue converts a load spike into an outage that arrives later and lasts longer."
+      "explanation": "Putting a buffer between a producer and a consumer, so a slow consumer does not fail a fast producer. What you buy is smoothing and decoupling; what you take on is out-of-order and duplicate delivery, and an unbounded backlog. Back-pressure is the missing half: without it a queue converts a load spike into an outage that arrives later and lasts longer.",
+      "example": "In a busy restaurant, waiters pin order slips on a rail and the cooks take them as they can, so a sudden rush does not stop service. But if the host keeps seating everyone, the rail grows until food takes ninety minutes and tables walk out, a failure that arrives late and lasts long. Back-pressure is the host asking people to wait at the door while the rail is full. That is a queue with back-pressure.",
+      "hook": "A queue smooths spikes; back-pressure keeps it bounded. An unbounded queue only postpones the outage and makes it last longer."
     },
     {
       "id": "tech/hld/rate-limiting",
@@ -397,7 +477,9 @@
         "leaky bucket",
         "throttling"
       ],
-      "explanation": "Refusing work above a threshold, so that overload degrades instead of collapsing. A token bucket permits bursts up to the bucket size, a leaky bucket smooths to a fixed rate, and which you want depends on whether bursts are legitimate. Limiting per key rather than globally is what stops one client from consuming everyone else's allowance."
+      "explanation": "Refusing work above a threshold, so that overload degrades instead of collapsing. A token bucket permits bursts up to the bucket size, a leaky bucket smooths to a fixed rate, and which you want depends on whether bursts are legitimate. Limiting per key rather than globally is what stops one client from consuming everyone else's allowance.",
+      "example": "A canteen gives each student one meal token per hour, and a pocket holds at most five, so a student who skipped lunch can buy three samosas at once, yet nobody averages more than one an hour. That is a token bucket. A turnstile letting exactly one person through every ten seconds, however many wait, is a leaky bucket. Tokens are per student, so one hungry class cannot eat everyone's share. That is rate limiting.",
+      "hook": "Token bucket allows bursts up to its size; leaky bucket enforces a steady drip. Limit per key, or one client spends everyone's allowance."
     },
     {
       "id": "tech/hld/storage-choice",
@@ -407,7 +489,9 @@
         "sql vs nosql",
         "datastore"
       ],
-      "explanation": "Picking a datastore is picking which access patterns are cheap. Relational stores are the default because they make relationships and constraints the database's job; document stores win when a record is read and written whole; append-only logs win when history is the product. The question that decides it is what you will query by, not what the data looks like."
+      "explanation": "Picking a datastore is picking which access patterns are cheap. Relational stores are the default because they make relationships and constraints the database's job; document stores win when a record is read and written whole; append-only logs win when history is the product. The question that decides it is what you will query by, not what the data looks like.",
+      "example": "A school office keeps students, classes and fees in linked registers, so a clerk can ask which fees in class 9B are unpaid, and the rules stop a student joining a class that does not exist: relational. Each student's admission file is pulled out and put back whole: a document store fits. A bank passbook is never erased, only added to, because the history is the point: an append-only log. The queries decide the store.",
+      "hook": "Choose a datastore by what you will query by, not by what the data looks like. Relational is the default for a reason."
     },
     {
       "id": "tech/hld/cdn",
@@ -417,7 +501,9 @@
         "content delivery network",
         "edge cache"
       ],
-      "explanation": "Copies of your content in many places, close to users. It solves the one thing no amount of server capacity can: the round trip time across a continent. The operational problem is releasing a change to something already cached everywhere, which is why fingerprinted filenames beat invalidating a cache."
+      "explanation": "Copies of your content in many places, close to users. It solves the one thing no amount of server capacity can: the round trip time across a continent. The operational problem is releasing a change to something already cached everywhere, which is why fingerprinted filenames beat invalidating a cache.",
+      "example": "A biscuit company does not ship every packet from one factory to each kirana shop that orders; it stocks warehouses in every region, so a shop is restocked overnight from nearby. No faster factory could match that, because the distance is the delay. When the recipe changes, the new packet gets a new barcode, so shops simply order the new one and old stock is never asked for again. That is a CDN and fingerprinted filenames.",
+      "hook": "You cannot speed up light, so move the content closer. Rename changed files instead of chasing every cached copy."
     },
     {
       "id": "tech/hld/observability",
@@ -428,7 +514,9 @@
         "percentiles",
         "telemetry"
       ],
-      "explanation": "Being able to answer questions about a running system that you did not anticipate. Monitoring tells you a known thing broke; observability lets you find out why something you never predicted did. In practice it is high-cardinality events over pre-aggregated averages, and percentiles over means, because the mean latency is the one number that describes nobody."
+      "explanation": "Being able to answer questions about a running system that you did not anticipate. Monitoring tells you a known thing broke; observability lets you find out why something you never predicted did. In practice it is high-cardinality events over pre-aggregated averages, and percentiles over means, because the mean latency is the one number that describes nobody.",
+      "example": "A food-delivery app reports an average delivery time of 30 minutes. In fact nine orders in ten arrive in about 25 and one in ten takes 75, so the average describes nobody, and the 95th percentile, 75 minutes, shows the pain. To learn why, each order is recorded with its area, restaurant, rider and weather, so someone can ask which flooded area is slow, a question nobody planned for. That is observability.",
+      "hook": "Monitoring answers the questions you predicted; observability answers the ones you did not. Keep rich per-event detail and read percentiles, not the mean."
     },
     {
       "id": "tech/hld/failure",
@@ -439,7 +527,9 @@
         "backoff",
         "load shedding"
       ],
-      "explanation": "How systems break once they are distributed, which is rarely one machine dying. It is the retry storm where every client reacts to a blip at once, the thundering herd on a cold cache, the queue that grows until it takes everything down. Circuit breakers, jittered backoff and load shedding are the standard answers, and all three are about failing fast rather than trying harder."
+      "explanation": "How systems break once they are distributed, which is rarely one machine dying. It is the retry storm where every client reacts to a blip at once, the thundering herd on a cold cache, the queue that grows until it takes everything down. Circuit breakers, jittered backoff and load shedding are the standard answers, and all three are about failing fast rather than trying harder.",
+      "example": "A payment server blips for two seconds during a festival sale, and millions of apps retry at once, flattening it again the moment it recovers. If each app instead waits a random, growing interval, the retries spread out. An app that stops calling after repeated failures and shows try again later is using a circuit breaker. A server that refuses some requests in order to serve the rest is shedding load. Those are failure modes and their answers.",
+      "hook": "Distributed systems fail by everyone reacting at once. Jittered backoff, circuit breakers and load shedding all fail fast instead of trying harder."
     },
     {
       "id": "tech/gtm/icp",
@@ -449,7 +539,9 @@
         "icp",
         "target customer"
       ],
-      "explanation": "A description of who you are for, specific enough to disqualify. It is useful when it changes decisions: who to call, what to build next, which support request to ignore. Before you have customers it comes from the problem rather than from demographics, and the honest version names who this is not for."
+      "explanation": "A description of who you are for, specific enough to disqualify. It is useful when it changes decisions: who to call, what to build next, which support request to ignore. Before you have customers it comes from the problem rather than from demographics, and the honest version names who this is not for.",
+      "example": "A new tiffin service in Pune decides it is for working professionals living alone in paying-guest rooms near the IT parks, who want home-style food and have no time to cook. That tells it where to put flyers, what to cook (no family packs), and which enquiry to turn down, such as a wedding caterer's. A profile of people who eat lunch would decide nothing. That is an ideal customer profile.",
+      "hook": "If your customer profile never tells you to say no to someone, it is not a profile yet."
     },
     {
       "id": "tech/gtm/positioning",
@@ -458,7 +550,9 @@
         "positioning statement",
         "category"
       ],
-      "explanation": "The frame a customer puts you in before they judge you. It names the alternative you are being compared against, the audience, and the one thing you do better for them. Better is not positioning because it accepts the competitor's frame; positioning is choosing a different one where you are the obvious answer."
+      "explanation": "The frame a customer puts you in before they judge you. It names the alternative you are being compared against, the audience, and the one thing you do better for them. Better is not positioning because it accepts the competitor's frame; positioning is choosing a different one where you are the obvious answer.",
+      "example": "A new cafe near a college could claim better coffee than the chain down the road, and be judged on the chain's terms, where the chain has more money. Or it can call itself the quiet place to study until midnight, with unlimited chai. Now the alternative is a crowded library or a noisy hostel room, the audience is students before exams, and the cafe is the obvious answer. That is positioning.",
+      "hook": "Better accepts their frame; different chooses yours. Name the alternative, the audience and the one thing you do best for them."
     },
     {
       "id": "tech/gtm/pricing",
@@ -467,7 +561,9 @@
         "pricing metric",
         "price point"
       ],
-      "explanation": "The number is the least of it. A price signals who the product is for and what it should be compared with, and the pricing metric decides whether revenue grows with the value a customer gets. A good metric is one the customer already counts, that rises as they get more out of the product, and that they cannot game without giving up the value."
+      "explanation": "The number is the least of it. A price signals who the product is for and what it should be compared with, and the pricing metric decides whether revenue grows with the value a customer gets. A good metric is one the customer already counts, that rises as they get more out of the product, and that they cannot game without giving up the value.",
+      "example": "Software for clinics could charge per login, and clinics would share one password. Charging per appointment booked through it works better: the clinic already counts appointments, a busier clinic gets more from the software and pays more, and the only way to pay less is to book outside it and lose the reminders. A price of ₹99 a month also says hobby tool; ₹9,999 says business system. That is pricing and its metric.",
+      "hook": "Charge by something the customer already counts, that grows with the value they get, and that cannot be gamed without losing that value."
     },
     {
       "id": "tech/gtm/channels",
@@ -476,7 +572,9 @@
         "acquisition channel",
         "distribution channel"
       ],
-      "explanation": "The routes by which people find you. Almost every product gets one of them to work, because a channel is a discipline rather than a listing, and running five badly is worse than running one well. A channel disqualifies itself quickly when the cost per customer cannot clear what a customer is worth, or when it cannot reach the people in the profile."
+      "explanation": "The routes by which people find you. Almost every product gets one of them to work, because a channel is a discipline rather than a listing, and running five badly is worse than running one well. A channel disqualifies itself quickly when the cost per customer cannot clear what a customer is worth, or when it cannot reach the people in the profile.",
+      "example": "A CAT coaching institute runs Instagram ads, newspaper inserts, campus seminars and a YouTube channel, all half-heartedly. Then it counts. Instagram ads cost more per enrolled student than the institute earns from that student; newspaper inserts mostly reach parents of school children, not graduates. Campus seminars cost little per enrolment and reach final-year students. It drops the rest and gets very good at seminars. That is choosing a channel.",
+      "hook": "One channel run well beats five run badly. Drop any whose cost per customer exceeds a customer's worth, or that misses your profile."
     },
     {
       "id": "tech/gtm/funnel",
@@ -485,7 +583,9 @@
         "conversion funnel",
         "funnel"
       ],
-      "explanation": "Splitting a total into the stages people pass through, so the number that is actually broken can be seen. A total that is flat can hide traffic doubling and conversion halving. The value is diagnostic rather than descriptive: the stage with the worst rate relative to its benchmark is where the work is."
+      "explanation": "Splitting a total into the stages people pass through, so the number that is actually broken can be seen. A total that is flat can hide traffic doubling and conversion halving. The value is diagnostic rather than descriptive: the stage with the worst rate relative to its benchmark is where the work is.",
+      "example": "A food-delivery app's orders are flat for two months, so the team assumes nothing changed. Split into stages, app opens doubled after an ad campaign while the share of openers who order halved, because a new payment page fails on older phones. The flat total hid one big win and one big break. Comparing each stage's rate with its usual level points straight at the payment page. That is the funnel.",
+      "hook": "A flat total can hide a doubling and a halving. Split it into stages and fix the one furthest below its benchmark."
     },
     {
       "id": "tech/gtm/activation",
@@ -495,7 +595,9 @@
         "activation event",
         "onboarding"
       ],
-      "explanation": "The moment a new user first gets the thing they came for, which is almost never signing up. Finding it means looking for the earliest action that separates people who stay from people who leave, and then treating everything before it as friction. It is the highest-leverage part of the funnel because everything after depends on it."
+      "explanation": "The moment a new user first gets the thing they came for, which is almost never signing up. Finding it means looking for the earliest action that separates people who stay from people who leave, and then treating everything before it as friction. It is the highest-leverage part of the funnel because everything after depends on it.",
+      "example": "A recipe app looks at who is still using it after two months and finds one early difference: they cooked a dish from it within their first three days. Those who only browsed and saved recipes mostly left. So the first dish cooked, not the sign-up, is the moment that matters, and the six-screen onboarding before it is friction; the team puts a fifteen-minute dal recipe on the first screen. That is activation.",
+      "hook": "Activation is the first time a user gets what they came for. Find the earliest action that predicts staying, then clear the path to it."
     },
     {
       "id": "tech/gtm/retention",
@@ -505,7 +607,9 @@
         "churn",
         "cohort retention"
       ],
-      "explanation": "Whether people keep coming back, measured as a curve rather than a rate. The shape is the whole message: a curve that flattens means a group has found lasting value and the product has a floor to build on; one that decays to zero means acquisition is filling a bucket with a hole in it, and spending more on it makes the hole bigger."
+      "explanation": "Whether people keep coming back, measured as a curve rather than a rate. The shape is the whole message: a curve that flattens means a group has found lasting value and the product has a floor to build on; one that decays to zero means acquisition is filling a bucket with a hole in it, and spending more on it makes the hole bigger.",
+      "example": "Two gyms each sign up 100 members in January. At the first, 40 still come in March, 30 in June and 30 in September: the curve has flattened, and those thirty are a floor to build on. At the second it goes 40, then 12, then 2. Spending more on new-member offers there only pours people through the hole faster. Reading the shape of the curve, not one month's rate, is retention.",
+      "hook": "A curve that flattens has a floor; one that slides to zero is a leaking bucket, and more acquisition will not fix it."
     },
     {
       "id": "tech/gtm/unit-economics",
@@ -516,7 +620,9 @@
         "payback period",
         "unit economics"
       ],
-      "explanation": "Whether one customer pays for themselves. Lifetime value over acquisition cost has to clear enough to fund the business between the sale and the payback, which is why the payback period matters as much as the ratio. The usual error is an LTV computed from a retention curve that has not run long enough to flatten, which quietly assumes the best case."
+      "explanation": "Whether one customer pays for themselves. Lifetime value over acquisition cost has to clear enough to fund the business between the sale and the payback, which is why the payback period matters as much as the ratio. The usual error is an LTV computed from a retention curve that has not run long enough to flatten, which quietly assumes the best case.",
+      "example": "A tiffin service spends ₹1,500 on ads to win a subscriber who brings ₹300 a month in profit, so each subscriber pays back in five months, and the cash for those months must come from somewhere. The founder's spreadsheet assumes subscribers stay two years, a lifetime value of ₹7,200, but the service is four months old and nobody has stayed two years yet. That is unit economics, and its most flattering error.",
+      "hook": "LTV over CAC says whether a customer pays for themselves; payback says when. Never trust an LTV from a curve that has not flattened."
     }
   ],
   "edges": [

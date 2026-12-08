@@ -81,7 +81,7 @@ decision on record, with what was built instead).
 | Roadmaps from the GitHub repos you listed (EE, developer roadmap, interview handbooks) | 8 Sep | **Built** | Hardware, skills and study bundles, rewritten |
 | Content served from a server, per path, not in the APK | 4 Sep / 21 Sep | **Built** | The content host on Cloudflare (ADR-0082), fetched by the emulator |
 | Diving deeper without the screen getting clumsy | 24 Sep | **Built** | One sheet with a trail (ADR-0088) |
-| Diagrams and flowcharts, daily-life examples, simple words, practice on the page | 27 Sep | **Built, unproven** | A concept page is a lesson: explanation, *In daily life*, a diagram laid out by the core (flow, cycle, tree, table), *Remember it*, *Test yourself* counted as reviews (ADR-0097). On 8 Dec 2026 (`node tools/check-content.cjs`): 1,906 of 2,045 concepts carry an example and hook and 375 a diagram; **139 have no example or hook yet** (86 in `study.json`, 53 in `tech-roles.json`). In the camera; **not yet on a device** |
+| Diagrams and flowcharts, daily-life examples, simple words, practice on the page | 27 Sep | **Built, unproven** | A concept page is a lesson: explanation, *In daily life*, a diagram laid out by the core (flow, cycle, tree, table), *Remember it*, *Test yourself* counted as reviews (ADR-0097). On 8 Dec 2026 (`node tools/check-content.cjs`): 1,959 of 2,045 concepts carry an example and hook and 375 a diagram; all 53 in `tech-roles.json` were given theirs that day, and **86 in `study.json` have none yet**. In the camera; **not yet on a device** |
 | Studying what the reader adds: own topics and cards | 26 Sep | **Built** | ADR-0090 |
 | Keep readers disciplined on what they intend | 4 Sep | **Built** | Promises and what they came to, by weekday (ADR-0035); a *Roast* tone, opt-in |
 | To-dos and time management, decided by the core from screen time, sleep and everything else | 29 Sep | **Built** | Tasks (three ops), *Your day* on Today planned by the core around the routine, tasks, the queue, the exam, last night's sleep and today's screen time (with consent), nudges as alarms at the reader's own minutes, never 23:00-07:00 (ADR-0103). Driven on the emulator 4 Oct, a reboot included; **an alarm not yet seen firing**, not on a physical phone. The browser shows the day on its to-do page |
@@ -573,7 +573,7 @@ number says where it sits in the plan.
 16. ~~Habits and health in a hostel: food and water~~ - built 12 Nov 2026
     (ADR-0171); a habit the reader picks is a goal of their own
     (ADR-0167); not yet: stress beyond the mood tap, a water reminder (M45)
-17. Examples and hooks on the last 139 concepts (8 Dec 2026); GMAT, GRE and CAT verbal;
+17. Examples and hooks on the last 86 concepts, in `study.json` (tech-roles done 8 Dec 2026); GMAT, GRE and CAT verbal;
     MBBS para-clinical and clinical
 18. Our own AI model; a hosted AI tier the reader can choose
 19. Practice, phase 2 (ADR-0153): ~~sessions placed in the day like
