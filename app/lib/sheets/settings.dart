@@ -498,10 +498,14 @@ class SettingsGroupBody extends StatelessWidget {
             signal: 'calendar',
             label: 'Plan around your calendar',
             on: view.signals['calendar'] ?? false,
+            // The Outlook line: Microsoft 365 meetings reach the phone's
+            // calendar, which this switch reads, only once Outlook's own
+            // *Sync calendars* is on (8 Dec research, how-the-rest §2).
             note:
                 'When each event starts and ends, so nothing is planned on '
                 'top of it. Never its place or who is there, and nothing is '
-                'kept.',
+                'kept. Use Outlook for work? Turn on Sync calendars in '
+                'Outlook’s settings, and your meetings show here.',
           ),
           // **Meeting names, their own yes under the calendar's**
           // (ADR-0192): off until turned on, and gone with the calendar.

@@ -331,6 +331,12 @@ void main() {
       );
       expect(find.text('Plan around your calendar'), findsOneWidget);
       expect(find.text('Show meeting names'), findsNothing);
+      // Work meetings in Outlook reach the phone's calendar only through
+      // Outlook's own switch, so the note names it.
+      expect(
+        find.textContaining('Sync calendars', findRichText: true),
+        findsOneWidget,
+      );
 
       await _pump(
         tester,
