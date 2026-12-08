@@ -14,6 +14,10 @@
 //                                       # the test APK handed over by hand,
 //                                       # without the notification listener
 //                                       # or SEND_SMS
+//   node tools/build-apk.cjs --no-assistant
+//                                       # the same, and without Saekhi as the
+//                                       # phone's assistant: the next suspect
+//                                       # if the first is still refused
 //
 // **Why a test APK leaves the listener out** (7 Dec 2026): Play Protect in
 // India refuses an app installed from a browser, a chat app or a file
@@ -27,6 +31,13 @@
 // **And SEND_SMS** (8 Dec 2026): the 7 Dec test APK, listener gone, was
 // still refused on the owner's phone, and SEND_SMS was its one SMS
 // permission. Google's page does not name it; it is the likeliest cause.
+//
+// **And the assistant, if that is not enough** (8 Dec 2026): a test APK
+// still refused with neither has one thing left that a scanner might read
+// as reaching into other apps - the voice interaction service behind a long
+// press of the power button, and its recognizer (ADR-0114). Google does not
+// name it either; this leaves it out alone, so the refusal that goes away
+// says which it was. See app/android/app/src/sideload-no-assistant.
 //
 // Every build ends with tools/check-16kb.cjs: Play refuses an app whose
 // native libraries are not 16 KB aligned, and the core is not the only one.
@@ -83,9 +94,10 @@ try {
 
 const emulator = process.argv.includes("--emulator");
 const bundle = process.argv.includes("--bundle");
-const sideload = process.argv.includes("--no-message-watch");
+const quiet = process.argv.includes("--no-assistant");
+const sideload = quiet || process.argv.includes("--no-message-watch");
 if (sideload && bundle) {
-  console.error("The Play bundle is the whole app; --no-message-watch is for an APK handed over by hand.");
+  console.error("The Play bundle is the whole app; a test APK is for handing over by hand.");
   process.exit(1);
 }
 
@@ -128,6 +140,8 @@ console.log(`flutter ${args.join(" ")}`);
 const env = { ...process.env };
 if (sideload) env.SAEKHI_NO_MESSAGE_WATCH = "1";
 else delete env.SAEKHI_NO_MESSAGE_WATCH;
+if (quiet) env.SAEKHI_NO_ASSISTANT = "1";
+else delete env.SAEKHI_NO_ASSISTANT;
 const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit", env });
 if (built.status !== 0) process.exit(built.status ?? 1);
 const abi = emulator ? "x86_64" : "arm64-v8a";
@@ -183,16 +197,28 @@ if (!bundle) {
     console.error(`The test APK still declares ${refused.join(", ")}; Play Protect would refuse it.`);
     process.exit(1);
   }
+  // The assistant is the one service bound with BIND_VOICE_INTERACTION; the
+  // recognizer's action also appears in <queries>, so it is not the test.
+  const assists = tree.includes('"android.permission.BIND_VOICE_INTERACTION"');
+  if (quiet && assists) {
+    console.error("The no-assistant APK still declares the assistant.");
+    process.exit(1);
+  }
+  if (!sideload && !assists) {
+    console.error("The full APK has no assistant; a long press of the power button would be gone.");
+    process.exit(1);
+  }
   if (!sideload && !tree.includes('"android.permission.SEND_SMS"')) {
     console.error("The full APK does not declare SEND_SMS; a text Saekhi sends itself would be gone.");
     process.exit(1);
   }
   if (sideload) {
-    landed = out.replace(/\.apk$/, "-sideload.apk");
+    landed = out.replace(/\.apk$/, quiet ? "-sideload-no-assistant.apk" : "-sideload.apk");
     fs.copyFileSync(out, landed);
   }
   console.log(sideload
-    ? "\nNo notification listener, no SMS permission: none of what Play Protect's India block is known to refuse."
-    : "\nThe whole app, notification listener included.");
+    ? "\nNo notification listener, no SMS permission: none of what Play Protect's India block is known to refuse." +
+      (quiet ? "\nAnd no phone's-assistant service." : "")
+    : "\nThe whole app, notification listener and assistant included.");
 }
 console.log(`\n${bundle ? "Bundle" : "APK"}: ${landed}`);

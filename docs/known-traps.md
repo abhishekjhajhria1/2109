@@ -3281,9 +3281,14 @@ words (*This app can request access to sensitive data*). SEND_SMS was its
 one SMS permission left, and one developer whose app had only that one
 reports the block gone once it went. Google's page (developers.google.com,
 *warning-dev-guidance*) still names only the four, so this is the likeliest
-cause, not a proven one; if a test APK without it is still refused, the next
-suspect is the debug signing key, and the way round is Play internal testing
-or *Scan apps with Play Protect* off for the one install.
+cause, not a proven one. If a test APK without it is still refused, the next
+suspect is the phone's assistant (ADR-0114): `--no-assistant` builds
+`app-arm64-v8a-release-sideload-no-assistant.apk` without its three services
+(`src/sideload-no-assistant`), and Settings then leaves out *Make Saekhi
+your assistant* because `assistantHeld` answers null. The debug signing key
+is unlikely - the environment's keystore is dated 12 Nov. The ways round
+are `adb install` over USB (`docs/runbooks/run-on-android.md`), Play
+internal testing, or *Scan apps with Play Protect* off for the one install.
 **If you change it:** `build-apk.cjs` refuses a test APK that still
 declares the listener, SEND_SMS, RECEIVE_SMS, READ_SMS or an accessibility
 service, and a full APK that lost the listener or SEND_SMS;

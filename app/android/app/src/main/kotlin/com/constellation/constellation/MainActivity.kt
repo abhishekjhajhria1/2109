@@ -515,11 +515,22 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    /** Whether the reader made Saekhi the phone's assistant. */
-    private fun assistantHeld(): Boolean = try {
-        val roles = getSystemService(RoleManager::class.java)
-        roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
-            roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    /**
+     * Whether the reader made Saekhi the phone's assistant; null in a test
+     * APK built without the assistant (`tools/build-apk.cjs --no-assistant`),
+     * where Android's page would not list Saekhi and the row would lead
+     * nowhere. Settings leaves the row out on null.
+     */
+    private fun assistantHeld(): Boolean? = try {
+        val ours = Intent(android.service.voice.VoiceInteractionService.SERVICE_INTERFACE)
+            .setPackage(packageName)
+        if (packageManager.queryIntentServices(ours, 0).isEmpty()) {
+            null
+        } else {
+            val roles = getSystemService(RoleManager::class.java)
+            roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
+                roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        }
     } catch (_: Throwable) {
         false
     }
