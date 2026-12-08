@@ -22,7 +22,7 @@
         "amortized analysis",
         "amortized cost"
       ],
-      "explanation": "The cost of an operation averaged over a sequence of them, when a rare expensive step pays for many cheap ones. A dynamic array that doubles copies everything occasionally, but each element is copied a bounded number of times across its life, so the cost per push stays constant. It is a worst-case statement about the whole sequence, not a hope about the average input.",
+      "explanation": "The cost of an operation averaged over a sequence of them, when a rare expensive step pays for many cheap ones. A dynamic array that doubles copies everything occasionally, but the copies made across n pushes add up to fewer than 2n, so the cost per push stays constant. It is a worst-case statement about the whole sequence, not a hope about the average input.",
       "example": "A hostel stores rice sacks in a room. When the room is full, the warden rents one twice the size and carries every sack across, a miserable day. But the next move comes only after as many new sacks have arrived as the room already held, so over the year the carrying works out to fewer than two extra trips per sack, however the sacks arrive. The rare bad day is prepaid by the easy ones: that is amortised analysis.",
       "hook": "One expensive step, paid for by the cheap ones around it. Amortised is a worst-case promise about the whole sequence, not a hope about inputs."
     },
