@@ -115,6 +115,28 @@ The 5 Dec targets still stand: cold start ≤ 0.7 s, a tap shows its change in �
    - `cost_test` fixed and given a UI-frame budget of ≤ 8 ms during a write.
 8. **ADR:** "The core runs on its own isolate".
 
+**Where it stands, 8 Dec 2026** (built, **not run on a phone**):
+
+- Steps 1, 3, 4, 5, 6 and 7 are built: ADR-0199, ADR-0200, I-91, I-92.
+  On the year's log, after a write the screen waits 5.4 ms (target 8),
+  and the rest of the refresh, about 42 ms, runs on the core's isolate.
+  A write made mid-refresh waits 1-6 ms.
+- **Step 2 is deferred, on the numbers.** It was written while the refresh
+  held the screen; ADR-0199 moved it off, so what step 2 would save now
+  is background work, not frames. Its two forms:
+  - **a table of which answers each op can change** is the one kind of
+    change here that can leave a screen showing something stale, and most
+    writes touch the day, which most answers read;
+  - **sharing today's plan within a refresh** (built three or four times
+    over, by `day_with`, `week_ahead`, `ward_with` and `moved_with`) saves
+    about 4 ms of 42, and needs a revision counter that every one of
+    `Session`'s fifteen mutating methods bumps.
+
+  **Revisit when** *Speed on this phone* on the owner's phone shows
+  *After your last tap* above 100 ms: then the plan memo first, under
+  ADR-0160's rules (keyed by its whole input, answers identical warm or
+  cold), and a dependency table only for an answer the memo cannot help.
+
 ### Phase 2 - + Ask becomes a chat (about 1 week, drawn first)
 
 1. **Draw it for a yes:** a tap-through prototype artifact, in the October look made better, light and dark, Calm and Pastel. The same drawing proposes where the four undrawn things go (gap c).
