@@ -1,0 +1,648 @@
+<title>Saekhi Ask chat</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: the app itself, drawn for the owner's yes (8 Dec plan, Phase 2)
+   IDEA + Ask grows out of its key into a full-height chat, in the redo's paper look
+   PICTURE the phone, live: Today behind, the chat panel, Chats, an old chat
+   COLOUR the app's own tokens (ADR-0191): warm paper, ink, no accent; Pastel fills by kind
+   TYPE Bricolage Grotesque for the one sentence, IBM Plex Sans for everything read
+   LAYOUT laptop: phone centred, notes to its right; phone: the app fills the screen, notes below */
+:root{
+  --ground:#FAF8F4;--sheet:#FFFFFF;--sunk:#EFEBE4;--hairline:#E3DED5;--rule:#C9C3B8;
+  --ink:#1F2328;--ink-soft:#4A5059;--ink-faint:#646973;--on-ink:#FFFFFF;
+  --press:rgba(31,35,40,.055);--scrim:rgba(24,22,19,.30);--surround:#ECE9E2;
+  --k-class:#D9E8F5;--k-study:#D5EEDF;--k-exercise:#F9DFCD;--k-personal:#F2E8C9;--k-deadline:#F8DCD8;
+  --face-say:'Bricolage Grotesque','IBM Plex Sans',sans-serif;--face:'IBM Plex Sans',system-ui,sans-serif;
+  --t-small:15px;--t-control:16px;--t-body:17px;--t-field:19px;--t-focus:20px;--t-sheet:22px;
+  --gutter:24px;--time-col:50px;--bar-h:64px;--r-field:14px;--r-sheet:28px;--r-fill:18px;--r-press:12px;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+:root[data-theme="dark"]{--ground:#1A1917;--sheet:#25231F;--sunk:#131210;--hairline:#302E2A;--rule:#4A4640;--ink:#EEEBE5;--ink-soft:#C0BBB2;--ink-faint:#A29D94;--on-ink:#1A1917;--press:rgba(238,235,229,.06);--scrim:rgba(0,0,0,.5);--surround:#100F0E;--k-class:#263947;--k-study:#293A32;--k-exercise:#47342B;--k-personal:#3D372F;--k-deadline:#453130}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ground:#1A1917;--sheet:#25231F;--sunk:#131210;--hairline:#302E2A;--rule:#4A4640;--ink:#EEEBE5;--ink-soft:#C0BBB2;--ink-faint:#A29D94;--on-ink:#1A1917;--press:rgba(238,235,229,.06);--scrim:rgba(0,0,0,.5);--surround:#100F0E;--k-class:#263947;--k-study:#293A32;--k-exercise:#47342B;--k-personal:#3D372F;--k-deadline:#453130}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--surround);color:var(--ink);font:400 var(--t-body)/1.4 var(--face);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+:focus{outline:none}:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:var(--r-press)}
+svg{display:block;overflow:visible}
+.ln{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* stage: on a phone the app is the screen and the notes follow it; wide, the phone sits centred */
+.stage{min-height:100%}
+.device{height:100svh;position:relative}
+@media (min-width:760px){
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 390px minmax(260px,1fr);column-gap:32px;align-items:center;height:100%;padding:16px}
+  .device{grid-column:2;height:min(844px,calc(100svh - 32px));border-radius:44px;overflow:hidden;box-shadow:0 0 0 1px var(--rule)}
+  .notes{grid-column:3;max-height:100%;overflow:auto;width:min(320px,100%);scrollbar-width:none}
+}
+.app{position:absolute;inset:0;background:var(--ground);overflow:hidden;isolation:isolate;-webkit-user-select:none;user-select:none}
+/* ===== Today ===== */
+.screen{position:absolute;inset:0;overflow-y:auto;padding-bottom:calc(var(--bar-h) + 32px);scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.head{padding:calc(env(safe-area-inset-top) + 30px) var(--gutter) 0}
+.date{font:400 var(--t-small)/1.34 var(--face);color:var(--ink-faint)}
+.say{margin:6px 0 0;font:700 clamp(34px,10.4vw,40px)/1 var(--face-say);font-stretch:80%;letter-spacing:-.024em;text-wrap:balance}
+.size{margin-top:12px;font:400 var(--t-small)/1.4 var(--face);color:var(--ink-soft)}
+.label{margin:28px var(--gutter) 0;padding-bottom:10px;font:600 var(--t-small)/1.34 var(--face);color:var(--ink-soft);border-bottom:1px solid var(--hairline)}
+.row{position:relative;display:grid;grid-template-columns:var(--time-col) minmax(0,1fr);column-gap:14px;padding:14px var(--gutter);min-height:56px}
+.row::after{content:"";position:absolute;left:var(--gutter);right:var(--gutter);bottom:0;height:1px;background:var(--hairline);transition:opacity 300ms linear}
+.row::before{content:"";position:absolute;inset:3px 10px;border-radius:var(--r-fill);background:var(--fill,transparent);opacity:0;transition:opacity 300ms linear}
+.app[data-rows="pastel"] .row[data-k]::before{opacity:1}
+.app[data-rows="pastel"] .row[data-k]::after{opacity:0}
+.row[data-k="class"]{--fill:var(--k-class)}.row[data-k="study"]{--fill:var(--k-study)}.row[data-k="exercise"]{--fill:var(--k-exercise)}.row[data-k="personal"]{--fill:var(--k-personal)}.row[data-k="deadline"]{--fill:var(--k-deadline)}
+.row > *{position:relative}
+.t{font:400 var(--t-small)/1.6 var(--face);color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.app[data-rows="pastel"] .row[data-k] .t,.app[data-rows="pastel"] .row[data-k] .sub{color:var(--ink-soft)}
+.tt{display:block;font:500 var(--t-body)/1.41 var(--face)}
+.sub{display:block;font:400 var(--t-small)/1.34 var(--face);color:var(--ink-faint);margin-top:1px;text-wrap:pretty}
+.row.now .tt{font:600 var(--t-focus)/1.3 var(--face)}.row.now .t{color:var(--ink);font-weight:600}
+.row.past .tt{color:var(--ink-soft);font-weight:400}
+.row.new-row{animation:rise 220ms var(--ease) both}
+.pict{width:30px;height:30px;color:var(--ink);margin-top:-2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 20px;border-radius:999px;font:600 var(--t-control)/1 var(--face);white-space:nowrap}
+.btn.ink{background:var(--ink);color:var(--on-ink)}
+.btn.quiet{border:1.5px solid var(--rule)}
+.btn.text{padding:0 10px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.row .btn{margin-top:12px}
+.placeholder{padding:calc(env(safe-area-inset-top) + 30px) var(--gutter);color:var(--ink-faint);font-size:var(--t-small)}
+/* ===== the bar ===== */
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;height:calc(var(--bar-h) + env(safe-area-inset-bottom));padding:0 16px env(safe-area-inset-bottom) 10px;background:var(--ground);border-top:1px solid var(--hairline)}
+.tabs{display:flex}
+.tab{position:relative;height:48px;padding:0 14px;font:500 var(--t-control)/48px var(--face);color:var(--ink-faint)}
+.tab[aria-current="page"]{color:var(--ink);font-weight:600}
+.tab[aria-current="page"]::after{content:"";position:absolute;left:14px;right:14px;bottom:6px;height:2px;border-radius:1px;background:var(--ink)}
+.key{display:flex;align-items:center;gap:7px;height:46px;padding:0 21px 0 16px;border-radius:999px;background:var(--ink);color:var(--on-ink);font:600 var(--t-control)/1 var(--face)}
+.key svg,.ink-face svg{width:18px;height:18px}
+.plus{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+/* ===== the panel ===== */
+.scrim{position:absolute;inset:0;z-index:25;background:var(--scrim);opacity:0;pointer-events:none}
+.scrim.live{pointer-events:auto}
+.panel{position:absolute;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 10px);z-index:30;visibility:hidden;will-change:clip-path,transform}
+.panel.open{visibility:visible}
+.paper{position:absolute;inset:0;background:var(--sheet);border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+.ink-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px;background:var(--ink);color:var(--on-ink);font:600 var(--t-control)/1 var(--face);pointer-events:none}
+.inside{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border-radius:var(--r-sheet) var(--r-sheet) 0 0}
+.grab{flex:none;height:22px;display:flex;justify-content:center;align-items:flex-end;touch-action:none;cursor:grab}
+.grab i{width:36px;height:4px;border-radius:2px;background:var(--ink);opacity:.18}
+.phead{flex:none;display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:0 10px;touch-action:none}
+.phead .btn{height:44px;padding:0 12px;gap:6px;font-weight:600}
+.phead .btn svg{width:20px;height:20px}
+.ptitle{font:600 var(--t-control)/1 var(--face);color:var(--ink-soft)}
+.views{position:relative;flex:1;min-height:0}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--sheet);will-change:transform}
+.thread{flex:1;min-height:0;overflow-y:auto;padding:4px var(--gutter) 12px;scrollbar-width:none;display:flex;flex-direction:column}
+.thread::-webkit-scrollbar{display:none}
+.thread > :first-child{margin-top:auto}
+.old .thread > :first-child{margin-top:0}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.rise{animation:rise 220ms var(--ease) both}
+.reduced .rise,.reduced .row.new-row{animation:fade 140ms linear both}
+.when{margin:18px 0 6px;font:400 var(--t-small)/1.34 var(--face);color:var(--ink-faint)}
+.me{align-self:flex-end;max-width:84%;margin:10px 0 2px;padding:11px 16px;border-radius:var(--r-field) var(--r-field) 4px var(--r-field);background:var(--sunk);font:400 var(--t-body)/1.41 var(--face);-webkit-user-select:text;user-select:text}
+.ans{margin:12px 0 4px;padding-bottom:14px;border-bottom:1px solid var(--hairline)}
+.ans h3{margin:0;font:600 var(--t-focus)/1.3 var(--face);text-wrap:balance}
+.ans p{margin:4px 0 0;font:400 var(--t-body)/1.47 var(--face);color:var(--ink-soft);text-wrap:pretty}
+.ans .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.foot{margin-top:10px;font:400 var(--t-small)/1.34 var(--face);color:var(--ink-faint)}
+.done{display:flex;align-items:center;gap:8px;margin-top:12px;font:500 var(--t-small)/1.34 var(--face);color:var(--ink)}
+.done svg{width:22px;height:22px}
+.mini{margin-top:10px;border-top:1px solid var(--hairline)}
+.mini div{display:grid;grid-template-columns:var(--time-col) minmax(0,1fr);column-gap:14px;padding:10px 0;border-bottom:1px solid var(--hairline);font-size:var(--t-small)}
+.mini b{font-weight:600}.mini span:first-child{color:var(--ink-faint);font-variant-numeric:tabular-nums}
+.letter{margin-top:10px;padding:14px 16px;border-radius:var(--r-field);background:var(--sunk);font:400 var(--t-small)/1.5 var(--face);-webkit-user-select:text;user-select:text}
+.letter b{display:block;font-weight:600;margin-bottom:6px}
+.empty{padding-bottom:6px}
+.try{display:block;min-height:44px;padding:11px 0;font:400 var(--t-small)/1.4 var(--face);color:var(--ink-faint)}
+.try q{color:var(--ink-soft)}
+.bring-l{margin:14px 0 8px;font:600 var(--t-small)/1.34 var(--face);color:var(--ink-soft)}
+.bring{display:flex;justify-content:space-between;margin:0 -4px}
+.bring button{display:flex;flex-direction:column;align-items:center;gap:7px;width:60px;font:500 var(--t-small)/1.2 var(--face);text-align:center}
+.disc{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:var(--sunk)}
+.disc svg{width:25px;height:25px}
+/* the composer, and the live reading that rides above it */
+.compose{flex:none;padding:8px var(--gutter) calc(14px + env(safe-area-inset-bottom));background:var(--sheet)}
+.reading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 10px;padding:10px 6px 10px 16px;border:1.5px solid var(--hairline);border-radius:var(--r-field)}
+.reading b{display:block;font:600 var(--t-body)/1.3 var(--face)}
+.reading span{display:block;font:400 var(--t-small)/1.34 var(--face);color:var(--ink-faint)}
+.reading .btn{height:40px;padding:0 16px}
+.field{display:flex;align-items:flex-end;gap:8px;padding:6px 6px 6px 16px;border-radius:var(--r-field);background:var(--sunk)}
+.field textarea{flex:1;border:0;background:none;resize:none;outline:none;padding:7px 0;margin:0;font:400 var(--t-field)/1.37 var(--face);color:var(--ink);height:40px;max-height:110px;caret-color:var(--ink);-webkit-user-select:text;user-select:text}
+.field textarea::placeholder{color:var(--ink-faint);opacity:1}
+.go{flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--on-ink);display:flex;align-items:center;justify-content:center;transition:opacity 140ms linear,transform 140ms var(--ease)}
+.go[disabled]{opacity:0;transform:scale(.8);pointer-events:none}
+.go svg{width:20px;height:20px}
+.consent{margin:14px 0 4px;padding:16px;border-radius:var(--r-field);border:1.5px solid var(--rule)}
+.consent h3{margin:0;font:600 var(--t-body)/1.35 var(--face)}
+.consent p{margin:4px 0 0;font:400 var(--t-small)/1.45 var(--face);color:var(--ink-soft)}
+.consent .acts{display:flex;gap:10px;margin-top:12px}
+/* Chats */
+.search{display:flex;align-items:center;gap:8px;margin:2px var(--gutter) 6px;padding:0 14px;min-height:48px;border-radius:var(--r-field);background:var(--sunk)}
+.search svg{flex:none;width:20px;height:20px;color:var(--ink-faint)}
+.search input{flex:1;height:48px;border:0;background:none;outline:none;font:400 var(--t-body)/1 var(--face);color:var(--ink);-webkit-user-select:text;user-select:text}
+.search input::placeholder{color:var(--ink-faint)}
+.list{flex:1;min-height:0;overflow-y:auto;padding:0 0 20px;scrollbar-width:none}
+.glabel{margin:20px var(--gutter) 0;padding-bottom:8px;font:600 var(--t-small)/1.34 var(--face);color:var(--ink-soft);border-bottom:1px solid var(--hairline)}
+.chat{position:relative;display:block;width:100%;padding:12px var(--gutter) 13px;transition:opacity 200ms linear}
+.chat::after{content:"";position:absolute;left:var(--gutter);right:var(--gutter);bottom:0;height:1px;background:var(--hairline)}
+.chat::before{content:"";position:absolute;inset:2px 10px;border-radius:var(--r-press);background:var(--press);opacity:0;transition:opacity 120ms linear}
+.chat.pressed::before{opacity:1;transition:none}
+.chat b{position:relative;display:block;font:500 var(--t-body)/1.41 var(--face);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat span{position:relative;display:block;font:400 var(--t-small)/1.34 var(--face);color:var(--ink-faint)}
+.chat.going{opacity:0}
+.lnote{margin:18px var(--gutter) 0;font:400 var(--t-small)/1.45 var(--face);color:var(--ink-faint)}
+/* an old chat */
+.old .me{background:none;border:1.5px solid var(--hairline)}
+.ref{margin:10px 0 4px;padding-bottom:14px;border-bottom:1px solid var(--hairline)}
+.ref b{display:block;font:500 var(--t-body)/1.41 var(--face)}
+.ref span{display:block;font:400 var(--t-small)/1.4 var(--face);color:var(--ink-faint)}
+.ref .btn{margin-top:10px;height:40px}
+/* a small sheet inside the panel, and the toast */
+.ask-sheet{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:22px var(--gutter) calc(22px + env(safe-area-inset-bottom));background:var(--sheet);border-radius:var(--r-sheet) var(--r-sheet) 0 0;box-shadow:0 -1px 0 var(--hairline);transform:translateY(105%);transition:transform 320ms var(--ease)}
+.ask-sheet.on{transform:none}
+.ask-sheet h3{margin:0;font:600 var(--t-sheet)/1.27 var(--face)}
+.ask-sheet p{margin:6px 0 0;font:400 var(--t-body)/1.47 var(--face);color:var(--ink-soft)}
+.ask-sheet .acts{display:flex;gap:10px;margin-top:18px}
+.inner-scrim{position:absolute;inset:0;z-index:4;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity 320ms linear}
+.inner-scrim.on{opacity:1;pointer-events:auto}
+.reduced .ask-sheet,.reduced .inner-scrim{transition-duration:140ms;transition-timing-function:linear}
+.toast{position:absolute;left:12px;right:12px;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom) + 10px);z-index:45;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 6px 6px 18px;border-radius:var(--r-field);background:var(--sheet);border:1px solid var(--rule);font:500 var(--t-small)/1.34 var(--face);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity 160ms var(--ease),transform 160ms var(--ease)}
+.toast.on{opacity:1;transform:none;pointer-events:auto}
+.toast span{flex:1}
+.toast.over{bottom:calc(96px + env(safe-area-inset-bottom))}
+/* ===== notes ===== */
+.notes{padding:28px max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px));background:var(--ground);font:400 var(--t-small)/1.5 var(--face)}
+@media (min-width:760px){.notes{background:none;padding:0}}
+.notes h2{margin:0 0 6px;font:600 var(--t-focus)/1.35 var(--face)}
+.notes h3{margin:22px 0 8px;font:600 var(--t-small)/1.34 var(--face);color:var(--ink-soft)}
+.notes p{margin:0;color:var(--ink-soft)}
+.notes ul,.notes ol{margin:0;padding:0;list-style:none}
+.notes li{padding:7px 0;border-top:1px solid var(--hairline)}
+.notes ol{counter-reset:q}.notes ol li{counter-increment:q;padding-left:22px;position:relative}
+.notes ol li::before{content:counter(q);position:absolute;left:0;font-weight:600}
+.tries button{display:block;width:100%;min-height:40px;padding:8px 0;border-top:1px solid var(--hairline);color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:var(--rule)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--rule);font:500 var(--t-small)/1 var(--face)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.small{margin-top:14px;color:var(--ink-faint)}
+</style>
+
+<div class="stage">
+<div class="device">
+<div class="app" id="app" data-rows="calm">
+  <main class="screen" id="today" aria-label="Today"></main>
+  <main class="screen" id="other" hidden><p class="placeholder" id="other-words"></p></main>
+  <nav class="bar" aria-label="Destinations">
+    <div class="tabs">
+      <button class="tab" data-tab="today" aria-current="page">Today</button>
+      <button class="tab" data-tab="Path">Path</button>
+      <button class="tab" data-tab="You">You</button>
+    </div>
+    <button class="key" id="key" aria-label="Ask, or add anything" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24"><path class="plus" d="M12 5v14M5 12h14"/></svg><span>Ask</span>
+    </button>
+  </nav>
+  <div class="scrim" id="scrim"></div>
+  <section class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Ask">
+    <div class="paper"></div>
+    <div class="inside" id="inside">
+      <div class="grab" id="grab"><i></i></div>
+      <div class="views" id="views">
+        <!-- the conversation -->
+        <div class="view" id="v-chat">
+          <div class="phead" id="head-chat">
+            <button class="btn" id="to-chats"><svg viewBox="0 0 24 24"><path class="ln" d="M5 7h14M5 12h14M5 17h9"/></svg>Chats</button>
+            <span class="ptitle" id="chat-title"></span>
+            <button class="btn" id="new-chat"><svg viewBox="0 0 24 24"><path class="ln" d="M12 6v12M6 12h12"/></svg>New</button>
+          </div>
+          <div class="thread" id="thread" aria-live="off"></div>
+          <div class="compose">
+            <div id="reading"></div>
+            <form class="field" id="form">
+              <textarea id="words" rows="1" placeholder="Add anything or ask" aria-label="Add anything or ask" enterkeyhint="go"></textarea>
+              <button class="go" id="go" type="submit" aria-label="Go" disabled><svg viewBox="0 0 24 24"><path class="ln" d="M12 19V5M6 11l6-6 6 6" style="stroke-width:2.1"/></svg></button>
+            </form>
+          </div>
+        </div>
+        <!-- Chats -->
+        <div class="view" id="v-list" hidden>
+          <div class="phead" id="head-list">
+            <button class="btn" id="list-back"><svg viewBox="0 0 24 24"><path class="ln" d="M14.5 6 8.5 12l6 6"/></svg>Chat</button>
+            <span class="ptitle">Chats</span><span style="width:76px"></span>
+          </div>
+          <label class="search"><svg viewBox="0 0 24 24"><circle class="ln" cx="11" cy="11" r="6"/><path class="ln" d="m16 16 4 4"/></svg><input id="find" type="search" placeholder="Search your chats" autocomplete="off"></label>
+          <div class="list" id="list"></div>
+        </div>
+        <!-- an old chat -->
+        <div class="view old" id="v-old" hidden>
+          <div class="phead" id="head-old">
+            <button class="btn" id="old-back"><svg viewBox="0 0 24 24"><path class="ln" d="M14.5 6 8.5 12l6 6"/></svg>Chats</button>
+            <span class="ptitle" id="old-title"></span><span style="width:76px"></span>
+          </div>
+          <div class="thread" id="old-thread"></div>
+        </div>
+        <div class="inner-scrim" id="inner-scrim"></div>
+        <div class="ask-sheet" id="ask-sheet" role="alertdialog" aria-modal="true" aria-labelledby="as-title"></div>
+      </div>
+    </div>
+    <div class="ink-face" id="ink-face"><svg viewBox="0 0 24 24"><path class="plus" d="M12 5v14M5 12h14"/></svg>Ask</div>
+  </section>
+  <div class="toast" id="toast" role="status"><span id="toast-words"></span><button class="btn text" id="toast-undo">Undo</button></div>
+</div>
+</div>
+
+<aside class="notes">
+  <h2>+ Ask, as a chat</h2>
+  <p>A drawing for your yes before anything is built. Tap <b>+ Ask</b>. Words are samples; the core writes the real ones.</p>
+  <h3>Try saying</h3>
+  <div class="tries" id="tries">
+    <button>Remind me to email Prof. Mehta at 6</button>
+    <button>When am I free today?</button>
+    <button>Email my professor that I'll miss class tomorrow</button>
+    <button>My ratios notes</button>
+  </div>
+  <h3>What to look at</h3>
+  <ul>
+    <li>It grows out of the key and shrinks back into it. Drag it down slowly, or flick it.</li>
+    <li>Your words rise in; the answer is the core's own card, there at once. No typing dots: the phone answers before you look.</li>
+    <li>Nothing changes until you tap the ink button in an answer, or in the reading over the field.</li>
+    <li><b>Chats</b>: earlier ones by day, with search. Hold a chat to forget it.</li>
+    <li>An old chat shows what you asked and what it touched, as that is now. A day answer is kept by kind only, so a meeting's name never stays in a chat. <i>Ask again now</i> answers for now.</li>
+    <li>The first chat asks once whether to keep chats. Kept, they follow you to the devices you paired. <i>Not now</i>: a chat lasts while Ask is open, as today.</li>
+  </ul>
+  <h3>Today: the four things the core says that nothing draws yet</h3>
+  <div class="seg" id="seg-day">
+    <button aria-pressed="true" data-v="usual">Usual</button><button aria-pressed="false" data-v="stop">Late, a full day</button><button aria-pressed="false" data-v="size">Short nights</button><button aria-pressed="false" data-v="fix">A fix</button>
+  </div>
+  <ul style="margin-top:10px">
+    <li><b>Time to stop</b> takes the day's sentence, late, when the day ran far past its size.</li>
+    <li><b>The day's size</b> is one quiet line under the sentence, only when it is not the usual size.</li>
+    <li><b>A fix</b>, the plan for something you said stalled, is a row in Needs you.</li>
+    <li><b>Can't miss this week</b> is a section of Edit Today, on in the Student setup.</li>
+  </ul>
+  <h3>The look</h3>
+  <div class="seg" id="seg-theme"><button data-v="light">Light</button><button data-v="dark">Dark</button></div>
+  <div class="seg" id="seg-rows"><button aria-pressed="true" data-v="calm">Calm</button><button aria-pressed="false" data-v="pastel">Pastel</button></div>
+  <div class="seg" id="seg-motion"><button aria-pressed="true" data-v="full">Motion</button><button aria-pressed="false" data-v="reduced">Reduce Motion</button></div>
+  <h3>Questions for you</h3>
+  <ol>
+    <li>Yes to + Ask as drawn: grown from the key, full height, Chats on the left, New on the right?</li>
+    <li>Keeping chats asked once, on the first chat, as drawn?</li>
+    <li>The four things placed on Today as drawn?</li>
+  </ol>
+  <p class="small">Not drawn: the phone's keyboard, which the field rides on frame by frame. Forgetting a chat hides it everywhere; the log is never rewritten, and the sheet says so.</p>
+</aside>
+</div>
+
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app'), panel = $('#panel'), scrim = $('#scrim'), key = $('#key');
+const inside = $('#inside'), inkFace = $('#ink-face'), thread = $('#thread'), words = $('#words');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reduced = () => app.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tick = '<svg viewBox="0 0 24 24"><path class="ln" d="M5 12.5 10 17 19 7" style="stroke-width:2.1"/></svg>';
+
+/* ---------- springs: response in seconds and damping, as the core writes them ---------- */
+const SPR = {open: [.42, 1], thrown: [.36, .82], settle: [.36, 1], tab: [.3, 1]};
+function spring(from, to, v0, [response, damping], frame, done) {
+  const k = (2 * Math.PI / response) ** 2, c = 2 * damping * Math.sqrt(k), span = Math.max(1e-3, Math.abs(to - from));
+  let x = from, v = v0, last = performance.now(), id, live = true;
+  const step = now => {
+    if (!live) return;
+    const dt = Math.min(.064, (now - last) / 1000); last = now;
+    const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
+    for (let i = 0; i < n; i++) { v += (-k * (x - to) - c * v) * h; x += v * h; }
+    if (Math.abs(x - to) < span * 1e-3 && Math.abs(v) < span * 1e-2) { frame(to); live = false; done && done(); return; }
+    frame(x); id = requestAnimationFrame(step);
+  };
+  id = requestAnimationFrame(step);
+  return {stop() { live = false; cancelAnimationFrame(id); }};
+}
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- Today, with the four undrawn things placed ---------- */
+const DAY = {
+  usual: {date: 'Tuesday 8 December', say: 'Ratios review now, then Physics at 11.', now: 0},
+  stop: {date: 'Tuesday 8 December · 10:40 pm', say: "That's a full day. Tomorrow's ready. Call it a night?", now: 99},
+  size: {date: 'Tuesday 8 December', say: 'Ratios review now, then Physics at 11.', size: 'A few short nights: no extra push today, even near an exam.', now: 0},
+  fix: {date: 'Tuesday 8 December', say: 'Ratios review now, then Physics at 11.', now: 0, fix: true},
+};
+let dayShows = 'usual', added = [];
+const ROWS = [
+  {t: '9:30', tt: 'Ratios review', sub: '12 cards · about 15 minutes', k: 'study'},
+  {t: '11:00', tt: 'Physics', sub: 'Room 204 · till 12:30', k: 'class'},
+  {t: '2:00', tt: 'Chemistry lab', sub: 'Till 4:00', k: 'class'},
+  {t: '4:00', tt: 'Free till 6:00', sub: 'Thermo problem set fits here', free: true},
+  {t: '6:30', tt: 'Gym', sub: 'Legs, about 45 minutes', k: 'exercise'},
+];
+const PICT = {
+  reply: '<path class="ln" d="M4 6h16v10H9l-4 3V6z"/>',
+  book: '<path class="ln" d="M5 5h9a3 3 0 0 1 3 3v11H8a3 3 0 0 1-3-3V5zM8 19a3 3 0 0 1 0-6h9"/>',
+  pin: '<path class="ln" d="M7 4h10v6l-5 9-5-9V4z"/><path class="ln" d="M7 10h10"/>',
+};
+function drawToday() {
+  const d = DAY[dayShows], rows = [...ROWS, ...added].sort((a, b) => mins(a.t) - mins(b.t));
+  const row = (r, i) => {
+    const cls = d.now === 99 ? 'past' : i === d.now ? 'now' : '';
+    return `<div class="row ${cls} ${r.fresh ? 'new-row' : ''}" ${r.k && !r.free ? `data-k="${r.k}"` : ''}><span class="t">${r.t}</span><span><span class="tt">${esc(r.tt)}</span><span class="sub">${esc(r.sub)}</span>${cls === 'now' ? '<button class="btn ink" data-say="Starts the review">Start</button>' : ''}</span></div>`;
+  };
+  const need = (p, tt, sub, k) => `<div class="row" ${k ? `data-k="${k}"` : ''}><span class="pict"><svg viewBox="0 0 24 24">${PICT[p]}</svg></span><span><span class="tt">${esc(tt)}</span><span class="sub">${esc(sub)}</span></span></div>`;
+  $('#today').innerHTML = `<header class="head"><p class="date">${d.date}</p><h1 class="say">${esc(d.say)}</h1>${d.size ? `<p class="size">${esc(d.size)}</p>` : ''}</header>
+    <div style="margin-top:22px">${rows.map(row).join('')}</div>
+    <p class="label">Needs you</p>
+    ${need('reply', 'Riya asked about the lab notes', 'Reply when class ends · 12:30')}
+    ${d.fix ? need('book', 'Thermo problem set', 'Just 15 minutes on it, at your best hour. Stop there; that counts.', 'study') : ''}
+    <p class="label">Can't miss this week</p>
+    ${need('pin', 'Pay the hostel fee', 'Tomorrow', 'deadline')}${need('pin', 'Physics lab report', 'Fri', 'deadline')}`;
+  added.forEach(r => r.fresh = false);
+}
+const mins = t => { const [h, m] = t.split(':').map(Number); return (h < 8 ? h + 12 : h) * 60 + m; };
+
+/* ---------- the conversation: the core's own cards, made up here from a few phrases ---------- */
+const SAMPLE = 'Sample answers: on the phone each one comes from the core.';
+function read(said) {
+  const s = said.toLowerCase();
+  if (/remind/.test(s)) {
+    const what = said.replace(/^.*?remind me( to)?\s*/i, '').replace(/\s+at\s+\d.*$/i, '').trim() || 'This';
+    const at = (s.match(/at\s+(\d{1,2})(:\d\d)?/) || [, '6'])[1];
+    return {kind: 'offer', title: what[0].toUpperCase() + what.slice(1), line: `Today at ${at}:00 pm, a reminder`, go: 'Remind me', at: `${at}:00`};
+  }
+  if (/free|when am i/.test(s)) return {kind: 'day'};
+  if (/email|mail/.test(s)) return {kind: 'job'};
+  if (/note|ratio/.test(s)) return {kind: 'found'};
+  return s.trim().length > 2 ? {kind: 'none'} : null;
+}
+function card(a, said) {
+  if (a.kind === 'offer') return `<h3>${esc(a.title)}</h3><p>${esc(a.line)}</p><div class="acts"><button class="btn ink" data-act="keep">${a.go}</button></div><p class="foot">Nothing changes until you tap.</p>`;
+  if (a.kind === 'day') return `<h3>Free from 4:00 to 6:00 pm</h3><div class="mini"><div><span>11:00</span><span><b>Physics</b> till 12:30</span></div><div><span>2:00</span><span><b>Chemistry lab</b> till 4:00</span></div><div><span>4:00</span><span><b>Free</b> till 6:00, then the gym</span></div></div><p class="foot">Answered on this phone.</p>`;
+  if (a.kind === 'job') return `<h3>Your email</h3><div class="letter"><b>To Prof. Mehta · Missing class tomorrow</b>Dear Prof. Mehta, I won't be able to attend class tomorrow. I'll catch up on what I miss from the notes. Thank you.</div><div class="acts"><button class="btn ink" data-say="Opens your email app, written">Open in email</button><button class="btn quiet" data-say="Copied">Copy</button></div><p class="foot">Wrote the email. Nothing is sent until you tap Send.</p>`;
+  if (a.kind === 'found') return `<h3>In your notes</h3><div class="mini"><div><span>3 Dec</span><span><b>Ratios: part to whole</b></span></div><div><span>28 Nov</span><span><b>Mixtures cheat sheet</b></span></div></div><div class="acts"><button class="btn quiet" data-say="Opens the note">Open the first</button></div>`;
+  return `<p style="margin:0">Nothing on this phone answers that yet. Ask about your day, To do, something you kept, or a topic in your roadmaps.</p>`;
+}
+let chat = {id: 'now', items: [], kept: null}, consent = null, firstEver = true;
+function clock() { return '9:41 am'; }
+function send(said, accept) {
+  said = said.trim(); if (!said) return;
+  const a = read(said) || {kind: 'none'};
+  if (!chat.items.length) thread.innerHTML = `<p class="when rise">Today, ${clock()}</p>`;
+  chat.items.push({said, a});
+  const me = document.createElement('p'); me.className = 'me rise'; me.textContent = said; thread.append(me);
+  const ans = document.createElement('div'); ans.className = 'ans rise'; ans.style.animationDelay = '40ms';
+  ans.innerHTML = card(a, said); ans._a = a; thread.append(ans);
+  ans.setAttribute('aria-live', 'polite');
+  if (accept && a.kind === 'offer') keep(ans);
+  words.value = ''; typed();
+  if (firstEver && consent === null) { firstEver = false; setTimeout(askToKeep, 420); }
+  $('#chat-title').textContent = 'Today';
+  requestAnimationFrame(() => thread.scrollTo({top: thread.scrollHeight, behavior: reduced() ? 'auto' : 'smooth'}));
+}
+function keep(ans) {
+  const a = ans._a;
+  ans.querySelector('.acts').outerHTML = `<p class="done rise">${tick}Saekhi reminds you at ${a.at} pm.<button class="btn text" data-act="undo">Undo</button></p>`;
+  ans.querySelector('.foot')?.remove();
+  added.push({t: a.at, tt: a.title, sub: 'Saekhi reminds you then', k: 'personal', fresh: true, id: a.title});
+  drawToday();
+}
+function unkeep(ans) {
+  const a = ans._a; added = added.filter(r => r.id !== a.title); drawToday();
+  ans.innerHTML = card(a);
+}
+thread.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const ans = b.closest('.ans');
+  if (b.dataset.act === 'keep') keep(ans);
+  else if (b.dataset.act === 'undo') unkeep(ans);
+  else if (b.dataset.act === 'yes' || b.dataset.act === 'no') answerKeep(b.dataset.act === 'yes', b.closest('.consent'));
+  else if (b.dataset.say) say(b.dataset.say);
+  else if (b.dataset.try) { words.value = b.dataset.try; typed(); words.focus(); }
+  else if (b.dataset.bring) say(b.dataset.bring);
+});
+function emptyState() {
+  chat = {id: 'now', items: [], kept: consent};
+  $('#chat-title').textContent = '';
+  thread.innerHTML = `<div class="empty"><button class="try" data-try="Remind me to email Prof. Mehta at 6">Try: <q>Remind me to email Prof. Mehta at 6</q></button>
+    <p class="bring-l">Or bring something in</p><div class="bring">
+    ${[['Photo', '<rect class="ln" x="4" y="6" width="16" height="13" rx="2"/><circle class="ln" cx="12" cy="12.5" r="3.2"/><path class="ln" d="M9 6l1.2-2h3.6L15 6"/>', 'Opens your photos'],
+       ['Scan', '<path class="ln" d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M4 12h16"/>', 'Opens the camera to scan a page'],
+       ['Record', '<rect class="ln" x="9" y="3.5" width="6" height="11" rx="3"/><path class="ln" d="M6 11a6 6 0 0 0 12 0M12 17v3.5"/>', 'Hold to speak'],
+       ['File', '<path class="ln" d="M7 3.5h7l4 4V20H7z"/><path class="ln" d="M14 3.5V8h4"/>', 'Opens your files'],
+       ['Water', '<path class="ln" d="M6.5 4h11l-1.4 15.2a1 1 0 0 1-1 .8H8.9a1 1 0 0 1-1-.8z"/><path class="ln" d="M7.4 10h9.2"/>', 'A glass of water, kept']]
+      .map(([w, g, s]) => `<button data-bring="${s}"><span class="disc"><svg viewBox="0 0 24 24">${g}</svg></span>${w}</button>`).join('')}</div></div>`;
+}
+function askToKeep() {
+  const c = document.createElement('div'); c.className = 'consent rise';
+  c.innerHTML = `<h3>Keep your chats?</h3><p>On this phone and the devices you paired, and nowhere else. Change it any time in Settings, Privacy.</p><div class="acts"><button class="btn ink" data-act="yes">Keep them</button><button class="btn quiet" data-act="no">Not now</button></div>`;
+  thread.append(c); thread.scrollTo({top: thread.scrollHeight, behavior: reduced() ? 'auto' : 'smooth'});
+}
+function answerKeep(yes, el) {
+  consent = yes; chat.kept = yes;
+  el.outerHTML = `<p class="foot rise">${yes ? 'Kept. Your chats follow you to your paired devices.' : 'Not kept. This chat lasts while Ask is open.'}</p>`;
+  drawList();
+}
+
+/* ---------- the live reading over the field ---------- */
+const readingBox = $('#reading');
+let pause;
+function typed() {
+  $('#go').disabled = !words.value.trim();
+  words.style.height = '40px'; words.style.height = Math.min(110, words.scrollHeight) + 'px';
+  clearTimeout(pause);
+  pause = setTimeout(() => {
+    const a = read(words.value);
+    readingBox.innerHTML = a && a.kind === 'offer'
+      ? `<div class="reading rise"><span><b>${esc(a.title)}</b><span>${esc(a.line)}</span></span><button class="btn ink" id="r-go">${a.go}</button></div>` : '';
+  }, 150);
+}
+words.addEventListener('input', typed);
+words.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(words.value); readingBox.innerHTML = ''; } });
+$('#form').addEventListener('submit', e => { e.preventDefault(); send(words.value); readingBox.innerHTML = ''; });
+readingBox.addEventListener('click', e => { if (e.target.closest('#r-go')) { send(words.value, true); readingBox.innerHTML = ''; } });
+
+/* ---------- Chats: by day, searchable; hold one to forget it ---------- */
+let chats = [
+  {id: 'c1', g: 'Yesterday', when: 'Yesterday, 9:12 pm', first: 'When am I free tomorrow?', items: [
+    {said: 'When am I free tomorrow?', ref: {b: 'Saekhi answered about your day', s: 'A day answer is kept by kind only, so no meeting is named here.'}},
+    {said: 'Move the gym to 7', ref: {b: 'Moved: Gym', s: 'Wednesday at 7:00 pm, as it is now'}}]},
+  {id: 'c2', g: 'Yesterday', when: 'Yesterday, 6:05 pm', first: 'Remind me to pay the hostel fee on Friday', items: [
+    {said: 'Remind me to pay the hostel fee on Friday', ref: {b: 'Added to To do: Pay the hostel fee', s: 'Due Wednesday now: you moved it on Monday'}}]},
+  {id: 'c3', g: 'Earlier', when: 'Monday, 8:30 am', first: 'Explain ratios simply', items: [
+    {said: 'Explain ratios simply', ref: {b: 'Opened Ratios in your roadmaps', s: 'GMAT Quant · 3 of 5 parts seen'}}]},
+  {id: 'c4', g: 'Earlier', when: '2 December', first: "Email my professor that I'll miss class", items: [
+    {said: "Email my professor that I'll miss class", ref: {b: 'Wrote an email', s: 'Saekhi sent nothing. The words were yours to send.'}}]},
+];
+function drawList() {
+  const q = $('#find').value.trim().toLowerCase();
+  const mine = chat.items.length && consent !== false ? [{id: 'now', g: 'Today', when: 'Today, ' + clock(), first: chat.items[0].said, items: chat.items, now: true}] : [];
+  const all = [...mine, ...chats].filter(c => !q || (c.first + ' ' + (c.items || []).map(i => i.said).join(' ')).toLowerCase().includes(q));
+  const groups = ['Today', 'Yesterday', 'Earlier'];
+  const out = groups.map(g => {
+    const cs = all.filter(c => c.g === g); if (!cs.length) return '';
+    return `<p class="glabel">${g}</p>` + cs.map(c => `<button class="chat" data-id="${c.id}"><b>${esc(c.first)}</b><span>${c.when}${c.items ? ` · ${c.items.length} asked` : ''}</span></button>`).join('');
+  }).join('');
+  $('#list').innerHTML = (out || `<p class="lnote">No chat says that.</p>`) +
+    `<p class="lnote">${consent === false ? 'Not kept: a chat lasts while Ask is open. Keep them in Settings, Privacy.' : 'Kept on this phone and your paired devices. Hold a chat to forget it; clear them all in Settings, Privacy.'}</p>`;
+}
+$('#find').addEventListener('input', drawList);
+let hold, held = false;
+$('#list').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.chat'); if (!b) return;
+  b.classList.add('pressed'); held = false;
+  hold = setTimeout(() => { held = true; b.classList.remove('pressed'); forget(b.dataset.id); }, 520);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(t => $('#list').addEventListener(t, () => { clearTimeout(hold); $('#list').querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed')); }));
+$('#list').addEventListener('contextmenu', e => { const b = e.target.closest('.chat'); if (b) { e.preventDefault(); clearTimeout(hold); held = true; forget(b.dataset.id); } });
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('.chat'); if (!b || held) return;
+  if (b.dataset.id === 'now') return go('chat');
+  openOld(chats.find(c => c.id === b.dataset.id));
+});
+function openOld(c) {
+  $('#old-title').textContent = c.when;
+  $('#old-thread').innerHTML = `<p class="when">${c.when}</p>` + c.items.map(i => `<p class="me">${esc(i.said)}</p><div class="ref"><b>${esc(i.ref.b)}</b><span>${esc(i.ref.s)}</span><button class="btn quiet" data-again="${esc(i.said)}">Ask again now</button></div>`).join('') +
+    `<p class="foot">An answer is about its moment, so an old one is not shown again. Ask again for now.</p>`;
+  go('old');
+}
+$('#old-thread').addEventListener('click', e => {
+  const b = e.target.closest('[data-again]'); if (!b) return;
+  if (chat.items.length && consent === false) emptyState();
+  go('chat'); setTimeout(() => send(b.dataset.again), reduced() ? 0 : 260);
+});
+
+/* forgetting: a sheet that says what forgetting does, then the row closes */
+const sheet = $('#ask-sheet'), innerScrim = $('#inner-scrim');
+let forgotten = null;
+function forget(id) {
+  sheet.innerHTML = `<h3 id="as-title">Forget this chat?</h3><p>It goes from Chats here and on your paired devices. Your log is never rewritten, so the words stay in it, hidden, and nothing shows them.</p><div class="acts"><button class="btn ink" id="as-yes">Forget</button><button class="btn quiet" id="as-no">Keep</button></div>`;
+  sheet.classList.add('on'); innerScrim.classList.add('on'); $('#as-no').focus();
+  $('#as-no').onclick = closeSheet; innerScrim.onclick = closeSheet;
+  $('#as-yes').onclick = () => {
+    closeSheet();
+    const row = $(`#list .chat[data-id="${id}"]`); row && row.classList.add('going');
+    setTimeout(() => {
+      if (id === 'now') { forgotten = {now: chat}; emptyState(); }
+      else { const i = chats.findIndex(c => c.id === id); forgotten = {i, c: chats[i]}; chats.splice(i, 1); }
+      drawList(); say('Chat forgotten', true);
+    }, reduced() ? 0 : 200);
+  };
+}
+function closeSheet() { sheet.classList.remove('on'); innerScrim.classList.remove('on'); }
+
+/* ---------- views inside the panel: Chats comes in from the left, where its button is ---------- */
+const V = {chat: $('#v-chat'), list: $('#v-list'), old: $('#v-old')};
+let view = 'chat', moving;
+const ORDER = {list: 0, chat: 1, old: 2};
+function go(to) {
+  if (to === view) return;
+  const from = view, a = V[from], b = V[to], dir = ORDER[to] < ORDER[from] ? -1 : 1, W = inside.clientWidth;
+  if (to === 'list') drawList();
+  view = to; b.hidden = false; moving && moving.stop();
+  if (reduced()) { a.hidden = true; b.style.transform = ''; b.animate([{opacity: 0}, {opacity: 1}], {duration: 140}); return; }
+  b.style.zIndex = 2; a.style.zIndex = 1;
+  moving = spring(0, 1, 0, SPR.tab, t => {
+    b.style.transform = `translateX(${(1 - t) * dir * W}px)`;
+    a.style.transform = `translateX(${-t * dir * W * .28}px)`;
+  }, () => { a.hidden = true; a.style.transform = ''; b.style.transform = ''; });
+}
+$('#to-chats').onclick = () => go('list');
+$('#list-back').onclick = () => go('chat');
+$('#old-back').onclick = () => go('list');
+$('#new-chat').onclick = () => { if (!chat.items.length) return; if (consent !== false) chats.unshift({id: 'k' + Date.now(), g: 'Today', when: 'Today, ' + clock(), first: chat.items[0].said, items: chat.items.map(i => ({said: i.said, ref: {b: refFor(i.a), s: 'As it is now'}}))}); emptyState(); words.focus(); };
+const refFor = a => ({offer: 'Added a reminder', day: 'Saekhi answered about your day', job: 'Wrote an email', found: 'Found notes', none: 'Nothing answered it'}[a.kind]);
+
+/* ---------- the panel grows out of the key, and goes back into it ---------- */
+let isOpen = false, anim, drop = 0;
+function geom() {
+  const A = app.getBoundingClientRect(), K = key.getBoundingClientRect(), P = panel.getBoundingClientRect();
+  return {K, P, top: K.top - P.top, left: K.left - P.left, right: P.right - K.right, bottom: P.bottom - K.bottom};
+}
+function paint(t, g) {
+  const lead = clamp(t / .45), tt = clamp(t);
+  const r = lerp(23, 28, tt);
+  panel.style.clipPath = t >= .999 ? '' : `inset(${lerp(g.top, 0, tt)}px ${lerp(g.right, 0, lead)}px ${lerp(g.bottom, 0, lead)}px ${lerp(g.left, 0, lead)}px round ${r}px ${r}px ${lerp(23, 0, lead)}px ${lerp(23, 0, lead)}px)`;
+  inkFace.style.opacity = 1 - clamp(t / .3);
+  inside.style.opacity = clamp((t - .15) / .25);
+  scrim.style.opacity = tt;
+}
+function open() {
+  if (isOpen) return; isOpen = true; anim && anim.stop();
+  panel.classList.add('open'); scrim.classList.add('live'); key.style.visibility = 'hidden';
+  panel.style.transform = ''; drop = 0;
+  if (reduced()) { panel.style.clipPath = ''; inkFace.style.opacity = 0; inside.style.opacity = 1; panel.animate([{opacity: 0}, {opacity: 1}], {duration: 140}); scrim.style.opacity = 1; words.focus(); return; }
+  const g = geom();
+  anim = spring(0, 1, 0, SPR.open, t => paint(t, g), () => words.focus({preventScroll: true}));
+}
+function close(then) {
+  if (!isOpen) return; isOpen = false; anim && anim.stop(); closeSheet(); words.blur();
+  const end = () => { panel.classList.remove('open'); scrim.classList.remove('live'); key.style.visibility = ''; panel.style.transform = ''; panel.style.opacity = ''; if (view !== 'chat') { V[view].hidden = true; V.chat.hidden = false; view = 'chat'; } if (consent === false && chat.items.length) emptyState(); then && then(); };
+  if (reduced()) { const f = panel.animate([{opacity: 1}, {opacity: 0}], {duration: 140}); scrim.style.opacity = 0; f.onfinish = end; return; }
+  panel.style.transform = ''; drop = 0;
+  const g = geom();
+  anim = spring(1, 0, 0, SPR.open, t => paint(t, g), end);
+}
+key.onclick = open;
+scrim.onclick = () => close();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) { if (sheet.classList.contains('on')) closeSheet(); else if (view !== 'chat') go(view === 'old' ? 'list' : 'chat'); else close(); } });
+
+/* dragged down: follows the finger, and a flick carries on at the finger's speed */
+let drag = null;
+function down(e) {
+  if (!isOpen || e.target.closest('button,input,textarea')) return;
+  anim && anim.stop(); drag = {y: e.clientY, d0: drop, pts: [[e.timeStamp, e.clientY]]};
+  e.currentTarget.setPointerCapture(e.pointerId);
+}
+function move(e) {
+  if (!drag) return;
+  const d = drag.d0 + e.clientY - drag.y;
+  drop = d > 0 ? d : d / 3; drag.pts.push([e.timeStamp, e.clientY]); if (drag.pts.length > 6) drag.pts.shift();
+  panel.style.transform = `translateY(${drop}px)`; scrim.style.opacity = 1 - clamp(drop / panel.clientHeight);
+}
+function up() {
+  if (!drag) return;
+  const p = drag.pts, a = p[0], b = p[p.length - 1], v = b[0] > a[0] ? (b[1] - a[1]) / ((b[0] - a[0]) / 1000) : 0;
+  drag = null;
+  const H = panel.clientHeight;
+  if (drop > H * .3 || v > 700) {
+    if (reduced()) return close();
+    isOpen = false; closeSheet(); words.blur();
+    anim = spring(drop, H + 48, Math.max(v, 600), SPR.thrown, x => { drop = x; panel.style.transform = `translateY(${x}px)`; scrim.style.opacity = 1 - clamp(x / H); }, () => { panel.classList.remove('open'); scrim.classList.remove('live'); key.style.visibility = ''; panel.style.transform = ''; drop = 0; if (view !== 'chat') { V[view].hidden = true; V.chat.hidden = false; view = 'chat'; } if (consent === false && chat.items.length) emptyState(); });
+  } else {
+    anim = spring(drop, 0, v, SPR.settle, x => { drop = x; panel.style.transform = `translateY(${x}px)`; scrim.style.opacity = 1 - clamp(x / H); });
+  }
+}
+['grab', 'head-chat', 'head-list', 'head-old'].forEach(id => { const el = $('#' + id); el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); });
+
+/* ---------- toast ---------- */
+const toast = $('#toast');
+let toastTimer;
+function say(words, undo) {
+  $('#toast-words').textContent = words; $('#toast-undo').hidden = !undo;
+  toast.classList.toggle('over', isOpen); toast.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('on'), 2400);
+}
+$('#toast-undo').onclick = () => {
+  if (forgotten) { if (forgotten.now) { chat = forgotten.now; } else chats.splice(forgotten.i, 0, forgotten.c); forgotten = null; drawList(); }
+  toast.classList.remove('on');
+};
+$('#today').addEventListener('click', e => { const b = e.target.closest('[data-say]'); if (b) say(b.dataset.say); });
+
+/* ---------- tabs and the notes' controls ---------- */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.removeAttribute('aria-current')); t.setAttribute('aria-current', 'page');
+  const today = t.dataset.tab === 'today'; $('#today').hidden = !today; $('#other').hidden = today;
+  $('#other-words').textContent = `${t.dataset.tab} is not part of this drawing. + Ask opens over it the same way.`;
+});
+function seg(id, on) { const s = $(id); s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; s.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); on(b.dataset.v); }); }
+seg('#seg-day', v => { dayShows = v; drawToday(); if (isOpen) close(); });
+seg('#seg-theme', v => document.documentElement.setAttribute('data-theme', v));
+seg('#seg-rows', v => app.dataset.rows = v);
+seg('#seg-motion', v => app.classList.toggle('reduced', v === 'reduced'));
+const dark = document.documentElement.getAttribute('data-theme') === 'dark' || (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+document.querySelectorAll('#seg-theme button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'dark') === dark));
+$('#tries').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const put = () => { words.value = b.textContent; typed(); words.focus({preventScroll: true}); }; if (view !== 'chat' && isOpen) go('chat'); isOpen ? put() : (open(), setTimeout(put, reduced() ? 0 : 380)); });
+
+drawToday(); emptyState(); drawList();
+}
+</script>
