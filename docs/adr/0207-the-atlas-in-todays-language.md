@@ -1,6 +1,6 @@
 # ADR-0207: The Atlas in Today's language, with one head and two clear choices
 
-- **Status:** Accepted
+- **Status:** Accepted. Its `[List | Map]` choice on both heads and its lenses on a row of their own superseded by ADR-0208 (9 Dec 2026): on the map the arrow goes back to the list, the lenses stand beside the title, and the list has one ink *Map* button.
 - **Date:** 2026-12-09
 - **Deciders:** The owner, Abhishek. On 9 Dec they sent a screenshot of the top of the Atlas: *"Theme inconsistency.... Resolve this please ask questions if needed"*. Asked three questions, they answered: *"Well everything in it can be redesigned"*, *"Two control but make atlas more viable the minimalism is containing atlas option in it its not clearly visible and cool"*, and *"Build it now"* (`dec-atlas-redesign`). Claude built it.
 

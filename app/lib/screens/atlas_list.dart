@@ -14,8 +14,12 @@
 ///
 /// ## In Today's language (ADR-0207)
 ///
-/// The room's own head carries the name, with List and Map as a choice at its
-/// far end, and turns to glass once the list scrolls under it. The search is
+/// The room's own head carries the name, with one ink *Map* at its far end,
+/// and turns to glass once the list scrolls under it. On the map the head's
+/// arrow comes back here, and so does system back (ADR-0208) - the owner, 9
+/// Dec 2026: *"Once map is opened a small back arrow next to atlas can to the
+/// work of getting back to list"*. A List and Map choice on both heads said
+/// the same thing as that arrow. The search is
 /// a paper field, and each district is a block: its name, what is held of it
 /// in words, a thin bar in the temperatures' colours, and its concepts as
 /// rows when opened.
@@ -44,10 +48,16 @@ import '../design/paper/type.dart';
 import '../design/zone.dart';
 import '../sheets/concept.dart';
 import '../shell/room.dart';
+import '../shell/shell.dart' show ShellScope;
 import '../shell/target.dart';
 import 'atlas.dart';
 
 /// The Atlas room: the list, or the map behind it.
+///
+/// **Back from the map is the list** (ADR-0208): the map's arrow, and system
+/// back while the map is up, come here, and only back from the list leaves
+/// the room. A screen that asked for a place on the map gets the same: one
+/// back to the list, one more to leave.
 class AtlasHome extends StatefulWidget {
   const AtlasHome({super.key, required this.view});
 
@@ -60,14 +70,37 @@ class AtlasHome extends StatefulWidget {
 class _AtlasHomeState extends State<AtlasHome> {
   bool _map = false;
 
+  /// The shell system back was claimed from, kept for [dispose], where an
+  /// inherited lookup is no longer allowed. Null where the room stands
+  /// without a shell, as in a test or the camera.
+  ShellScope? _shell;
+
+  /// System back while the map is up: the list, as the arrow does. Not
+  /// ours on the list, where back leaves the room as in every other.
+  bool _toList() {
+    if (!mounted || !_map) return false;
+    setState(() => _map = false);
+    return true;
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_shell == null) {
+      _shell = context.getInheritedWidgetOfExactType<ShellScope>();
+      _shell?.claimBack(_toList);
+    }
     // **A screen that asked for a place on the map gets the map**: Today's
     // rows aim at a concept, and the map is what flies to it.
     if (MapTarget.of(context)?.value != null && !_map) {
       _map = true;
     }
+  }
+
+  @override
+  void dispose() {
+    _shell?.releaseBack(_toList);
+    super.dispose();
   }
 
   @override
@@ -132,16 +165,14 @@ class _AtlasListState extends State<AtlasList> {
     );
     final String query = _query.text.trim();
     final VoidCallback? onMap = widget.onMap;
-    final double trailing = onMap == null
-        ? 0
-        : PaperChoice.rowWidth(context, <String>[
-            for (final (bool _, String word) in atlasViews) word,
-          ]);
+    final Size mapButton = onMap == null
+        ? Size.zero
+        : InkButton.sizeFor(context, _mapWord);
     final double head = RoomHead.heightFor(
       context,
       title: atlasTitle,
-      trailingWidth: trailing,
-      trailingHeight: _viewsHeight(context),
+      trailingWidth: mapButton.width,
+      trailingHeight: mapButton.height,
     );
 
     final Map<String, Heat> heat = <String, Heat>{
@@ -278,16 +309,12 @@ class _AtlasListState extends State<AtlasList> {
                   under: _under,
                   trailing: onMap == null
                       ? null
-                      : PaperChoice<bool>(
-                          options: atlasViews,
-                          chosen: false,
-                          heard: 'Atlas view',
-                          onChoose: (bool map) {
-                            if (map) onMap();
-                          },
+                      : Semantics(
+                          hint: 'Every concept as a map',
+                          child: InkButton(label: _mapWord, onTap: onMap),
                         ),
-                  trailingWidth: trailing,
-                  trailingHeight: _viewsHeight(context),
+                  trailingWidth: mapButton.width,
+                  trailingHeight: mapButton.height,
                 ),
               ],
             ),
@@ -298,12 +325,9 @@ class _AtlasListState extends State<AtlasList> {
   }
 }
 
-/// How tall the head's List and Map stand at the reader's size, on one row.
-double _viewsHeight(BuildContext context) => PaperChoice.heightFor(
-  context,
-  <String>[for (final (bool _, String word) in atlasViews) word],
-  double.infinity,
-);
+/// The list's way to the map: one ink button at the head's far end
+/// (ADR-0208).
+const String _mapWord = 'Map';
 
 /// What the search found, as rows in a block.
 class _Found extends StatelessWidget {

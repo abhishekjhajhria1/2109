@@ -221,6 +221,28 @@ class InkButton extends StatelessWidget {
   /// Full width and a little taller, at the foot of a sheet.
   final bool wide;
 
+  /// How big a pill for [label] stands at the reader's size, for a head
+  /// that has to know before it lays out (the Atlas list's Map).
+  static Size sizeFor(BuildContext context, String label) {
+    final TextPainter measure = TextPainter(
+      text: TextSpan(text: label, style: _style),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final Size size = Size(
+      measure.width + 44,
+      measure.height + 22 > 44 ? measure.height + 22 : 44,
+    );
+    measure.dispose();
+    return size;
+  }
+
+  static final TextStyle _style = PaperType.control.copyWith(
+    fontWeight: FontWeight.w600,
+    fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+  );
+
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);

@@ -23,11 +23,16 @@
 /// turned with a finger. Both read the same layout arrays and both draw the
 /// same temperatures; neither invents a fact.
 ///
-/// Since ADR-0207 the two lenses are a choice of two pills under the room's
-/// head, the one in front filled in ink, and the list and the map are a
-/// second choice at the head's far end. The owner, 9 Dec 2026: *"Two control
-/// but make atlas more viable ... its not clearly visible and cool"* - the
-/// readout they replace was faint words on the map.
+/// Since ADR-0207 the two lenses are a choice of two pills at the far end of
+/// the room's head, the one in front filled in ink. The owner, 9 Dec 2026:
+/// *"Two control but make atlas more viable ... its not clearly visible and
+/// cool"* - the readout they replace was faint words on the map.
+///
+/// **The arrow is the way back to the list** (ADR-0208). The owner, the same
+/// day: *"Once map is opened a small back arrow next to atlas can to the work
+/// of getting back to list"*. So the map's head holds no List and Map
+/// choice: its arrow, and system back with it, go to the list the Atlas
+/// opens on, and the list's arrow leaves the room.
 ///
 /// ## Where the glass goes
 ///
@@ -94,12 +99,6 @@ enum Lens {
 /// The room's name, on the head of the map and of the list.
 const String atlasTitle = 'Atlas';
 
-/// The list and the map, as the head's choice (ADR-0207).
-const List<(bool, String)> atlasViews = <(bool, String)>[
-  (false, 'List'),
-  (true, 'Map'),
-];
-
 /// The map, as a room opened from Path.
 class Atlas extends StatefulWidget {
   const Atlas({super.key, required this.view, this.onList});
@@ -107,8 +106,9 @@ class Atlas extends StatefulWidget {
   /// Everything the core currently says.
   final CoreView view;
 
-  /// Back to the list the Atlas opens on (ADR-0140). Null where the map stands
-  /// alone, and then the head offers no choice of view.
+  /// Back to the list the Atlas opens on (ADR-0140): what the head's arrow
+  /// does (ADR-0208). Null where the map stands alone, and then the arrow
+  /// leaves the room.
   final VoidCallback? onList;
 
   @override
@@ -863,30 +863,33 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
     final List<String> lenses = <String>[
       for (final Lens lens in Lens.values) lens.label,
     ];
-    final double trailing = onList == null
-        ? 0
-        : PaperChoice.rowWidth(context, <String>[
-            for (final (bool _, String word) in atlasViews) word,
-          ]);
-    final double lensRow = PaperChoice.heightFor(
+    final double trailing = PaperChoice.rowWidth(context, lenses);
+    // Beside the title the pills stand on one row; where they step under it
+    // at 200% they have the column's width, and may wrap.
+    final double beside = PaperChoice.heightFor(
+      context,
+      lenses,
+      double.infinity,
+    );
+    final double under = PaperChoice.heightFor(
       context,
       lenses,
       width - 2 * gutter,
     );
-    final double viewsRow = PaperChoice.heightFor(context, <String>[
-      for (final (bool _, String word) in atlasViews) word,
-    ], double.infinity);
+    final double lensRow =
+        RoomHead.fitsBeside(context, title: atlasTitle, trailingWidth: trailing)
+        ? beside
+        : under;
     // **The head is measured, not guessed** (ADR-0207): the room's own rule
-    // for when the choice of view steps under the title, at this reader's
-    // size, so the world is framed below the head on the first frame.
+    // for when the lenses step under the title, at this reader's size, so
+    // the world is framed below the head on the first frame.
     _chromeTop =
         top +
         RoomHead.heightFor(
           context,
           title: atlasTitle,
           trailingWidth: trailing,
-          trailingHeight: viewsRow,
-          belowHeight: lensRow,
+          trailingHeight: lensRow,
         );
     // The door at the foot and its margin. **The navbar is already in
     // `paddingOf(context).bottom`** where a shell draws one.
@@ -1048,7 +1051,7 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
             ),
 
             // **One head, the room's, on sharp glass** (ADR-0207): the back
-            // arrow, the name and the choice of view, then the two lenses.
+            // arrow - to the list (ADR-0208) - the name, and the two lenses.
             // Glass always, because the map is always under it. Over the
             // status bar's inset, solid ground (I-86) - nothing there inside
             // a room, which has taken the inset already.
@@ -1065,21 +1068,10 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                   ),
                   RoomHead(
                     title: atlasTitle,
-                    onBack: RoomScope.backOf(context),
+                    onBack: onList ?? RoomScope.backOf(context),
+                    backLabel: onList == null ? 'Back' : 'Back to the list',
                     under: true,
-                    trailing: onList == null
-                        ? null
-                        : PaperChoice<bool>(
-                            options: atlasViews,
-                            chosen: true,
-                            heard: 'Atlas view',
-                            onChoose: (bool map) {
-                              if (!map) onList();
-                            },
-                          ),
-                    trailingWidth: trailing,
-                    trailingHeight: viewsRow,
-                    below: PaperChoice<Lens>(
+                    trailing: PaperChoice<Lens>(
                       options: <(Lens, String)>[
                         for (final Lens lens in Lens.values) (lens, lens.label),
                       ],
@@ -1087,7 +1079,8 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
                       heard: 'Lens',
                       onChoose: _setLens,
                     ),
-                    belowHeight: lensRow,
+                    trailingWidth: trailing,
+                    trailingHeight: lensRow,
                   ),
                 ],
               ),

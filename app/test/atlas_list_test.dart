@@ -7,7 +7,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/territory.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
-import 'package:constellation/design/paper/kit.dart' show PaperField;
+import 'package:constellation/design/paper/kit.dart' show InkButton, PaperField;
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/atlas_list.dart';
 import 'package:constellation/shell/navbar.dart';
@@ -98,11 +98,9 @@ void main() {
     await tester.pump();
     expect(find.text('The Ganga'), findsOneWidget);
 
-    // The head's choice (ADR-0207): List is chosen, Map is a tap away.
-    expect(
-      tester.getSemantics(find.text('List')),
-      isSemantics(isSelected: true),
-    );
+    // The head's one ink button (ADR-0208): the map is a tap away, and the
+    // map's own arrow is the way back, so there is no List to choose here.
+    expect(find.text('List'), findsNothing);
     await tester.tap(find.text('Map'));
     expect(mapped, isTrue);
   });
@@ -156,7 +154,8 @@ void main() {
     WidgetTester tester,
   ) async {
     // ADR-0207: the head measured a pill as 44 high, and at 200% a pill is
-    // taller, so the search field began under List and Map.
+    // taller, so the search field began under List and Map. The same holds
+    // for the one Map button that replaced them (ADR-0208).
     await _pump(
       tester,
       AtlasList(view: _view(), onMap: () {}),
@@ -165,16 +164,12 @@ void main() {
     );
     // The pill, not its word: the word sits a dozen points inside it.
     final Rect map = tester.getRect(
-      find
-          .ancestor(
-            of: find.text('Map'),
-            matching: find.byType(AnimatedContainer),
-          )
-          .first,
+      find.ancestor(of: find.text('Map'), matching: find.byType(InkButton)),
     );
     final Rect title = tester.getRect(find.text('Atlas'));
     final Rect field = tester.getRect(find.byType(PaperField));
-    expect(map.top, greaterThanOrEqualTo(title.bottom - 1));
+    expect(title.overlaps(map), isFalse, reason: '$title vs $map');
+    expect(map.right, lessThanOrEqualTo(360), reason: 'cut at the edge');
     expect(
       field.top,
       greaterThanOrEqualTo(map.bottom),

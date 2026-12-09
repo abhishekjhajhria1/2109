@@ -331,6 +331,7 @@ class RoomHead extends StatelessWidget {
     required this.title,
     required this.onBack,
     this.under = false,
+    this.backLabel = 'Back',
     this.trailing,
     this.trailingWidth = 0,
     this.trailingHeight = _arrow,
@@ -342,7 +343,13 @@ class RoomHead extends StatelessWidget {
   final VoidCallback onBack;
   final bool under;
 
-  /// A control one pill high at the far end: the Atlas's List and Map.
+  /// What TalkBack says the arrow does: *Back*, or where it goes when that
+  /// is not out of the room - the Atlas's map goes back to its list
+  /// (ADR-0208).
+  final String backLabel;
+
+  /// A control one pill high at the far end: the Atlas's lenses on the map,
+  /// its Map button on the list.
   final Widget? trailing;
 
   /// How wide [trailing] stands at the reader's size
@@ -353,7 +360,9 @@ class RoomHead extends StatelessWidget {
   /// (`PaperChoice.heightFor`): a pill is 44 at 100% and taller at 200%.
   final double trailingHeight;
 
-  /// A row of its own under the title: the Atlas's two lenses.
+  /// A row of its own under the title. No room passes one since ADR-0208,
+  /// when the Atlas's lenses moved up beside its title; it stays for the
+  /// next room that has more than one control.
   final Widget? below;
 
   /// How tall [below] stands (`PaperChoice.heightFor`).
@@ -377,6 +386,15 @@ class RoomHead extends StatelessWidget {
     trailingHeight,
     belowHeight,
   ).height;
+
+  /// Whether a control [trailingWidth] wide stands beside the title at the
+  /// reader's size; when it does not, it has a row of its own the column's
+  /// width, and a choice of pills may wrap there.
+  static bool fitsBeside(
+    BuildContext context, {
+    required String title,
+    required double trailingWidth,
+  }) => _measure(context, title, trailingWidth, _arrow, 0).beside;
 
   /// Whether a trailing control fits beside the title, and the height of
   /// the whole head.
@@ -450,7 +468,7 @@ class RoomHead extends StatelessWidget {
           Semantics(
             container: true,
             button: true,
-            label: 'Back',
+            label: backLabel,
             excludeSemantics: true,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,

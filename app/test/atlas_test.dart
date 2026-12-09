@@ -676,56 +676,51 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'at 200% on the narrow phone the head\'s controls step below the title',
-    (WidgetTester tester) async {
-      // The defect found 22 Sep 2026: *Atlas* wrapped to three lines and the
-      // lens readout drew across the second. Since ADR-0207 the head is the
-      // room's, and its rule is the same call: the title keeps its line and
-      // the choice of view takes a row of its own, the lenses one more.
-      tester.view
-        ..physicalSize = const Size(360, 800)
-        ..devicePixelRatio = 1.0;
-      addTearDown(tester.view.reset);
+  testWidgets('at 200% on the narrow phone the lenses step below the title', (
+    WidgetTester tester,
+  ) async {
+    // The defect found 22 Sep 2026: *Atlas* wrapped to three lines and the
+    // lens readout drew across the second. Since ADR-0207 the head is the
+    // room's, and its rule is the same call: the title keeps its line and
+    // the lenses take a row of their own when they do not fit beside it.
+    tester.view
+      ..physicalSize = const Size(360, 800)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(
-        MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-          child: _mount(
-            Palette.light,
-            Atlas(view: _view(_territory()), onList: () {}),
-          ),
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+        child: _mount(
+          Palette.light,
+          Atlas(view: _view(_territory()), onList: () {}),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      final Rect title = tester.getRect(find.text('Atlas'));
-      final Rect list = tester.getRect(find.text('List'));
-      final Rect map = tester.getRect(find.text('Map'));
-      final Rect terrain = tester.getRect(find.text('Terrain'));
-      final Rect stars = tester.getRect(find.text('Stars'));
-      for (final Rect r in <Rect>[list, map, terrain, stars]) {
-        expect(
-          title.overlaps(r),
-          isFalse,
-          reason: 'a control is drawn across the title: $title vs $r',
-        );
-        expect(r.right, lessThanOrEqualTo(360), reason: 'cut at the edge: $r');
-      }
-      expect(list.top, greaterThanOrEqualTo(title.bottom - 1));
-      expect(terrain.top, greaterThanOrEqualTo(list.bottom));
-      expect(map.top, list.top, reason: 'List and Map share their row');
-      // And the word is one word, not three lines of it.
+    final Rect title = tester.getRect(find.text('Atlas'));
+    final Rect terrain = tester.getRect(find.text('Terrain'));
+    final Rect stars = tester.getRect(find.text('Stars'));
+    for (final Rect r in <Rect>[terrain, stars]) {
       expect(
-        title.height,
-        lessThan(PaperType.sheet.fontSize! * 2 * 2),
-        reason: '*Atlas* wrapped: ${title.height}',
+        title.overlaps(r),
+        isFalse,
+        reason: 'a lens is drawn across the title: $title vs $r',
       );
-      expect(tester.takeException(), isNull);
-    },
-  );
+      expect(r.right, lessThanOrEqualTo(360), reason: 'cut at the edge: $r');
+      expect(r.top, greaterThanOrEqualTo(title.bottom - 1));
+    }
+    // And the word is one word, not three lines of it.
+    expect(
+      title.height,
+      lessThan(PaperType.sheet.fontSize! * 2 * 2),
+      reason: '*Atlas* wrapped: ${title.height}',
+    );
+    expect(tester.takeException(), isNull);
+  });
 
-  testWidgets('at ordinary size the title and the choice share a line', (
+  testWidgets('at ordinary size the title and the lenses share a line', (
     WidgetTester tester,
   ) async {
     tester.view
@@ -739,20 +734,19 @@ void main() {
     await tester.pump();
 
     final Rect title = tester.getRect(find.text('Atlas'));
-    final Rect list = tester.getRect(find.text('List'));
+    final Rect terrain = tester.getRect(find.text('Terrain'));
     expect(
-      list.top,
+      terrain.top,
       lessThan(title.bottom),
-      reason: 'the choice left the title line',
+      reason: 'the lenses left the title line',
     );
-    // The title fills its `Expanded`, so its box ends where the choice
-    // begins.
-    expect(list.left, greaterThanOrEqualTo(title.right));
-    expect(
-      tester.getRect(find.text('Terrain')).top,
-      greaterThanOrEqualTo(title.bottom),
-      reason: 'the lenses have the row under the title',
-    );
+    // The title fills its `Expanded`, so its box ends where the lenses
+    // begin.
+    expect(terrain.left, greaterThanOrEqualTo(title.right));
+    // ADR-0208: the arrow is the way to the list, so the map's head holds
+    // no List and Map choice.
+    expect(find.text('List'), findsNothing);
+    expect(find.text('Map'), findsNothing);
   });
 
   testWidgets('in its room the Atlas has one head: one arrow, one name', (
@@ -783,20 +777,61 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    // The list first, then the map.
-    for (final String view in <String>['List', 'Map']) {
-      if (view == 'Map') {
-        await tester.tap(find.text('Map'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 40));
-      }
-      expect(find.bySemanticsLabel('Back'), findsOneWidget, reason: view);
-      expect(find.text('Atlas'), findsOneWidget, reason: view);
-      expect(
-        tester.getSemantics(find.text(view)),
-        isSemantics(isSelected: true),
-      );
-    }
+    // The list first, with its Map; then the map, whose arrow says where it
+    // goes.
+    expect(find.bySemanticsLabel('Back'), findsOneWidget);
+    expect(find.text('Atlas'), findsOneWidget);
+    await tester.tap(find.text('Map'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(find.byType(Atlas), findsOneWidget);
+    expect(find.bySemanticsLabel('Back to the list'), findsOneWidget);
+    expect(find.bySemanticsLabel('Back'), findsNothing);
+    expect(find.text('Atlas'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on the map the arrow goes back to the list, and so does back', (
+    WidgetTester tester,
+  ) async {
+    // The owner, 9 Dec 2026 (ADR-0208): *"Once map is opened a small back
+    // arrow next to atlas can to the work of getting back to list"*.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    bool Function()? back;
+    int left = 0;
+    await tester.pumpWidget(
+      _mount(
+        Palette.light,
+        RoomScope(
+          back: () => left++,
+          child: AtlasHome(view: _view(_territory())),
+        ),
+        claim: (bool Function() handler) => back = handler,
+      ),
+    );
+    await tester.pump();
+    expect(back, isNotNull, reason: 'the Atlas never heard system back');
+    expect(back!(), isFalse, reason: 'on the list back leaves the room');
+
+    await tester.tap(find.text('Map'));
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Back to the list'));
+    await tester.pump();
+    expect(find.byType(AtlasList), findsOneWidget, reason: 'the arrow');
+    expect(left, 0, reason: 'the arrow left the room instead');
+
+    await tester.tap(find.text('Map'));
+    await tester.pump();
+    expect(back!(), isTrue);
+    await tester.pump();
+    expect(find.byType(AtlasList), findsOneWidget, reason: 'system back');
+    expect(left, 0);
+
+    await tester.tap(find.bySemanticsLabel('Back'));
+    expect(left, 1, reason: 'the list\'s arrow leaves the room');
     expect(tester.takeException(), isNull);
   });
 
@@ -956,7 +991,11 @@ void _noNameCrossesALitPlace(TerrainPainter painter) {
 /// and *Open* opens a sheet through the shell. With a bigger
 /// syllabus (28 Sep 2026) the stars moved and one of those taps began landing
 /// there, which threw here and never could on a phone.
-Widget _mount(Palette palette, Widget screen) => Directionality(
+Widget _mount(
+  Palette palette,
+  Widget screen, {
+  void Function(bool Function() handler)? claim,
+}) => Directionality(
   textDirection: TextDirection.ltr,
   child: Chrome(
     palette: palette,
@@ -965,7 +1004,7 @@ Widget _mount(Palette palette, Widget screen) => Directionality(
         go: (Dest _) {},
         pushSheet: (WidgetBuilder _) {},
         dismissTop: () => false,
-        claimBack: (bool Function() _) {},
+        claimBack: claim ?? (bool Function() _) {},
         releaseBack: (bool Function() _) {},
         child: screen,
       ),
