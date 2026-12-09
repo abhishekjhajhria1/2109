@@ -1448,15 +1448,16 @@ clamp and for the same reason.
 and the lens looks broken.
 **See:** `_swing` in `app/lib/screens/atlas.dart`, ADR-0036.
 
-### `AppRow` takes a `fill` colour and exactly one caller passes it
-**Looks like:** an unused parameter that should be deleted.
-**Actually:** the Atlas toolbar is a glass group, and a row painting `surface`
-inside it fills the glass in with an opaque rectangle. The blur is still
-computed and is still costing a render pass; it just cannot be seen. That is the
-quietest way a glass surface stops being one.
-**If you change it:** the toolbar looks like a plain panel and nobody can say
-why the frame budget went up.
-**See:** `_Glass` in `app/lib/screens/atlas.dart`.
+### `AppRow` takes a `fill` colour and no caller passes it any more
+**Looks like:** an unused parameter that should be deleted - and since 9 Dec
+2026 it is.
+**Actually:** the Atlas's callout was a glass group, and a row painting
+`surface` inside it filled the glass in with an opaque rectangle; the blur was
+still computed and still cost a render pass, it just could not be seen.
+ADR-0207 made the callout a paper card of `PaperRow`s, so nothing passes
+`fill`. It goes with `AppRow` when the old look is deleted (M7). The lesson
+stays: a row inside glass must be transparent.
+**See:** ADR-0207; `app/lib/design/kit.dart` (`AppRow`).
 
 ### `brain_map_edges` takes no clock and every neighbour of it does
 **Looks like:** an oversight. Every other query on the boundary takes `now_ms`,
@@ -2325,7 +2326,8 @@ overlap - "a map that lets two names overlap has made both unreadable and looks
 like a rendering fault" - and it does exactly that, correctly, for every name it
 draws.
 
-**Actually:** the title, the lens switch and the two words at the foot are
+**Actually:** the title, the lens switch and the two words at the foot (since
+ADR-0207: the room's head and the door at the foot) are
 **widgets in the screen's `Stack`**, not entries in that list, so the painter
 never knew they were there and went on printing names underneath them. It became
 visible the moment the Curious panel became lettering (`_MapWord`, 20 Sep 2026):
@@ -2346,7 +2348,9 @@ construction, and this class of fault looks like a rendering bug rather than a
 layout one.
 
 **See:** `app/lib/design/lenses.dart` (`_paintLabels`),
-`app/lib/screens/atlas.dart` (`_Ways`, `_MapWord`).
+`app/lib/screens/atlas.dart` (`_chromeTop`, `_chromeBottom`: since ADR-0207
+the room's head, measured by `RoomHead.heightFor`, and the *How things work*
+capsule, `_Foot.heightFor`).
 
 ### A card graded in the popup counted for nothing, for as long as the popup had review
 **Looks like:** grading works. The card goes away, the next one comes, the

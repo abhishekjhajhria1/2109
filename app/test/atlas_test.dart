@@ -32,10 +32,13 @@ import 'package:constellation/design/cartography.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/lenses.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/design/type.dart';
+import 'package:constellation/design/paper/type.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/screens/atlas_list.dart';
+import 'package:constellation/screens/curious.dart' show curiousTitle;
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
+import 'package:constellation/shell/room.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -418,28 +421,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 40));
 
     expect(find.text('Atlas'), findsOneWidget);
-    // The switch names both lenses, the one in front in ink (ADR-0058), and
-    // says in words which one is showing.
-    expect(find.textContaining('Terrain'), findsOneWidget);
-    expect(find.textContaining('Stars'), findsOneWidget);
+    // The two lenses are a choice of two pills (ADR-0207), the one in front
+    // filled - and said to a screen reader as chosen, not only drawn so.
+    expect(find.text('Terrain'), findsOneWidget);
+    expect(find.text('Stars'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Showing terrain. Switch to stars'),
-      findsOneWidget,
+      tester.getSemantics(find.text('Terrain')),
+      isSemantics(isSelected: true),
+    );
+    expect(
+      tester.getSemantics(find.text('Stars')),
+      isSemantics(isSelected: false),
     );
 
-    // Resting state: the two doors out of the map, and they are **lettering
-    // rather than a panel**. The callout's glass is anchored to a star by a
-    // leader line, and with nothing selected there is no star - so a panel
-    // there was a tray at the bottom of the screen above a navbar that is also
-    // a tray. On a map, chrome is type, which is what the lens switch above
-    // already is.
-    expect(find.text('Curious'), findsOneWidget);
-    expect(find.text('What no syllabus claims'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Curious. What no syllabus claims'),
-      findsOneWidget,
-      reason: 'the reader of a screen reader gets the sentence, not the caps',
-    );
+    // Resting state: one door out of the map, named as the room it opens is
+    // named (ADR-0207) - not a panel, since nothing is selected and a panel
+    // is anchored to a star.
+    expect(find.text(curiousTitle), findsOneWidget);
+    expect(find.bySemanticsLabel(curiousTitle), findsOneWidget);
 
     // A tap in the middle lands on or near a place, because the world is framed
     // to fit and the middle of the world is dense. Whatever it hits, the screen
@@ -553,15 +552,14 @@ void main() {
       for (double x = 30; x < 390 && !found; x += 18) {
         await tester.tapAt(Offset(x, y));
         await tester.pump(const Duration(milliseconds: 600));
-        found = find.text('Everything about this').evaluate().isNotEmpty;
+        found = find.text('Open').evaluate().isNotEmpty;
       }
     }
     expect(found, isTrue, reason: 'no star anywhere on the map was tappable');
 
-    // The panel's foot is the last row's foot: 12 points above the bar.
-    final double foot = tester
-        .getBottomLeft(find.text('Everything about this'))
-        .dy;
+    // The panel's foot is its Open button's, inside the card's own padding,
+    // and the card sits 12 points above the bar.
+    final double foot = tester.getBottomLeft(find.text('Open')).dy;
     final double gap = (915 - bar) - foot;
     expect(
       gap,
@@ -575,8 +573,8 @@ void main() {
     // of the outgoing panel in the next.
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Everything about this'), findsNothing);
-    expect(find.text('Curious'), findsOneWidget, reason: 'the map is back');
+    expect(find.text('Open'), findsNothing);
+    expect(find.text(curiousTitle), findsOneWidget, reason: 'the map is back');
   });
 
   testWidgets('a star opens a callout, and the callout is a way in', (
@@ -605,7 +603,7 @@ void main() {
       for (double x = 30; x < 390 && !found; x += 18) {
         await tester.tapAt(Offset(x, y));
         await tester.pump(const Duration(milliseconds: 600));
-        found = find.text('Everything about this').evaluate().isNotEmpty;
+        found = find.text('Open').evaluate().isNotEmpty;
       }
     }
     expect(found, isTrue, reason: 'no star anywhere on the map was tappable');
@@ -620,13 +618,13 @@ void main() {
     // change to that concept and a way back has to appear.
     // A star with no neighbours at all is a legitimate concept and a useless
     // one to test against, so hunt on until one with a way out is found.
-    Finder headings = find.text('STANDS ON');
+    Finder headings = find.text('Stands on');
     if (headings.evaluate().isEmpty) headings = find.text('Opens up');
     for (double y = 140; headings.evaluate().isEmpty && y < 640; y += 14) {
       for (double x = 30; headings.evaluate().isEmpty && x < 390; x += 14) {
         await tester.tapAt(Offset(x, y));
         await tester.pump(const Duration(milliseconds: 600));
-        headings = find.text('STANDS ON');
+        headings = find.text('Stands on');
         if (headings.evaluate().isEmpty) headings = find.text('Opens up');
       }
     }
@@ -652,7 +650,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Back'), findsNothing, reason: 'the trail is empty again');
-    expect(find.text('Everything about this'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -679,11 +677,12 @@ void main() {
   });
 
   testWidgets(
-    'at 200% on the narrow phone the lens switch steps below the title',
+    'at 200% on the narrow phone the head\'s controls step below the title',
     (WidgetTester tester) async {
-      // The defect found 22 Sep 2026 and left as a design call: *Atlas* wrapped
-      // to three lines and TERRAIN · STARS drew across the second. The call is
-      // that the title keeps its size and the switch takes its own line.
+      // The defect found 22 Sep 2026: *Atlas* wrapped to three lines and the
+      // lens readout drew across the second. Since ADR-0207 the head is the
+      // room's, and its rule is the same call: the title keeps its line and
+      // the choice of view takes a row of its own, the lenses one more.
       tester.view
         ..physicalSize = const Size(360, 800)
         ..devicePixelRatio = 1.0;
@@ -692,34 +691,41 @@ void main() {
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-          child: _mount(Palette.light, Atlas(view: _view(_territory()))),
+          child: _mount(
+            Palette.light,
+            Atlas(view: _view(_territory()), onList: () {}),
+          ),
         ),
       );
       await tester.pump();
 
       final Rect title = tester.getRect(find.text('Atlas'));
-      final Rect lenses = tester.getRect(
-        find.bySemanticsLabel('Showing terrain. Switch to stars'),
-      );
-      expect(
-        title.overlaps(lenses),
-        isFalse,
-        reason: 'the switch is drawn across the title: $title vs $lenses',
-      );
-      expect(lenses.top, greaterThanOrEqualTo(title.bottom - 1));
-      // And the word is one word again, not three lines of it.
+      final Rect list = tester.getRect(find.text('List'));
+      final Rect map = tester.getRect(find.text('Map'));
+      final Rect terrain = tester.getRect(find.text('Terrain'));
+      final Rect stars = tester.getRect(find.text('Stars'));
+      for (final Rect r in <Rect>[list, map, terrain, stars]) {
+        expect(
+          title.overlaps(r),
+          isFalse,
+          reason: 'a control is drawn across the title: $title vs $r',
+        );
+        expect(r.right, lessThanOrEqualTo(360), reason: 'cut at the edge: $r');
+      }
+      expect(list.top, greaterThanOrEqualTo(title.bottom - 1));
+      expect(terrain.top, greaterThanOrEqualTo(list.bottom));
+      expect(map.top, list.top, reason: 'List and Map share their row');
+      // And the word is one word, not three lines of it.
       expect(
         title.height,
-        lessThan(
-          Typo.hero(tester.element(find.text('Atlas'))).fontSize! * 2 * 2,
-        ),
+        lessThan(PaperType.sheet.fontSize! * 2 * 2),
         reason: '*Atlas* wrapped: ${title.height}',
       );
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('at ordinary size the title and the switch still share a line', (
+  testWidgets('at ordinary size the title and the choice share a line', (
     WidgetTester tester,
   ) async {
     tester.view
@@ -728,22 +734,170 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
-      _mount(Palette.light, Atlas(view: _view(_territory()))),
+      _mount(Palette.light, Atlas(view: _view(_territory()), onList: () {})),
     );
     await tester.pump();
 
     final Rect title = tester.getRect(find.text('Atlas'));
-    final Rect lenses = tester.getRect(
-      find.bySemanticsLabel('Showing terrain. Switch to stars'),
+    final Rect list = tester.getRect(find.text('List'));
+    expect(
+      list.top,
+      lessThan(title.bottom),
+      reason: 'the choice left the title line',
+    );
+    // The title fills its `Expanded`, so its box ends where the choice
+    // begins.
+    expect(list.left, greaterThanOrEqualTo(title.right));
+    expect(
+      tester.getRect(find.text('Terrain')).top,
+      greaterThanOrEqualTo(title.bottom),
+      reason: 'the lenses have the row under the title',
+    );
+  });
+
+  testWidgets('in its room the Atlas has one head: one arrow, one name', (
+    WidgetTester tester,
+  ) async {
+    // The owner's screenshot, 9 Dec 2026: the room's arrow, and under it a
+    // second, display-size *Atlas* of the screen's own over a fade.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(412, 915),
+          padding: EdgeInsets.only(top: 40),
+          viewPadding: EdgeInsets.only(top: 40),
+        ),
+        child: _mount(
+          Palette.light,
+          Room(
+            title: 'Atlas',
+            fill: true,
+            child: AtlasHome(view: _view(_territory())),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+
+    // The list first, then the map.
+    for (final String view in <String>['List', 'Map']) {
+      if (view == 'Map') {
+        await tester.tap(find.text('Map'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      expect(find.bySemanticsLabel('Back'), findsOneWidget, reason: view);
+      expect(find.text('Atlas'), findsOneWidget, reason: view);
+      expect(
+        tester.getSemantics(find.text(view)),
+        isSemantics(isSelected: true),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the map is clipped, and nothing of it is under the clock', (
+    WidgetTester tester,
+  ) async {
+    // I-86 and ADR-0207: the painter is given an infinite size, and with
+    // nothing clipping it the map drew over the status bar and the head.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    const double clock = 40;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(412, 915),
+          padding: EdgeInsets.only(top: clock),
+          viewPadding: EdgeInsets.only(top: clock),
+        ),
+        child: _mount(
+          Palette.dark,
+          Room(
+            title: 'Atlas',
+            fill: true,
+            child: Atlas(view: _view(_territory())),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+
+    final Finder canvas = find.byWidgetPredicate(
+      (Widget w) => w is CustomPaint && w.painter is TerrainPainter,
+    );
+    expect(canvas, findsOneWidget);
+    expect(
+      find.ancestor(of: canvas, matching: find.byType(ClipRect)),
+      findsWidgets,
+      reason: 'nothing clips the map',
     );
     expect(
-      lenses.top,
-      lessThan(title.bottom),
-      reason: 'the switch left the title line',
+      tester.getRect(canvas).top,
+      greaterThanOrEqualTo(clock),
+      reason: 'the map starts under the clock',
     );
-    // The title fills its `Expanded`, so its box ends exactly where the switch
-    // begins.
-    expect(lenses.left, greaterThanOrEqualTo(title.right));
+  });
+
+  testWidgets('a long road is left off at rest and drawn when traced', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0207, after ADR-0091: drawn faint, the roads between far districts
+    // were the scribble across the owner's screenshot.
+    tester.view
+      ..physicalSize = const Size(412, 915)
+      ..devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final Territory t = _territory();
+    await tester.pumpWidget(_mount(Palette.light, Atlas(view: _view(t))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+
+    TerrainPainter painter() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((CustomPaint c) => c.painter)
+        .whereType<TerrainPainter>()
+        .first;
+    final Chart chart = painter().chart;
+    Link? far;
+    for (final Link l in t.links) {
+      if (l.kind != LinkKind.requires) continue;
+      final Offset a = Offset(chart.x[l.from], chart.y[l.from]);
+      final Offset b = Offset(chart.x[l.to], chart.y[l.to]);
+      if ((a - b).distance > farRoad) {
+        far = l;
+        break;
+      }
+    }
+    expect(far, isNotNull, reason: 'the world has no long road to test');
+
+    final ValueNotifier<MapCamera> camera =
+        painter().camera as ValueNotifier<MapCamera>;
+    final Offset from = Offset(chart.x[far!.from], chart.y[far.from]);
+    final Offset to = Offset(chart.x[far.to], chart.y[far.to]);
+    camera.value = camera.value.copyWith(
+      origin: Offset.lerp(from, to, 0.5),
+      zoom: 1,
+    );
+    await tester.pump();
+    expect(painter().drewFar, isFalse, reason: 'a long road drawn at rest');
+
+    // Trace it: bring one end to the middle and tap it.
+    camera.value = camera.value.copyWith(origin: from, zoom: 1);
+    await tester.pump();
+    final ({int place, Offset at, double r}) spot = painter().placed.firstWhere(
+      (({int place, Offset at, double r}) p) => p.place == far!.from,
+    );
+    await tester.tapAt(spot.at);
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(painter().drewFar, isTrue, reason: 'the traced road is not drawn');
   });
 
   testWidgets('switching to the stars keeps drawing', (
@@ -758,14 +912,14 @@ void main() {
       _mount(Palette.dark, Atlas(view: _view(_territory()))),
     );
     await tester.pump();
-    await tester.tap(find.textContaining('Stars'));
+    await tester.tap(find.text('Stars'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
 
     expect(
-      find.bySemanticsLabel('Showing stars. Switch to terrain'),
-      findsOneWidget,
-      reason: 'the switch flipped',
+      tester.getSemantics(find.text('Stars')),
+      isSemantics(isSelected: true),
+      reason: 'the choice moved',
     );
     expect(tester.takeException(), isNull);
 
@@ -799,7 +953,7 @@ void _noNameCrossesALitPlace(TerrainPainter painter) {
 
 /// The Atlas under a shell that does nothing, because it is always under one:
 /// a hunt that taps its way across the map lands on the callout's buttons too,
-/// and *Everything about this* opens a sheet through the shell. With a bigger
+/// and *Open* opens a sheet through the shell. With a bigger
 /// syllabus (28 Sep 2026) the stars moved and one of those taps began landing
 /// there, which threw here and never could on a phone.
 Widget _mount(Palette palette, Widget screen) => Directionality(

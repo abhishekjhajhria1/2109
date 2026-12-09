@@ -39,6 +39,7 @@ import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
 import 'package:constellation/screens/begin.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/screens/atlas_list.dart';
 import 'package:constellation/core/asking.dart' show Reading;
 import 'package:constellation/screens/chat.dart';
 import 'package:constellation/screens/curious.dart' show CuriousDest;
@@ -78,6 +79,7 @@ import 'package:constellation/design/paper/sheets.dart' show showFormSheet;
 import 'package:constellation/sheets/work_hours.dart' show showWorkHours;
 import 'package:constellation/core/life.dart'
     show AskLine, LifeView, WorkHours, WorkSlot;
+import 'package:constellation/design/paper/tile.dart' show PaperBlock;
 import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/shell/bar.dart' show AskFace;
 import 'package:constellation/shell/grow.dart';
@@ -771,7 +773,7 @@ void main() {
     );
 
     final Map<String, Widget> screens = <String, Widget>{
-      'atlas': Atlas(view: view),
+      'atlas': _atlasRoom(Atlas(view: view, onList: () {})),
       'you': You(view: view),
     };
 
@@ -802,10 +804,10 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'stars',
-        child: SettingsHost(child: Atlas(view: view)),
+        child: _atlasRoom(Atlas(view: view, onList: () {})),
         drive: (WidgetTester t) async {
-          // The switch names both lenses now (ADR-0058); tap the one behind.
-          await t.tap(find.textContaining('Stars'));
+          // The lenses are a choice of two pills (ADR-0207); tap the other.
+          await t.tap(find.text('Stars'));
           await t.pump(const Duration(milliseconds: 120));
         },
       );
@@ -821,9 +823,11 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'callout',
-        child: SettingsHost(child: Atlas(view: view)),
+        child: _atlasRoom(Atlas(view: view, onList: () {})),
         drive: (WidgetTester t) async {
-          for (double y = 150; y < 620; y += 16) {
+          // Below the head (ADR-0207): a tap on its lenses would turn the
+          // map to the stars mid-hunt.
+          for (double y = 240; y < 620; y += 16) {
             for (double x = 40; x < 380; x += 16) {
               await t.tapAt(Offset(x, y));
               await t.pump(const Duration(milliseconds: 500));
@@ -849,8 +853,43 @@ void main() {
       dark: true,
       scale: 2.0,
       name: 'atlas',
-      child: SettingsHost(child: Atlas(view: view)),
+      child: _atlasRoom(Atlas(view: view, onList: () {})),
     );
+
+    // **The list the Atlas opens on** (ADR-0140), in its room (ADR-0207):
+    // the head with List chosen, the search, and each district a block.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'atlas-list',
+        child: _atlasRoom(AtlasList(view: view, onMap: () {})),
+      );
+    }
+    // **Scrolled, with a district open**: the head turns to sharp glass
+    // once the list is under it (ADR-0206), and the block shows its rows.
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'atlas-list-scrolled',
+        child: _atlasRoom(AtlasList(view: view, onMap: () {})),
+        drive: (WidgetTester t) async {
+          await t.tap(find.byType(PaperBlock).first);
+          await t.pumpAndSettle();
+          await t.drag(find.byType(CustomScrollView), const Offset(0, -260));
+        },
+      );
+    }
 
     // **You, on the small phone at 200%.** Every one of the six design faults
     // found on 31 Aug 2026 was invisible at 100% on a 412pt frame and obvious
@@ -1411,7 +1450,15 @@ void main() {
         name: 'frosted-path',
         child: SettingsHost(
           initial: frosted,
-          child: PathScreen(view: view, onOpenAtlas: () {}, onReview: () {}),
+          child: PathScreen(
+            view: _weekView(
+              weekIn,
+              nodes: view.nodes,
+              territory: _shippedWorld(),
+            ),
+            onOpenAtlas: () {},
+            onReview: () {},
+          ),
         ),
       );
       await _shoot(
@@ -1420,7 +1467,10 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'frosted-you',
-        child: SettingsHost(initial: frosted, child: You(view: view)),
+        child: SettingsHost(
+          initial: frosted,
+          child: You(view: view),
+        ),
       );
       late BuildContext inner;
       await _shoot(
@@ -1441,8 +1491,10 @@ void main() {
         ),
         drive: (WidgetTester t) async {
           ShellScope.of(inner).pushSheet(
-            (BuildContext c) =>
-                Room(title: 'Settings', child: SettingsIndex(view: view)),
+            (BuildContext c) => Room(
+              title: 'Settings',
+              child: SettingsIndex(view: view),
+            ),
           );
           await t.pumpAndSettle();
         },
@@ -1485,8 +1537,13 @@ void main() {
     // are placed on a curve and their labels take whatever is left; at 200% on
     // a 360pt phone a two-line title has to fit a box that the swing already
     // narrowed. That is exactly the interaction a single shot at one size
-    // cannot see.
-    final CoreView view = _weekView(weekIn, nodes: _fullSky(_weekView(weekIn)));
+    // cannot see. With the shipped world, so the Atlas's door draws the
+    // reader's own map (ADR-0207).
+    final CoreView view = _weekView(
+      weekIn,
+      nodes: _fullSky(_weekView(weekIn)),
+      territory: _shippedWorld(),
+    );
 
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
@@ -2765,6 +2822,21 @@ Future<void> _shoot(
     matchesGoldenFile('golden/$name-${phone.name}-$tint-$pct.png'),
   );
 }
+
+/// The Atlas as the app draws it since ADR-0207: in its room, under the
+/// room's solid status inset, with the room's head. Never standing on its
+/// own - that is how a second head over the map went unseen by the camera
+/// until the owner sent a picture of it.
+Widget _atlasRoom(Widget body) => SettingsHost(
+  child: ShellScope(
+    go: (Dest _) {},
+    pushSheet: (WidgetBuilder _) {},
+    dismissTop: () => false,
+    claimBack: (bool Function() _) {},
+    releaseBack: (bool Function() _) {},
+    child: Room(title: 'Atlas', fill: true, child: body),
+  ),
+);
 
 Map<String, dynamic> _fixture(String file) =>
     jsonDecode(File('test/fixtures/$file').readAsStringSync())

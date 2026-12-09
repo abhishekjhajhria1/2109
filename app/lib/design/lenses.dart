@@ -53,6 +53,7 @@ import '../core/territory.dart';
 import 'cartography.dart';
 import 'kit.dart';
 import 'metrics.dart';
+import 'skin.dart';
 import 'tokens.dart';
 
 /// Where the reader is standing.
@@ -195,6 +196,29 @@ class LensData {
     required this.labels,
     this.mine = const <int>[],
   });
+
+  /// The same, in the palette the painters draw in for this theme - read
+  /// here, so the Atlas, drawn in the paper's look, never reads the old one
+  /// itself (ADR-0207). The painters keep it until the old look is deleted.
+  factory LensData.of(
+    BuildContext context, {
+    required Territory territory,
+    required Uint8List heat,
+    required Float32List recall,
+    required Uint8List tie,
+    required int? selected,
+    required LabelCache labels,
+    List<int> mine = const <int>[],
+  }) => LensData(
+    territory: territory,
+    heat: heat,
+    recall: recall,
+    tie: tie,
+    selected: selected,
+    palette: Skin.of(context),
+    labels: labels,
+    mine: mine,
+  );
 
   /// The world.
   final Territory territory;
@@ -362,6 +386,10 @@ class TerrainPainter extends CustomPainter {
   /// photographs one.
   final List<({int key, Rect box})> named = <({int key, Rect box})>[];
 
+  /// Whether the last paint drew a road longer than [farRoad]. Read by
+  /// tests: at rest none is drawn, and a traced one is (ADR-0207).
+  bool drewFar = false;
+
   final Paint _fill = Paint()..isAntiAlias = true;
   final Paint _road = Paint()
     ..isAntiAlias = true
@@ -412,6 +440,7 @@ class TerrainPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     placed.clear();
     named.clear();
+    drewFar = false;
     if (size.isEmpty || data.territory.isEmpty) return;
 
     final Territory t = data.territory;
@@ -590,7 +619,6 @@ class TerrainPainter extends CustomPainter {
     // Traced roads are drawn in a second pass so they sit over everything
     // else — a highlight under the thing it is highlighting is not a highlight.
     final Path plain = Path();
-    final Path far = Path();
     final Path traced = Path();
 
     for (final Link l in t.links) {
@@ -603,14 +631,14 @@ class TerrainPainter extends CustomPainter {
       final Offset sb = to(b.dx, b.dy);
       // **A long road is not a more important road** (ADR-0091). The eye reads
       // a line across the whole map as the loudest thing on it, and a link to
-      // a district three regions away is no more important than one next door
-      // - so beyond [farRoad] it is drawn faint, and in full when traced.
+      // a district three regions away is no more important than one next door.
+      // Since ADR-0207 one beyond [farRoad] is not drawn at rest at all - drawn
+      // faint, they were the scribble across the owner's screenshot - and it
+      // is drawn in full when a tap traces it.
       final bool distant = (a - b).distance > farRoad;
-      (lit
-            ? traced
-            : distant
-            ? far
-            : plain)
+      if (distant && !lit) continue;
+      if (distant) drewFar = true;
+      (lit ? traced : plain)
         ..moveTo(sa.dx, sa.dy)
         ..lineTo(sb.dx, sb.dy);
     }
@@ -630,8 +658,6 @@ class TerrainPainter extends CustomPainter {
     final double near = (tracing ? 0.12 : (p.isDark ? 0.22 : 0.30)) * presence;
     _road.color = p.inkFaint.withValues(alpha: near);
     if (presence > 0) canvas.drawPath(plain, _road);
-    _road.color = p.inkFaint.withValues(alpha: near * 0.35);
-    if (presence > 0) canvas.drawPath(far, _road);
 
     if (tracing) {
       _road
@@ -1365,4 +1391,27 @@ class MiniaturePainter extends CustomPainter {
       !identical(old.territory, territory) ||
       !identical(old.nodes, nodes) ||
       old.palette != palette;
+}
+
+/// The reader's own map at the size of a tile - the contours and the lit
+/// places, still - for Path's door to the Atlas (ADR-0207). Read here, so
+/// Path never reads the old palette; no ticker and its own layer, so it
+/// costs one paint.
+class MapMiniature extends StatelessWidget {
+  const MapMiniature({super.key, required this.territory, required this.nodes});
+
+  final Territory territory;
+  final List<MapNode> nodes;
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(
+      size: Size.infinite,
+      painter: MiniaturePainter(
+        territory: territory,
+        nodes: nodes,
+        palette: Skin.of(context),
+      ),
+    ),
+  );
 }

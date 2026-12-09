@@ -57,8 +57,9 @@ import '../core/view.dart';
 import '../design/instrument.dart';
 import '../design/kit.dart'
     show bottomRoom, drawScale, heatToken, temperatureColour;
+import '../design/lenses.dart' show MapMiniature;
 import '../design/metrics.dart';
-import '../design/paper/glass.dart' show paperFrosted;
+import '../design/paper/glass.dart' show TileBand, TileFace, paperFrosted;
 import '../design/paper/kit.dart';
 import '../design/paper/tile.dart';
 import '../design/paper/tokens.dart';
@@ -184,7 +185,7 @@ class _PathScreenState extends State<PathScreen> {
               padding: EdgeInsets.only(
                 top: roadmap.total > 0 ? PaperSpace.s2 : PaperSpace.s5,
               ),
-              child: _AtlasDoor(onTap: widget.onOpenAtlas!),
+              child: _AtlasDoor(view: view, onTap: widget.onOpenAtlas!),
             ),
           // Practice towards a skill (ADR-0153): beside the syllabus, since
           // the hours are a path too.
@@ -1067,22 +1068,101 @@ final TextStyle _title = PaperType.body.copyWith(
 );
 
 /// The way to the Atlas (ADR-0150): every concept as a map, which is how far
-/// along the reader is drawn as a place rather than a route. A row, not a
-/// tab, since 5 Nov 2026: Ask has the Atlas's place in the bar.
+/// along the reader is drawn as a place rather than a route. Not a tab since
+/// 5 Nov 2026: Ask has the Atlas's place in the bar.
+///
+/// **A tile holding the reader's own map, still, since ADR-0207.** It was a
+/// plain row, and the owner could not see it: *"make atlas more viable ...
+/// its not clearly visible and cool"* (9 Dec 2026). Now it is the picture of
+/// where they have been, then the name, the line and an ink Open, on the
+/// tile face every tile has. No count: the whole map's number beside the
+/// path's own *41 concepts* would be two numbers for one word.
 class _AtlasDoor extends StatelessWidget {
-  const _AtlasDoor({required this.onTap});
+  const _AtlasDoor({required this.view, required this.onTap});
 
+  final CoreView view;
   final VoidCallback onTap;
 
+  /// How tall the picture stands. A picture, so it does not grow with the
+  /// reader's text size; the words under it do.
+  static const double _picture = 132;
+
   @override
-  Widget build(BuildContext context) => PaperRow(
-    title: 'Open the Atlas',
-    sub: 'Every concept as a map',
-    chevron: true,
-    rule: false,
-    label: 'Open the Atlas: every concept as a map',
-    onTap: (_) => onTap(),
-  );
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    // **No picture without a world to draw** - before the content has
+    // loaded there is nothing to show, and an empty frame reads as broken.
+    final bool picture = !view.territory.isEmpty;
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Open the Atlas: every concept as a map',
+      excludeSemantics: true,
+      child: PaperPress(
+        squish: true,
+        button: false,
+        onTap: onTap,
+        child: TileBand(
+          child: TileFace(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                if (picture)
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(PaperRadius.tile),
+                    ),
+                    child: SizedBox(
+                      height: _picture,
+                      child: MapMiniature(
+                        territory: view.territory,
+                        nodes: view.nodes,
+                      ),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(PaperSpace.tilePad),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'Atlas',
+                              maxLines: 1,
+                              style: PaperType.body.copyWith(
+                                color: p.ink,
+                                fontSize: PaperSize.figureWords,
+                                height: 1.25,
+                                fontWeight: FontWeight.w600,
+                                fontVariations: const <FontVariation>[
+                                  FontVariation('wght', 600),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Every concept as a map',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: PaperType.small.copyWith(color: p.inkSoft),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: PaperSpace.s3),
+                      InkButton(label: 'Open', onTap: onTap),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// From where you are to where you're going (ADR-0159): the line from what

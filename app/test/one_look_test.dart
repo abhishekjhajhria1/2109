@@ -35,8 +35,6 @@ const Set<String> _legacy = <String>{
   'lib/design/sky.dart',
   'lib/design/tokens.dart',
   'lib/main.dart',
-  'lib/screens/atlas.dart',
-  'lib/screens/atlas_list.dart',
   'lib/screens/begin.dart',
   'lib/screens/chat.dart',
   'lib/screens/day_tiles.dart',
@@ -109,8 +107,8 @@ void main() {
     );
   });
 
-  test('Today, Path, You, Settings, Review and Curious are in the paper '
-      'look', () {
+  test('Today, Path, You, Settings, Review, Curious and the Atlas are in '
+      'the paper look', () {
     final Map<String, List<String>> old = _oldLook();
     for (final String path in <String>[
       'lib/screens/your_day.dart',
@@ -122,6 +120,10 @@ void main() {
       'lib/shell/room.dart',
       'lib/screens/review.dart',
       'lib/screens/curious.dart',
+      // The Atlas, since ADR-0207; its painters still read the old palette
+      // in `design/lenses.dart` until the old look is deleted.
+      'lib/screens/atlas.dart',
+      'lib/screens/atlas_list.dart',
     ]) {
       expect(old[path], isNull, reason: '$path: ${old[path]}');
     }

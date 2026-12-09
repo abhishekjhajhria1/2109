@@ -1392,6 +1392,63 @@ class PaperChoice<T> extends StatelessWidget {
 
   static const double _pad = 18;
 
+  /// How wide [words] stand side by side at the reader's size: what a
+  /// room's head measures to know whether a choice fits beside its title.
+  static double rowWidth(BuildContext context, List<String> words) {
+    double width = 0;
+    for (final String word in words) {
+      width += _pill(context, word).width;
+    }
+    return width + PaperSpace.s2 * (words.length - 1).clamp(0, words.length);
+  }
+
+  /// How tall the pills for [words] stand in [maxWidth] at the reader's
+  /// size, laid out as [build] lays them: one row while they fit, more rows
+  /// where they wrap, one pill to a row where a word alone does not fit.
+  static double heightFor(
+    BuildContext context,
+    List<String> words,
+    double maxWidth,
+  ) {
+    final List<Size> pills = <Size>[
+      for (final String word in words) _pill(context, word),
+    ];
+    if (pills.any((Size s) => s.width > maxWidth)) {
+      return pills.fold(0, (double sum, Size s) => sum + s.height);
+    }
+    double height = 0;
+    double row = 0;
+    double x = 0;
+    for (final Size s in pills) {
+      if (x > 0 && x + PaperSpace.s2 + s.width > maxWidth) {
+        height += row;
+        row = 0;
+        x = 0;
+      }
+      x += (x > 0 ? PaperSpace.s2 : 0) + s.width;
+      if (s.height > row) row = s.height;
+    }
+    return height + row;
+  }
+
+  /// One pill's size at the reader's size: the word, the padding either
+  /// side, the border, and 40 high or the word's own height, with 2 above
+  /// and below.
+  static Size _pill(BuildContext context, String word) {
+    final TextPainter measure = TextPainter(
+      text: TextSpan(text: word, style: _style(Paper.of(context), false)),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final Size size = Size(
+      measure.width + _pad * 2 + 3,
+      (measure.height + 18 + 3 > 40 ? measure.height + 18 + 3 : 40) + 4,
+    );
+    measure.dispose();
+    return size;
+  }
+
   static TextStyle _style(Paper p, bool chosen) => PaperType.control.copyWith(
     color: chosen ? p.onInk : p.ink,
     fontWeight: FontWeight.w600,

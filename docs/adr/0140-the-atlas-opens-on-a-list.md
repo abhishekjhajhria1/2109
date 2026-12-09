@@ -1,6 +1,6 @@
 # ADR-0140: The Atlas opens on a list, with a search the core answers
 
-- **Status:** Accepted - 25 Oct 2026
+- **Status:** Accepted - 25 Oct 2026. The *List* and *Map* links superseded by ADR-0207 (9 Dec 2026): a choice of two pills in the room's head
 - **Date:** 2026-10-25
 - **Deciders:** the owner, with Claude. The owner's words:
   - 20 Oct 2026: *"the atlas section is hard to scroll and dive through the

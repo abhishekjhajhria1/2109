@@ -76,12 +76,17 @@ enum GlassEdge { top, bottom }
 /// what passes under it, a hairline rim on [edge] and a line of light inside
 /// the rim. [shown] fades it in and out - a room's head is clear at rest and
 /// becomes glass as its page scrolls under it.
+///
+/// With a [radius] it is a floating capsule rather than a band - the
+/// Atlas's door at its foot (ADR-0207): rimmed all round, the light along
+/// its top between the corners, as a frosted tile's is.
 class PaperGlass extends StatelessWidget {
   const PaperGlass({
     super.key,
     required this.child,
     this.edge = GlassEdge.top,
     this.shown = 1,
+    this.radius = 0,
   });
 
   final Widget child;
@@ -90,43 +95,54 @@ class PaperGlass extends StatelessWidget {
   /// 0 is no pane at all; 1 is the whole pane.
   final double shown;
 
+  /// Rounded and rimmed all round when above 0.
+  final double radius;
+
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
     final double t = shown.clamp(0, 1);
     if (t == 0) return child;
+    final bool round = radius > 0;
+    final BorderRadius? corners = round ? BorderRadius.circular(radius) : null;
     BorderSide side(Color c) => BorderSide(color: c);
-    Border rim(Color c) =>
-        edge == GlassEdge.top ? Border(top: side(c)) : Border(bottom: side(c));
+    Border rim(Color c) => round
+        ? Border.all(color: c)
+        : edge == GlassEdge.top
+        ? Border(top: side(c))
+        : Border(bottom: side(c));
     if (!glassAllowed(context)) {
       // Solid, with an edge that is a rule rather than a hairline.
       return DecoratedBox(
         decoration: BoxDecoration(
           color: p.ground.withValues(alpha: t),
+          borderRadius: corners,
           border: rim(p.rule.withValues(alpha: t)),
         ),
         child: child,
       );
     }
-    return RepaintBoundary(
-      child: ClipRect(
-        child: BackdropFilter(
-          filter: _glass(20 * t, 1 + 0.5 * t),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: p.ground.withValues(alpha: 0.72 * t),
-              border: rim(p.hairline.withValues(alpha: t)),
-            ),
-            child: CustomPaint(
-              foregroundPainter: _Light(
-                colour: _light(p).withValues(alpha: _light(p).a * t),
-                edge: edge,
-              ),
-              child: child,
-            ),
-          ),
+    final Color light = _light(p).withValues(alpha: _light(p).a * t);
+    final Widget pane = BackdropFilter(
+      filter: _glass(20 * t, 1 + 0.5 * t),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.ground.withValues(alpha: 0.72 * t),
+          borderRadius: corners,
+          border: rim(p.hairline.withValues(alpha: t)),
+        ),
+        child: CustomPaint(
+          foregroundPainter: round
+              ? _TopLight(colour: light, radius: radius)
+              : _Light(colour: light, edge: edge),
+          child: child,
         ),
       ),
+    );
+    return RepaintBoundary(
+      child: round
+          ? ClipRRect(borderRadius: corners!, child: pane)
+          : ClipRect(child: pane),
     );
   }
 }
