@@ -153,6 +153,20 @@ pub fn windows(
             }
         }
     }
+    // Calendar times that touch or overlap are one stretch (ADR-0192):
+    // back-to-back meetings drawn as two rows still say one "busy till" and
+    // send one reply, whatever else falls between them.
+    let (mut calendar, mut out): (Vec<_>, Vec<_>) =
+        out.into_iter().partition(|(_, _, why)| *why == Why::Calendar);
+    calendar.sort_by_key(|(starts, _, _)| *starts);
+    let mut joined: Vec<(Timestamp, Timestamp, Why)> = Vec::new();
+    for (starts, ends, why) in calendar {
+        match joined.last_mut() {
+            Some(last) if starts <= last.1 => last.1 = last.1.max(ends),
+            _ => joined.push((starts, ends, why)),
+        }
+    }
+    out.extend(joined);
     out.sort_by_key(|(starts, _, _)| *starts);
     Busy {
         windows: out
@@ -351,6 +365,7 @@ mod tests {
             concept: None,
             chosen: false,
             skill: None,
+            course: None,
         }
     }
 
@@ -435,6 +450,50 @@ mod tests {
         assert!(
             small_hours.windows[0].starts < at(1, 0) && small_hours.windows[0].ends > at(1, 0)
         );
+    }
+
+    #[test]
+    fn back_to_back_meetings_are_one_busy_stretch_for_replies() {
+        // Two named meetings are two rows on Today (ADR-0192); a reply goes
+        // once per stretch, so they are one stretch here - with a class
+        // between them in time order too.
+        let now = Now::at(at(9, 0));
+        let mut first = block(BlockKind::Busy, at(10, 0), 30);
+        first.title = "Standup".to_owned();
+        let mut second = block(BlockKind::Busy, at(10, 30), 60);
+        second.title = "Design review".to_owned();
+        let mut overlapping = block(BlockKind::Busy, at(11, 15), 30);
+        overlapping.title = "1:1 with Sam".to_owned();
+        let p = plan(vec![
+            first,
+            second,
+            block(BlockKind::Class, at(11, 0), 30),
+            overlapping,
+            block(BlockKind::Busy, at(15, 0), 30),
+        ]);
+        let busy = windows(&p, None, "", now, IST);
+        let spans: Vec<(Timestamp, Timestamp, Why)> =
+            busy.windows.iter().map(|w| (w.starts, w.ends, w.why)).collect();
+        assert_eq!(
+            spans,
+            vec![
+                (at(10, 0), at(11, 45), Why::Calendar),
+                (at(11, 0), at(11, 30), Why::Class),
+                (at(15, 0), at(15, 30), Why::Calendar),
+            ]
+        );
+        assert!(busy.windows[0].words.contains("till 11:45 am"));
+    }
+
+    #[test]
+    fn the_busy_window_carries_no_title() {
+        let mut meeting = block(BlockKind::Busy, at(10, 0), 60);
+        meeting.title = "Design review".to_owned();
+        let busy = windows(&plan(vec![meeting]), None, "{until}", Now::at(at(9, 0)), IST);
+        assert_eq!(busy.windows.len(), 1);
+        // The reader's own sentence, worded with the time and nothing else.
+        assert_eq!(busy.windows[0].words, "11:00 am");
+        assert!(!format!("{busy:?}").contains("Design review"));
     }
 
     #[test]

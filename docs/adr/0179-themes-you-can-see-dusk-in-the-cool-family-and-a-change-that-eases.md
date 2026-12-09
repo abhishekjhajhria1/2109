@@ -1,6 +1,6 @@
 # ADR-0179: Themes you can see, Dusk in the cool family, and a change that eases
 
-- **Status:** Accepted - 13 Nov 2026. Built the same day; tested in widget
+- **Status:** Accepted - 13 Nov 2026; **superseded in part by [ADR-0191](0191-one-look-at-launch-ask-as-a-key-tokens-in-the-core.md)** (6 Dec 2026: the new screens draw with the `Paper` palette; the theme choice stays). Built the same day; tested in widget
   tests and the camera. **Not yet on a device.**
 - **Date:** 2026-11-13
 - **Deciders:** the owner, with Claude. Asked on 13 Nov 2026: *"Please update

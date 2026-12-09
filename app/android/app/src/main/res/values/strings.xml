@@ -64,7 +64,7 @@
     <string name="glance_say_it">Say it</string>
     <string name="glance_sky_label">Landscape</string>
     <string name="glance_calendar_label">Your days</string>
-    <string name="glance_calendar_description">Today\'s plan, classes and gym, then what\'s due in the week ahead.</string>
+    <string name="glance_calendar_description">Today\'s plan, your timetable, then what\'s due in the week ahead.</string>
     <string name="glance_calendar_ahead">COMING UP</string>
     <string name="glance_calendar_empty">Open Saekhi to fill in your days.</string>
     <string name="nudge_exercise_done">Done</string>

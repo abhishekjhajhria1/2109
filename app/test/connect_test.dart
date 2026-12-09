@@ -42,8 +42,8 @@ void main() {
     WidgetTester tester,
   ) async {
     await pump(tester, const ConnectorSheet(connector: 'studied', open: false));
-    // Drawn in capitals, announced in words - found the way TalkBack hears it.
-    expect(find.bySemanticsLabel('What you studied'), findsOneWidget);
+    // The sheet's title, above it once it has grown out of its row.
+    expect(connectorTitle('studied'), 'What you studied');
     expect(find.textContaining('Never the course itself'), findsOneWidget);
     expect(find.text('Turn on'), findsOneWidget);
     expect(

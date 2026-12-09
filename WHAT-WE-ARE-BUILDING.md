@@ -1452,6 +1452,16 @@ no-reminder.
 
 ## Part 10 — The design system
 
+> **Two looks, 7 Dec 2026.** What follows is the October design, which the
+> older screens and the second half of the sheets still wear. The new look
+> (ADR-0191: ink on warm paper, Bricolage for one sentence, Plex for the rest,
+> black buttons) is on Today, the + Ask sheet and, since M3 of the
+> simple-first plan (ADR-0198), 23 sheets that grow out of what was tapped on
+> three templates - list, form, picker. Under a grown sheet the page does not
+> recede; the scrim alone says a sheet is up, and it darkens once however
+> deep. The tokens are the core's `design::paper`, read by
+> `app/lib/design/paper/`.
+
 ### Colour
 
 **Colour means a learning temperature and nothing else. There is no brand
@@ -1595,11 +1605,21 @@ moving.
 Three rules: **on the state change, never on touch-down; never on scroll; never
 for something the person did not cause.**
 
-Grade picked → `selectionClick`. Star tapped → `selectionClick`. Capture commits
-→ `lightImpact`. Voice starts/stops → `lightImpact`. End of queue →
-`mediumImpact`. **A feature arrives → nothing** — they did not do it.
-`Feel.arrived()` exists and is empty on purpose, so the next person to wonder
-finds the answer rather than the silence.
+Six moments since ADR-0197, one method each on `Feel` and nothing else calls
+`HapticFeedback`:
+
+| Moment | `Feel` | Android |
+|---|---|---|
+| A tick, a keep, a commit | `done()` | `CONFIRM` |
+| The core refusing a write | `refused()` | `REJECT` |
+| A switch | `toggle(on)` | `TOGGLE_ON`/`TOGGLE_OFF` (API 34+), clock tick on 33 |
+| Day/Week, a setup, a picker, a drag lifting or dropping | `step()` | `SEGMENT_TICK` (API 34+), clock tick on 33 |
+| A card graded | `graded()` | `selectionClick` |
+| The end of a review | `finished()` | `mediumImpact` |
+
+**A feature arrives → nothing** — they did not do it. Settings › Look and voice
+› **Vibration** silences all six (a preference in `settings.json`, not an op),
+and the phone's own touch-feedback setting still wins.
 
 ### Numbers
 

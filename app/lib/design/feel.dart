@@ -1,39 +1,80 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
-/// Haptics. Three rules, and the third is the one that gets broken.
+/// Haptics: six moments, each one Android's own kind (ADR-0197), and a
+/// switch that silences all six. Nothing else in the app calls
+/// `HapticFeedback` (`test/haptics_test.dart` fails the build if it does).
+///
+/// Three rules, and the third is the one that gets broken.
 ///
 /// 1. **On the state change, never on touch-down.** The buzz confirms that
 ///    something happened, not that the glass was touched.
-/// 2. **Never on scroll.** A list is not an event.
+/// 2. **Never on scroll, on a tap that only opens, or on arrival.** A list
+///    is not an event, and a feature arriving is the system's decision:
+///    buzzing a pocket to announce it is the app taking credit for
+///    something the reader did not do. A hold is felt when it lands (a
+///    `step`), as Android's own long press is, because a hold has no other
+///    sign that it was long enough.
 /// 3. **Never for something the person did not cause.**
 ///
-/// Rule three is why [arrived] exists and does nothing. A feature arriving is
-/// the system's decision, and buzzing a pocket to announce it is the app taking
-/// credit for a thing the reader did not do. The empty method is deliberate: the
-/// next person to wonder whether an arrival should buzz finds the answer here
-/// rather than finding silence and assuming it was forgotten.
+/// The phone's own touch-feedback setting still wins: every one of these
+/// ends in `View.performHapticFeedback`, which obeys it.
 abstract final class Feel {
-  /// A grade was picked.
-  static void graded() => HapticFeedback.selectionClick();
+  /// Whether the reader allows vibration: Settings, Look and voice,
+  /// *Vibration*. A preference of this phone, not an op; `SettingsHost`
+  /// copies it in. On until the reader turns it off.
+  static bool on = true;
 
-  /// A star was tapped.
-  static void star() => HapticFeedback.selectionClick();
+  /// The two kinds Flutter has no name for, played by `Feel.kt`.
+  static const MethodChannel _channel = MethodChannel('constellation/feel');
 
-  /// A capture committed — the moment the log grew.
-  static void captured() => HapticFeedback.lightImpact();
+  /// A tick, a keep, a commit: the moment the log grew. Android's
+  /// `CONFIRM`.
+  static void done() {
+    if (on) unawaited(HapticFeedback.successNotification());
+  }
 
-  /// Something the reader meant to do is done (ADR-0103). The same light
-  /// click as a grade: a small thing settled, not a celebration.
-  static void done() => HapticFeedback.selectionClick();
+  /// The core refused a write. Android's `REJECT` - only for a refusal,
+  /// never for a warning.
+  static void refused() {
+    if (on) unawaited(HapticFeedback.errorNotification());
+  }
 
-  /// Voice recording started or stopped.
-  static void voice() => HapticFeedback.lightImpact();
+  /// A switch turned [to] on or off. `TOGGLE_ON`/`TOGGLE_OFF` on Android 14
+  /// and later, the clock tick on 13.
+  static void toggle(bool to) {
+    if (on) unawaited(_play(to ? 'toggle_on' : 'toggle_off'));
+  }
 
-  /// The queue is finished. The one heavier note in the app, and it is earned.
-  static void queueDone() => HapticFeedback.mediumImpact();
+  /// One step: a drag lifting or dropping, Day or Week, a setup, a choice
+  /// in a picker. `SEGMENT_TICK` on Android 14 and later, the clock tick on
+  /// 13.
+  static void step() {
+    if (on) unawaited(_play('step'));
+  }
 
-  /// A feature arrived.
-  ///
-  /// **Empty on purpose.** See rule three above.
-  static void arrived() {}
+  /// A card was graded.
+  static void graded() {
+    if (on) unawaited(HapticFeedback.selectionClick());
+  }
+
+  /// A review, or the whole day, is finished: the one stronger note in the
+  /// app, and it is earned.
+  static void finished() {
+    if (on) unawaited(HapticFeedback.mediumImpact());
+  }
+
+  /// Plays [kind] through `Feel.kt`; where nothing answers (a test, an
+  /// iPhone today), the selection click.
+  static Future<void> _play(String kind) async {
+    try {
+      if (await _channel.invokeMethod<bool>('play', kind) ?? false) return;
+    } on MissingPluginException {
+      // No Android handler here.
+    } on PlatformException {
+      // The handler failed; the click below still says something happened.
+    }
+    await HapticFeedback.selectionClick();
+  }
 }

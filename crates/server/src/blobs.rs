@@ -175,15 +175,20 @@ impl Blobs {
 mod tests {
     use super::*;
 
-    fn store() -> (Blobs, PathBuf) {
-        let root = std::env::temp_dir().join(format!("brain-blobs-{}", std::process::id()));
+    /// A store of the test's own. Tests run on parallel threads of one
+    /// process, so a directory named by the process alone was shared: each
+    /// test deleted it as it started, under another test's write
+    /// (`Storage("No such file or directory")`, seen on CI twice).
+    fn store(test: &str) -> (Blobs, PathBuf) {
+        let root =
+            std::env::temp_dir().join(format!("brain-blobs-{}-{test}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         (Blobs::open(&root).expect("opens"), root)
     }
 
     #[test]
     fn a_blob_round_trips() {
-        let (blobs, _root) = store();
+        let (blobs, _root) = store("a_blob_round_trips");
         let bytes = b"the base rate dominates the accuracy".to_vec();
         let hash = hash_of(&bytes);
 
@@ -194,7 +199,7 @@ mod tests {
 
     #[test]
     fn storing_the_same_bytes_twice_is_free() {
-        let (blobs, _root) = store();
+        let (blobs, _root) = store("storing_the_same_bytes_twice_is_free");
         let bytes = b"two users, one pdf".to_vec();
         let hash = hash_of(&bytes);
 
@@ -206,7 +211,7 @@ mod tests {
     fn bytes_that_do_not_match_their_name_are_refused() {
         // The whole security model of blob transfer in one test. If this can be
         // made to pass with mismatched bytes, a peer can poison a store.
-        let (blobs, _root) = store();
+        let (blobs, _root) = store("bytes_that_do_not_match_their_name_are_refused");
         let honest = hash_of(b"what the op says");
 
         match blobs.put(&honest, b"something else entirely") {
@@ -221,7 +226,7 @@ mod tests {
 
     #[test]
     fn a_name_that_is_not_a_hash_is_refused() {
-        let (blobs, _root) = store();
+        let (blobs, _root) = store("a_name_that_is_not_a_hash_is_refused");
         assert!(matches!(blobs.put("../../etc/passwd", b"x"), Err(BlobError::NotAHash)));
         assert!(matches!(blobs.get("nope"), Err(BlobError::NotAHash)));
         assert!(
@@ -232,7 +237,7 @@ mod tests {
 
     #[test]
     fn a_missing_blob_says_so() {
-        let (blobs, _root) = store();
+        let (blobs, _root) = store("a_missing_blob_says_so");
         assert!(matches!(blobs.get(&hash_of(b"never stored")), Err(BlobError::Missing)));
     }
 }

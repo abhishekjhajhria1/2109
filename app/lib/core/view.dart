@@ -38,11 +38,13 @@ import 'practice_clock.dart';
 import 'read_once.dart';
 import 'rest.dart';
 import 'screen.dart';
+import 'sensing.dart';
 import 'sleep_sensing.dart';
 import 'scroll.dart';
 import 'territory.dart';
 import 'understanding.dart';
 import 'updates.dart';
+import 'worker.dart';
 
 /// Every content bundle the app ships, as one.
 ///
@@ -644,9 +646,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// The last catalogue fetched, read from disk at launch.
   List<CatalogEntry> _catalog = const <CatalogEntry>[];
 
-  /// The browser on the same network, or null before the core is open
-  /// (ADR-0069).
+  /// The reader's other devices on the same network, listening side, or null
+  /// before the core is open (ADR-0069).
   LinkListener? _link;
+
+  /// The same, calling side (link v2): joining a device by its code and
+  /// catching up with one by tap. Built beside [_link] over the same key and
+  /// pins, and stopped wherever it stops.
+  LinkCaller? _caller;
 
   /// The reader's own provider key, if they have set one up (ADR-0070).
   ///
@@ -675,8 +682,17 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// says so and offers one tap back ([leaveSafe]).
   bool _safe = false;
 
-  /// Handles replaced after a caught panic, this run (ADR-0084).
+  /// Handles replaced after a caught panic, this run (ADR-0084). A write
+  /// that failed is not counted: see [_reopen].
   int _reopens = 0;
+
+  /// What the reader just did that was not kept - a write a full disk
+  /// refused - waiting to be said at the window's foot.
+  ///
+  /// **The host sits above the shell**, so it cannot say anything itself:
+  /// the app below listens, says it with the shell's own `say`, and sets it
+  /// back to null, so it is said once. Null when there is nothing to say.
+  final ValueNotifier<String?> unkept = ValueNotifier<String?>(null);
 
   /// Last night and today's screen time, as the phone last reported them
   /// (ADR-0103) — **held for the next question to the core and never
@@ -689,9 +705,10 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   List<Map<String, Object?>> _apps = const <Map<String, Object?>>[];
   int? _steps;
 
-  /// When the calendar says the reader is busy, start and end only - read
-  /// only with `SignalAllowed { calendar }` in the log (ADR-0146), handed to
-  /// the core, never kept.
+  /// When the calendar says the reader is busy - read only with
+  /// `SignalAllowed { calendar }` in the log (ADR-0146), each event's title
+  /// only with meeting names allowed too (ADR-0192) - handed to the core,
+  /// never kept.
   List<Map<String, Object?>> _busy = const <Map<String, Object?>>[];
 
   /// This week's workouts from a watch or a fitness app - read only with
@@ -704,9 +721,9 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// against, and a fresh start simply begins a fresh comparison.
   String _kept = '';
 
-  /// What moved since [_kept], and what to keep next.
-  Moved _moved(Brain brain, DateTime now) {
-    final Moved moved = Moved.parse(brain.movedWith(now, _phone, _kept));
+  /// What moved since [_kept], from the core's answer, and what to keep next.
+  Moved _moved(String json) {
+    final Moved moved = Moved.parse(json);
     _kept = moved.kept;
     return moved;
   }
@@ -779,10 +796,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     // (ADR-0096): coming back to the app is opening it.
     if (state == AppLifecycleState.resumed && !_safe) unawaited(_syncParty());
 
-    // The day is planned against how the reader is living it, so last night
-    // and today's screen time are asked again whenever the app comes back -
-    // which is also when a Usage access switch flipped in settings arrives.
-    if (state == AppLifecycleState.resumed) unawaited(sense());
+    // The day is planned against how the reader is living it, so the phone
+    // is asked again when the app comes back - which is also when a Usage
+    // access switch flipped in settings arrives. Once, shared with the
+    // connectors' refresh below, and only what is due (ADR-0200).
+    if (state == AppLifecycleState.resumed) unawaited(_senseAgain());
 
     // What Ward sent while the app was away, and whether it was opened -
     // written back so the limit can learn (ADR-0138).
@@ -838,16 +856,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (!fit.ready || fit.have < _fittedAt + _refitEvery) return;
     _fittedAt = fit.have;
 
-    try {
-      // `null` is the ordinary answer and is not a failure: it means the fit
-      // landed on the curve already in use, so nothing was rebuilt.
-      final String fitted = brain.refit();
-      if (fitted.trim() != 'null' && mounted) _reread();
-    } on Object catch (error) {
-      // A fit that could not run leaves the reader on the population default,
-      // which is a working app rather than a broken one.
-      debugPrint('[constellation] the curve was not refitted: $error');
-    }
+    // `null` is the ordinary answer and is not a failure: it means the fit
+    // landed on the curve already in use, so nothing was rebuilt. A fit that
+    // could not run leaves the reader on the population default, which is a
+    // working app rather than a broken one.
+    unawaited(_fit(brain, all: false));
 
     _fitTheWholeModel();
   }
@@ -885,27 +898,64 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (weights.reviews < _weightsFittedAt + _refitAllEvery) return;
     _weightsFittedAt = weights.reviews;
 
-    try {
-      // `null` is the ordinary answer here too, and it covers the case that
-      // matters most: a fit that did not beat the population default on chains
-      // it never saw. Nothing is rebuilt and nobody is rescheduled (I-25).
-      final String fitted = brain.refitAll();
-      if (fitted.trim() != 'null' && mounted) _reread();
-    } on Object catch (error) {
-      debugPrint('[constellation] the weights were not refitted: $error');
-    }
+    // `null` is the ordinary answer here too, and it covers the case that
+    // matters most: a fit that did not beat the population default on chains
+    // it never saw. Nothing is rebuilt and nobody is rescheduled (I-25).
+    unawaited(_fit(brain, all: true));
   }
 
-  /// An exchange changed the log, or a browser is waiting to be compared.
+  /// Runs a fit - the curve's shape, or with [all] every weight - on the
+  /// core's isolate when it is up (ADR-0199), here otherwise, then shows what
+  /// it rebuilt.
+  ///
+  /// A fit is a replay of the whole log, at least once, and it runs when the
+  /// app leaves the front - which includes the shade pulled down over a
+  /// screen still showing. On the core's isolate it holds no frame.
+  Future<void> _fit(Brain brain, {required bool all}) async {
+    final String what = all ? 'weights' : 'curve';
+    final CoreWorker? worker = _worker;
+    final String? fitted;
+    try {
+      if (worker != null && !worker.stopped) {
+        fitted = await worker.fit(brain.address, all: all);
+        _retired();
+      } else {
+        fitted = all ? brain.refitAll() : brain.refit();
+      }
+    } on Object catch (error) {
+      debugPrint('[constellation] the $what was not refitted: $error');
+      return;
+    }
+    // Replaced or gone meanwhile: the new handle replays what is on disk.
+    if (fitted == null || !mounted || !identical(_brain, brain)) {
+      if (fitted == null) {
+        debugPrint('[constellation] the $what was not refitted');
+      }
+      return;
+    }
+    // `null`: the fit landed on the curve in use and nothing was rebuilt.
+    if (fitted.trim() == 'null') return;
+    _changes += 1;
+    _reread();
+  }
+
+  /// An exchange changed the log, a device is waiting to be compared, or a
+  /// link call found the core stopped.
   ///
   /// **After the frame.** This arrives from a socket, and can land while the
   /// framework is taking the pairing sheet down; re-reading then would be a
   /// setState during a build, which is an error rather than a subtle bug.
+  ///
+  /// **And that frame is asked for.** A socket wakes nothing: an idle app
+  /// draws no frame until the reader touches it, so a core stopped by a call
+  /// (ADR-0084) would be replaced only at their next tap, and every device
+  /// calling meanwhile refused.
   void _linkChanged() {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _reread();
     });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
@@ -913,18 +963,33 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _survival?.cancel();
     unawaited(_link?.stop() ?? Future<void>.value());
-    _brain?.close();
+    _caller?.stop();
+    // Something in flight frees it, and ends the core's isolate, on its way
+    // back ([_retired]); otherwise both go now.
+    _retire(_brain);
+    _brain = null;
+    if (!(_worker?.busy ?? false)) {
+      _worker?.stop();
+      _worker = null;
+    }
     understanding.dispose();
     messaging.dispose();
+    unkept.dispose();
     super.dispose();
   }
 
   /// Opens the core, loads the syllabus and draws the first screen.
   ///
-  /// Run once per launch, and once more if a caught panic poisons the handle
+  /// Run once per launch, and again whenever a stopped handle is replaced
   /// ([_reopen]) — which is why the launch count is only taken when
   /// [reopening] is false: a replaced handle is not a new launch.
-  Future<void> _boot({bool reopening = false}) async {
+  ///
+  /// [quiet] after a write that failed: **nothing that writes on its own is
+  /// started** - taps from the shade, the party's sync. On a disk still full
+  /// each would fail, stop the handle and reopen it, and that would go round
+  /// with nobody touching anything. They wait for the app to come back to
+  /// the front, which is the reader's doing.
+  Future<void> _boot({bool reopening = false, bool quiet = false}) async {
     try {
       // `getApplicationSupportDirectory` **is** `filesDir` on Android, so the
       // log goes straight into it. Appending another "files" gave
@@ -961,6 +1026,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _Bundles bundles = await _bundledContent(cache);
       try {
         brain.loadContent(bundles.json);
+        _changes += 1;
       } on Object {
         // **A bad bundle must not brick the app.** The core refuses content it
         // cannot make a graph of — a cycle formed across two files, a weight
@@ -971,6 +1037,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         cache.clear();
         bundles = await _bundledContent();
         brain.loadContent(bundles.json);
+        _changes += 1;
       }
       _examNames = bundles.examNames;
       _examGroups = bundles.examGroups;
@@ -999,15 +1066,22 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       _brain = brain;
 
       // The key and the pins live beside the log, in app-private storage, and
-      // never in the log itself (ADR-0069).
-      final LinkListener listener = LinkListener(
-        keeper: LinkKeeper(
-          File('${dir.path}${Platform.pathSeparator}link.json'),
-        )..load(),
+      // never in the log itself (ADR-0069). One keeper for both sides: a pin
+      // made by listening is one this device may call, and the other way.
+      final LinkKeeper keeper = LinkKeeper(
+        File('${dir.path}${Platform.pathSeparator}link.json'),
+        kind: thisDeviceKind(),
+      )..load();
+      _link = LinkListener(
+        keeper: keeper,
         brain: brain,
         onChanged: _linkChanged,
       );
-      _link = listener;
+      _caller = LinkCaller(
+        keeper: keeper,
+        brain: brain,
+        onChanged: _linkChanged,
+      );
 
       // The keyring, beside the log and never in it (ADR-0070). Opened here
       // because this is the one place that knows the app's own directory, and
@@ -1043,14 +1117,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         Party.open(dir).then((Party ready) {
           if (!mounted) return;
           setState(() => _party = ready);
-          if (!_safe) unawaited(_syncParty());
+          if (!_safe && !quiet) unawaited(_syncParty());
         }),
       );
 
       _reread();
-      if (!_safe) unawaited(listener.start());
+      if (!_safe) unawaited(_link?.start() ?? Future<void>.value());
       unawaited(sense());
-      if (!_safe) unawaited(_heard());
+      if (!_safe && !quiet) unawaited(_heard());
 
       // Ten seconds up and this launch was not the crash the counter guards
       // against. A timer rather than the first frame alone, because the
@@ -1137,6 +1211,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     try {
       final _Bundles bundles = await _bundledContent(cache);
       brain.loadContent(bundles.json);
+      _changes += 1;
       _examNames = bundles.examNames;
       _examGroups = bundles.examGroups;
       _examBlurbs = bundles.examBlurbs;
@@ -1161,13 +1236,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   ///
   /// The single write path. Every screen calls this and no screen calls the
   /// core directly, which is what keeps "what happens after an op" in one place.
-  void act(void Function(Brain) op) {
+  void act(void Function(Brain) op) => _act(op, asked: true);
+
+  /// [act], for a write the reader [asked] for just now or not - taps on a
+  /// notification, recorded as the app opens, were not just now, and a
+  /// failure is said at the foot only for one that was.
+  void _act(void Function(Brain) op, {required bool asked}) {
     final Brain? brain = _brain;
     if (brain == null) return;
     try {
       op(brain);
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped, asked: asked);
       return;
     }
     _reread();
@@ -1178,7 +1258,13 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Null when the core is not open.
   String? goAhead(String key, {bool other = false}) {
     String? id;
-    act((Brain brain) => id = brain.readyGo(key, _phone, other: other));
+    try {
+      act((Brain brain) => id = brain.readyGo(key, _phone, other: other));
+    } on BrainError {
+      // Nothing is ready under [key] any more: a second tap on an offer the
+      // first already took, before the screen caught up. Nothing to do.
+      return null;
+    }
     return id;
   }
 
@@ -1207,6 +1293,14 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
       ) ??
       const <RuleSaid>[];
 
+  /// Focus time asked for, offered as a deed is: *"focus on the deck for 2
+  /// hours"* held in the longest free stretch of today's work hours, or
+  /// null. Writes nothing: the tap appends [Deed.op].
+  Deed? focus(String text) => query<Deed?>(
+    (Brain brain) =>
+        Deed.parse(brain.focusWith(text, DateTime.now(), _phone)),
+  );
+
   /// Something said to be done to the day, as an offer (ADR-0165), or null.
   /// Writes nothing: the reader's tap appends [Deed.op] through [act].
   Deed? deed(String text) => query<Deed?>(
@@ -1234,8 +1328,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (brain == null) return null;
     try {
       return read(brain);
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped);
       return null;
     }
   }
@@ -1257,34 +1351,64 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (view != null) unawaited(_matchWatchers(view.catching));
   }
 
-  /// A caught panic stopped the handle (ADR-0084): close it and open a new one
-  /// over the same log, which is the one thing the panic could not have
-  /// touched.
+  /// A caught panic or a write that failed stopped the handle (ADR-0084):
+  /// close it and open a new one over the same log, which is the one thing
+  /// neither could have touched.
   ///
-  /// **Once per run.** A second poisoning means the log itself now leads the
-  /// core into the panic on every replay, and reopening again would be a loop
-  /// that looks like a frozen app. That ends on the failure screen instead,
-  /// which offers the log for export — an error the reader can act on rather
-  /// than a crash they cannot.
-  void _reopen() {
+  /// **Once per run, for a panic.** A second one means the log itself now
+  /// leads the core into the panic on every replay, and reopening again would
+  /// be a loop that looks like a frozen app. That ends on the failure screen
+  /// instead, which offers the log for export — an error the reader can act
+  /// on rather than a crash they cannot.
+  ///
+  /// **A write that failed is not counted.** It is a disk that is full, not a
+  /// log that is wrong: the new handle replays only what reached the file,
+  /// and works until the next write. When [asked] - the reader's own write
+  /// through [act] or [withParty] - they are told at the foot that it was not
+  /// kept. On a disk still full every write fails and reopens again, and
+  /// each of those is something somebody did: the boot after one starts
+  /// nothing that writes on its own ([_boot]'s `quiet`), and a reread writes
+  /// nothing, so it cannot go round by itself.
+  void _reopen(BrainPoisoned stopped, {bool asked = false}) {
+    // Already being replaced: the same stop seen twice must not open a
+    // second handle on the same file.
+    if (_brain == null) return;
     final LinkListener? link = _link;
     _link = null;
     unawaited(link?.stop() ?? Future<void>.value());
-    _brain?.close();
+    // Before the handle closes: a catch-up in flight would otherwise take its
+    // answer into a core that is no longer there.
+    final LinkCaller? caller = _caller;
+    _caller = null;
+    caller?.stop();
+    _retire(_brain);
     _brain = null;
 
-    if (_reopens >= 1) {
-      setState(
-        () => _failure =
-            'The core stopped twice in one run, so it was not restarted a '
-            'third time.',
-      );
-      return;
+    final bool unwritten = stopped.unwritten != null;
+    if (!unwritten) {
+      if (_reopens >= 1) {
+        setState(
+          () => _failure =
+              'The core stopped twice in one run, so it was not restarted a '
+              'third time.',
+        );
+        return;
+      }
+      _reopens++;
+    } else if (asked) {
+      final String self = thisDeviceKind();
+      unkept.value = stopped.outOfSpace
+          ? 'This $self is out of space, so what you just did was not kept. '
+                'Free some space, then try again.'
+          : 'This $self could not save what you just did, so it was not '
+                'kept. Try again.';
     }
-    _reopens++;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_boot(reopening: true));
+      if (mounted) unawaited(_boot(reopening: true, quiet: unwritten));
     });
+    // Asked for, not waited on: a stop found by a socket or a timer comes
+    // with no frame of its own.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   /// Puts the reader's own topics on the map (ADR-0090), rebuilding the
@@ -1314,35 +1438,211 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
 
   /// Refreshes every projection. Never partial.
   ///
+  /// Read on the core's own isolate once it is up (ADR-0199), so the screen
+  /// keeps drawing meanwhile; read here, at once, before it is - the first
+  /// screen at launch - and under `flutter test`. Either way the answers come
+  /// from one [readAll], and only a whole one reaches a screen.
+  ///
   /// A poisoned handle (ADR-0084) is replaced rather than read: every answer it
   /// could give is suspect, so none of them reaches a screen.
   void _reread() {
+    if (_brain == null) return;
+    final CoreWorker? worker = _worker;
+    if (worker == null) {
+      _rereadHere();
+      _startWorker();
+      return;
+    }
+    _rereadAway(worker);
+  }
+
+  /// Reads every answer on this isolate and shows them.
+  void _rereadHere() {
     final Stopwatch watch = Stopwatch()..start();
     try {
-      _rereadFrom();
-    } on BrainPoisoned {
-      _reopen();
+      final Brain? brain = _brain;
+      if (brain == null) return;
+      final Reading reading = readAll(brain, _asking(brain));
+      final int read = watch.elapsedMicroseconds;
+      _apply(reading);
+      final int whole = watch.elapsedMicroseconds;
+      // Read here, the whole refresh held this isolate.
+      _measured(whole, whole, read: read);
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped);
     }
-    // What a refresh cost end to end - the core's answers and reading them
-    // here - which is the pause a tap can feel (ADR-0160).
-    final int micros = watch.elapsedMicroseconds;
+  }
+
+  /// Asks the core's isolate for every answer, and shows them when they come.
+  ///
+  /// **One read in flight at a time.** A refresh asked for meanwhile is
+  /// remembered, not queued: the read that follows answers it and every one
+  /// like it. And no handle is freed while a read is in flight - see
+  /// [_retire].
+  void _rereadAway(CoreWorker worker) {
+    if (_reading) {
+      _again = true;
+      return;
+    }
+    final Brain brain = _brain!;
+    final ReadAsk ask = _asking(brain);
+    final int changes = _changes;
+    _reading = true;
+    _again = false;
+    final Stopwatch watch = Stopwatch()..start();
+    unawaited(
+      worker.read(ask).then((Reading? reading) {
+        _reading = false;
+        _retired();
+        if (!mounted) return;
+        final bool current = identical(_brain, brain);
+        if (current && reading == null) {
+          // It could not be read there - a failed call, or an isolate that
+          // is gone, which is not started again. Read it here, now, which
+          // answers every ask meanwhile and meets the same failure - a
+          // poisoned handle reopens - the way it always has.
+          if (worker.stopped) _worker = null;
+          _again = false;
+          _rereadHere();
+          return;
+        }
+        // Whole, and still the log as it stands: a read that finished just
+        // before a tap, answered just after it, is older than the write and
+        // would clear a screen's pending tick (ADR-0199).
+        final bool whole =
+            reading != null &&
+            reading.whole &&
+            _changes == changes &&
+            current &&
+            brain.opCount == reading.opsAfter;
+        if (current && whole) {
+          final int read = watch.elapsedMicroseconds;
+          _apply(reading);
+          final int all = watch.elapsedMicroseconds;
+          _measured(all, all - read, read: read);
+        }
+        // A write landed meanwhile, or something asked again: read once
+        // more, with what the phone knows now.
+        if (_brain != null && (_again || (reading != null && !whole))) {
+          _reread();
+        }
+      }),
+    );
+  }
+
+  /// What a refresh asks the core, as of now.
+  ReadAsk _asking(Brain brain) => ReadAsk(
+    address: brain.address,
+    now: DateTime.now(),
+    phone: _phone,
+    kept: _kept,
+  );
+
+  /// The core's isolate, once it is up. Null before, after a failure to
+  /// start it, and always under `flutter test`.
+  CoreWorker? _worker;
+  bool _workerAsked = false;
+
+  /// Whether a read is in flight on the core's isolate.
+  bool _reading = false;
+
+  /// Whether a refresh was asked for while one was in flight.
+  bool _again = false;
+
+  /// Changes made to the core that add no op - content loaded, a curve
+  /// refitted - counted here, where every one of them is made. A read that
+  /// one landed in is not whole, though the log's count did not move.
+  int _changes = 0;
+
+  /// Handles replaced while something was in flight on the core's isolate,
+  /// freed once nothing is.
+  final List<Brain> _toFree = <Brain>[];
+
+  static final bool _offThread = offThreadAllowed(Platform.environment);
+
+  /// Starts the core's isolate once, after the first refresh is on screen.
+  /// One that cannot start leaves every refresh here, as before.
+  void _startWorker() {
+    if (_workerAsked || !_offThread) return;
+    _workerAsked = true;
+    unawaited(
+      CoreWorker.start().then((CoreWorker worker) {
+        if (mounted) {
+          _worker = worker;
+        } else {
+          worker.stop();
+        }
+      }, onError: (Object _) {}),
+    );
+  }
+
+  /// Frees [brain] - now, or once the read in flight is done with it. A read
+  /// is fifty-odd calls and the gate keeps out one at a time: a handle freed
+  /// between two of them would be read after it was gone.
+  void _retire(Brain? brain) {
+    if (brain == null) return;
+    if (_worker?.busy ?? false) {
+      _toFree.add(brain);
+    } else {
+      brain.close();
+    }
+  }
+
+  /// Frees what [_retire] held back, and ends the core's isolate if the host
+  /// went meanwhile - once nothing at all is in flight on it: a refit is a
+  /// run of calls too.
+  void _retired() {
+    if (_worker?.busy ?? false) return;
+    for (final Brain brain in _toFree) {
+      brain.close();
+    }
+    _toFree.clear();
+    if (!mounted) {
+      _worker?.stop();
+      _worker = null;
+    }
+  }
+
+  /// Counts one refresh shown: [whole] from asking to shown, [here] what it
+  /// held this isolate - the part that can keep a frame back - and [read]
+  /// how long the core took to answer.
+  void _measured(int whole, int here, {required int read}) {
     _refreshes += 1;
-    _lastRefreshUs = micros;
-    if (micros > _worstRefreshUs) _worstRefreshUs = micros;
+    _lastRefreshUs = whole;
+    _lastApplyUs = here;
+    _lastReadUs = read;
+    if (whole > _worstRefreshUs) _worstRefreshUs = whole;
+    if (here > _worstApplyUs) _worstApplyUs = here;
   }
 
   int _refreshes = 0;
   int _lastRefreshUs = 0;
   int _worstRefreshUs = 0;
+  int _lastApplyUs = 0;
+  int _worstApplyUs = 0;
+  int _lastReadUs = 0;
 
   /// How many times every answer was re-read since launch.
   int get refreshes => _refreshes;
 
-  /// What the last refresh cost, in microseconds, measured on this phone.
+  /// What the last refresh took, in microseconds, from asking to shown -
+  /// measured on this phone (ADR-0160).
   int get lastRefreshUs => _lastRefreshUs;
 
   /// The slowest refresh since launch, in microseconds.
   int get worstRefreshUs => _worstRefreshUs;
+
+  /// What the last refresh held the screen's isolate, in microseconds: the
+  /// pause in which no frame could be drawn (ADR-0199). The whole refresh
+  /// when it was read here.
+  int get lastApplyUs => _lastApplyUs;
+
+  /// The longest such pause since launch, in microseconds.
+  int get worstApplyUs => _worstApplyUs;
+
+  /// How long the core took to give the last refresh's answers, in
+  /// microseconds, wherever it was read.
+  int get lastReadUs => _lastReadUs;
 
   /// What each call into the core has cost since launch (ADR-0160).
   List<CoreCost> costs() {
@@ -1359,6 +1659,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   void resetCosts() {
     _brain?.resetCosts();
     _worstRefreshUs = 0;
+    _worstApplyUs = 0;
     _refreshes = 0;
   }
 
@@ -1369,30 +1670,17 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   T _keep<T>(String call, String json, T Function(String) parse) =>
       _read.read(call, json, parse);
 
-  void _rereadFrom() {
-    final Brain? brain = _brain;
-    if (brain == null) return;
-    final DateTime now = DateTime.now();
-    // Read once and used twice: the snapshot carries it, and the check-in is
-    // sized by it. Two calls would be two reads of the same log for the same
-    // answer, and a snapshot whose two halves could disagree.
-    final RoutineView routine = _keep(
-      'routine',
-      brain.routine(),
-      RoutineView.parse,
-    );
-    final TodayView today = _keep('today', brain.today(now), TodayView.parse);
-    final List<ExamStanding> exams = _keep(
-      'exams',
-      brain.exams(),
-      ExamStanding.parseAll,
-    );
+  /// Shows one whole [Reading]: each answer parsed, or reused while its words
+  /// have not changed, then one setState.
+  void _apply(Reading reading) {
+    final Map<String, String> a = reading.answers;
+    T keep<T>(String call, T Function(String) parse) =>
+        _keep(call, a[call]!, parse);
+    final RoutineView routine = keep('routine', RoutineView.parse);
+    final TodayView today = keep('today', TodayView.parse);
+    final List<ExamStanding> exams = keep('exams', ExamStanding.parseAll);
     bool held(String id) => exams.any((ExamStanding e) => e.id == id);
-    final List<OwnConcept> yours = _keep(
-      'yours',
-      brain.yours(now),
-      OwnConcept.parseAll,
-    );
+    final List<OwnConcept> yours = keep('yours', OwnConcept.parseAll);
     _placeOwn(yours);
     final CoreView next = CoreView(
       today: today,
@@ -1408,90 +1696,58 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
         for (final String id in today.exams)
           if (!held(id)) id,
       },
-      nodes: _keep('mapNodes', brain.mapNodes(now), MapNode.parseAll),
-      roadmap: _keep('roadmap', brain.roadmap(now), RoadmapView.parse),
-      ladder: _keep('ladder', brain.ladder(now), LadderRung.parseAll),
-      titles: _keep('titles', brain.titles(), parseTitles),
+      nodes: keep('mapNodes', MapNode.parseAll),
+      roadmap: keep('roadmap', RoadmapView.parse),
+      ladder: keep('ladder', LadderRung.parseAll),
+      titles: keep('titles', parseTitles),
       routine: routine,
-      kept: _keep('kept', brain.kept(now), KeptView.parse),
+      kept: keep('kept', KeptView.parse),
       // Sized to the routine, which is the reader's own answer to how long they
       // have. `routine()` always answers - the default when none is set - so
       // there is no branch here to forget.
-      checkIn: _keep(
-        'checkIn',
-        brain.checkIn(now, routine.minutes),
-        CheckIn.parse,
-      ),
-      outlook: _keep('outlook', brain.outlook(now), Outlook.parse),
-      opCount: brain.opCount,
-      library: _keep('library', brain.library(), LibraryView.parse),
-      toDo: _keep('toDo', brain.toDo(now), ToDoView.parse),
-      diagnoses: _keep('diagnose', brain.diagnose(now), Diagnosis.parseAll),
-      notes: _keep('notes', brain.notes(), NoteRow.parseAll),
-      noteShelf: _keep(
-        'noteShelf',
-        brain.noteShelf(limit: 4, lines: 3),
-        NoteShelf.parse,
-      ),
-      wanted: _keep('wantedNotes', brain.wantedNotes(), parseWanted),
-      usage: _keep('usage', brain.usage(), UsageView.parse),
-      catching: _keep('catching', brain.catching(), CatchingView.parse),
-      connectors: _keep('connectors', brain.connectors(), ConnectorsView.parse),
-      composition: _keep(
-        'composition',
-        brain.composition(),
-        CompositionView.parse,
-      ),
-      fit: _keep('fitProgress', brain.fitProgress(), FitView.parse),
-      weightFit: _keep(
-        'weightFitProgress',
-        brain.weightFitProgress(),
-        WeightFitView.parse,
-      ),
-      sources: _keep('sourceCounts', brain.sourceCounts(), parseSourceCounts),
+      checkIn: keep('checkIn', CheckIn.parse),
+      outlook: keep('outlook', Outlook.parse),
+      opCount: reading.opsAfter,
+      library: keep('library', LibraryView.parse),
+      toDo: keep('toDo', ToDoView.parse),
+      diagnoses: keep('diagnose', Diagnosis.parseAll),
+      notes: keep('notes', NoteRow.parseAll),
+      noteShelf: keep('noteShelf', NoteShelf.parse),
+      wanted: keep('wantedNotes', parseWanted),
+      usage: keep('usage', UsageView.parse),
+      catching: keep('catching', CatchingView.parse),
+      connectors: keep('connectors', ConnectorsView.parse),
+      composition: keep('composition', CompositionView.parse),
+      fit: keep('fitProgress', FitView.parse),
+      weightFit: keep('weightFitProgress', WeightFitView.parse),
+      sources: keep('sourceCounts', parseSourceCounts),
       yours: yours,
-      scene: _keep('scene', brain.scene(now), SceneView.parse),
-      party: _keep('party', brain.party(), PartyView.parse),
-      day: _keep('dayWith', brain.dayWith(now, _phone), DayView.parse),
-      ward: _keep('wardWith', brain.wardWith(now, _phone), WardView.parse),
-      life: _keep('lifeWith', brain.lifeWith(now, _phone), LifeView.parse),
-      moved: _moved(brain, now),
-      calendar: brain.calendarWith(now, _phone),
-      resurfaced: _keep('resurface', brain.resurface(now), Resurfaced.parse),
-      week: _keep('week', brain.week(now), WeekView.parse),
-      ahead: _keep('weekAhead', brain.weekAhead(now, _phone), WeekAhead.parse),
-      things: _keep('things', brain.things(now), ThingsView.parse),
-      lendToAsk: Asked.parse(brain.ask('', now)).lend,
-      signals: <String, bool>{
-        for (final MapEntry<String, Object?> e
-            in (jsonDecode(brain.signals()) as Map<String, Object?>).entries)
-          e.key: e.value == true,
-      },
-      tasks: _keep('tasks', brain.tasks(), TasksView.parse),
-      practice: _keep('practice', brain.practice(now), PracticeView.parse),
-      goals: _keep('goals', brain.goals(now), GoalRow.parseAll),
-      spending: _keep('spending', brain.spending(now), Spending.parse),
-      letter: _keep('letter', brain.letter(now), Letter.parse),
-      health: _keep('health', brain.health(now), Health.parse),
-      letterSoFar: _keep(
-        'letterSoFar',
-        brain.letter(now, thisMonth: true),
-        Letter.parse,
-      ),
-      start: _keep('startWith', brain.startWith(now, _phone), StartView.parse),
-      ready: _keep('readyWith', brain.readyWith(now, _phone), Offer.parseAll),
-      firstSteps: _keep(
-        'firstSteps',
-        brain.firstSteps(now),
-        FirstStep.parseAll,
-      ),
-      scrollWatch: _keep(
-        'scrollWatch',
-        brain.scrollWatch(now, _phone),
-        ScrollWatch.parse,
-      ),
-      keywords: _keep('keywords', brain.keywords(), parseKeywords),
-      watching: brain.mayWatch,
+      scene: keep('scene', SceneView.parse),
+      party: keep('party', PartyView.parse),
+      day: keep('dayWith', DayView.parse),
+      ward: keep('wardWith', WardView.parse),
+      life: keep('lifeWith', LifeView.parse),
+      moved: _moved(a['movedWith']!),
+      calendar: a['calendarWith']!,
+      resurfaced: keep('resurface', Resurfaced.parse),
+      week: keep('week', WeekView.parse),
+      ahead: keep('weekAhead', WeekAhead.parse),
+      things: keep('things', ThingsView.parse),
+      lendToAsk: Asked.parse(a['ask']!).lend,
+      signals: parseSignals(a['signals']!),
+      tasks: keep('tasks', TasksView.parse),
+      practice: keep('practice', PracticeView.parse),
+      goals: keep('goals', GoalRow.parseAll),
+      spending: keep('spending', Spending.parse),
+      letter: keep('letter', Letter.parse),
+      health: keep('health', Health.parse),
+      letterSoFar: keep('letterSoFar', Letter.parse),
+      start: keep('startWith', StartView.parse),
+      ready: keep('readyWith', Offer.parseAll),
+      firstSteps: keep('firstSteps', FirstStep.parseAll),
+      scrollWatch: keep('scrollWatch', ScrollWatch.parse),
+      keywords: keep('keywords', parseKeywords),
+      watching: reading.watching,
       // A roadmap only the catalogue knows is still named, shelved and
       // described — by the catalogue, until its own bundle arrives and wins.
       examNames: <String, String>{
@@ -1539,51 +1795,120 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (!_safe) unawaited(scroll.set(next.scrollWatch));
   }
 
-  /// Asks the phone for last night's sleep and today's screen time, and
-  /// replans when either changed (ADR-0103).
+  /// Asks the phone for last night's sleep, today's screen time and the rest,
+  /// and replans when any changed (ADR-0103) - everything, now. For a screen
+  /// that just changed a grant or a permission, and for the first open.
+  Future<void> sense() => _sensing(fresh: true);
+
+  /// [sense] on coming back: only what is due (ADR-0200). The calendar every
+  /// time; screen time and Health Connect when [_askAgain] has passed, a
+  /// grant changed, or the last answer came back short.
+  Future<void> _senseAgain() => _sensing(fresh: false);
+
+  late final OnePass _sensing = OnePass(_sense);
+
+  /// When each of the phone's sources was last asked.
+  final Freshness _asked = Freshness();
+
+  /// How long an answer from Health Connect or Usage access is used again on
+  /// coming back. Sleep changes once a day and the plan is drawn to the
+  /// quarter hour; five minutes of an old step count is not a wrong plan.
+  static const Duration _askAgain = Duration(minutes: 5);
+
+  /// The grants the last pass read under. A change makes every source due.
+  String _sensedUnder = '';
+
+  /// What the Sleep API was last told: subscribed, unsubscribed, or not yet
+  /// this run (null). Told again only when the grants change it - each
+  /// telling is a call into Play services, and *stop* deletes a file.
+  bool? _sleepTold;
+
+  /// One pass of [sense], [fresh] or only what is due.
   ///
   /// **Screen time only with the grant in the log** — [Brain.mayWatch] first,
   /// then the system's Usage access. Sleep only where the reader gave Health
   /// Connect the permission; the platform answers no nights otherwise. Neither
   /// is kept past the next question.
-  Future<void> sense() async {
+  Future<void> _sense({required bool fresh}) async {
     final Brain? brain = _brain;
     if (brain == null || _safe) return;
-    final int? minutes = brain.mayWatch ? await screen.today() : null;
+    final DateTime now = DateTime.now();
+    final bool watching = brain.mayWatch;
+    final String signals = brain.signals();
+    final String under = '$watching $signals';
+    if (fresh || under != _sensedUnder) _asked.forget();
+    // A subscription does not survive a restart of the phone: told once a
+    // run, and again whenever the reader asks for everything.
+    if (fresh) _sleepTold = null;
+    final bool screenDue = _asked.due('screen', _askAgain, now);
+    final bool healthDue = _asked.due('health', _askAgain, now);
+    final int? minutes = !watching
+        ? null
+        : screenDue
+        ? await screen.today()
+        : _screenMinutes;
     // Each only with its own grant in the log (ADR-0141): the core ignores
     // them otherwise anyway, and asking the phone would still be reading.
     final Map<String, Object?> allowed =
-        jsonDecode(brain.signals()) as Map<String, Object?>;
+        jsonDecode(signals) as Map<String, Object?>;
     // Sleep too, since ADR-0174: Android's permission alone is not the
     // reader's yes.
     // And the phone's own sensing, for a reader with no watch (ADR-0181):
-    // subscribed again on every open while both grants stand, and stopped -
-    // its nights deleted - the moment either does not.
+    // subscribed while both grants stand, and stopped - its nights deleted -
+    // the moment either does not.
     final bool sensing = allowed['sleep_sensed'] == true;
-    if (sensing) {
-      unawaited(SleepSensing.start());
-    } else {
-      unawaited(SleepSensing.stop());
+    if (sensing != _sleepTold) {
+      _sleepTold = sensing;
+      unawaited(
+        sensing
+            ? SleepSensing.start().then((bool ok) {
+                // No permission or no Play services yet: try again next time.
+                if (!ok) _sleepTold = null;
+              })
+            : SleepSensing.stop(),
+      );
     }
-    final String nights = allowed['sleep'] == true
-        ? Rest.encode(
+    final String nights = allowed['sleep'] != true
+        ? '[]'
+        : !healthDue
+        ? _nights
+        : Rest.encode(
             sensing
                 ? SleepSensing.merged(
                     await Rest.read(),
                     await SleepSensing.nights(),
                   )
                 : await Rest.read(),
-          )
-        : '[]';
-    final List<Map<String, Object?>> workouts = allowed['workouts'] == true
+          );
+    final List<Map<String, Object?>> workouts = allowed['workouts'] != true
+        ? const <Map<String, Object?>>[]
+        : healthDue
         ? await Rest.workouts()
-        : const <Map<String, Object?>>[];
-    final List<Map<String, Object?>> apps = allowed['apps'] == true
+        : _workouts;
+    final List<Map<String, Object?>> apps = allowed['apps'] != true
+        ? const <Map<String, Object?>>[]
+        : screenDue
         ? await screen.apps()
-        : const <Map<String, Object?>>[];
-    final int? steps = allowed['steps'] == true ? await Rest.steps() : null;
+        : _apps;
+    final int? steps = allowed['steps'] != true
+        ? null
+        : healthDue
+        ? await Rest.steps()
+        : _steps;
+    if (healthDue) _asked.asked('health', now);
+    // A grant with no answer is a Usage access switch still off in Android's
+    // settings: asked again on the next return, which is when it arrives.
+    if (screenDue && !(watching && minutes == null)) {
+      _asked.asked('screen', now);
+    }
+    _sensedUnder = under;
+    // A meeting's name only with the core's yes to names too (ADR-0192):
+    // without it the phone does not even ask the calendar for one.
     final List<Map<String, Object?>> busy = allowed['calendar'] == true
-        ? await calendarBusy(DateTime.now())
+        ? await calendarBusy(
+            DateTime.now(),
+            titles: allowed['meeting_titles'] == true,
+          )
         : const <Map<String, Object?>>[];
     if (!mounted) return;
     final bool sameApps = jsonEncode(apps) == jsonEncode(_apps);
@@ -1663,18 +1988,18 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (taps.isNotEmpty) await PracticeClock.load();
     if (mounted && taps.isNotEmpty) {
       int read = 0;
-      act((Brain brain) {
+      _act((Brain brain) {
         read = record(brain, taps, _view?.tasks.open ?? const <TaskRow>[]);
-      });
+      }, asked: false);
       await inbox.clear(read);
     }
     final List<HeardNudge> heard = await nudges.heard();
     if (!mounted || heard.isEmpty) return;
-    act((Brain brain) {
+    _act((Brain brain) {
       for (final HeardNudge h in heard) {
         brain.nudgeHeard(kind: h.kind, sent: h.sent, opened: h.opened);
       }
-    });
+    }, asked: false);
   }
 
   /// Starts or stops each watcher to match what the log says is allowed.
@@ -1709,7 +2034,7 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
   /// Publishes the connectors again after [sense], so the day lent is the
   /// day Today shows (ADR-0175). See [Lender.publishIfStale].
   Future<void> _lendAgain() async {
-    await sense();
+    await _senseAgain();
     final Brain? brain = _brain;
     final Lender? lender = _lender;
     if (!mounted || brain == null || lender == null) return;
@@ -1763,8 +2088,8 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     final T result;
     try {
       result = await work(party, BrainParty(brain));
-    } on BrainPoisoned {
-      _reopen();
+    } on BrainPoisoned catch (stopped) {
+      _reopen(stopped, asked: true);
       return null;
     }
     if (mounted) _reread();
@@ -1787,8 +2112,11 @@ class CoreHostState extends State<CoreHost> with WidgetsBindingObserver {
     if (mounted) _reread();
   }
 
-  /// The browser link, for the one sheet that pairs and unpairs.
+  /// The link's listening side, for the one sheet that pairs and unpairs.
   LinkListener? get link => _link;
+
+  /// The link's calling side, for the same sheet: join, catch up, re-address.
+  LinkCaller? get caller => _caller;
 
   /// The last answers, for the few places that need them outside a build.
   ///

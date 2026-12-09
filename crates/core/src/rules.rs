@@ -64,9 +64,17 @@ pub fn read(text: &str) -> Option<Rule> {
 
     // A day kept free: "keep Sundays free", "Sundays off", "no study on
     // Saturday", "sunday ko chhutti".
-    if let Some(day) = DAYS.iter().find(|(name, _)| has(name)).map(|(_, d)| *d) {
-        let free = any(&["free", "off", "chhutti", "rest", "holiday"]) || (negated && studying);
-        if free {
+    //
+    // Only what is said weekly (ADR-0203): a plural weekday, *every* or
+    // *keep*, a study rule, or *"sunday ko chhutti"*. *"Holiday on Friday"*
+    // is one Friday, which `off::heard` offers as a day off on that date.
+    if let Some((name, day)) = DAYS.iter().find(|(name, _)| has(name)).map(|(n, d)| (*n, *d)) {
+        let study_rule = negated && studying;
+        let free = any(&["free", "off", "chhutti", "rest", "holiday"]) || study_rule;
+        let weekly = name.ends_with('s')
+            || any(&["every", "each", "weekly", "always", "keep", "ko"])
+            || study_rule;
+        if free && weekly {
             return Some(Rule::DayOff { day });
         }
     }
@@ -235,6 +243,11 @@ mod tests {
         assert_eq!(read("Saturdays off"), Some(Rule::DayOff { day: Weekday::Sat }));
         assert_eq!(read("no study on friday"), Some(Rule::DayOff { day: Weekday::Fri }));
         assert_eq!(read("sunday ko chhutti"), Some(Rule::DayOff { day: Weekday::Sun }));
+        assert_eq!(read("every Friday off"), Some(Rule::DayOff { day: Weekday::Fri }));
+        assert_eq!(read("keep Sunday free"), Some(Rule::DayOff { day: Weekday::Sun }));
+        // One Friday is a day off on that date (ADR-0203), not every Friday.
+        assert_eq!(read("holiday on Friday"), None);
+        assert_eq!(read("I'm off on Monday"), None);
         assert_eq!(
             read("raat 11 baje ke baad padhai nahi"),
             Some(Rule::NoStudyAfter { minute: 23 * 60 })

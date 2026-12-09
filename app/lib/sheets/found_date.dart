@@ -25,28 +25,28 @@ import '../core/brain.dart';
 import '../core/calendar.dart';
 import '../core/view.dart';
 import '../core/when.dart';
-import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 import 'note.dart';
 
-/// Opens [date]. [inNote] is true when it was opened from its own note, so
-/// the sheet does not offer the note the reader is already in. [after] runs
-/// once something was written, for a sheet below that holds its own reading.
+/// Opens [date], grown out of [origin]. [inNote] is true when it was opened
+/// from its own note, so the sheet does not offer the note the reader is
+/// already in. [after] runs once something was written, for a sheet below
+/// that holds its own reading.
 void showFoundDate(
-  BuildContext context,
+  BuildContext origin,
   FoundDate date, {
   bool inNote = false,
   VoidCallback? after,
 }) {
-  showSheet(
-    context,
-    (BuildContext c) =>
+  showGrown(
+    origin,
+    title: date.title,
+    body: (BuildContext c) =>
         FoundDateSheet(date: date, inNote: inNote, after: after),
   );
 }
@@ -69,28 +69,6 @@ String foundDateSaid(FoundDate date, DateTime now) {
   ].join(' · ');
 }
 
-/// One date in a list: what it is, then when and where.
-class FoundDateRow extends StatelessWidget {
-  const FoundDateRow({
-    super.key,
-    required this.date,
-    this.inNote = false,
-    this.after,
-  });
-
-  final FoundDate date;
-  final bool inNote;
-  final VoidCallback? after;
-
-  @override
-  Widget build(BuildContext context) => AppRow(
-    flat: true,
-    title: date.title,
-    subtitle: foundDateSaid(date, DateTime.now()),
-    onTap: () => showFoundDate(context, date, inNote: inNote, after: after),
-  );
-}
-
 class FoundDateSheet extends StatelessWidget {
   const FoundDateSheet({
     super.key,
@@ -105,7 +83,7 @@ class FoundDateSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final DateTime now = DateTime.now();
     final DateTime? reminded = date.reminded;
     final String? place = date.place;
@@ -113,94 +91,84 @@ class FoundDateSheet extends StatelessWidget {
         ? 'From your notes'
         : 'From “${date.noteTitle}”';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Heading(date.deadline ? 'A deadline' : 'A date'),
-        Text(date.title, style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 4),
-        Text(
-          foundDateSaid(date, now),
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          '“${date.line}”',
-          style: Typo.sub.copyWith(color: p.inkFaint, height: 1.4),
-        ),
-        Text(from, style: Typo.caption.copyWith(color: p.inkFaint)),
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            date.deadline ? 'A deadline' : 'A date',
+            style: PaperType.small.copyWith(color: p.inkSoft),
+          ),
+          Text(
+            foundDateSaid(date, now),
+            style: PaperType.body.copyWith(color: p.ink),
+          ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(
+            '“${date.line}”',
+            style: PaperType.small.copyWith(color: p.inkSoft, height: 1.4),
+          ),
+          Text(from, style: PaperType.small.copyWith(color: p.inkFaint)),
+          if (reminded != null) ...<Widget>[
+            const SizedBox(height: PaperSpace.s2),
+            Text(
+              'A reminder is set for ${daySaid(reminded, now)}. It is on your '
+              'list of things to do.',
+              style: PaperType.small.copyWith(color: p.inkSoft),
+            ),
+          ],
+        ],
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          rows: <Widget>[
             if (canAddToCalendar)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Add to calendar',
-                subtitle: 'Your calendar opens with it filled in',
-                onTap: () => _calendar(context),
-                chevron: false,
+                sub: 'Your calendar opens with it filled in',
+                onTap: _calendar,
               ),
             if (place != null && canAddToCalendar)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Open in Maps',
-                subtitle: place,
-                onTap: () => _map(context, place),
-                chevron: false,
+                sub: place,
+                onTap: (BuildContext row) => _map(row, place),
               ),
             if (!inNote)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Open the note',
-                subtitle: date.noteTitle ?? 'Untitled',
-                onTap: () => showNote(context, date.note),
+                sub: date.noteTitle ?? 'Untitled',
+                chevron: true,
+                onTap: (BuildContext row) => showNote(row, date.note),
               ),
           ],
         ),
-        if (reminded == null && date.remind.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 20),
-          const Heading('Remind me'),
-          Ledger(
-            children: <Widget>[
+        if (reminded == null)
+          SheetSection(
+            label: 'Remind me',
+            rows: <Widget>[
               for (final DateReminder choice in date.remind)
-                AppRow(
-                  flat: true,
-                  chevron: false,
+                PaperRow(
                   title: choice.label,
-                  subtitle: daySaid(choice.at, now),
-                  onTap: () => _remind(context, choice.at),
+                  sub: daySaid(choice.at, now),
+                  onTap: (BuildContext row) => _remind(row, choice.at),
                 ),
             ],
           ),
-        ],
-        if (reminded != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Text(
-            'A reminder is set for ${daySaid(reminded, now)}. It is on your '
-            'list of things to do.',
-            style: Typo.sub.copyWith(color: p.inkFaint),
-          ),
-        ],
-        const SizedBox(height: 20),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
+        SheetSection(
+          rows: <Widget>[
+            PaperRow(
               title: 'Hide',
-              subtitle: 'Not a date, or not one to be offered',
-              onTap: () => _hide(context),
+              sub: 'Not a date, or not one to be offered',
+              onTap: _hide,
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        Text(
+      ],
+      note:
           'Read from your note on this phone. Nothing was sent anywhere to find '
           'it.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
-        ),
-      ],
     );
   }
 
@@ -222,8 +190,9 @@ class FoundDateSheet extends StatelessWidget {
   }
 
   void _remind(BuildContext context, DateTime at) {
-    final CoreHostState core = CoreHost.actOn(context);
-    core.act(
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (!sheetWrite(
+      core,
       (Brain brain) => brain.remindOfFoundDate(
         noteId: date.note,
         blockId: date.block,
@@ -231,22 +200,22 @@ class FoundDateSheet extends StatelessWidget {
         remind: at,
         at: DateTime.now(),
       ),
-    );
-    Feel.captured();
+    )) {
+      return;
+    }
     // **Asked now, at the moment of value** - the reader just chose to be
     // reminded - and never at launch.
-    unawaited(core.nudges.ask());
+    unawaited(core!.nudges.ask());
     after?.call();
-    final ShellScope shell = ShellScope.of(context);
-    shell.dismissTop();
-    shell.say?.call('Reminder ${daySaid(at, DateTime.now())}');
+    sheetDone(context, 'Reminder ${daySaid(at, DateTime.now())}');
   }
 
   /// Hidden at once, and offered back from the toast. **Undo beats confirm**:
   /// hiding a date loses nothing, so nothing is asked.
   void _hide(BuildContext context) {
-    final CoreHostState core = CoreHost.actOn(context);
-    void hide(bool hidden) => core.act(
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    bool hide(bool hidden) => sheetWrite(
+      core,
       (Brain brain) => brain.hideFoundDate(
         noteId: date.note,
         blockId: date.block,
@@ -255,16 +224,14 @@ class FoundDateSheet extends StatelessWidget {
         at: DateTime.now(),
       ),
     );
-    hide(true);
+    if (!hide(true)) return;
     after?.call();
-    final ShellScope shell = ShellScope.of(context);
-    shell.dismissTop();
-    shell.say?.call(
+    sheetDone(
+      context,
       'Hidden',
       action: 'Undo',
       onAction: () {
-        hide(false);
-        after?.call();
+        if (hide(false)) after?.call();
       },
     );
   }

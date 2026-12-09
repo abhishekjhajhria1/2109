@@ -4,7 +4,8 @@
   syllabus and seen in the camera. The research round that morning proposed
   an HTML prototype first; the layout was built straight in Dart instead and
   **the owner has not yet seen it on a phone**. A label fix found while
-  recording this is part of it (§4)
+  recording this is part of it (§4). Distant roads *drawn faint* superseded
+  by ADR-0207 (9 Dec 2026): not drawn at rest, drawn in full when traced.
 - **Date:** 2026-09-26
 - **Deciders:** Claude, on the owner's request that morning to make the
   Atlas's angles mean something

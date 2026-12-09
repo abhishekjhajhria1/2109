@@ -66,6 +66,10 @@ fn a_task(session: &mut Session, id: &str, title: &str, planned: f64) {
         "",
         "",
         "",
+        "",
+        "",
+        -1.0,
+        "",
     )
     .expect("op");
     record(session, &op);
@@ -164,6 +168,10 @@ fn after_a_low_evening_the_next_day_is_lighter_and_says_why() {
         20,
         "",
         "",
+        "",
+        "",
+        "",
+        -1.0,
         "",
     )
     .expect("op");

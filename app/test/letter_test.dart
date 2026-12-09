@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
+import 'package:constellation/screens/you.dart' show LetterRow;
 import 'package:constellation/sheets/letter.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
@@ -34,7 +35,7 @@ final Letter _november = Letter.parse(
     'month': 'November',
     'so_far': true,
     'opening': 'Here is November so far, from your own record.',
-    'lines': <String>['You finished 1 thing on your list.'],
+    'lines': <String>['You finished 1 thing in To do.'],
     'closing': 'The rest of the month is still to come.',
     'signed': 'Saekhi',
     'empty': false,
@@ -108,7 +109,7 @@ void main() {
     expect(find.text('- Saekhi'), findsOneWidget);
     await tester.tap(find.text('November so far'));
     await tester.pump();
-    expect(find.text('You finished 1 thing on your list.'), findsOneWidget);
+    expect(find.text('You finished 1 thing in To do.'), findsOneWidget);
     expect(
       find.text('You worked out 2 times, 1 h 45 min in all.'),
       findsNothing,

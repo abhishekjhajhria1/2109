@@ -19,11 +19,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// `brain_facts` for a fee notice shared from a class group: a deadline, a
 /// form, a number, an amount, a roll number, and an OTP left out.
 final int _start = DateTime(2026, 11, 30).millisecondsSinceEpoch;
+final int _due = DateTime(2026, 11, 30, 23, 59).millisecondsSinceEpoch;
 final int _hourBefore = DateTime(2026, 11, 29, 20).millisecondsSinceEpoch;
 String get _answer =>
     '{"title":"Fee notice","dates":[{"note":"","note_title":null,'
     '"block":"line-0","said":"by 30 Nov","title":"Hostel fee",'
     '"line":"Hostel fee Rs. 12,500 by 30 Nov","start_ms":$_start,'
+    '"due_ms":$_due,'
     '"end_ms":$_start,"begins_ms":$_start,"days":1,"all_day":true,'
     '"deadline":true,"place":null,'
     '"about":"From what you shared: Hostel fee Rs. 12,500 by 30 Nov",'
@@ -46,6 +48,10 @@ void main() {
     expect(f.title, 'Fee notice');
     expect(f.withheld, 1);
     expect(f.dates.single.deadline, isTrue);
+    // Due by the end of 30 Nov, not the midnight it begins: a task made
+    // from it read "Was due earlier today" all that day (7 Dec 2026).
+    expect(f.dates.single.due, DateTime(2026, 11, 30, 23, 59));
+    expect(f.dates.single.start, DateTime(2026, 11, 30));
     expect(f.dates.single.remind.single.label, 'The evening before');
     expect(f.facts.map((Fact x) => x.kind), <String>[
       'reference',
@@ -128,15 +134,18 @@ void main() {
     expect(pushed, hasLength(1), reason: 'the two choices, as a sheet');
     expect(reminded, isEmpty, reason: 'nothing is written by looking');
 
-    // The choices sheet, standing on its own, in the sheet's own frame.
+    // The choices sheet's body, standing on its own.
     await _pump(
       tester,
-      Builder(builder: pushed.single),
+      DateChoicesSheet(
+        date: facts.dates.single,
+        onRemind: (FoundDate date, DateTime? planned) {
+          reminded.add((date.title, planned));
+          return 'task-1';
+        },
+      ),
       pushed: <WidgetBuilder>[],
-      scroll: false,
     );
-    // The sheet rises into place before it can be tapped.
-    await tester.pumpAndSettle();
     expect(find.text('A deadline'), findsOneWidget);
     await tester.tap(find.text('Remind me'));
     await tester.pump();

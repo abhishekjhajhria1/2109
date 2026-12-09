@@ -1448,15 +1448,16 @@ clamp and for the same reason.
 and the lens looks broken.
 **See:** `_swing` in `app/lib/screens/atlas.dart`, ADR-0036.
 
-### `AppRow` takes a `fill` colour and exactly one caller passes it
-**Looks like:** an unused parameter that should be deleted.
-**Actually:** the Atlas toolbar is a glass group, and a row painting `surface`
-inside it fills the glass in with an opaque rectangle. The blur is still
-computed and is still costing a render pass; it just cannot be seen. That is the
-quietest way a glass surface stops being one.
-**If you change it:** the toolbar looks like a plain panel and nobody can say
-why the frame budget went up.
-**See:** `_Glass` in `app/lib/screens/atlas.dart`.
+### `AppRow` takes a `fill` colour and no caller passes it any more
+**Looks like:** an unused parameter that should be deleted - and since 9 Dec
+2026 it is.
+**Actually:** the Atlas's callout was a glass group, and a row painting
+`surface` inside it filled the glass in with an opaque rectangle; the blur was
+still computed and still cost a render pass, it just could not be seen.
+ADR-0207 made the callout a paper card of `PaperRow`s, so nothing passes
+`fill`. It goes with `AppRow` when the old look is deleted (M7). The lesson
+stays: a row inside glass must be transparent.
+**See:** ADR-0207; `app/lib/design/kit.dart` (`AppRow`).
 
 ### `brain_map_edges` takes no clock and every neighbour of it does
 **Looks like:** an oversight. Every other query on the boundary takes `now_ms`,
@@ -2061,13 +2062,15 @@ the C boundary reports failure differently and the Dart side raises a real
 ---
 
 ### `pushSheet` hands the shell a widget with no ground under it
-**Looks like:** `showSheet` and `pushSheet` are two names for one thing, so a
+**Looks like:** `showGrown` and `pushSheet` are two names for one thing, so a
 screen handed to either gets the same chrome around it.
-**Actually:** `showSheet` wraps its child in `Sheet` — scrim, panel, handle, a
-spoken way out. **`pushSheet` wraps it in nothing.** The shell draws what it is
-given at `Positioned.fill`, directly over the live destination. Two screens are
-pushed that way, `Review` and `Curious`, and each therefore owes two things
-nothing else in the app owes: an opaque ground, and a drawn way out.
+**Actually:** `showGrown` wraps its child in `Grown` — scrim, panel, grip, a
+spoken way out (`showSheet` and its `Sheet` did the same until they were
+deleted in M6). **`pushSheet` wraps it in nothing.** The shell draws what it
+is given at `Positioned.fill`, directly over the live destination. What is
+pushed that way - `Review`, and a `Room` (Settings, the Atlas, Curious since
+M6) - therefore owes two things nothing else in the app owes: an opaque
+ground, and a drawn way out. A `Room` brings both; Review paints its own.
 
 Curious owed both and had neither. It returned a bare `CustomScrollView`, so
 Today showed straight through it — two full screens of text on top of one
@@ -2078,7 +2081,40 @@ be edge-swiped either.
 **If you change it:** nothing catches this. The analyzer was clean, 173 widget
 tests passed and the camera shoots every screen *standing on its own*, where
 there is nothing behind it to show through. Found by opening the app.
-**See:** `app/test/modes_test.dart`, which asserts both for both modes.
+**See:** `app/test/modes_test.dart`, which asserts both for Curious's room.
+
+### `dismissTop` starts a sheet leaving; it does not remove it
+**Looks like:** `ShellScope.dismissTop()` removes the top sheet, so a sheet
+that has finished its own close animation can call it to get off the stack.
+**Actually:** since 5 Dec 2026 (R0) a sheet (`Grown`) or a `Room` hands the
+shell a `SheetHandle`, and `dismissTop` - from system back or any button - asks that
+sheet to **animate out**. The sheet then removes **itself** through
+`ShellScope.removeSheet(context)`, by identity. A dozen sheets close and open
+the next in one tap (`dismissTop` then `showNote`), so by the time the first
+has finished leaving, the top of the stack is the second. A sheet that called
+`dismissTop` at the end of its animation would close the new one, or start
+its own close again and never leave.
+**If you change it:** a mode pushed bare with `pushSheet` and no handle is
+still removed at once, as before. Give a new kind of sheet a handle, and end
+its leaving with `removeSheet`.
+**See:** `app/test/shell_test.dart` ("closing one sheet and opening the next
+keeps the next"); `app/lib/shell/grow.dart` `_pop`.
+
+### A hidden destination shows what it showed when it was last on screen
+**Looks like:** a destination behind the current one is out of date after a
+write - the Path tab still shows yesterday's count while Today is up - and it
+looks like a missed refresh.
+**Actually:** deliberate (R0, 5 Dec 2026). Every write re-reads the core and
+rebuilds the shell with a new `build`; the shell hands a **hidden** peer the
+widget it built last time (`_shown` in `shell.dart`), so three whole screens
+are not laid out for nothing on every tick. The peer is rebuilt with the
+latest answer the frame it is shown. A widget inside a peer that reads
+`CoreHost.of` still hears changes, which is fine.
+**If you change it:** passing every peer a fresh widget again brings back four
+screens built per write. Anything in a hidden peer that must run while hidden
+(a timer, a listener) has to own its own subscription, not rely on rebuilds.
+**See:** `app/test/shell_test.dart` ("a hidden peer is not rebuilt when the
+shell is").
 
 ### `--load-extension` starts Chrome and loads no extension
 **Looks like:** the extension is broken, or the manifest is refused: Chrome
@@ -2290,7 +2326,8 @@ overlap - "a map that lets two names overlap has made both unreadable and looks
 like a rendering fault" - and it does exactly that, correctly, for every name it
 draws.
 
-**Actually:** the title, the lens switch and the two words at the foot are
+**Actually:** the title, the lens switch and the two words at the foot (since
+ADR-0207: the room's head and the door at the foot) are
 **widgets in the screen's `Stack`**, not entries in that list, so the painter
 never knew they were there and went on printing names underneath them. It became
 visible the moment the Curious panel became lettering (`_MapWord`, 20 Sep 2026):
@@ -2311,7 +2348,9 @@ construction, and this class of fault looks like a rendering bug rather than a
 layout one.
 
 **See:** `app/lib/design/lenses.dart` (`_paintLabels`),
-`app/lib/screens/atlas.dart` (`_Ways`, `_MapWord`).
+`app/lib/screens/atlas.dart` (`_chromeTop`, `_chromeBottom`: since ADR-0207
+the room's head, measured by `RoomHead.heightFor`, and the *How things work*
+capsule, `_Foot.heightFor`).
 
 ### A card graded in the popup counted for nothing, for as long as the popup had review
 **Looks like:** grading works. The card goes away, the next one comes, the
@@ -2460,15 +2499,20 @@ every test that pumps Today.
 group installs `Ambient` itself to check the layers and the ticker (I-69).
 
 ### The status bar's ground is missing on Today
-**Looks like:** the shell's ground under the clock (see the entry on the
-status bar in `shell.dart`) was dropped for one destination.
-**Actually:** Today's hero is a painting that runs up behind the status bar
+**This entry described the painted Today, which ADR-0191 took off Today on
+6 Dec 2026.** The new Today stands on solid ground under the whole inset
+(I-86, which supersedes I-67); see *The paper band is chosen by what is
+drawn* below. Kept because the painting's code still compiles for its tests
+and the trap returns if it is ever drawn under the clock again.
+**Looks like:** the shell's ground under the clock was dropped for one
+destination.
+**Actually:** Today's hero was a painting that ran up behind the status bar
 (ADR-0095), whose top is dark at every hour and whose icons are light over it
-(an `AnnotatedRegion` on the hero). The ground returns, faded in, before the
-painting's foot reaches the bar, so no row ever passes under the clock
+(an `AnnotatedRegion` on the hero). The ground returned, faded in, before the
+painting's foot reached the bar, so no row ever passed under the clock
 without it (I-67).
-**If you change it:** the threshold is `SkyTuning.todayHero.height`; move the
-hero's height and the ground follows.
+**If you change it:** the threshold was `SkyTuning.todayHero.height`; move
+the hero's height and the ground follows.
 
 
 ### `dart format lib` rewraps files nobody touched
@@ -2754,3 +2798,847 @@ Vite would bundle 2.2 MB into the page. The copy goes stale like the phone's
 extension's `vendor/brain` (`extension/README.md`) and copy `brain.js`,
 `brain_bg.wasm` and `brain_bg.wasm.built-from` over it.
 **See:** `website/README.md`, dec-site-landscape in `docs/memory/graph.json`.
+
+### The app declares `ACCESS_LOCAL_NETWORK` and never asks for it
+**Looks like:** the local network is handled - the permission is in
+`AndroidManifest.xml`, so pairing and catching up will keep working.
+**Actually:** that is true only while the app targets API 36. Below 37 an app
+holding `INTERNET` has local network access granted implicitly. **Android 17
+(API 37) makes `ACCESS_LOCAL_NETWORK` a runtime permission** for apps that
+target it, in the Nearby devices group, and blocks the local network until the
+reader allows it. The app requests nothing at runtime. The target is not
+written in this repo: `build.gradle.kts` says `flutter.targetSdkVersion`, which
+is 36 today, so **a Flutter upgrade alone can move the app to 37**. Google
+also says not to request the permission before targeting 37.
+**If you change it:** moving to 37 without a request in context - before *Show
+my code* and *Join a device* - makes the listener and the caller fail with
+nothing on screen saying why. Pairing would look broken on every Android 17
+phone and work on every older one.
+**See:** ADR-0190 "What is not proven",
+<https://developer.android.com/privacy-and-security/local-network-permission>,
+`app/android/app/src/main/AndroidManifest.xml`.
+
+### The eight-character code changes and the pairing does not
+**Looks like:** a pairing that broke - the code on the screen is not the one
+typed last week, so the devices must have to pair again.
+**Actually:** the code is an **address**: the IPv4 address, which of eight
+ports, and a typo check. It changes whenever the network hands out a new
+address. The pairing is the pinned key, which never changes. *Type its new
+code* re-addresses the device and keeps its key and its cursors. It is
+offered when the device has no address yet, or when the last catch-up may not
+have reached it at all (`Peer.unreachable` in `core/link.dart`): nothing
+answered - no socket, no reply in time (`_unanswered`) - or, for a device
+reached before, what answered did not know this device's key (403) or sent
+what did not open (`_strange`). A network that changes can hand the old
+address to something else, so that 403 says both ways out: *"Something at the
+phone's address does not know this device. If its code has changed, type the
+new one. If it forgot this device, forget it here and pair the two again."*
+An older build's held sentence (`Peer.waiting`), a full disk or a busy device
+came from the device itself, so none of them offers it. (The extension has no
+such button yet: it forgets the phone and pairs again, which costs a second
+look at the digits and nothing else.)
+**If you change it:** making a new code mean a new pairing asks people to
+compare digits on every network, and drops two cursors each time. Making the
+code a secret is wrong too: it carries nothing worth keeping. Offering a new
+code after any failed catch-up - it once followed `Peer.why` - sends a reader
+to retype a code that is fine, when the other device is asking for an update
+or for its own *They match*. Offering it only when nothing answered - as it
+briefly did on 5 Dec 2026 - hides it from the reader whose old address now
+answers for another device, and sends them to forget and pair again.
+**See:** ADR-0069 §1, ADR-0190 §7, `app/lib/core/link.dart`,
+`app/test/link_test.dart::what is held for an update is kept apart from why a
+catch-up failed, and only a try that may not have reached the device asks for
+a new code`, `app/test/link_core_test.dart::a device reached before that no
+longer knows this one is offered a new code, and both remedies are said`,
+`app/test/devices_test.dart::a device reached before that refuses this one
+offers its new code, and says both ways out`.
+
+### A 10.x address is private and still never shown in the code
+**Looks like:** `pick_address` throws away a perfectly good private address,
+and the list of names it refuses (`rmnet`, `ccmni`, `pdp`, `ppp`, `tun`, `v4-`,
+`clat`, `dummy`, `wwan`) looks arbitrary.
+**Actually:** a phone sharing its hotspot with mobile data on has two
+addresses: its hotspot address, and the carrier interface's, which is often a
+10.x address on `rmnet` (Qualcomm) or `ccmni` (MediaTek). Nothing on the
+hotspot can reach the carrier's. The app used to take the first private
+address it found, which could be exactly that one. The picker now ranks the
+hotspot first and never shows a carrier, VPN, 464XLAT or dummy interface.
+**If you change it:** the commonest way two students meet - one phone's
+hotspot, mobile data on - shows a code nobody can reach, and the other phone
+says "Could not reach the phone" with nothing wrong in sight. The interface
+names are from Android phones we have not run on; a real phone may name its
+hotspot differently.
+**See:** ADR-0190 §9, `crates/link/src/lib.rs` (`pick_address`),
+`link::tests::the_hotspot_address_is_shown_before_the_carriers`.
+
+### The link refuses ops that would decode perfectly well
+**Looks like:** over-caution. A newer device's ops decode fine on an older
+build, so `take` refusing a newer answer that carries ops, and `answer`
+taking nothing from a newer caller, looks like breaking a sync that would work.
+**Actually:** the link gates on the **schema number** each page carries, never
+on whether a page decoded. A widening step adds fields with
+`#[serde(default)]` (ADR-0014), so a newer op often decodes on an older build
+with the new field silently dropped. Merged, then passed on to a third device,
+the field is gone for good: ops are never rewritten. So an older build takes
+nothing from a newer one, and a newer one brings older ops forward with
+`migrate` before taking them. The core says which side needs an update
+(`held`, `say`).
+**If you change it:** a field one phone wrote is lost on the reader's other
+phone, and from every device it syncs with after, with no error anywhere.
+**See:** ADR-0190 §3, I-85, `crates/wire/src/link.rs`.
+
+### The link's pairing label still says `v1` in link v2
+**Looks like:** a label nobody updated - `PROTOCOL` is
+`constellation/link/v1` in a crate that speaks v2.
+**Actually:** `PROTOCOL` feeds the code's check bits, the commitment, the six
+digits and the HKDF salt of both keys. None of that changed in v2. What
+changed is what an exchange is bound to, and that has its own label,
+`EXCHANGE` (`constellation/link/v2/exchange`). So a v1 body still fails on a
+v2 device: it does not open.
+**If you change it:** every code, every six digits and both keys of every
+device already paired change. A browser paired in September stops opening
+anything and has to pair again for no reason the reader can see.
+**See:** ADR-0190, `crates/link/src/lib.rs`,
+`link::tests::what_was_paired_before_v2_still_reads_and_keeps_its_keys`.
+
+### The browser catches up on its own, and two apps wait for a tap
+**Looks like:** two rules for one link. The extension reaches the phone every
+fifteen minutes and after a save; two phones move nothing until the reader
+taps *Catch up*.
+**Actually:** both are decided. The owner's rule of 4 Oct 2026 is "notify,
+then tap to sync - nothing moves without the tap", and ADR-0190 applies it
+between two apps. The browser's own reach is from September, before that rule,
+and it is what a reader pairs a browser for; ADR-0190 keeps it and leaves
+changing it to the owner.
+**If you change it:** a timer between two apps breaks the owner's rule. Taking
+the browser's away means nothing saved in the browser reaches the phone until
+somebody remembers to press a button.
+**See:** ADR-0190 §7, `extension/src/background.js` (`REACH_EVERY_MINUTES`),
+`app/lib/core/link.dart`.
+
+### *They match* on the showing side takes the digits it drew
+**Looks like:** ceremony. `LinkListener.confirm` takes the digits and the key
+the sheet drew, when the listener already holds what is pending.
+**Actually:** a tap is handled against the last frame drawn. Another device
+can say hello between the frame that showed the digits and the reader's
+finger, and `_hello` replaces what is pending without asking. Pinning
+whatever is pending then would pin a device whose digits nobody compared, and
+it could ask for the whole record. So `confirm` pins only when the pending
+key and the digits on screen are the ones the row was drawn with, and says
+whether it pinned; the sheet then says *"Nothing was paired: a device asked
+again as you tapped. Check the digits once more."*
+**If you change it:** back to a bare `confirm()`, and a stranger who times a
+hello well is pinned as one of the reader's own devices.
+**See:** ADR-0190 §2, I-51, `app/lib/core/link.dart` (`confirm`),
+`app/test/link_core_test.dart::They match pins only the device whose digits
+the reader saw, never one that said hello after`.
+
+### The listener refuses before it reads, reads at most 64 MiB, and four at once, two per address
+**Looks like:** checks in the wrong place. `_handle` turns away an unknown
+path, a hello or reveal while the code is hidden, and an exchange from an
+unpinned key before reading the body, then `_hello` and `_exchange` check the
+same things again. And `linkBodyCap` refuses a request no real page comes
+near, `linkBodiesAtOnce` (4) turns away a fifth caller as "busy",
+`linkBodiesPerAddress` (2) turns away a third at once from one address, and a
+body gets only `linkPatience` (30 seconds) to arrive - as does an answer to a
+device that stopped acknowledging.
+**Actually:** the listener runs whenever the app is open, and anything on the
+same Wi-Fi can dial it. A body read before any gate, with no cap, is memory a
+stranger chooses. So the gates run first, and each step checks again once the
+body is in, because the code can be hidden or a device forgotten while it
+arrives. A declared length past the cap gets 413 unread; a chunked body is
+counted as it comes and refused the moment it passes. The gate alone does not
+bound memory: an exchange passes it with any pinned key, and a key travels in
+a header anyone on the Wi-Fi can see. So past four bodies a call gets 503
+before a byte is read, and past two from one address too, so that one device
+dripping bytes cannot hold all four places. Two, not one: the rule counts
+addresses, and the browser and the app on one laptop are two callers at one
+address, each waiting for its last answer before it sends again. And a body
+that stops short of the length it declared is let go at the deadline with a
+408 rather than held for as long as the sender keeps the socket open; an
+answer to a device that left the Wi-Fi is given up at the same deadline, not
+when the network gives up minutes later. A v1 body is dropped, not drained, for the same
+reason: a drain has no deadline. **The body is listened to and dropped, never
+cancelled**: dart:io waits to drain a body nobody listened to before it
+writes the answer, and cancelling it closes the connection before any answer
+goes out.
+**If you change it:** reading first lets one device on a café's Wi-Fi grow the
+app's memory until Android kills it, and so does lifting the count or the
+deadline: each body held is up to 64 MiB and is copied more than once on its
+way into the core. Dropping the per-address rule lets that one device lock
+the reader's own devices out by sending slowly; making it one tells the
+browser it is busy whenever the app on the same laptop is catching up.
+Cancelling instead of dropping turns every refusal into a reset connection,
+which the other device reads as "could not reach".
+**See:** ADR-0190 §8, `app/lib/core/link.dart` (`_handle`, `_read`,
+`_refuse`), `app/test/link_core_test.dart::the listener refuses before
+reading: a path it does not have, a hello while the code is hidden, and an
+exchange from a key it never pinned`, `::a body past the cap is refused,
+whether its length is declared or it arrives in chunks`, `::a body that stops
+short of the length it declared is let go at the read deadline`, `::no more
+bodies are read at once than the cap: the next is refused unread, and a place
+comes back once a body is let go`, `::one address is read at most two bodies
+at a time, so a slow sender cannot hold every place`.
+
+### A full disk stops the core, as a panic does
+**Looks like:** an overreaction. One write failed - the disk was full - and
+the whole handle refuses everything after, so the app reopens the core. And
+`Brain::failed` stops a handle for any error at all, as long as the op count
+moved, even on a `brain_new` handle that has no file to fall behind.
+**Actually:** the core merges a page into memory and then writes it, and
+`FileLog::store` counts each op as held before it writes it. After a failed
+write, memory holds ops the file does not. A retry finds them already held,
+takes nothing, writes nothing, and hands back cursors that skip them; once the
+app closes they are gone. So `Brain::persist` poisons the handle and lets go
+of its file at once, and the surface opens a new one, which replays only what
+reached the file. The rule is wider than the write: an error tells the caller
+nothing was kept, so any call whose session took ops before it failed leaves
+memory ahead of what the caller holds - a `brain_new` caller keeps the log
+itself. `answering()` and `brain_load` note the op count before the body runs
+and poison through `Brain::failed` if it moved. A stored log refused part way
+through `brain_load` (two ops claiming one position) is the real case; a
+failure that took nothing leaves the handle usable. The link then calls
+`onChanged`, and the view asks for a frame and reopens the core on it rather
+than at the reader's next tap, and the cursors it kept ask for those ops
+again. The extension marks the brain dead: see *The extension's `putOp`
+adds*, below.
+**If you change it:** carrying on after the error, or "retrying the write" from
+the same store, which writes nothing because the ops already count as held,
+loses a page for good while every cursor says it arrived. A half-loaded
+handle that carries on mints its next op at a position the rest of the
+caller's log already uses.
+**See:** ADR-0190 §4, ADR-0084, I-85, `crates/ffi/src/lib.rs` (`persist`,
+`failed`),
+`ffi::a_take_that_could_not_be_written_is_asked_for_again_rather_than_skipped`,
+`ffi::a_load_refused_part_way_stops_the_handle_and_one_refused_at_the_start_does_not`.
+
+### A full disk reopens the core every time, and a panic only once
+**Looks like:** two rules for one stop. `_reopen` in `core/view.dart` counts a
+panic and ends on the failure screen at the second, but reopens after a
+failed write as often as it happens. And the app tells the two apart by
+looking for words at the end of the core's error.
+**Actually:** a panic that comes back is a log that leads the core into it on
+every replay, and reopening again would be a loop that looks like a frozen
+app. A write that fails again is a disk that is still full: the new handle
+works until the next write. Only `Brain::persist`'s error ends *"replays what
+reached the file"*, so `Brain` keeps the first stop's words that do
+(`BrainPoisoned.unwritten`); every later call on that handle gets a sentence
+that fits a panic too. `os error 28` in them is ENOSPC, worded as *out of
+space*. The reader's own act is said to be not kept at the foot of the
+screen, through `unkept` and the shell's `say` (`_Unkept` in `main.dart`),
+because the host sits above the shell. Two things keep it from going round:
+the boot after a failed write starts nothing that writes on its own (taps
+from the notification shade, the party's sync - `_boot`'s `quiet`), and a
+reread writes nothing, so on a disk that stays full every reopen comes from
+something somebody did. Any other failure after taking ops says "replays the
+log" and counts as a panic.
+**If you change it:** rewording `persist`'s error turns every full disk back
+into a panic: the first reopens the core without a word to the reader, and
+the second ends the run on a screen that speaks of the core and not the
+disk. Starting the shade's taps or the
+party's sync after a failed write makes a disk that stays full reopen the
+core over and over with nobody touching anything.
+**See:** ADR-0190 §4, ADR-0084, `app/lib/core/view.dart` (`_reopen`,
+`_boot`), `app/lib/core/brain.dart` (`_unwrittenMark`),
+`app/test/walk_full_disk_test.dart::a write a full disk refuses is said to be
+not kept, and the app goes on each time rather than stopping`,
+`app/test/link_test.dart::a stopped core says whether a write stopped it, and
+whether for want of space`.
+
+### The extension's `putOp` adds, and a brain let go writes nothing more
+**Looks like:** fragility. `put` was idempotent - a retry after a crash
+rewrote the same op - and now `putOp` uses `add`, which fails on a position
+already on disk. And every writer in `background.js` asks `alive(brain)`
+before it appends or writes, as if a brain could die under it.
+**Actually:** it can. A write that fails, or a `linkTake` or `import` that
+throws after the brain's head moved (`changing`), lets that brain go
+(`letGo`): it may hold an op the disk does not. Dropping it from the cache
+alone left it working for every handler already holding it - a save between
+two writes, a review - while the next wake made a second brain from the disk.
+Two brains hand out the same positions, and the disk is keyed by position, so
+`put` let one op silently replace the other: the overwrite that once ate this
+log. So a brain let go is marked, and a handler that finds it so says *"a
+save just before this one failed, so this was not kept. Try again."* Every op
+written here was just committed at a fresh position, and nothing writes an op
+twice, so `add` refuses only a collision, out loud (*another change already
+holds place N in this browser's log*).
+**If you change it:** back to `put`, and the next collision deletes an op with
+no error anywhere. Dropping the `alive` checks brings back two live brains
+after any failed write.
+**See:** ADR-0190 §4, I-85, `extension/src/background.js` (`letGo`, `alive`,
+`keepOps`, `changing`), `extension/src/lib/db.js` (`putOp`),
+`extension/test/worker.cjs` ("no op on disk was overwritten", "a second op at
+a position already on disk is refused, in words").
+
+### The browser never shows what the phone said
+**Looks like:** throwing away help. The phone's listener answers each refusal
+with a sentence saying what to do, and `refusal` in `background.js` words
+every status itself, down to *"The phone answered 400."*, matching the body
+only to tell a full disk apart.
+**Actually:** the phone's sentences are written for whichever device called
+it, so *this device* reads as the browser, and a 400 once carried a Dart
+exception's text. The browser words each status for itself: a 423 is *"The
+phone is not showing its code. On it, open You, then Your devices, and tap
+Show my code."*, a 403 to a reveal is another device asking at the same
+moment, a 408 a phone that gave up waiting, a 503 *"The phone could not
+answer just now. Try again in a moment."* - unless its body is the phone's
+fixed full-disk sentence, which becomes *"The phone is out of space. Free
+some space on it, then try again."*, since the phone's own screen says
+nothing about a call it was not looking at - and anything else the bare
+number. The listener no longer sends exception text either: a stopped core is
+a 503 in plain words, a slow body a 408, the two core refusals a caller words
+(a call that did not open, ops it could not read) fixed words of the
+listener's own, and anything else *"that call could not be read"*.
+**If you change it:** passing the body through again shows a reader the
+phone's words about itself, and on a bad day an exception's type name and a
+character position.
+**See:** ADR-0190 §8, `extension/src/background.js` (`refusal`),
+`app/lib/core/link.dart` (`_handle`), `extension/test/worker.cjs` ("a phone
+not showing its code says where Show my code is on the phone", "a 400 to a
+hello is the bare number, never the phone's exception text", "a phone out of
+space says so, in the browser's words"), `app/test/link_core_test.dart::a
+listener that cannot write what came answers 503 in plain words, asks to be
+replaced, and moves no cursor`, `::a call that opens but is not a page of ops
+is refused in plain words, without the parser's`.
+
+### A catch-up checks when the pin was made, not only the key
+**Looks like:** a needless second check. The key says which device it is, so
+`catchUp` comparing the pin's `at`, `LinkKeeper.update` refusing a row whose
+`at` differs, and the extension's `stillPaired` comparing a `pairing` mark
+look like belt and braces.
+**Actually:** the reader can forget a device and pair the same one again
+while a catch-up waits on it. The key is the same; the pin is new, and its
+cursors start from nothing. A run that checked the key alone wrote over the
+new pin: in the app its whole row - cursors, address, name, when it was
+pinned - and in the extension its cursors. So the pin is told apart by when
+it was made (`Peer.at` in the app; in the extension a fresh `pairing` mark at
+every *They match*, with a phone pinned before the mark counting as one
+pairing), and the old run stops: *"That device was paired again part way
+through. Tap Catch up to start over."* in the app, *"This phone was paired
+again while this try ran, so the try stopped."* in the browser.
+**If you change it:** nothing is lost - the old cursors are still positions
+both logs hold - but the new pin carries the old run's cursors, not the fresh
+start the reader paired again for.
+**See:** ADR-0190 §6, I-51, `app/lib/core/link.dart` (`catchUp`,
+`LinkKeeper.update`), `extension/src/background.js` (`stillPaired`),
+`app/test/link_core_test.dart::pairing a device again while a page is out
+leaves the new pin as it was made, and takes nothing`,
+`app/test/link_test.dart::a row from a pin forgotten and made again is not
+written over the new one`, `extension/test/worker.cjs` ("a phone forgotten and
+paired again while a reach waits keeps the new pairing as it was pinned").
+
+### The paper band is chosen by what is drawn, not by the destination
+**Looks like:** a roundabout way to say "Today". `Shell.paper` is a set of
+destinations that `main.dart` fills with `{Dest.today}` only once the reader
+has started and is not arriving; the shell could test `_current == Dest.today`.
+**Actually:** day one runs under `Dest.today` too, in the old look. Tested by
+name, the new look's warm paper band stood across the top of the first
+screen a reader ever sees, over a page drawn in the old palette (the camera
+found it, 6 Dec 2026). The band belongs to the screen drawn, so the app says
+which screens those are.
+**If you change it:** when Path or You converts, add it to the set in
+`main.dart`; nothing in the shell changes.
+**See:** ADR-0191, I-86, `app/lib/shell/shell.dart` (`paper`),
+`app/test/shell_test.dart::on Today nothing sits under the clock: solid
+ground, scrolled or not (I-86)`.
+
+### The day's sentence is not one Text
+**Looks like:** `find.text(said)` should find the day's sentence on Today.
+**Actually:** `SayLine` draws each word as its own widget, so a rewrite can
+move the words both sentences share and fade only the ones that change
+(ADR-0191). No single `Text` holds the sentence. Find it by
+`find.bySemanticsLabel` (the line carries the whole sentence as its label) or,
+in a walk, by `Walk.said`, which reads `SayLine.text`.
+**If you change it:** a test that waits for `find.text` of a sentence waits
+for ever; a rewrite drawn as one `Text` cross-fades the whole line instead of
+the words that changed.
+**See:** `app/lib/design/paper/say.dart`, `app/test/walk.dart` (`said`).
+
+### A walk test's day depends on the hour it runs
+**Looks like:** the walks should reach review from Today's Start, as the
+reader does.
+**Actually:** the walks run the real core on the real clock. What Today says
+and whether Start is under it depends on the hour: after the last thing of
+the day the core's lead stands, and before it a block's row does. A walk that
+tapped Start passed in the morning and failed at night. They reach review
+through *+ Ask*, by typing "review" and opening the Review door, which is the
+same at every hour.
+**If you change it:** a walk that depends on Today's rows needs its own
+pinned clock first; the walk harness has none.
+**See:** `app/test/walk_exam_test.dart`, `app/test/walk_test.dart`.
+
+### `SettingsHost` reads `initial` once
+**Looks like:** pumping the same tree with a different `initial` should
+change the settings.
+**Actually:** `SettingsHost` is the settings' owner. It reads `initial` when
+its state is made and from then on holds what the reader chose, as an owner
+must - a rebuild from above with the old value would otherwise undo a tap. A
+test that pumps a second time with new settings keeps the first ones.
+**If you change it:** key the host (`ValueKey(settings)`) in the test so a
+new `initial` makes a new host, as `your_day_test.dart`'s `_pump` does.
+**See:** `app/lib/shell/prefs.dart` (`SettingsHost`),
+`app/test/your_day_test.dart`.
+
+### The + Ask sheet's stage is stretched to the sheet's width
+**Looks like:** a needless `SizedBox(width: double.infinity)` around the
+current child of the sheet's `AnimatedSwitcher`.
+**Actually:** `AnimatedSwitcher`'s stack centres a child narrower than itself.
+A reading - a title, a line and one button - is narrower than the field
+above it, so it stood in the middle of the sheet instead of at its left edge
+(the camera found it, 6 Dec 2026).
+**If you change it:** the reading drifts to the centre; the old stage, which
+is `Positioned` left and right, does not.
+**See:** `app/lib/sheets/plus.dart` (`layoutBuilder`).
+
+### The bar spaces its two halves instead of using a `Spacer`
+**Looks like:** `MainAxisAlignment.spaceBetween` where a `Spacer` between the
+tabs and the + Ask key would read more plainly.
+**Actually:** the tabs sit in a `Flexible` so they can shrink at 200% on a
+360pt phone. A `Flexible` and a `Spacer` share the free room by flex, one to
+one, so the tabs got half the width they could have had and their words were
+cut. With `spaceBetween` the tabs take what they need and the key keeps its
+own; past that the tabs scale down whole (`FittedBox`), and the key drops its
+word and keeps the plus.
+**If you change it:** `shell_test.dart`'s *at 200% on a 360-point phone the
+bar keeps every word* fails.
+**See:** `app/lib/shell/bar.dart`.
+
+### A tick with nothing to do has no label
+**Looks like:** a `PenTick` that a screen reader skips.
+**Actually:** a tick on a row that cannot be ticked (review, a break, a
+class not yet begun) is a picture of the row's state, and the row's own label
+already says it: *done*, *now*, the kind and the time. Labelled, it merged
+into the row as a second, separate phrase and the row was read twice.
+**If you change it:** `your_day_test.dart`'s label tests fail with the row's
+words doubled.
+**See:** `app/lib/design/paper/kit.dart` (`PenTick`).
+
+### A class has no tick until it begins
+**Looks like:** a missing tick. Every other class row on Today has a circle
+to press; one later today has none, and its sheet has no *I was there*.
+**Actually:** a mark made before a class is not attendance, and the core
+counts a mark for the class it follows (`day::earlier`). A class ticked at 10
+for 3 o'clock was written as attended, then shown unticked, then asked
+*"Did you go?"* at 4 - and a second tick counted the one class twice. So
+`Block::tick` takes the clock and gives a class no tick before it starts,
+and the sheet offers its buttons only where the core gave a tick. A course
+that meets twice in a day keeps each class's own mark: the life projection
+keeps the last few mark times per course (`recent_marks`), and a mark
+belongs to the class whose start it follows, up to the next one's.
+**If you change it:** `day.rs::a_class_cannot_be_marked_before_it_begins`,
+`::a_course_that_meets_twice_in_a_day_keeps_each_classs_own_mark` and
+`your_day_test.dart`'s *a class not begun offers no mark* fail.
+**See:** ADR-0191, `crates/core/src/day.rs` (`tick`, `earlier`),
+`app/lib/sheets/block.dart`.
+
+### A row from earlier today opens without its buttons
+**Looks like:** the item sheet forgot its buttons for the gym logged this
+morning, a marked class or a done task.
+**Actually:** those rows already stand. Their buttons wrote the op again -
+a second `ExerciseLogged`, a class counted twice, a task's Undo marking it
+not done. A row that is `done` or `marked` opens to read; its tick on Today
+is where a done task is taken back.
+**If you change it:** `your_day_test.dart`'s *a row that stands writes
+nothing again* fails.
+**See:** `app/lib/sheets/block.dart` (`mark`, `_stands`).
+
+### Work hours are not a block, and not a busy stretch, on purpose
+**Looks like:** a missing kind. Classes, the gym and calendar times are all
+blocks of the day, and work - the biggest thing in a working day - is not
+one. `Plan.work_hours` is a list of stretches beside the blocks, Today draws
+it as a line, and `busy::windows` never sees it.
+**Actually:** a `Work` block would break three things at once. The `covered`
+check in `day::plan` would drop every meeting inside it; the now row would
+show *Work* over the meeting actually on; and `busy::windows` would make
+nine hours a day a stretch in which message notifications are read, which
+ADR-0182 does not allow without its own ADR. As a stretch, work keeps out
+only what Saekhi picks the time of - review, learn, an early task,
+practice, the gym - and never what is owed today or a time the reader chose
+(a chosen task, a routine hour inside work, a lunchtime gym window). Study
+with no hour of its own waits for the end of the day's last stretch; a
+night shift running past bed has no "after" today, so study goes around it.
+**If you change it:** `day.rs::study_waits_until_work_ends`,
+`::a_task_due_today_may_be_placed_inside_work_hours`,
+`::a_routine_hour_inside_work_hours_is_kept_for_lunchtime_study` and
+`tests/work_day.rs::work_hours_are_not_a_busy_stretch_for_messages` fail.
+**See:** ADR-0192, `crates/core/src/day.rs` (`WorkStretch`, `plan`),
+`crates/core/src/life.rs` (`work_stretches`, `work_around_gym`).
+
+### The APK handed over by hand has no notification listener and no SEND_SMS, on purpose
+**Looks like:** a broken build. `app-arm64-v8a-release-sideload.apk` has no
+`MessageWatch` service and does not declare SEND_SMS, and Settings says busy
+replies and *Send texts for me* are *Not in this test build*, though the
+code, the core's consent and every test are all there.
+**Actually:** Play Protect in India refuses an app installed from a browser,
+a chat app or a file manager when its manifest declares notification access
+(one of four permissions Google names: RECEIVE_SMS, READ_SMS, notification
+access, Accessibility), with no button to install anyway. It reads the
+manifest **at install**, before the app runs, so no prompt the app shows can
+get round it - an app from the Play Store is not refused, which is how other
+apps that read notifications reach phones. The owner hit it on 7 Dec 2026;
+every APK since ADR-0182 (15 Nov) probably did. So `node tools/build-apk.cjs
+--no-message-watch` merges `app/android/app/src/sideload/AndroidManifest.xml`
+(`tools:node="remove"`) into the release build only, and reads the built
+manifest back with `aapt2`. A plain `flutter build apk`, CI and the Play
+bundle are the whole app.
+**SEND_SMS went too, on 8 Dec 2026**: the 7 Dec test APK - no listener,
+none of the other three - was refused on the owner's phone with the same
+words (*This app can request access to sensitive data*). SEND_SMS was its
+one SMS permission left, and one developer whose app had only that one
+reports the block gone once it went. Google's page (developers.google.com,
+*warning-dev-guidance*) still names only the four, so this is the likeliest
+cause, not a proven one. If a test APK without it is still refused, the next
+suspect is the phone's assistant (ADR-0114): `--no-assistant` builds
+`app-arm64-v8a-release-sideload-no-assistant.apk` without its three services
+(`src/sideload-no-assistant`), and Settings then leaves out *Make Saekhi
+your assistant* because `assistantHeld` answers null. The debug signing key
+is unlikely - the environment's keystore is dated 12 Nov. The ways round
+are `adb install` over USB (`docs/runbooks/run-on-android.md`), Play
+internal testing, or *Scan apps with Play Protect* off for the one install.
+**If you change it:** `build-apk.cjs` refuses a test APK that still
+declares the listener, SEND_SMS, RECEIVE_SMS, READ_SMS or an accessibility
+service, and a full APK that lost the listener or SEND_SMS;
+`while_busy_test.dart`'s *a build without the listener or SMS says so* fails
+if `Messaging.listener` or `Messaging.texts` stops reading the phone's
+answer. Adding any of those to the main manifest brings the block back for
+every test APK - add it to the sideload manifest's removals too, or the
+owner cannot install.
+
+### `build-apk.cjs` can fail before it builds, and the last APK is still there
+**Looks like:** the build finished - it printed the `flutter build apk`
+line, the shell said exit 0, and an APK sat at the path it names.
+**Actually:** on 9 Dec 2026 `flutter` was not on PATH in the shell that ran
+it, so `spawnSync` failed at once; the script's own exit code was lost in a
+`| tail`, and the APK at that path was the one from two hours before. It was
+sent to the owner as the new build, without the change it was meant to
+carry. The script now says *flutter did not start* and refuses an output
+older than the build. Run it with flutter on PATH
+(`export PATH=/root/sdk/flutter/bin:$PATH`) and never through a pipe that
+hides its exit code; check the APK's time against the commit before sending.
+**See:** `tools/build-apk.cjs` (`started`).
+**See:** `feat-sideload-apk` in `docs/memory/graph.json`, ADR-0182,
+`app/android/app/build.gradle.kts`, `Messages.kt` (`listener`, `texts`).
+
+### A deadline said to Ask has no reminder time, on purpose
+**Looks like:** a lost field. *"Submit the form by Friday"* becomes a task
+with `due` set and `planned` empty, while *"call the bank Wednesday"* gets
+`planned` at nine, and Ask's reading still shows a time for both.
+**Actually:** since ADR-0193 an empty `planned` beside a `due` is what asks
+the core for the two derived rings - 20:00 the evening before, moved past
+today's blocks and work, and 9:00 or waking on the day (`deadline_reminders`
+in `day.rs`). A `planned` time means the reader's own ring and stops both.
+Writing `planned` for a deadline again (in `Intention::reminder`, a Keep, or
+a sheet) quietly takes the evening ring away from every such task.
+Two gaps are known and left: Ask's reading (`IntentionDto.planned_ms`)
+still names only the morning ring, *Reminds you Fri 9:00 am*, as ADR-0193
+§6 keeps it - true, but silent about the evening one; and a due row's
+*Reminders ...* line is read from every nudge, while the phone sets at most
+56 alarms (ADR-0189), so in a week of more than 56 a far deadline's line can
+promise a ring that is not set.
+**If you change it:** `a_deadline_said_to_ask_is_reminded_the_evening_before_and_the_morning_of`
+(`crates/wire/tests/said_to_do.rs`) and
+`a_deadline_with_its_own_reminder_is_not_reminded_twice` (`day.rs`) fail.
+**See:** ADR-0193, `dec-deadline-reminders` in `docs/memory/graph.json`.
+
+### Every rewrite of a task has to send its reply source back
+**Looks like:** a long, repetitive `setTask(...)` call. Later on the list,
+the undo of a drop and the notification's Later (`core/inbox.dart`,
+`sheets/tasks.dart`) each pass `reply: row.reply` beside the title, the dates
+and the note.
+**Actually:** `TaskSet` is the whole task and supersedes the last one
+(ADR-0103). A rewrite that leaves `reply` out writes a task with no source,
+and the person turns into homework: it loses its name on Today, is placed
+in the day, and gets the deadline rings (ADR-0194). Nothing fails - the row
+just moves groups.
+**If you change it:** `Later from the notification keeps the person`
+(`app/test/get_back_core_test.dart`) fails for the notification path; the
+list's Later and undo have no test of their own, so add one if you add a
+fourth rewrite.
+**See:** ADR-0194, `TaskReply` in `app/lib/core/answers.dart`.
+
+### A reply's ring counts the stretches already over
+**Looks like:** a needless second list. `day.rs` builds the class, gym and
+calendar stretches for `get_back::aim` from `known.fixed` and
+`signals.busy`, when the plan's own `blocks` hold the same stretches.
+**Actually:** `blocks` holds only what is still ahead (`end > now_ms`), and
+a ring is worked out again on every plan. Built from `blocks`, a person
+added at 10:15 in a 9-11 class rang at 11:00 *Class is over*, and the plan
+at 11:05 - with no class left - aimed them at 11:15 *Added an hour ago* and
+rang again.
+**If you change it:** `a_ring_for_someone_added_in_class_stays_put_once_class_is_over`
+(`day.rs`) fails.
+**See:** ADR-0194 §4.
+
+### *Get back to work* is not a person
+**Looks like:** a long, arbitrary list. `NOT_A_PERSON` in `intentions.rs`
+holds pronouns, *work*, *gym*, *feedback*, *invite* and more, and a word in
+*-ing* is never a name.
+**Actually:** names are typed in lower case on a phone (*reply to aman*),
+so a capital cannot tell *get back to Mom* from *get back to work*. Every
+word left off the list becomes a person on Today: *Get back to Work*, never
+placed, with a ring an hour later. A line in a note is never read as a
+person at all (`read_as(.., false)`): its task's source is the note.
+**If you change it:** `a_reply_to_a_thing_is_not_a_person` and
+`a_reply_in_a_note_keeps_its_words` (`intentions.rs`) fail.
+**See:** ADR-0194 §5.
+
+### A person to get back to has no message text, on purpose
+**Looks like:** a missing field. *Reply later* on a caught message keeps who
+and which app, the sheet says *Wrote on WhatsApp at 9:40 am*, and the words
+they wrote are nowhere.
+**Actually:** ADR-0182 keeps message text on the phone for a day and never
+in the log; `TaskSource::Reply` has no field for it so a person to get back
+to cannot carry one forward. Adding the words - or a summary of them - is a
+new ADR, and needs the same yes as reading them did.
+**If you change it:** I-88 in `docs/invariants.md`.
+**See:** ADR-0194 (*Options considered*: keep the message words too), ADR-0182.
+
+### A sheet over a sheet draws its scrim clear
+**Looks like:** a missing shade. Money is open, *Add* opens a spend over it,
+and the spend's scrim is fully transparent - the page is no darker than
+under Money alone.
+**Actually:** the page darkens once, however deep (ADR-0198 §2). Each sheet
+asks `UnderSheet.dimmedOf` whether a sheet under it has already laid its
+shade; if so its scrim is drawn clear but is still the *Dismiss* button
+(I-48). Before this, two grown sheets laid two full-window shades and a
+three-deep stack (note, card, Your own AI) went nearly black.
+`_dimmedUnder` in `shell/shell.dart` walks **down** from the sheet to the
+first thing drawn over the page, and three cases were each wrong once
+(the 7 Dec review):
+- **a room stops the walk** - it gives a `SheetHandle` with `dims: false`
+  and covers the shade under it. Looking at every sheet below, a sheet
+  opened from Settings over *Needs you* found *Needs you*'s shade and sat on
+  the bright room with none;
+- **a sheet already leaving is skipped** - its shade is fading, so one opened
+  in the same tap (the kept page's *Remind me later*) lays its own.
+  Counted, the page brightened and the shade snapped back a frame after;
+- **a pane is skipped only while the window is two panes wide** - `paned`
+  stays set when a fold closes, and the old pane then draws a scrim like
+  any sheet, so the flag alone let the sheet over it lay a second.
+**If you change it:** I-90 - `grow_test.dart`'s *darkens the page once*,
+*still darkens it*, *lays its own shade* and *when the fold closes* tests
+fail.
+**See:** ADR-0198.
+
+### A grown sheet on its way home ignores every tap
+**Looks like:** `IgnorePointer(ignoring: _closing)` around everything in a
+grown sheet, and a `setState` in `_close` for a flag nothing else draws.
+**Actually:** the close spring takes a few hundred milliseconds, and the
+sheet is on screen and hittable all that time. *Log it* tapped twice wrote
+two spends; *Done* then *Take it off To do* wrote both. Forms and lists
+have no write-once latch of their own (`PickerSheet` does, `_picked`), so
+the sheet stops answering instead, for every template at once. The scrim
+still takes a tap, which `_close` turns away.
+**If you change it:** `grow_test.dart`'s *a closing sheet takes no second
+tap* fails.
+**See:** ADR-0198, `shell/grow.dart` (`_close`).
+
+### A hand-off opens the next sheet from the window when the row is gone
+**Looks like:** `Grown.handOff` falls back to `ShellScope.window` - the
+whole window - when the row that opened the sheet is no longer mounted,
+so the next sheet rises instead of growing out of anything.
+**Actually:** two panes wide that is the usual case. To do is the pane, a
+task replaces it (ADR-0101: the pane never navigates), and the task's row
+goes with To do. *Open the note* checked `from.mounted`, found nothing,
+and did nothing at all - a dead tap on every tablet and open fold. The
+window is a context under `ShellScope` that outlives every sheet; a sheet
+opened from it is page-sized, so it rises (and two panes wide it fades
+into the pane, where the origin does not matter).
+**If you change it:** `grow_test.dart`'s *two panes wide, a hand-off opens
+the next sheet* fails.
+**See:** ADR-0198, `shell/grow.dart` (`handOff`), `shell/shell.dart`
+(`ShellScope.window`).
+
+### A grown sheet's paper is a clip, and the clip is not laid out with the panel
+**Looks like:** the grown sheet's panel grows or shrinks with its content, so
+its paper does too.
+**Actually:** the paper is drawn under a `ClipPath` that fills the window and
+is shaped to the panel, and a clip that fills the window is never laid out
+again when only the panel inside it changes. Until M6 a panel that grew -
+the concept trail standing to its full height at its first step, a list that
+gained a row - was cut off at its old edge, and a tap on what grew fell
+through to the scrim and **closed the sheet**; one that shrank left paper
+standing where nothing was. The panel now sits in a `SizeChangedLayoutNotifier`
+and every change of its height reclips (`_resized` in `shell/grow.dart`).
+**If you change it:** `grow_test.dart`'s "the paper follows a panel that
+grows" fails; it was checked failing with the reclip turned off.
+**See:** `app/lib/shell/grow.dart` (`_GrowClip`, `_resized`).
+
+### A grown sheet two panes wide has no grip and does not grow
+**Looks like:** the grown sheet's growing, its grip and its drag-to-close
+are missing on a tablet.
+**Actually:** two panes wide it is the pane (ADR-0101, I-76): drawn beside
+the list with no scrim, fading in rather than growing out of the row, and
+closed by its *Close* - a drag across a pane beside a list is a scroll, not
+a dismissal. `_asPane` in `shell/grow.dart` copied the old sheet's pane
+(`shell/sheet.dart`, deleted in M6), including claiming the region so a
+second row replaces the first.
+**If you change it:** `panes_test.dart`'s grown-sheet tests fail.
+**See:** ADR-0198 §3, ADR-0101.
+
+### A row goes out the moment the finger moves, before anything scrolls
+**Looks like:** `PaperPress` drops its tint too early - the finger is still
+down and the row is not lit.
+**Actually:** a finger that moves past the touch slop is a scroll, so the
+press lets go at once, with no fade, as the old kit's `Pressable` did. Before
+7 Dec the Paper press waited for the gesture arena to cancel the tap and then
+faded over `pressOut`, so a row stayed lit while the list slid under it and
+seemed about to open. A real lift still fades.
+**If you change it:** `paper_kit_test.dart`'s *a row lights on touch-down and
+goes out when a scroll takes it* fails on the fade's length.
+**See:** ADR-0198, `design/paper/kit.dart` (`PaperPress._move`).
+
+### A form builds the whole page under the title, not a body
+**Looks like:** a form opens with `showGrown(page:)` rather than `body:` and
+`foot:`, and `FormSheet` lays out its own scroll (`SheetScroll`) and foot
+(`SheetFoot`) - where a body and a foot builder would read more simply.
+**Actually:** *Save* is in the foot, outside the scroll, and has to read
+what was typed in the fields. With two builders they are two subtrees, so
+the typed words would have to live above both - in a holder outside the
+form, as step 2 of M3 first built it (`around` and a `ChangeNotifier`).
+That broke every form's own test, which mounts the form on its own. As one
+widget building both, the form's own `State` holds the words, `setState`
+redraws both, and the state goes when the sheet does. `SheetScroll` and
+`SheetFoot` read the grown sheet's margins and physics from an inherited
+widget; standing alone - a test, the camera - they are only their child
+and a gap, so the same form draws in a plain scroll view.
+**If you change it:** `FormSheet` is a page, never a body: inside `body:`
+its `SheetScroll` would be a `Flexible` inside a scroll view, and throw.
+`paper_kit_test.dart`'s form test checks the foot hears the fields, stays
+above the keyboard, and the state is disposed on close.
+**See:** ADR-0198 §1, `design/paper/sheets.dart`, `shell/grow.dart`.
+
+### A choice's `label` is drawn; `heard` is not
+**Looks like:** `PaperChoice` takes both `label` and `heard`, two names
+for the same group.
+**Actually:** `label` is drawn above the pills (`FieldLabel`) and is also
+what a screen reader says. `heard` is said and never drawn - for a choice
+that already sits under a heading of its own (Edit Today's *Setups* under
+the sheet's title). Until 7 Dec 2026 `label` was only heard, so every
+form's choice - *Counted by*, *Kind*, *Days a week* - showed pills with no name.
+**If you change it:** pass `label` when nothing above names the choice,
+`heard` when something does; never both, or it is said twice.
+`paper_kit_test.dart` checks the name is drawn above the first pill.
+**See:** `design/paper/kit.dart` (`PaperChoice`, `FieldLabel`).
+
+### A grown sheet handed a whole page rises instead of growing
+**Looks like:** `showGrown(origin)` ignores its origin and rises from the
+window's foot, though nobody passed `rise: true`.
+**Actually:** an origin taller than 40% of the window was not the thing
+tapped. The screens still in the old look (You, the desk, Settings, a
+concept) hand their whole page as the origin, because an old `AppRow`'s
+tap gives no context of its own; growing out of the page read as the
+page shrinking into a sheet. So `_origin()` in `grow.dart` treats a
+page-sized origin as nothing tapped. A converted list passes the row
+(`PaperRow.onTap` hands over the row's own context), and grows from it.
+**If you change it:** keep it until every caller passes a row; then it
+can go. `grow_test.dart` checks a page-sized origin rises.
+**See:** ADR-0198 §4, `shell/grow.dart` (`_origin`).
+
+### A list that opens another sheet either hands off or stacks - pick on purpose
+**Looks like:** Capture closes before *Say it* opens, but the kept page
+stays under *Remind me later*; the same "row opens a sheet" done two ways.
+**Actually:** ADR-0198 §2. A menu that only leads somewhere (Capture's
+ways in, a task's *Open the note*) **hands off** with `Grown.handOff`: it
+goes home, then the next sheet opens from what was tapped to open it - its
+own context is gone by then - so one *Close* lands where the reader
+started. A list the reader comes back to (the kept page, money, To do and
+its tasks) **stacks**: the next sheet grows out of the row, and the list
+is there, unchanged, when it closes. `GrownScope.origin` is what
+`handOff` opens from.
+**If you change it:** never call `ShellScope.dismissTop()` and then open
+from the closing sheet's context: that context is unmounted by the time
+the next sheet measures it. `lists_test.dart` drives both.
+**See:** ADR-0198 §2, `shell/grow.dart` (`Grown.handOff`).
+
+### The screen's answers are not current the moment `act` returns
+**Looks like:** a test writes with `host.act(...)` and reads `host.view`
+straight after, and the write is there - so code does the same.
+**Actually:** only under `flutter test`. On a phone the refresh after a
+write is read on the core's own isolate (ADR-0199) and arrives a refresh
+later - about 35 ms on the build machine for a year of ops. A screen that
+writes and then reads `view` in the same handler sees the answers from
+before the write. Read what you need **before** writing (as `look_back.dart`
+and `_heard` do), or let the rebuild that follows the refresh draw it. A
+screen that builds a write from what it shows - a whole setting, the
+opposite of a switch - keeps what it last wrote until the next view arrives
+(`ward.dart`'s `_written`, Today's `_ticking`): the host never shows a read
+older than the last write, so the next view always has it. A write on
+something the first tap already took (a second tap on *Go now*) throws
+`BrainError`; `goAhead` answers null for it.
+**If you change it:** do not make the refresh synchronous again to fix one
+screen; draw that screen's pending state instead. `worker_test.dart`
+drives the real isolate; widget tests never will.
+**See:** ADR-0199, `core/view.dart` (`_reread`, `_rereadAway`).
+
+### A handle is freed through `_retire`, never `close()`
+**Looks like:** `_reopen` and `dispose` hand the old handle to `_retire`
+instead of closing it, and sometimes it outlives the host.
+**Actually:** a refresh read on the core's isolate is fifty-odd calls. The
+library's gate keeps out one call at a time, not a whole refresh, so a
+handle freed between two of them would be read after it was gone. For the
+same reason a reply is only checked against the live log
+(`brain.opCount == reading.opsAfter`) once it is known to be for the
+current handle: `_retired()` may just have freed the old one. `_retire`
+frees it at once when no read is in flight, else when the read comes back
+(`_retired`). The same goes for ending the isolate.
+**If you change it:** never call `brain.close()` on the host's handle
+directly. A new FFI entry point that takes a handle must enter the gate
+(`crates/ffi/tests/gate.rs` fails otherwise).
+**See:** ADR-0199 §6, I-91.
+
+### A refit holds the gate for the whole replay
+**Looks like:** a tap that writes, made just as the app goes to the
+background, can wait a moment before its tick shows.
+**Actually:** `_fit` runs `refit()` / `refitAll()` on the core's isolate,
+and each is one call into the library: one turn of the gate, held for a
+replay of the whole log (twice for the weights). The screen keeps drawing
+meanwhile, which it did not when the fit ran on it; a write waits its turn,
+as it always waited for the fit to end. Fits run when the app leaves the
+front, so this is rare by design.
+**If you change it:** do not split a fit into many calls to share the gate
+- a write landing between two halves of a fit would be fitted against half
+a log. Do not move fits back onto the UI isolate either.
+**See:** ADR-0199, `core/view.dart` (`_fit`), `core/worker.dart` (`fit`).
+
+### `cargo test --workspace` fills a cloud session's disk
+**Looks like:** the suite fails to link with *No space left on device*, or
+`could not compile` for a test nobody touched.
+**Actually:** a cloud session's disk is a fixed allowance, and the debug
+test binaries carry full debug info: `target/debug` reached 9.6 GB on
+8 Dec 2026, on top of the Android and WASM builds. Build the tests without
+it - `CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 cargo test --workspace`
+came to 1.1 GB and ran all 1,591 tests. `target/debug`, `app/build` and the
+per-target Android directories are all rebuildable; the `.so` files that
+matter are the copies in `jniLibs/`.
+**If you change it:** nothing in the repo depends on debug info in the test
+binaries; a backtrace still names the test.
+**See:** the `ship-check` skill.
+
+### `sense()` asks everything; coming back does not
+**Looks like:** after a resume a fresh step count or screen time did not
+reach the plan, though `sense()` reads them every time.
+**Actually:** coming back calls `_senseAgain`, which asks the calendar every
+time but Usage access and Health Connect only after five minutes, a grant
+change, or a short answer (ADR-0200). `sense()` - what a screen calls after
+the reader changed a grant or a permission - still asks everything, and a
+pass running when it is called is followed by one fresh pass. Every pass is
+shared (`OnePass`), so two callers never read the phone twice.
+**If you change it:** call `sense()` from a screen that just changed what
+may be read, never `_senseAgain`; and do not add a second pass beside the
+shared one, which is the waste this removed.
+**See:** ADR-0200, `core/sensing.dart`, `core/view.dart` (`_sense`).
+
+### A `Timer.periodic` keeps running behind `TickerMode` and in the background
+**Looks like:** the shell quiets hidden tabs with `TickerMode(enabled:
+false)`, so a hidden screen's timer is quiet too.
+**Actually:** `TickerMode` stops `Ticker`s - animations - and never a
+`Timer`. Today's minute timer rebuilt it behind the other tabs and with the
+phone in a pocket until 8 Dec 2026. Anything that follows the clock on
+screen uses a `Beat` (`core/beat.dart`): it fires on the boundary, stops in
+the background, and is told `seen` from `TickerMode.valuesOf(context)` in
+`didChangeDependencies`. `seen` never beats - it is set mid-build, and a
+setState there would throw.
+**If you change it:** dispose a `Beat` inside a widget test's body, not in
+`addTearDown`: the binding checks for pending timers first.
+**See:** ADR-0200, `screens/your_day.dart` (`_minute`).

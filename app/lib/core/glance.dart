@@ -75,18 +75,9 @@ class Glance {
   static Future<void> show(CoreView view) async {
     final TodayView today = view.today;
 
-    final DateTime now = DateTime.now();
-    // The first block still ahead or on with something to press - the same
-    // block Today's Now and Next cards lead with.
-    DayBlock? next;
-    for (final DayBlock block in view.day.blocks) {
-      final DateTime ends =
-          block.ends ?? block.starts.add(Duration(minutes: block.minutes));
-      if (ends.isAfter(now) && block.acts) {
-        next = block;
-        break;
-      }
-    }
+    // The first block still ahead or on with something to press: the
+    // core's answer (`next_from`), read at this instant.
+    final DayBlock? next = view.day.nextAt(DateTime.now());
     final Map<String, Object?> glance = <String, Object?>{
       'headline': today.headline,
       'due': today.dueCards,

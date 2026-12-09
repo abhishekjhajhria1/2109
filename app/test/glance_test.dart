@@ -114,49 +114,92 @@ void main() {
       }
     });
 
-    test('the next thing to press travels, and only a task can be ticked (M21)',
-        () async {
-      final DateTime soon = DateTime.now().add(const Duration(hours: 1));
-      final DateTime later = soon.add(const Duration(hours: 2));
-      final DateTime gone = DateTime.now().subtract(const Duration(hours: 3));
-      String block(String kind, DateTime at, String title, {String? task, String? concept}) =>
-          '{"kind":"$kind","starts_ms":${at.millisecondsSinceEpoch},"minutes":30,'
-          '"title":"$title","why":"","task":${task == null ? 'null' : '"$task"'},'
-          '"concept":${concept == null ? 'null' : '"$concept"'},"chosen":false}';
-      // A task already over, a rest that has nothing to press, then the task
-      // Today's Next card would lead with.
+    test(
+      'the next thing to press travels, and only a task can be ticked (M21)',
+      () async {
+        final DateTime soon = DateTime.now().add(const Duration(hours: 1));
+        final DateTime later = soon.add(const Duration(hours: 2));
+        final DateTime gone = DateTime.now().subtract(const Duration(hours: 3));
+        String block(
+          String kind,
+          DateTime at,
+          String title, {
+          String? task,
+          String? concept,
+        }) =>
+            '{"kind":"$kind","starts_ms":${at.millisecondsSinceEpoch},"minutes":30,'
+            '"title":"$title","why":"","task":${task == null ? 'null' : '"$task"'},'
+            '"concept":${concept == null ? 'null' : '"$concept"'},"chosen":false}';
+        // The core names which block is next (`next_from`, by index): past
+        // the task already over and the rest with nothing to press, the essay.
+        // How it chooses is the core's, tested there; this is what travels.
+        final int since = DateTime.now()
+            .subtract(const Duration(minutes: 1))
+            .millisecondsSinceEpoch;
+        await Glance.show(
+          _view(
+            day: DayView.parse(
+              '{"said":null,"blocks":['
+              '${block('task', gone, 'Old thing', task: 't-old')},'
+              '${block('rest', soon, 'A break')},'
+              '${block('task', later, 'Hand in the essay', task: 't-essay')}],'
+              '"next_from":[{"from_ms":$since,"block":2}]}',
+            ),
+          ),
+        );
+        expect(shown.single['next_title'], 'Hand in the essay');
+        expect(shown.single['next_task'], 't-essay');
+        expect(shown.single['next_at'], later.millisecondsSinceEpoch);
+
+        // A topic to learn is next by name, with nothing to tick.
+        Glance.forget();
+        shown.clear();
+        await Glance.show(
+          _view(
+            day: DayView.parse(
+              '{"said":null,"blocks":[${block('learn', soon, 'Ratios', concept: 'ratios')}],'
+              '"next_from":[{"from_ms":$since,"block":0}]}',
+            ),
+          ),
+        );
+        expect(shown.single['next_title'], 'Ratios');
+        expect(shown.single['next_task'], '');
+
+        // Nothing to press: nothing next.
+        Glance.forget();
+        shown.clear();
+        await Glance.show(_view());
+        expect(shown.single['next_title'], '');
+      },
+    );
+
+    test('a meeting\'s name never reaches the home screen', () async {
+      // **I-87, on the phone's side.** With *Show meeting names* on, Today's
+      // Busy row carries the event's name - and a busy hour has nothing to
+      // press, so the core never names it next (`day.rs`,
+      // the_next_is_the_first_block_still_ahead_with_something_to_press),
+      // and the widget's copy, kept on the phone's disk, names the task.
+      final DateTime soon = DateTime.now().add(const Duration(minutes: 20));
+      final DateTime later = soon.add(const Duration(hours: 1));
+      final int since = DateTime.now()
+          .subtract(const Duration(minutes: 1))
+          .millisecondsSinceEpoch;
       await Glance.show(
         _view(
           day: DayView.parse(
             '{"said":null,"blocks":['
-            '${block('task', gone, 'Old thing', task: 't-old')},'
-            '${block('rest', soon, 'A break')},'
-            '${block('task', later, 'Hand in the essay', task: 't-essay')}]}',
+            '{"kind":"busy","starts_ms":${soon.millisecondsSinceEpoch},'
+            '"minutes":30,"title":"Design review","why":"In your calendar",'
+            '"task":null,"concept":null,"chosen":false},'
+            '{"kind":"task","starts_ms":${later.millisecondsSinceEpoch},'
+            '"minutes":30,"title":"Send the deck","why":"","task":"t-deck",'
+            '"concept":null,"chosen":false}],'
+            '"next_from":[{"from_ms":$since,"block":1}]}',
           ),
         ),
       );
-      expect(shown.single['next_title'], 'Hand in the essay');
-      expect(shown.single['next_task'], 't-essay');
-      expect(shown.single['next_at'], later.millisecondsSinceEpoch);
-
-      // A topic to learn is next by name, with nothing to tick.
-      Glance.forget();
-      shown.clear();
-      await Glance.show(
-        _view(
-          day: DayView.parse(
-            '{"said":null,"blocks":[${block('learn', soon, 'Ratios', concept: 'ratios')}]}',
-          ),
-        ),
-      );
-      expect(shown.single['next_title'], 'Ratios');
-      expect(shown.single['next_task'], '');
-
-      // Nothing to press: nothing next.
-      Glance.forget();
-      shown.clear();
-      await Glance.show(_view());
-      expect(shown.single['next_title'], '');
+      expect(shown.single['next_title'], 'Send the deck');
+      expect(shown.single.values.join('|'), isNot(contains('Design review')));
     });
 
     test('a rest day says so rather than sending nothing', () async {

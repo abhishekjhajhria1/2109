@@ -166,23 +166,43 @@ Future<bool> askToReadCalendar() async {
 }
 
 /// When the reader is busy from a day ago to a week ahead: `[{from_ms,
-/// to_ms}]`, start and end only, as the core takes them. Empty without the
+/// to_ms, title?}]`, as the core takes them. A title is asked for only when
+/// [titles] is true - the core's `meeting_titles`, which needs the calendar
+/// and meeting names both (ADR-0192) - and is handed over as read: the core
+/// cleans it, and decides again whether to keep it. Empty without the
 /// permission, or on a phone with no calendar. Read, handed to the core,
 /// never kept.
-Future<List<Map<String, Object?>>> calendarBusy(DateTime now) async {
+Future<List<Map<String, Object?>>> calendarBusy(
+  DateTime now, {
+  bool titles = false,
+}) async {
   try {
     final List<Object?> raw =
         await _channel.invokeMethod<List<Object?>>('busy', <String, Object?>{
           'from': now.subtract(const Duration(days: 1)).millisecondsSinceEpoch,
           'to': now.add(const Duration(days: 8)).millisecondsSinceEpoch,
+          'titles': titles,
         }) ??
         const <Object?>[];
-    return <Map<String, Object?>>[
-      for (final Object? item in raw)
-        if (item is Map)
-          <String, Object?>{'from_ms': item['from_ms'], 'to_ms': item['to_ms']},
-    ];
+    return busyFromChannel(raw, titles: titles);
   } on Object {
     return const <Map<String, Object?>>[];
   }
 }
+
+/// What `Appointments.kt` answered, as the core takes it: start and end, and
+/// the title only when one was asked for. A title the phone sent unasked is
+/// dropped here, so names reach the core only on the reader's yes.
+@visibleForTesting
+List<Map<String, Object?>> busyFromChannel(
+  List<Object?> raw, {
+  required bool titles,
+}) => <Map<String, Object?>>[
+  for (final Object? item in raw)
+    if (item is Map)
+      <String, Object?>{
+        'from_ms': item['from_ms'],
+        'to_ms': item['to_ms'],
+        if (titles && item['title'] is String) 'title': item['title'],
+      },
+];

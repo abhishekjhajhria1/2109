@@ -1,0 +1,303 @@
+<title>Saekhi work day</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a drawing for the owner's yes, in the app's own approved look
+   IDEA the phone screens themselves, laid side by side like a design board
+   PICTURE nine screens of one working Thursday
+   COLOUR the redo tokens: warm paper, ink, Pastel fills by kind, no accent
+   TYPE Bricolage for the one sentence, IBM Plex Sans for everything else
+   LAYOUT a short ask on top, then the screens in a grid; one column on a phone */
+:root{color-scheme:light;
+--ground:#FAF8F4;--sheet:#FFFFFF;--sunk:#EFEBE4;--hairline:#E3DED5;--rule:#C9C3B8;--ink:#1F2328;--ink-soft:#4A5059;--ink-faint:#646973;--on-ink:#FFFFFF;--surround:#ECE9E2;
+--k-class:#D9E8F5;--k-study:#D5EEDF;--k-exercise:#F9DFCD;--k-personal:#F2E8C9;--k-deadline:#F8DCD8;--k-calendar:#E9E5DE;
+--face-say:'Bricolage Grotesque','IBM Plex Sans',sans-serif;--face:'IBM Plex Sans',system-ui,sans-serif;
+--gutter:24px;--time-col:50px;--fill-inset:10px;--r-fill:18px}
+:root[data-theme=dark]{color-scheme:dark;--ground:#1A1917;--sheet:#25231F;--sunk:#131210;--hairline:#302E2A;--rule:#4A4640;--ink:#EEEBE5;--ink-soft:#C0BBB2;--ink-faint:#A29D94;--on-ink:#1A1917;--surround:#100F0E;--k-class:#263947;--k-study:#293A32;--k-exercise:#47342B;--k-personal:#3D372F;--k-deadline:#453130;--k-calendar:#2E2C29}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--ground:#1A1917;--sheet:#25231F;--sunk:#131210;--hairline:#302E2A;--rule:#4A4640;--ink:#EEEBE5;--ink-soft:#C0BBB2;--ink-faint:#A29D94;--on-ink:#1A1917;--surround:#100F0E;--k-class:#263947;--k-study:#293A32;--k-exercise:#47342B;--k-personal:#3D372F;--k-deadline:#453130;--k-calendar:#2E2C29}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--surround);color:var(--ink);font:400 16px/1.5 var(--face);overflow-x:clip;-webkit-font-smoothing:antialiased}
+p,h1,h2,h3{margin:0;font-weight:inherit;font-size:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+.top{display:grid;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:end}
+.top h1{font:700 clamp(32px,4vw,46px)/1.05 var(--face-say);font-stretch:80%;letter-spacing:-.024em}
+.top p{margin-top:12px;max-width:60ch;color:var(--ink-soft)}
+.asks{background:var(--ground);border-radius:20px;padding:18px 20px}
+.asks h2{font:600 15px/1.3 var(--face);color:var(--ink-soft);margin-bottom:8px}
+.asks ol{margin:0;padding-left:20px;display:grid;gap:6px}
+.toggle{margin-top:14px;display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--sunk)}
+.toggle button{padding:8px 16px;border-radius:999px;font:500 15px/1 var(--face);color:var(--ink-soft)}
+.toggle button[aria-pressed=true]{background:var(--ink);color:var(--on-ink)}
+.board{display:grid;gap:28px 24px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-items:start}
+figure{margin:0}
+figcaption{margin-top:12px;padding:0 6px}
+figcaption b{display:block;font:600 16px/1.35 var(--face)}
+figcaption span{display:block;margin-top:4px;font-size:15px;line-height:1.45;color:var(--ink-soft)}
+.phone{background:var(--ground);border-radius:36px;overflow:hidden;box-shadow:0 0 0 1px var(--hairline);max-width:380px;min-height:640px;padding-bottom:20px;position:relative}
+.status{height:34px}
+.date{padding:6px var(--gutter) 0;font:400 15px/1.34 var(--face);color:var(--ink-faint)}
+.say{padding:6px var(--gutter) 0;font:700 34px/1.02 var(--face-say);font-stretch:80%;letter-spacing:-.024em;font-optical-sizing:auto}
+.dw{padding:12px var(--gutter) 0;font:400 15px/1 var(--face);color:var(--ink-faint);display:flex;gap:14px}
+.dw b{color:var(--ink);font-weight:600;border-bottom:2px solid var(--ink);padding-bottom:5px}
+.label{margin:22px var(--gutter) 0;padding:0 0 10px;font:600 15px/1.34 var(--face);color:var(--ink-soft);border-bottom:1px solid var(--hairline)}
+.row{position:relative}
+.row::before{content:"";position:absolute;left:var(--fill-inset);right:var(--fill-inset);top:3px;bottom:3px;border-radius:var(--r-fill);background:var(--fill,transparent);opacity:0}
+.row::after{content:"";position:absolute;left:var(--gutter);right:var(--gutter);bottom:0;height:1px;background:var(--hairline)}
+.pastel .row::before{opacity:1}.pastel .row::after{opacity:0}
+.row.line::before,.row.line::after{display:none}
+.k-class{--fill:var(--k-class)}.k-study{--fill:var(--k-study)}.k-exercise{--fill:var(--k-exercise)}.k-personal{--fill:var(--k-personal)}.k-calendar{--fill:var(--k-calendar)}.k-deadline{--fill:var(--k-deadline)}
+.in{position:relative;display:grid;grid-template-columns:var(--time-col) minmax(0,1fr) 44px;column-gap:14px;padding:14px 13px 14px var(--gutter);min-height:56px}
+.t{font:400 15px/1.6 var(--face);color:var(--ink-faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tt{font:500 17px/1.41 var(--face)}
+.sub{display:block;font:400 15px/1.34 var(--face);color:var(--ink-faint);margin-top:1px}
+.pastel .row:not(.line) .t,.pastel .row:not(.line) .sub{color:var(--ink-soft)}
+.row.now .in{padding-block:17px 18px}.row.now .tt{font:600 20px/1.3 var(--face)}.row.now .t{color:var(--ink);font-weight:600;line-height:1.3}
+.row.past .tt{color:var(--ink-soft);font-weight:400}
+.row.line .in{min-height:0;padding-block:10px}
+.row.line .t,.row.line .tt{font:400 15px/1.34 var(--face);color:var(--ink-faint)}
+.row.line.work .tt{color:var(--ink-soft);font-weight:500}
+.ring{width:24px;height:24px;margin:-1px 0 0 10px;border-radius:50%;border:1.6px solid var(--ink-faint)}
+.new{position:absolute;right:16px;top:8px;font:600 13px/1 var(--face);padding:5px 8px;border-radius:999px;background:var(--ink);color:var(--on-ink)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:180px;background:var(--sheet);border-radius:28px 28px 0 0;box-shadow:0 -1px 0 var(--hairline);padding:12px var(--gutter) 24px}
+.dim{position:absolute;inset:0;background:rgba(24,22,19,.30)}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--rule);margin:0 auto 16px}
+.sheet h3{font:600 22px/1.25 var(--face)}
+.sheet .when{margin-top:6px;color:var(--ink-soft)}
+.sheet .meta{margin-top:14px;font-size:15px;color:var(--ink-faint)}
+.sheet .why{margin-top:4px;font-size:15px;color:var(--ink-soft)}
+.field{margin-top:18px}
+.field>p{font:600 15px/1.3 var(--face);color:var(--ink-soft);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-width:40px;height:40px;padding:0 10px;border-radius:999px;border:1.5px solid var(--rule);display:inline-flex;align-items:center;justify-content:center;font:500 15px/1 var(--face)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--on-ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{border-radius:14px;background:var(--sunk);padding:10px 14px}
+.box small{display:block;font-size:13px;color:var(--ink-faint)}
+.box b{font:600 19px/1.3 var(--face);font-variant-numeric:tabular-nums}
+.quiet{display:inline-flex;align-items:center;height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--rule);font:500 16px/1 var(--face)}
+.inkb{display:inline-flex;align-items:center;height:48px;padding:0 24px;border-radius:999px;background:var(--ink);color:var(--on-ink);font:500 16px/1 var(--face)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.set{padding:14px var(--gutter);border-bottom:1px solid var(--hairline);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.set.nest{padding-left:calc(var(--gutter) + 18px);background:color-mix(in srgb,var(--sunk) 45%,transparent)}
+.set b{font:500 17px/1.35 var(--face)}
+.set small{grid-column:1/-1;font-size:15px;line-height:1.4;color:var(--ink-faint);max-width:44ch}
+.sw{width:48px;height:28px;border-radius:999px;border:1.5px solid var(--rule);position:relative}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--ink-faint)}
+.sw.on{background:var(--ink);border-color:var(--ink)}.sw.on::after{left:23px;background:var(--on-ink)}
+.chev{color:var(--ink-faint);font-size:15px}
+.wk{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;padding:13px var(--gutter);border-bottom:1px solid var(--hairline)}
+.wk b{font:600 15px/1.4 var(--face)}.wk span{font-size:15px;line-height:1.4;color:var(--ink-soft)}
+.wk.today b,.wk.today span{color:var(--ink)}
+.first{margin:16px var(--gutter) 0;border-radius:20px;background:var(--sheet);box-shadow:0 0 0 1px var(--hairline);padding:16px 18px}
+.first p{font-size:15px;color:var(--ink-faint)}
+.first .st{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--hairline)}
+.first .st:first-of-type{border-top:0}
+.first .st i{width:22px;height:22px;border-radius:50%;border:1.6px solid var(--ink-faint);margin-top:2px}
+.first .st.done i{background:var(--ink);border-color:var(--ink)}
+.first .st.done b{color:var(--ink-faint);text-decoration:line-through;font-weight:400}
+.first b{font:500 16px/1.35 var(--face)}
+.fills{display:grid;gap:14px;padding:18px 0 0}
+.fills h4{margin:0 var(--gutter);font:600 15px/1.3 var(--face);color:var(--ink-soft)}
+.fills .opt{background:var(--ground)}
+.note{margin-top:22px;color:var(--ink-soft);font-size:15px;max-width:72ch}
+@media (max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:400px){.board{grid-template-columns:minmax(0,1fr)}.say{font-size:30px}}
+</style>
+
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>A working day on Today</h1>
+      <p>Your work hours and the meetings in your phone's calendar, drawn in the look you picked. Nothing here is built yet. The core work starts now, and these screens get built after your yes. Sample day: Thursday, a 9 to 6 job, the gym at 6:30, study at 8.</p>
+    </div>
+    <div class="asks">
+      <h2>Three answers I need</h2>
+      <ol>
+        <li>Yes to these screens, or what to change.</li>
+        <li>The colour for a calendar event in Pastel: A, B or C (last screen). I'd pick B.</li>
+        <li>The home-screen widget keeps saying "Busy", even with names on, because its copy stays on the phone's disk. OK?</li>
+      </ol>
+      <div class="toggle" role="group" aria-label="Row colour">
+        <button id="calm" aria-pressed="false">Calm</button>
+        <button id="pas" aria-pressed="true">Pastel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="board" id="board">
+
+    <figure>
+      <div class="phone app tl pastel">
+        <div class="status"></div>
+        <p class="date">Thursday 10 December</p>
+        <h2 class="say">Busy now, and again at 11:30.</h2>
+        <div class="dw"><b>Day</b><span>Week</span></div>
+        <h3 class="label">Your day</h3>
+        <div class="row line work"><div class="in"><span class="t">9:00</span><span class="tt">At work until 6:00</span><span></span></div></div>
+        <div class="row now k-calendar"><div class="in"><span class="t">10:00</span><span><span class="tt">Busy</span><span class="sub">In your calendar, until 10:30</span></span><span></span></div></div>
+        <div class="row k-calendar"><div class="in"><span class="t">11:30</span><span class="tt">Busy</span><span></span></div></div>
+        <div class="row k-deadline"><div class="in"><span class="t">1:00</span><span class="tt">Send the deck</span><i class="ring"></i></div></div>
+        <div class="row k-calendar"><div class="in"><span class="t">2:30</span><span class="tt">Busy</span><span></span></div></div>
+        <div class="row k-exercise"><div class="in"><span class="t">6:30</span><span class="tt">Gym</span><i class="ring"></i></div></div>
+        <div class="row k-study"><div class="in"><span class="t">8:00</span><span class="tt">Ratios review</span><span></span></div></div>
+      </div>
+      <figcaption><b>Names off: how everyone starts</b><span>Work is one quiet line, not a row, so the meetings inside it stay visible. Each event gets its own row. Study and the gym go after 6; a task due today can go inside work.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app tl pastel">
+        <div class="status"></div>
+        <span class="new">Names on</span>
+        <p class="date">Thursday 10 December</p>
+        <h2 class="say">Standup now, then Client call at 11:30.</h2>
+        <div class="dw"><b>Day</b><span>Week</span></div>
+        <h3 class="label">Your day</h3>
+        <div class="row line work"><div class="in"><span class="t">9:00</span><span class="tt">At work until 6:00</span><span></span></div></div>
+        <div class="row now k-calendar"><div class="in"><span class="t">10:00</span><span><span class="tt">Standup</span><span class="sub">In your calendar, until 10:30</span></span><span></span></div></div>
+        <div class="row k-calendar"><div class="in"><span class="t">11:30</span><span class="tt">Client call</span><span></span></div></div>
+        <div class="row k-deadline"><div class="in"><span class="t">1:00</span><span class="tt">Send the deck</span><i class="ring"></i></div></div>
+        <div class="row k-calendar"><div class="in"><span class="t">2:30</span><span class="tt">Design review</span><span></span></div></div>
+        <div class="row k-exercise"><div class="in"><span class="t">6:30</span><span class="tt">Gym</span><i class="ring"></i></div></div>
+        <div class="row k-study"><div class="in"><span class="t">8:00</span><span class="tt">Ratios review</span><span></span></div></div>
+      </div>
+      <figcaption><b>Names on, after you turn on their switch</b><span>The same day with each event's name, read from the calendar on the phone and never kept. The sentence names the meeting too.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app tl pastel">
+        <div class="status"></div>
+        <p class="date">Thursday 10 December</p>
+        <h2 class="say">At work until 6:00, then the gym at 6:30.</h2>
+        <div class="dw"><b>Day</b><span>Week</span></div>
+        <h3 class="label">Your day</h3>
+        <div class="row line"><div class="in"><span class="t">9:00</span><span class="tt">4 earlier today</span><span></span></div></div>
+        <div class="row line work"><div class="in"><span class="t">4:10</span><span class="tt">At work until 6:00</span><span></span></div></div>
+        <div class="row now k-exercise"><div class="in"><span class="t">6:30</span><span><span class="tt">Gym</span><span class="sub">45 minutes, your third this week</span></span><i class="ring"></i></div></div>
+        <div class="row k-study"><div class="in"><span class="t">8:00</span><span class="tt">Ratios review</span><span></span></div></div>
+        <div class="row line"><div class="in"><span class="t">8:25</span><span class="tt">Free until 10:30</span><span></span></div></div>
+      </div>
+      <figcaption><b>Late afternoon, no more meetings</b><span>With nothing on, the sentence says you're at work until it ends. Saekhi never says "Free until" during work hours.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app tl pastel">
+        <div class="status"></div>
+        <p class="date">Thursday 10 December</p>
+        <h2 class="say">Standup now, then Client call at 11:30.</h2>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <h3>Client call</h3>
+          <p class="when">11:30 am to 12:15 pm</p>
+          <p class="meta">Calendar · Your calendar</p>
+          <p class="why">In your calendar</p>
+          <p class="note">No buttons: the meeting is your calendar's, and Saekhi only plans around it. Opening it in your calendar app comes later.</p>
+        </div>
+      </div>
+      <figcaption><b>Tap a meeting</b><span>Its sheet grows from the row like every other row's. With names off, it says "Busy".</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app">
+        <div class="status"></div>
+        <p class="date">Thursday 10 December</p>
+        <h2 class="say">A full week at work, and three gym days.</h2>
+        <div class="dw"><span>Day</span><b>Week</b></div>
+        <h3 class="label">This week</h3>
+        <div class="wk today"><b>Thu 10</b><span>Work 9 to 6. 3 meetings. Gym at 6:30.</span></div>
+        <div class="wk"><b>Fri 11</b><span>Work 9 to 6. 1 meeting. Ratios at 8.</span></div>
+        <div class="wk"><b>Sat 12</b><span>Gym at 10. Free afternoon.</span></div>
+        <div class="wk"><b>Sun 13</b><span>Nothing planned.</span></div>
+        <div class="wk"><b>Mon 14</b><span>Work 9 to 6. 4 meetings. Gym at 6:30.</span></div>
+        <div class="wk"><b>Tue 15</b><span>Work 9 to 6. Deck due.</span></div>
+        <div class="wk"><b>Wed 16</b><span>Work 9 to 6. 2 meetings. Gym at 6:30.</span></div>
+      </div>
+      <figcaption><b>The week</b><span>A working day says so first. With names off it counts "busy in your calendar" rather than meetings.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app">
+        <div class="status"></div>
+        <p class="date">Settings</p>
+        <h2 class="say">What Saekhi may read.</h2>
+        <h3 class="label">From this phone</h3>
+        <div class="set"><b>Plan around your calendar</b><span class="sw on"></span><small>When each event starts and ends, so nothing is planned on top of it.</small></div>
+        <div class="set nest"><b>Show meeting names</b><span class="sw"></span><small>Each event's name on Today, read on this phone and never kept. Never sent to a connected app, a widget or another device.</small></div>
+        <h3 class="label">Your week</h3>
+        <div class="set"><b>Work hours</b><span class="chev">Mon to Fri, 9 to 6 ›</span></div>
+      </div>
+      <figcaption><b>Two switches, the second off until you turn it on</b><span>Meeting names show only under the calendar switch. Turn the calendar off and the names go with it. Work hours have their own row. Settings stays in today's look until You moves over; these rows keep these words.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app">
+        <div class="status"></div>
+        <p class="date">Settings</p>
+        <h2 class="say">What Saekhi may read.</h2>
+        <div class="dim"></div>
+        <div class="sheet" style="top:120px">
+          <div class="grab"></div>
+          <h3>Work hours</h3>
+          <div class="field"><p>Days</p><div class="chips"><span class="chip on">M</span><span class="chip on">T</span><span class="chip on">W</span><span class="chip on">T</span><span class="chip on">F</span><span class="chip">S</span><span class="chip">S</span></div></div>
+          <div class="field"><p>Hours</p><div class="pair"><div class="box"><small>Starts</small><b>9:00 am</b></div><div class="box"><small>Ends</small><b>6:00 pm</b></div></div></div>
+          <div class="field"><p>A second shift</p><div class="pair"><div class="box"><small>Starts</small><b>10:00 pm</b></div><div class="box"><small>Ends, next day</small><b>2:00 am</b></div></div></div>
+          <div class="btns"><span class="inkb">Save</span><span class="quiet">No fixed hours</span></div>
+        </div>
+      </div>
+      <figcaption><b>Setting work hours</b><span>Days, then start and end. An end before the start means the next morning, so night shifts work. A second shift covers split days. "No fixed hours" is an answer too.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app">
+        <div class="status"></div>
+        <p class="date">Monday 7 December</p>
+        <h2 class="say">Your day is clear.</h2>
+        <div class="dw"><b>Day</b><span>Week</span></div>
+        <div class="first">
+          <p>First steps</p>
+          <div class="st done"><i></i><b>Add a task</b></div>
+          <div class="st"><i></i><span><b>Add your work hours</b><span class="sub">So the gym and study land after work.</span></span></div>
+          <div class="st"><i></i><b>Pick something to get better at</b></div>
+        </div>
+      </div>
+      <figcaption><b>For someone who said they work</b><span>A first step while the card is still up. Once the card is gone, Settings is the way in, so a finished card never comes back.</span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone app pastel fixed">
+        <div class="status"></div>
+        <p class="date">Pick one</p>
+        <h2 class="say">Which colour for a meeting?</h2>
+        <div class="fills">
+          <h4>A. Butter, like personal things (today's)</h4>
+          <div class="row k-personal"><div class="in"><span class="t">11:30</span><span class="tt">Client call</span><span></span></div></div>
+          <h4>B. Warm grey, its own "Calendar" colour</h4>
+          <div class="row k-calendar"><div class="in"><span class="t">11:30</span><span class="tt">Client call</span><span></span></div></div>
+          <h4>C. No fill, like a free line</h4>
+          <div class="row" style="--fill:transparent"><div class="in"><span class="t">11:30</span><span class="tt">Client call</span><span></span></div></div>
+          <div class="row k-exercise"><div class="in"><span class="t">6:30</span><span class="tt">Gym</span><i class="ring"></i></div></div>
+        </div>
+        <p class="note" style="padding:0 var(--gutter)">A screen reader says the colour's word, so A would call a client call "Personal". B is grey enough to stay clear of the other colours and the no-purple rule.</p>
+      </div>
+      <figcaption><b>The one look question</b><span>Only Pastel shows it; Calm has no fills. I'd pick B. The screens above use B.</span></figcaption>
+    </figure>
+
+  </div>
+  <p class="note">Built first, before these screens: work hours in your record (they go to your other devices; the names switch stays on this phone), the planner keeping study and the gym after work, and the names read on the phone. Not in this step: days off and holidays, "I work 9 to 6" in + Ask, people to reply to, and deadlines from meetings.</p>
+</div>
+
+<script>
+{
+  const pas = document.getElementById('pas'), calm = document.getElementById('calm');
+  const set = on => {
+    document.querySelectorAll('.phone.tl').forEach(p => p.classList.toggle('pastel', on));
+    pas.setAttribute('aria-pressed', String(on));
+    calm.setAttribute('aria-pressed', String(!on));
+  };
+  pas.addEventListener('click', () => set(true));
+  calm.addEventListener('click', () => set(false));
+}
+</script>

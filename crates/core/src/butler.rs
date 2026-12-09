@@ -210,6 +210,7 @@ fn line_of(block: &Block) -> Option<Line> {
         BlockKind::Task => block.title.clone(),
         BlockKind::Class | BlockKind::Exercise => block.title.clone(),
         BlockKind::Practice => format!("Practise {}", block.title),
+        BlockKind::Revise => block.title.clone(),
         BlockKind::Break | BlockKind::Busy => return None,
     };
     Some(Line { said, why: block.why.clone() })
@@ -409,9 +410,7 @@ pub fn week(held: WeekHeld) -> Week {
         (false, false, Tone::Warm) => {
             "This week got away from you. What's open is still here.".to_owned()
         }
-        (false, false, Tone::Roast) => {
-            "This week was a write-off. The list remembers.".to_owned()
-        }
+        (false, false, Tone::Roast) => "This week was a write-off. To do remembers.".to_owned(),
         (false, false, Tone::Plain) => {
             "Nothing was done this week. Here is what is still open.".to_owned()
         }
@@ -707,6 +706,7 @@ mod tests {
                 concept: None,
                 chosen: false,
                 skill: None,
+                course: None,
             }],
             ..Plan::default()
         };

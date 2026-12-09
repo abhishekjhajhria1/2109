@@ -35,28 +35,29 @@ import '../core/ai.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/feel.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/shell.dart';
 import 'assistant.dart';
 
-/// Opens the card maker.
+/// Opens the card maker, grown out of [origin].
 ///
 /// [concept] fixes what the cards are about. [note] offers the concepts that
 /// note names, plus a topic of the reader's own named after [suggested].
 void showCardMaker(
-  BuildContext context, {
+  BuildContext origin, {
   String? concept,
   String? note,
   List<NamedConcept> candidates = const <NamedConcept>[],
   String? suggested,
 }) {
-  showSheet(
-    context,
-    (BuildContext c) => CardSheet(
+  showFormSheet(
+    origin,
+    title: 'A card of your own',
+    form: (BuildContext c) => CardSheet(
       concept: concept,
       note: note,
       candidates: candidates,
@@ -65,6 +66,7 @@ void showCardMaker(
   );
 }
 
+/// The card maker, as a form whose *Keep* stays open for the next card.
 class CardSheet extends StatefulWidget {
   const CardSheet({
     super.key,
@@ -153,19 +155,15 @@ class _CardSheetState extends State<CardSheet> {
 
   bool get _ownAndNew => _about == _ownTopic && _declared == null;
 
-  /// What is still missing, in the order a reader would fill it in. Null when
-  /// the card can be kept.
-  String? get _missing {
-    if (_prompt.text.trim().isEmpty) return 'Needs a question';
-    if (_answer.text.trim().isEmpty) return 'Needs an answer';
-    if (_ownAndNew && _topic.text.trim().isEmpty) {
-      return 'Needs a name for your topic';
-    }
-    return null;
-  }
+  /// A question, an answer, and a name for a topic of the reader's own
+  /// when it is new: *Keep* stays faint until all three are there.
+  bool get _ready =>
+      _prompt.text.trim().isNotEmpty &&
+      _answer.text.trim().isNotEmpty &&
+      !(_ownAndNew && _topic.text.trim().isEmpty);
 
   void _keep() {
-    if (_missing != null) return;
+    if (!_ready) return;
     final CoreHostState? host = CoreHost.maybeActOn(context);
     if (host == null) return;
     final String prompt = _prompt.text.trim();
@@ -190,6 +188,17 @@ class _CardSheetState extends State<CardSheet> {
       }
     });
 
+    if (failed != null) {
+      Feel.refused();
+    } else {
+      Feel.done();
+      final int kept = _kept + 1;
+      ShellScope.maybeOf(context)?.say?.call(
+        kept == 1
+            ? 'Kept · write another, or close'
+            : '$kept kept · write another, or close',
+      );
+    }
     setState(() {
       if (failed != null) {
         _trouble = failed;
@@ -205,7 +214,9 @@ class _CardSheetState extends State<CardSheet> {
     });
   }
 
-  Future<void> _draft() async {
+  /// [row] is the draft row, which Your own AI grows out of when there is
+  /// no key yet.
+  Future<void> _draft(BuildContext row) async {
     final CoreHostState? host = CoreHost.maybeActOn(context);
     final Brain? brain = host?.brain;
     final Assistant? assistant = host?.assistant;
@@ -214,7 +225,7 @@ class _CardSheetState extends State<CardSheet> {
       return;
     }
     if (assistant.setup == null) {
-      showAssistant(context);
+      showAssistant(row);
       return;
     }
 
@@ -225,7 +236,13 @@ class _CardSheetState extends State<CardSheet> {
 
     void spent(String purpose, int tokensIn, int tokensOut) => host.act(
       (Brain b) => b.append(
-        b.aiCallMadeOp(mintOpId(), DateTime.now(), purpose, tokensIn, tokensOut),
+        b.aiCallMadeOp(
+          mintOpId(),
+          DateTime.now(),
+          purpose,
+          tokensIn,
+          tokensOut,
+        ),
       ),
     );
 
@@ -257,156 +274,120 @@ class _CardSheetState extends State<CardSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreView? core = widget.view ?? CoreHost.maybeOf(context);
-    final String? missing = _missing;
     final String? concept = _concept;
+    final String? trouble = _trouble;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return FormSheet(
+      // Said once, because it is the thing a reader would otherwise have to
+      // take on trust: where a card they write actually goes.
+      lead: 'It joins your reviews, ahead of anything new from the syllabus.',
+      foot: FormFoot(save: 'Keep this card', onSave: _ready ? _keep : null),
       children: <Widget>[
-        Text(
-          'A card of your own',
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          // Said once, because it is the thing a reader would otherwise have to
-          // take on trust: where a card they write actually goes.
-          'It joins your reviews, ahead of anything new from the syllabus.',
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 18),
-        Writing(
+        PaperField(
           controller: _prompt,
+          label: 'Question',
           hint: 'The question',
           rows: 2,
           action: TextInputAction.next,
           autofocus: true,
         ),
-        const SizedBox(height: 10),
-        Writing(
+        PaperField(
           controller: _answer,
+          label: 'Answer',
           hint: 'What you want to be able to say back',
           rows: 3,
         ),
-        const SizedBox(height: 22),
-        ..._aboutSection(p, core),
-        const SizedBox(height: 18),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Keep this card',
-              subtitle:
-                  missing ??
-                  (_kept == 0
-                      ? 'Written to your own log'
-                      : _kept == 1
-                      ? '1 kept · write another, or close'
-                      : '$_kept kept · write another, or close'),
-              onTap: missing == null ? _keep : null,
-            ),
-            // Drafting needs a concept that exists: a brand-new topic of the
-            // reader's own has nothing written about it yet, and the core
-            // refuses to ask a model to invent a syllabus. Absent, not greyed.
-            if (concept != null)
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: _drafting ? 'Asking your AI…' : 'Draft some with your AI',
-                subtitle: _draftSubtitle(),
-                onTap: _drafting ? null : _draft,
-              ),
-          ],
-        ),
-        if (_trouble != null) ...<Widget>[
-          const SizedBox(height: 10),
-          Text(_trouble!, style: Typo.body.copyWith(color: p.ink)),
-        ],
-        if (_drafts.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 26),
-          const SectionLabel('Drafts · tap one to edit it'),
-          Ledger(
+        _aboutChooser(p, core),
+        // Drafting needs a concept that exists: a brand-new topic of the
+        // reader's own has nothing written about it yet, and the core
+        // refuses to ask a model to invent a syllabus. Absent, not greyed.
+        if (concept != null || trouble != null)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final Draft d in _drafts)
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: d.prompt,
-                  subtitle: d.answer,
-                  subtitleLines: 3,
-                  onTap: () => _use(d),
+              if (concept != null)
+                PaperRow(
+                  title: _drafting
+                      ? 'Asking your AI…'
+                      : 'Draft some with your AI',
+                  sub: _draftSubtitle(),
+                  subLines: 2,
+                  rule: false,
+                  onTap: _drafting ? null : (BuildContext row) => _draft(row),
                 ),
+              if (trouble != null) ...<Widget>[
+                const SizedBox(height: PaperSpace.s2),
+                Text(trouble, style: PaperType.body.copyWith(color: p.ink)),
+              ],
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            // Whose words these are, as `AiSaid` says for an explanation.
-            'Written by your AI, not by the syllabus. Nothing is kept until '
-            'you keep it.',
-            style: Typo.caption.copyWith(color: p.inkFaint),
+        if (_drafts.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              const PaperLabel('Drafts · tap one to edit it', gutter: 0),
+              for (final Draft d in _drafts)
+                PaperRow(
+                  title: d.prompt,
+                  sub: d.answer,
+                  subLines: 3,
+                  onTap: (_) => _use(d),
+                ),
+              const SizedBox(height: PaperSpace.s2),
+              Text(
+                // Whose words these are, as `AiSaid` says for an explanation.
+                'Written by your AI, not by the syllabus. Nothing is kept until '
+                'you keep it.',
+                style: PaperType.small.copyWith(color: p.inkFaint),
+              ),
+            ],
           ),
-        ],
       ],
     );
   }
 
   /// What the card is about: fixed when there is nothing to choose, a list
-  /// when there is.
-  List<Widget> _aboutSection(Palette p, CoreView? core) {
+  /// when there is - the chosen one ticked, a mark and not a colour (I-35).
+  Widget _aboutChooser(Paper p, CoreView? core) {
     final String? fixed = widget.concept;
     if (fixed != null) {
-      return <Widget>[
-        const SectionLabel('About'),
-        Text(
-          core?.nameOf(fixed) ?? fixed,
-          style: Typo.row.copyWith(color: p.ink),
-        ),
-      ];
+      return PaperBox(label: 'About', value: core?.nameOf(fixed) ?? fixed);
     }
-
-    return <Widget>[
-      const SectionLabel('About'),
-      Ledger(
-        children: <Widget>[
-          for (final NamedConcept c in widget.candidates)
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: c.title,
-              subtitle: isOwnConcept(c.concept)
-                  ? 'Your own topic'
-                  : 'Named in this note',
-              trailing: _about == c.concept ? _chosen(p) : null,
-              onTap: () => setState(() => _about = c.concept),
-            ),
-          AppRow(
-            flat: true,
-            chevron: false,
-            title: 'A topic of your own',
-            subtitle: 'For something no syllabus here holds',
-            trailing: _about == _ownTopic ? _chosen(p) : null,
-            onTap: () => setState(() => _about = _ownTopic),
+    Widget? tick(String? about, String title) =>
+        _about == about ? PenTick(done: true, onTap: null, label: title) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PaperLabel('About', gutter: 0),
+        for (final NamedConcept c in widget.candidates)
+          PaperRow(
+            title: c.title,
+            sub: isOwnConcept(c.concept)
+                ? 'Your own topic'
+                : 'Named in this note',
+            trailing: tick(c.concept, c.title),
+            onTap: (_) => setState(() => _about = c.concept),
+          ),
+        PaperRow(
+          title: 'A topic of your own',
+          sub: 'For something no syllabus here holds',
+          trailing: tick(_ownTopic, 'A topic of your own'),
+          onTap: (_) => setState(() => _about = _ownTopic),
+        ),
+        if (_about == _ownTopic && _declared == null) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
+          PaperField(
+            controller: _topic,
+            label: 'What to call it',
+            hint: 'e.g. Organic reactions',
+            capitalization: TextCapitalization.sentences,
           ),
         ],
-      ),
-      if (_about == _ownTopic && _declared == null) ...<Widget>[
-        const SizedBox(height: 10),
-        Writing(
-          controller: _topic,
-          hint: 'What to call it',
-          capitalization: TextCapitalization.sentences,
-        ),
       ],
-    ];
+    );
   }
-
-  /// The chosen row, said in a word rather than by colour (I-35).
-  Widget _chosen(Palette p) =>
-      Text('Chosen', style: Typo.caption.copyWith(color: p.ink));
 
   /// Says what a draft costs, and what it is drawn from, before it is asked.
   String _draftSubtitle() {

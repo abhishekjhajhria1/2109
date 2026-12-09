@@ -37,7 +37,7 @@ const String _offers = '''[
    "said":"Ended at 10 am. Did you make it?","go":"I was there",
    "other":"Missed it","kind":"class","task":null,"course":"phy"},
   {"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",
-   "said":"From a note: Lab partners","go":"Add to my list",
+   "said":"From a note: Lab partners","go":"Add to To do",
    "other":null,"kind":"note","task":null,"course":null}
 ]''';
 
@@ -99,12 +99,11 @@ void main() {
         tester,
         ReadyList(offers: Offer.parseAll(_offers), asks: const <AskLine>[]),
       );
-      expect(find.text('Ready for your go-ahead'), findsOneWidget);
       expect(find.text('Planner'), findsOneWidget);
       expect(find.text('Keeper'), findsOneWidget);
       expect(find.text('I was there'), findsOneWidget);
       expect(find.text('Missed it'), findsOneWidget);
-      expect(find.text('Add to my list'), findsOneWidget);
+      expect(find.text('Add to To do'), findsOneWidget);
       // One *Not now* each: it is how an offer is put away for good.
       expect(find.text('Not now'), findsNWidgets(2));
     });
@@ -116,7 +115,7 @@ void main() {
         tester,
         const ReadyList(offers: <Offer>[], asks: <AskLine>[]),
       );
-      expect(find.text('Ready for your go-ahead'), findsNothing);
+      expect(find.text('Not now'), findsNothing);
     });
 
     testWidgets('the week leaves out what the go-ahead list already asks', (
@@ -125,10 +124,12 @@ void main() {
       final LifeView life = LifeView.parse(
         '{"ask":[{"task":"t-1","title":"Essay","laters":3}]}',
       );
+      const String moved = '“Essay” has moved 3 times.';
       await _show(tester, TodayLife(life: life));
-      expect(find.text("What's in the way?"), findsOneWidget);
+      expect(find.text(moved), findsOneWidget);
+      expect(find.text('Tell Saekhi'), findsOneWidget);
       await _show(tester, TodayLife(life: life, ready: const <String>{'t-1'}));
-      expect(find.text("What's in the way?"), findsNothing);
+      expect(find.text(moved), findsNothing);
     });
   });
 
@@ -385,7 +386,6 @@ void main() {
         tester,
         const CaughtSheet(
           text: 'Can you send me the lab report by Friday?',
-          heading: 'Keep what you shared?',
           shared: true,
           replies: asked,
         ),
@@ -393,7 +393,7 @@ void main() {
       expect(find.text('Reply'), findsOneWidget);
       expect(find.text('On it.'), findsOneWidget);
       expect(find.text("I'll have it done by Friday."), findsOneWidget);
-      expect(find.text('Add to my list'), findsOneWidget);
+      expect(find.text('Add to To do'), findsOneWidget);
       expect(find.text('Send the lab report'), findsOneWidget);
       // Keeping it is still there, and still the reader's choice.
       expect(find.text('Keep it'), findsOneWidget);

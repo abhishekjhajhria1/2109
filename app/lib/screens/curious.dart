@@ -24,17 +24,13 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/light.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../design/zone.dart';
-import '../shell/shell.dart';
-import '../shell/sheet.dart';
+import '../design/kit.dart' show Pip, drawScale, heatToken;
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../design/tokens.dart' show Temperature;
+import '../shell/grow.dart';
+import '../shell/room.dart';
 
 /// The areas, in the order a person browses them rather than alphabetically.
 /// Physical first, built second, human last — nearest to furthest from a thing
@@ -50,20 +46,26 @@ const List<(String, String)> curiousAreas = [
   ('world/money', 'Money and people'),
 ];
 
+/// What the room is called, in its bar.
+const String curiousTitle = 'How things work';
+
 /// How the curious half is opened, from wherever.
 ///
-/// One builder, so the button on Atlas and the row at the bottom of Today
-/// cannot drift into opening two different things.
+/// One builder, so every way in opens the same thing. **A room since M6**:
+/// it is a page of the Atlas it is opened from, left by the back arrow, system
+/// back or an edge swipe, with the room's paper ground under it - not a mode
+/// with a hand-drawn X of its own (`docs/known-traps.md`, the Curious trap).
 abstract final class CuriousDest {
-  static Widget builder(BuildContext context) => _CuriousSheet();
+  static Widget builder(BuildContext context) => room(CoreHost.of(context));
+
+  /// The room itself, for a test or the camera to stand up without a core.
+  static Widget room(CoreView view) => Room(
+    title: curiousTitle,
+    child: Curious(view: view),
+  );
 }
 
-class _CuriousSheet extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Curious(view: CoreHost.of(context));
-}
-
-/// Everything in the graph that no syllabus claims.
+/// Everything in the graph that no syllabus claims: the room's body.
 class Curious extends StatelessWidget {
   const Curious({super.key, required this.view});
 
@@ -71,83 +73,22 @@ class Curious extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-
-    // **A mode owns the whole window, so it paints the whole window.** This is
-    // pushed with `pushSheet` rather than `showSheet`, which means it is handed
-    // to the shell's `Positioned.fill` with no panel and no scrim around it. It
-    // drew a bare scroll view for a while, and the destination underneath - a
-    // full screen of its own text - showed straight through it. Review, the
-    // only other mode pushed this way, has always had its ground.
-    return MovingLight(
-      seed: 3,
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Measured(
-              child: Padding(
-                padding: EdgeInsets.only(
-                  left: M.margin,
-                  right: M.margin,
-                  top: MediaQuery.paddingOf(context).top + 12,
-                  bottom: bottomRoom(context),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // **A drawn way out, not only system back.** A mode is not
-                    // a sheet: there is no scrim to tap and no handle to pull,
-                    // and the shell has no Navigator, so on iOS - which has no
-                    // back button and cannot edge-swipe a widget that is not a
-                    // route - this screen was a room with no door.
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        button: true,
-                        label: 'Close',
-                        excludeSemantics: true,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => ShellScope.of(context).dismissTop(),
-                          child: const Padding(
-                            padding: EdgeInsets.only(right: 12, bottom: 12),
-                            child: _CloseMark(),
-                          ),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      'How things work',
-                      style: Typo.hero(context).copyWith(color: p.ink),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      // Says what it is for and what it is not. Nobody set
-                      // this, and reading it is not studying.
-                      'Nothing here is on your path. Read what you like — what '
-                      'you meet still lights up on your map.',
-                      style: Typo.body.copyWith(color: p.inkSoft),
-                    ),
-                    for (final (String prefix, String title) in curiousAreas)
-                      _Area(prefix: prefix, title: title, view: view),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    final Paper p = Paper.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          // Says what it is for and what it is not. Nobody set this, and
+          // reading it is not studying.
+          'Nothing here is on your path. Read what you like — what you meet '
+          'still lights up on your map.',
+          style: PaperType.body.copyWith(color: p.inkSoft),
+        ),
+        for (final (String prefix, String title) in curiousAreas)
+          _Area(prefix: prefix, title: title, view: view),
+      ],
     );
   }
-}
-
-/// The X, at the weight the rest of the screen is drawn at.
-class _CloseMark extends StatelessWidget {
-  const _CloseMark();
-
-  @override
-  Widget build(BuildContext context) =>
-      Glyph(Glyphs.close, size: 18, color: Skin.of(context).inkSoft);
 }
 
 /// One area and the things in it.
@@ -174,21 +115,17 @@ class _Area extends StatelessWidget {
     if (topics.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 28),
+      padding: const EdgeInsets.only(top: PaperSpace.s6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Heading(title),
-          Ledger(
-            children: [
-              for (final MapEntry<String, String> topic in topics)
-                _TopicRow(
-                  concept: topic.key,
-                  title: topic.value,
-                  heat: _heatOf(topic.key),
-                ),
-            ],
-          ),
+          PaperLabel(title, gutter: 0),
+          for (final MapEntry<String, String> topic in topics)
+            _TopicRow(
+              concept: topic.key,
+              title: topic.value,
+              heat: _heatOf(topic.key),
+            ),
         ],
       ),
     );
@@ -218,27 +155,31 @@ class _TopicRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Temperature token = heatToken(heat);
-    return AppRow(
-      flat: true,
+    final bool met = heat != Heat.unlit;
+    return PaperRow(
       title: title,
-      // Once read, say so. Before that say nothing rather than "unread", which
-      // would turn a library into a list of things you have not done.
-      subtitle: heat == Heat.unlit ? null : token.word,
-      temperature: heat == Heat.unlit ? null : token,
-      onTap: () => showCurious(context, concept, title),
+      titleLines: 2,
+      // Once read, say so, with the temperature's pip before its word (I-35).
+      // Before that say nothing rather than "unread", which would turn a
+      // library into a list of things you have not done.
+      sub: met ? token.word : null,
+      mark: met ? Pip(token, size: 6 * drawScale(context)) : null,
+      chevron: true,
+      onTap: (BuildContext row) => showCurious(row, concept, title),
     );
   }
 }
 
-/// Opens one explanation.
-void showCurious(BuildContext context, String concept, String title) {
-  showSheet(
-    context,
-    (BuildContext _) => CuriousSheet(concept: concept, title: title),
+/// Opens one explanation, grown out of the row it was tapped on.
+void showCurious(BuildContext origin, String concept, String title) {
+  showGrown(
+    origin,
+    title: title,
+    body: (BuildContext _) => CuriousSheet(concept: concept, title: title),
   );
 }
 
-/// One page, and the op that records it was read.
+/// One page, and the op that records it was read. The title is the sheet's.
 class CuriousSheet extends StatefulWidget {
   const CuriousSheet({super.key, required this.concept, required this.title});
 
@@ -285,21 +226,19 @@ class _CuriousSheetState extends State<CuriousSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(widget.title, style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 16),
         Text(
           _page ?? 'There is no explanation for this one yet.',
-          style: Typo.body.copyWith(color: p.ink, height: 1.55),
+          style: PaperType.body.copyWith(color: p.ink, height: 1.55),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: PaperSpace.s4),
         Text(
           'Met. It is on your map now.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkSoft),
         ),
       ],
     );

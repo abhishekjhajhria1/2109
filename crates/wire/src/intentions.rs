@@ -20,6 +20,15 @@ const NONE_MS: f64 = -1.0;
 ///
 /// Answers the JSON `null` when nothing is left once the marker and the time
 /// are taken out - *remind me tomorrow* says when, and not what.
+///
+/// Words that say *reply to Aman* are someone to get back to (ADR-0194):
+/// offered with or without a time, and the task made from them names them.
+///
+/// `offered` says whether the words ask for a task on their own (ADR-0191):
+/// they opened with *remind me* or the like, or they say when and are not a
+/// question (`ask::is_question`). *What did I note about ratios on Monday*
+/// says when and asks something, with or without its question mark, so Ask
+/// offers no task for it - read as it is typed or after Go alike.
 pub fn intention_read(
     text: &str,
     now_ms: f64,
@@ -27,7 +36,27 @@ pub fn intention_read(
 ) -> Result<String, String> {
     let now = at(now_ms);
     let read = intentions::read(text, now.instant(), utc_offset_minutes);
-    encode(&read.map(|intention| IntentionDto::of(&intention, now)))
+    encode(&read.map(|intention| {
+        let timed = intention.due().is_some() || intention.planned(now).is_some();
+        ReadDto {
+            // Someone to get back to is offered with or without a time
+            // (ADR-0194), and so is someone who owes the reader (ADR-0202):
+            // *reply to Aman* and *Arjun owes me the deck* are requests on
+            // their own - unless asked, as a time is.
+            offered: intention.marked
+                || ((intention.reply_to.is_some() || intention.owed_by.is_some() || timed)
+                    && !brain_core::ask::is_question(text)),
+            read: IntentionDto::of(&intention, now),
+        }
+    }))
+}
+
+/// A reading of typed words: the intention, and whether it is offered.
+#[derive(Serialize)]
+struct ReadDto {
+    #[serde(flatten)]
+    read: IntentionDto,
+    offered: bool,
 }
 
 /// Builds the `TaskSet` that typed or spoken words ask for: the core's title,
@@ -48,11 +77,15 @@ pub fn intention_task_op(
         task_id,
         &intention.title,
         millis(intention.due()),
-        millis(intention.planned(now)),
+        millis(intention.reminder(now)),
         0,
         "",
         "",
         "",
+        intention.reply_to.as_deref().or(intention.owed_by.as_deref()).unwrap_or(""),
+        "",
+        -1.0,
+        if intention.owed_by.is_some() { super::tasks::OWED } else { "" },
     )
 }
 
@@ -127,11 +160,15 @@ pub fn note_intention_task_op(
         task_id,
         &found.intention.title,
         millis(found.intention.due()),
-        millis(found.intention.planned(now)),
+        millis(found.intention.reminder(now)),
         0,
         "",
         note_id,
         &found.line,
+        "",
+        "",
+        -1.0,
+        "",
     )
 }
 
@@ -154,6 +191,12 @@ pub(crate) struct IntentionDto {
     deadline: bool,
     /// Whether it opened with *remind me*, *remember to* and the like.
     marked: bool,
+    /// When it is, said under the title in Ask's reading (ADR-0191):
+    /// `Today, 6:00 pm`, `By Friday`. Null when no day or time was said.
+    /// Not `line`: a note's row flattens this beside its own `line`.
+    when: Option<String>,
+    /// The one button that keeps it: `Add to To do`.
+    go: &'static str,
 }
 
 impl IntentionDto {
@@ -166,6 +209,8 @@ impl IntentionDto {
             all_day: intention.day.is_some() && intention.minutes.is_none(),
             deadline: intention.deadline,
             marked: intention.marked,
+            when: intention.when_said(now),
+            go: "Add to To do",
         }
     }
 }
@@ -190,4 +235,47 @@ struct NoteIntentionDto {
     /// The intention it says.
     #[serde(flatten)]
     read: IntentionDto,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::intention_read;
+    use serde_json::Value;
+
+    /// Wednesday 10:00, UTC.
+    const NOW: f64 = 20.0 * 86_400_000.0 + 10.0 * 3_600_000.0;
+
+    fn offered(text: &str) -> Option<bool> {
+        let read: Value =
+            serde_json::from_str(&intention_read(text, NOW, 0).expect("read")).expect("json");
+        read.get("offered").and_then(Value::as_bool)
+    }
+
+    #[test]
+    fn a_question_that_says_when_is_not_offered_as_a_task_with_or_without_its_mark() {
+        assert_eq!(offered("remind me to call Asha at 6"), Some(true), "asked for");
+        assert_eq!(offered("call Asha at 6"), Some(true), "says when");
+        assert_eq!(offered("what did I write about ratios on monday"), Some(false));
+        assert_eq!(offered("what did I write about ratios on monday?"), Some(false));
+        assert_eq!(offered("remind me what is due on friday"), Some(true), "asked for, still");
+    }
+
+    #[test]
+    fn someone_to_get_back_to_is_offered_without_a_time_and_named_by_the_task() {
+        assert_eq!(offered("reply to Aman"), Some(true), "a request on its own");
+        assert_eq!(offered("buy milk"), Some(false), "a thought, not a request");
+        for asked in ["reply to Aman?", "did I reply to Aman", "should I respond to Riya"] {
+            assert_ne!(offered(asked), Some(true), "a question, not a request: {asked:?}");
+        }
+        let op = super::intention_task_op("o", NOW, "t", "get back to mom tonight", 0)
+            .expect("built");
+        let set: Value = serde_json::from_str(&op).expect("json");
+        let kind = &set["kind"];
+        assert_eq!(kind["op"], "task_set", "{set}");
+        assert_eq!(kind["title"], "Get back to Mom");
+        assert_eq!(kind["source"]["from"], "reply");
+        assert_eq!(kind["source"]["person"], "Mom");
+        assert_eq!(kind["source"]["via"], "said");
+        assert!(kind["planned"].is_number(), "tonight is the time chosen: {kind}");
+    }
 }

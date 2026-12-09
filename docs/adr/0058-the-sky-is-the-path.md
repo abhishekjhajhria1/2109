@@ -1,6 +1,6 @@
 # ADR-0058: The sky is the path, the headline is the finding, and choices are words
 
-- **Status:** Accepted — built 12 Sep 2026
+- **Status:** Accepted — built 12 Sep 2026. The Atlas's lens readout superseded by ADR-0207 (9 Dec 2026): the two lenses are a choice of pills under the room's head
 - **Date:** 2026-09-12
 - **Deciders:** the user — "make this app super awesome… the best UI, the best
   functioning app" — acting on the design review published the same day, which

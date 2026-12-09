@@ -28,6 +28,7 @@ class LifeView {
     this.size = SizeLine.none,
     this.stop,
     this.lightDay,
+    this.workHours,
   });
 
   /// Before the first answer.
@@ -43,6 +44,10 @@ class LifeView {
   final SizeLine size;
   final String? stop;
   final String? lightDay;
+
+  /// The work hours the reader said (ADR-0192), or null when never asked.
+  /// No slots is an answer too: *no fixed hours*.
+  final WorkHours? workHours;
 
   /// Courses whose attendance is at or under the line.
   List<CourseLine> get atRisk =>
@@ -80,8 +85,45 @@ class LifeView {
       size: SizeLine.parse(_map(m['size'])),
       stop: _maybe(m['stop']),
       lightDay: _maybe(m['light_day']),
+      workHours: m['work_hours'] is Map<String, Object?>
+          ? WorkHours.parse(_map(m['work_hours']))
+          : null,
     );
   }
+}
+
+/// When the reader works, as they said it (ADR-0192): each stretch as the
+/// work-hours sheet edits it, and the week in the core's line.
+class WorkHours {
+  const WorkHours({required this.slots, required this.said});
+
+  final List<WorkSlot> slots;
+
+  /// *Mon to Fri, 9 to 6*, or *No fixed hours*. The core's.
+  final String said;
+
+  factory WorkHours.parse(Map<String, Object?> m) => WorkHours(
+    slots: _list(
+      m['slots'],
+    ).map((Object? s) => WorkSlot.parse(_map(s))).toList(growable: false),
+    said: _str(m['said']),
+  );
+}
+
+/// One stretch of work: a weekday (`mon`), and its start and end in minutes
+/// past midnight. An end at or before the start is the next morning.
+class WorkSlot {
+  const WorkSlot({required this.day, required this.start, required this.end});
+
+  final String day;
+  final int start;
+  final int end;
+
+  factory WorkSlot.parse(Map<String, Object?> m) => WorkSlot(
+    day: _str(m['day']),
+    start: _int(m['start']),
+    end: _int(m['end']),
+  );
 }
 
 /// This week's exercise.
@@ -311,12 +353,12 @@ class QuarterDraft {
     }
     return QuarterDraft(
       source: _str(m['source']),
-      weekly: _list(m['weekly'])
-          .map((Object? c) => DraftWeekly.parse(_map(c)))
-          .toList(growable: false),
-      tasks: _list(m['tasks'])
-          .map((Object? t) => DraftTask.parse(_map(t)))
-          .toList(growable: false),
+      weekly: _list(
+        m['weekly'],
+      ).map((Object? c) => DraftWeekly.parse(_map(c))).toList(growable: false),
+      tasks: _list(
+        m['tasks'],
+      ).map((Object? t) => DraftTask.parse(_map(t))).toList(growable: false),
       said: _str(m['said']),
     );
   }
@@ -394,7 +436,11 @@ class CantMissLine {
 
 /// A task that keeps moving.
 class AskLine {
-  const AskLine({required this.task, required this.title, required this.laters});
+  const AskLine({
+    required this.task,
+    required this.title,
+    required this.laters,
+  });
 
   final String task;
   final String title;

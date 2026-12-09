@@ -14,7 +14,6 @@ import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/path.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
@@ -72,13 +71,6 @@ CoreView _view({int? sitting}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{'gmat': 'GMAT Focus', 'gre': 'GRE Quant'},
   examGroups: const <String, String>{},
-  // Off the default Today since ADR-0158; on here, as a reader would
-  // switch it on in What Today shows.
-  composition: const CompositionView(
-    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
-    isDefault: false,
-    offerable: <BandChoice>[],
-  ),
 );
 
 Future<void> _pump(WidgetTester tester, Widget child) async {
@@ -125,8 +117,10 @@ void main() {
 
     // Each name three times: its chip, its path's track, and the tag on the
     // step only that path wants - one case since ADR-0118, so all three match.
+    // GRE Quant has an exam date, so the exam tile under the sentence names
+    // it a fourth time (ADR-0206).
     expect(find.text('GMAT Focus'), findsNWidgets(3));
-    expect(find.text('GRE Quant'), findsNWidgets(3));
+    expect(find.text('GRE Quant'), findsNWidgets(4));
     // The step both paths want says so, after what it opens.
     expect(find.text('Unlocks 8 · Both'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
@@ -138,54 +132,27 @@ void main() {
     await _pump(tester, PathScreen(view: _view()));
 
     // The chip, in the row of chips: the track and the tag say the same name.
-    await tester.tap(
-      find.descendant(of: find.byType(Wrap), matching: find.text('GRE Quant')),
+    // Below the tiles since ADR-0206, so scrolled to first.
+    final Finder chip = find.descendant(
+      of: find.byType(Wrap),
+      matching: find.text('GRE Quant'),
     );
+    await tester.ensureVisible(chip);
+    await tester.pump();
+    await tester.tap(chip);
     await tester.pump();
 
-    expect(find.text('Alpha'), findsOneWidget);
+    // Alpha twice: the step, and the Next tile, which names the first ready
+    // step of the whole plan and is not narrowed by a chip.
+    expect(find.text('Alpha'), findsNWidgets(2));
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Gamma'), findsNothing, reason: 'GMAT only');
     expect(find.text('Ready now · 2'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Both'));
+    await tester.pump();
     await tester.tap(find.text('Both'));
     await tester.pump();
     expect(find.text('Gamma'), findsOneWidget);
-  });
-
-  testWidgets('Today says which path leads, in the core\'s own sentence', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      Today(view: _view(), onOpenMap: () {}, onReview: () {}),
-    );
-
-    expect(find.text(_mixSaid), findsOneWidget);
-    expect(find.text('unlocks 8 · both paths'), findsOneWidget);
-    // Unlit is the default on Next and goes unsaid; the path is what is said.
-    expect(find.text('GRE Quant'), findsOneWidget);
-    expect(find.textContaining('Unlit'), findsNothing);
-  });
-
-  testWidgets('Today offers a run once the core knows how long one is', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      Today(view: _view(sitting: 14), onOpenMap: () {}, onReview: () {}),
-    );
-    // The headline already said forty, so the capsule says only the run.
-    expect(find.text('A run of 14'), findsOneWidget);
-
-    await _pump(
-      tester,
-      Today(view: _view(), onOpenMap: () {}, onReview: () {}),
-    );
-    expect(
-      find.text('A run of 14'),
-      findsNothing,
-      reason: 'no run without one',
-    );
   });
 }

@@ -1,5 +1,6 @@
-/// The landscape: the picture of the path at the top of Grow (ADR-0094; on
-/// Today until ADR-0158).
+/// The landscape (ADR-0094): the scene's answer and its drawing. The
+/// picture of the path that framed it went on 7 Dec 2026 (ADR-0195), with
+/// the tests that pumped it.
 ///
 /// What the camera cannot check: that the core's answer is read as it is sent
 /// and a malformed one is an empty scene rather than a grey screen; that every
@@ -13,14 +14,9 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:constellation/core/answers.dart';
-import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
-import 'package:constellation/design/instrument.dart';
 import 'package:constellation/design/scene.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/picture.dart';
-import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -283,133 +279,4 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
-
-  group('in the picture of the path', () {
-    testWidgets('the landscape takes the ruler\'s place, and says the census', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _view(scene: _scene()));
-      expect(find.byType(SceneCanvas), findsOneWidget);
-      expect(find.byType(CensusTicks), findsNothing);
-      expect(
-        find.text('04 TODAY'),
-        findsOneWidget,
-        reason: 'the lanterns keyed',
-      );
-      final String heard = tester
-          .getSemantics(find.bySemanticsLabel(RegExp('Your landscape')))
-          .label;
-      expect(heard, contains('two mountains'.replaceAll('two', '2')));
-      expect(heard, contains('8 mastered'));
-      expect(heard, contains('3 bare'));
-      expect(heard, contains("4 lanterns lit for today's work"));
-      expect(heard, contains('a day sky with 3 clouds for 13 cards due'));
-    });
-
-    testWidgets('with no landscape the ruler is still the horizon', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, _view(scene: SceneView.empty));
-      expect(find.byType(CensusTicks), findsOneWidget);
-      expect(find.textContaining('TODAY'), findsNothing);
-    });
-
-    testWidgets('no lanterns, no key: a new day is not an empty row', (
-      WidgetTester tester,
-    ) async {
-      final SceneView none = SceneView(
-        peaks: _scene().peaks,
-        trees: _scene().trees,
-      );
-      await _pump(tester, _view(scene: none));
-      expect(find.textContaining('TODAY'), findsNothing);
-      expect(
-        tester
-            .getSemantics(find.bySemanticsLabel(RegExp('Your landscape')))
-            .label,
-        isNot(contains('lantern')),
-      );
-    });
-
-    testWidgets('nothing due is a clear sky, and it is said so', (
-      WidgetTester tester,
-    ) async {
-      final SceneView clear = SceneView(
-        peaks: _scene().peaks,
-        trees: _scene().trees,
-        light: _scene().light,
-      );
-      await _pump(tester, _view(scene: clear));
-      expect(
-        tester
-            .getSemantics(find.bySemanticsLabel(RegExp('Your landscape')))
-            .label,
-        contains('a day sky, clear: nothing is due'),
-      );
-    });
-  });
-}
-
-CoreView _view({required SceneView scene}) {
-  final Map<String, dynamic> land = _landscape();
-  return CoreView(
-    today: TodayView.parse(jsonEncode(land['today'])),
-    scene: scene,
-    exams: const <ExamStanding>[],
-    nodes: const <MapNode>[],
-    roadmap: RoadmapView.parse('{}'),
-    ladder: const <LadderRung>[],
-    titles: const <String, String>{},
-    routine: RoutineView.parse('{}'),
-    kept: null,
-    checkIn: null,
-    outlook: null,
-    opCount: 0,
-    library: LibraryView.parse('{}'),
-    examNames: const <String, String>{
-      'gmat': 'GMAT Focus',
-      'frontend': 'Frontend',
-    },
-    examGroups: const <String, String>{},
-    composition: const CompositionView(
-      bands: <String>['next'],
-      isDefault: false,
-      offerable: <BandChoice>[],
-    ),
-  );
-}
-
-final ValueNotifier<String?> _channel = ValueNotifier<String?>(null);
-
-Future<void> _pump(WidgetTester tester, CoreView view) async {
-  const Size phone = Size(390, 844);
-  await tester.binding.setSurfaceSize(phone);
-  addTearDown(() => tester.binding.setSurfaceSize(null));
-  await tester.pumpWidget(
-    MediaQuery(
-      data: const MediaQueryData(
-        size: phone,
-        padding: EdgeInsets.only(top: 24),
-        viewPadding: EdgeInsets.only(top: 24),
-      ),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Chrome(
-          palette: Palette.light,
-          child: SettingsHost(
-            child: MapTarget(
-              target: _channel,
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: PathPicture(view: view),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-  await tester.pumpAndSettle();
 }

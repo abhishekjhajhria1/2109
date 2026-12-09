@@ -445,6 +445,60 @@ pub const STEPS: &[Step] = &[
                  something else - day one's first question, which starts the app \
                  without a goal (ADR-0185)",
     },
+    Step {
+        from: 36,
+        to: 37,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "WorkHoursSet: when the reader works, the whole week, a stretch the day \
+                 is planned around; Signal::MeetingTitles: each calendar event's title, \
+                 behind its own yes and never kept (ADR-0192)",
+    },
+    Step {
+        from: 37,
+        to: 38,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "TaskSource::Reply: someone the reader means to get back to - who, which \
+                 app and when they wrote, never what they wrote - kept only on the \
+                 reader's tap (ADR-0194)",
+    },
+    Step {
+        from: 38,
+        to: 39,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "Edit Today: nine new Band variants (get back to, due soon, timetable, \
+                 goals, money, food and water, practice, come back to, review), an \
+                 optional setup and the sections drawn as tiles on TodayComposed; an op \
+                 without a setup keeps its old meaning and shapes nothing on the new \
+                 Today (ADR-0195)",
+    },
+    Step {
+        from: 39,
+        to: 40,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "CourseExamSet: when a course's next exam is, so revision is spread back \
+                 from it; a new variant, and no older op changes meaning (ADR-0201)",
+    },
+    Step {
+        from: 40,
+        to: 41,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "TaskSource::Owed: someone who owes the reader something, so the task is \
+                 asked about on its day and never placed as the reader's work; a new \
+                 variant, and no older op changes meaning (ADR-0202)",
+    },
+    Step {
+        from: 41,
+        to: 42,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DayOffSet: a day the reader is off, so its work hours, classes and study \
+                 are cleared; a new variant, and no older op changes meaning (ADR-0203)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

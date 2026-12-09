@@ -758,9 +758,27 @@ pub enum OpKind {
     /// Absence is the default composition, which is what Today has always
     /// drawn. The hero, the lead and the foot are never in this list: they are
     /// the screen's spine and cannot be turned off (ADR-0081 section 2).
+    ///
+    /// **Since ADR-0195 an op carries the setup it started from**, and only an
+    /// op with one shapes the new Today: an op without one was written for
+    /// the old Today's bands and is ignored, so a reader who touched the old
+    /// switch in September does not get a strange new Today.
     TodayComposed {
         /// The bands wanted, in draw order.
         bands: Vec<Band>,
+        /// The setup the list started from (ADR-0195): a tap on a setup
+        /// writes its bands, and a switch or a drag writes the whole list
+        /// again with the same setup. Left out of the encoding when absent,
+        /// so an op written before schema 39 re-encodes byte for byte.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        setup: Option<Setup>,
+        /// The sections drawn as tiles (ADR-0195 §6), each one also in
+        /// `bands`; every other section draws as rows. Written whole with
+        /// the list every time, so a tap on a setup writes the setup's own
+        /// tiles. Left out of the encoding when empty, so an op written
+        /// before schema 39 re-encodes byte for byte.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tiles: Vec<Band>,
     },
 
     // ---- Ward, the butler (ADR-0138) ----
@@ -894,6 +912,29 @@ pub enum OpKind {
         /// Its weight in the course's final percent.
         weight: u8,
     },
+    /// When a course's next exam is (ADR-0201), so revision can be spread
+    /// back from it. Its own op rather than a field on [`OpKind::CourseSet`],
+    /// which four writers rewrite whole and any of them would clear. A course
+    /// the log does not know ignores it, as a mark does.
+    CourseExamSet {
+        /// Which course.
+        course: CourseId,
+        /// When the exam begins: the time said, or local midnight of its
+        /// day. `None` clears it.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        at: Option<Timestamp>,
+    },
+    /// A day the reader is off (ADR-0203): a holiday, a day of leave, a
+    /// college closed. On it there are no work hours, no classes kept as
+    /// `class` and no study; a weekly slot (the gym, coaching) still stands.
+    DayOffSet {
+        /// The day, in the reader's own calendar, counted in days from 1
+        /// January 1970. Not an instant: Friday 11 December stays that
+        /// Friday if the reader's time zone changes.
+        date: i64,
+        /// Whether it is off. `false` takes it back.
+        off: bool,
+    },
     // ---- Practice (ADR-0153) ----
     /// A skill the reader practises - guitar, speaking, drawing, a sport -
     /// and how: the hours they are working towards, and the sessions a week
@@ -978,6 +1019,19 @@ pub enum OpKind {
     DaysSaid {
         /// What fills them.
         days: Days,
+    },
+    /// When the reader works, in their own answer (ADR-0192): every stretch of
+    /// their working week.
+    ///
+    /// **The whole answer, superseding the last.** An empty list is an
+    /// answer too - "no fixed hours" - and a log with no `WorkHoursSet` was
+    /// never asked. A slot may run past midnight, so a night shift is one
+    /// slot; a day may hold several, so a split shift is two. Work hours are
+    /// a stretch the day is planned around, never a block, and never a busy
+    /// stretch for messages (ADR-0182).
+    WorkHoursSet {
+        /// Each stretch of the working week.
+        slots: Vec<WorkSlot>,
     },
     /// The reader said "Not now" to something Saekhi prepared for their
     /// go-ahead (ADR-0157). It is not offered again: a refusal is
@@ -1220,11 +1274,14 @@ impl OpKind {
             // How the reader wants their week treated (ADR-0145).
             | OpKind::ExercisePlanSet { .. }
             | OpKind::CourseSet { .. }
+            | OpKind::CourseExamSet { .. }
+            | OpKind::DayOffSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
             | OpKind::DaysSaid { .. }
+            | OpKind::WorkHoursSet { .. }
             | OpKind::WeeklyGoalSet { .. }
             | OpKind::SpendBudgetSet { .. }
             | OpKind::WaterGoalSet { .. }
@@ -1359,15 +1416,147 @@ impl OpKind {
             | OpKind::ExerciseSkipped
             | OpKind::ClassMarked { .. }
             | OpKind::MarkRecorded { .. }
+            | OpKind::CourseExamSet { .. }
+            | OpKind::DayOffSet { .. }
             | OpKind::SkillSet { .. }
             | OpKind::Practised { .. }
             | OpKind::ObstacleNoted { .. }
             | OpKind::LightDaySet { .. }
             | OpKind::SleepSet { .. }
             | OpKind::DaysSaid { .. }
+            | OpKind::WorkHoursSet { .. }
             | OpKind::OfferDeclined { .. }
             | OpKind::ScrollWatchSet { .. }
             | OpKind::AiCallMade { .. } => 1,
+        }
+    }
+
+    /// Whether this op stays on the device that recorded it, and never
+    /// crosses the link to another of the reader's devices.
+    ///
+    /// The owner's rule, 5 Dec 2026 (`dec-consents-stay-on-device`): **a
+    /// switch that lets a device read or act stays on the device; learning
+    /// settings carry over.** A grant is given to one device, in front of what
+    /// that device can do - screen time on this phone, the clipboard on this
+    /// phone, Study mode on this phone, the sites in this browser - and a
+    /// second phone joined later has asked for none of it. Carried across, a
+    /// browser's "idle to active, nothing else" would have switched on a
+    /// phone's screen-time reading, which is the widening ADR-0057 forbids.
+    ///
+    /// The op is still an op: it stays in its own device's log, auditable a
+    /// year later (rule 4). Only the link leaves it out - `brain_wire::link`
+    /// neither sends nor takes one. Observing, Adapting, Asking and Sharing
+    /// are learning or disclosure settings about the reader, and carry over.
+    ///
+    /// Not a schema change: no op's shape moves, and an older build that sends
+    /// one is simply not taken.
+    ///
+    /// **No wildcard arm**, for the reason [`OpKind::category`] has none: a new
+    /// switch has to say whether it stays.
+    pub fn stays_on_device(&self) -> bool {
+        match self {
+            // Signals from outside the app: screen time, other apps (I-20).
+            OpKind::WatchingAllowed { .. }
+            // Noticing what was made elsewhere on this phone (ADR-0080).
+            | OpKind::CatchingAllowed { .. }
+            // Each signal past the first two (ADR-0141).
+            | OpKind::SignalAllowed { .. }
+            // What Saekhi does on the reader's behalf (ADR-0182).
+            | OpKind::ActingAllowed { .. }
+            // Study mode makes this phone quiet (ADR-0128).
+            | OpKind::FocusAllowed { .. }
+            // The browser noticing time on named sites (ADR-0099).
+            | OpKind::DriftingAllowed { .. }
+            // An AI app connected to this device reading part of it (ADR-0089).
+            | OpKind::ConnectorAllowed { .. } => true,
+
+            OpKind::CaptureSaved { .. }
+            | OpKind::CaptureTriaged { .. }
+            | OpKind::ReminderSet { .. }
+            | OpKind::ReminderCleared { .. }
+            | OpKind::CaptureRead { .. }
+            | OpKind::HighlightAdded { .. }
+            | OpKind::HighlightRemoved { .. }
+            | OpKind::NoteCreated { .. }
+            | OpKind::NoteTitled { .. }
+            | OpKind::BlockUpserted { .. }
+            | OpKind::BlockRemoved { .. }
+            | OpKind::NotePinned { .. }
+            | OpKind::NoteArchived { .. }
+            | OpKind::DateHidden { .. }
+            | OpKind::ConceptTouched { .. }
+            | OpKind::EdgeAsserted { .. }
+            | OpKind::EdgeRetracted { .. }
+            | OpKind::ConceptDeclared { .. }
+            | OpKind::CardCreated { .. }
+            | OpKind::CardReviewed { .. }
+            | OpKind::CardSuspended { .. }
+            | OpKind::ExamChosen { .. }
+            | OpKind::ExamDropped { .. }
+            | OpKind::GoalSet { .. }
+            | OpKind::FeatureOffered { .. }
+            | OpKind::FeatureDismissed { .. }
+            | OpKind::FeatureEnabled { .. }
+            | OpKind::RoutineSet { .. }
+            | OpKind::ToneChosen { .. }
+            // How the reader studies, noticed on the app's own screens; whether
+            // the plan adapts to it; whether their own AI may word an answer;
+            // what the party may see. Settings about the reader, not switches
+            // on what one device may read or do: they carry over.
+            | OpKind::ObservingAllowed { .. }
+            | OpKind::AdaptingAllowed { .. }
+            | OpKind::AskingAllowed { .. }
+            | OpKind::SharingAllowed { .. }
+            | OpKind::SuggestionFollowed { .. }
+            | OpKind::NoticeShown { .. }
+            | OpKind::PartnerPinned { .. }
+            | OpKind::PartnerReleased { .. }
+            | OpKind::SessionStarted
+            | OpKind::SessionEnded
+            | OpKind::PlaceVisited { .. }
+            | OpKind::ReviewLeft { .. }
+            | OpKind::TaskSet { .. }
+            | OpKind::TaskDone { .. }
+            | OpKind::TaskDropped { .. }
+            | OpKind::KeywordsSet { .. }
+            | OpKind::RuleSet { .. }
+            | OpKind::RuleDropped { .. }
+            | OpKind::TodayComposed { .. }
+            | OpKind::ButlerSet { .. }
+            | OpKind::MoodNoted { .. }
+            | OpKind::NudgeHeard { .. }
+            | OpKind::ExercisePlanSet { .. }
+            | OpKind::ExerciseLogged { .. }
+            | OpKind::ExerciseSkipped
+            | OpKind::CourseSet { .. }
+            | OpKind::CourseExamSet { .. }
+            | OpKind::DayOffSet { .. }
+            | OpKind::ClassMarked { .. }
+            | OpKind::MarkRecorded { .. }
+            | OpKind::SkillSet { .. }
+            | OpKind::Practised { .. }
+            | OpKind::ObstacleNoted { .. }
+            | OpKind::LightDaySet { .. }
+            | OpKind::SleepSet { .. }
+            | OpKind::DaysSaid { .. }
+            // When the reader works is a fact about their week, as their
+            // timetable is: the laptop plans around it too (ADR-0192).
+            | OpKind::WorkHoursSet { .. }
+            | OpKind::OfferDeclined { .. }
+            // A nudge after a stretch in one app (ADR-0157). It lets the phone
+            // notice time spent in other apps, but the owner's list of seven
+            // does not name it, so it carries over until they say otherwise:
+            // whether it stays is their call, not this match's.
+            | OpKind::ScrollWatchSet { .. }
+            | OpKind::WeeklyGoalSet { .. }
+            | OpKind::WeeklyGoalLogged { .. }
+            | OpKind::Spent { .. }
+            | OpKind::SpendDropped { .. }
+            | OpKind::WaterLogged { .. }
+            | OpKind::MealLogged { .. }
+            | OpKind::WaterGoalSet { .. }
+            | OpKind::SpendBudgetSet { .. }
+            | OpKind::AiCallMade { .. } => false,
         }
     }
 
@@ -1404,6 +1593,73 @@ pub enum TaskSource {
         /// The line, as it was when the task was made.
         line: String,
     },
+    /// Someone the reader means to get back to (ADR-0194): who, and for the
+    /// screens, which app and when they wrote. **Never what they wrote** -
+    /// a message stays on the phone for a day (ADR-0182) - and kept only
+    /// when the reader taps *Reply later* or says it to Ask.
+    Reply {
+        /// The name as the notification showed it, or as the reader typed or
+        /// said it.
+        person: String,
+        /// The app they wrote on, as the phone names it, when Saekhi saw the
+        /// message.
+        #[serde(default)]
+        app: Option<String>,
+        /// When they wrote, when Saekhi saw the message.
+        #[serde(default)]
+        wrote: Option<Timestamp>,
+        /// Where the reader added them from.
+        #[serde(default)]
+        via: ReplyVia,
+    },
+    /// Someone who owes the reader something (ADR-0202): *Arjun owes me the
+    /// deck by Thursday*. The task's title is the question its day asks,
+    /// *Did Arjun send the deck?*, and ticking it means it came. Never
+    /// placed as the reader's own work, and rung once on its day.
+    Owed {
+        /// The name as the reader typed or said it. Nothing about them is
+        /// read from anywhere else.
+        person: String,
+    },
+}
+
+/// Where the reader added someone to get back to (ADR-0194).
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReplyVia {
+    /// *While you were busy*: they wrote during a class, the gym, a busy
+    /// hour or the sleep hours.
+    Busy,
+    /// The same, and Saekhi had already sent them the reader's busy reply.
+    Told,
+    /// A message the reader shared in.
+    Shared,
+    /// What the reader said to Ask: *"reply to Aman tonight"*.
+    #[default]
+    Said,
+}
+
+impl ReplyVia {
+    /// The word both boundaries use for it.
+    pub fn word(self) -> &'static str {
+        match self {
+            ReplyVia::Busy => "busy",
+            ReplyVia::Told => "told",
+            ReplyVia::Shared => "shared",
+            ReplyVia::Said => "said",
+        }
+    }
+
+    /// The `via` a word names, or `None` for a word that names none.
+    pub fn of(word: &str) -> Option<ReplyVia> {
+        match word {
+            "busy" => Some(ReplyVia::Busy),
+            "told" => Some(ReplyVia::Told),
+            "shared" => Some(ReplyVia::Shared),
+            "said" => Some(ReplyVia::Said),
+            _ => None,
+        }
+    }
 }
 
 /// Where a reader's own concepts live (ADR-0090).
@@ -1640,8 +1896,9 @@ pub enum Connector {
     Notes,
     /// The reader's day as Saekhi plans it (ADR-0175): today's blocks with
     /// their times, the week ahead a line a day, and what falls due in seven
-    /// days - **never** a calendar event's name (the core is never told
-    /// one) and never the exam's date, which ADR-0089 refuses as a countdown.
+    /// days - **never** a calendar event's name (Today may show one the
+    /// reader allowed; the lent day is planned without it, ADR-0192, I-87)
+    /// and never the exam's date, which ADR-0089 refuses as a countdown.
     Day,
 }
 
@@ -1678,6 +1935,46 @@ pub enum Band {
     Next,
     /// The way into the half nobody assigned.
     Curiosity,
+
+    // ---- The new Today's sections (ADR-0195) ----
+    //
+    // Appended, so every variant above keeps its place. `Notes` and `Next`
+    // above are reused; the other seven above decode and are never offered.
+    /// The people the reader means to answer (ADR-0194).
+    GetBackTo,
+    /// What falls due in the week ahead, and the exam in it (ADR-0193).
+    DueSoon,
+    /// Attendance, marks and a crowded week coming (M51, M52).
+    Timetable,
+    /// The reader's goals this week (ADR-0167).
+    Goals,
+    /// What was spent today (ADR-0168).
+    Money,
+    /// Today's food and water (ADR-0171).
+    FoodWater,
+    /// The skills the reader practises (ADR-0153).
+    Practice,
+    /// One of the reader's own things, back when it matters (ADR-0130).
+    ComeBack,
+    /// The review queue: how many cards, and how long.
+    Review,
+}
+
+/// Where Edit Today's list started from (ADR-0195): a preset, not a mode.
+///
+/// Recorded beside the bands so the screen can say *"Student, changed"* and
+/// offer the way back. The bands, not the setup, are what Today draws.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Setup {
+    /// Classes, deadlines and the review.
+    Student,
+    /// People to answer, deadlines, goals.
+    Work,
+    /// The review, what to learn next, practice.
+    Learner,
+    /// The day and nothing more: the Today of 7 Dec 2026.
+    JustTheDay,
 }
 
 /// A place in the app, as far as observing is concerned. ADR-0057.
@@ -1846,6 +2143,21 @@ pub struct ClassSlot {
     pub minutes: u16,
 }
 
+/// One stretch of the reader's working week (ADR-0192).
+///
+/// The same shape as a [`ClassSlot`] and deliberately not the same type: a
+/// class lives inside one day and a shift may not, and a class is marked
+/// while work hours never are.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
+pub struct WorkSlot {
+    /// The day it starts on.
+    pub day: Weekday,
+    /// When it starts, in local minutes past midnight (0-1439).
+    pub start: u16,
+    /// How long it is, in minutes (1-960): it may run past midnight.
+    pub minutes: u16,
+}
+
 /// A day of the week, in the user's own life.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1897,9 +2209,9 @@ pub enum Signal {
     /// Today's steps, from Health Connect.
     Steps,
     /// When the phone's calendar says the reader is busy, this week: the
-    /// start and end of each busy event and nothing else - never a title, a
-    /// place or who else is there (ADR-0146, carrying out ADR-0108's
-    /// `CalendarAllowed`).
+    /// start and end of each busy event - never a place or who else is there,
+    /// and never a title unless [`Signal::MeetingTitles`] says yes too
+    /// (ADR-0146, carrying out ADR-0108's `CalendarAllowed`; ADR-0192).
     Calendar,
     /// The nights Health Connect recorded: when the reader woke and how long
     /// they slept (ADR-0174). Read since ADR-0073 under Android's permission
@@ -1921,6 +2233,12 @@ pub enum Signal {
     /// the reader afterwards, and never an op. Reading before a tap, said out
     /// loud, as AGENTS.md rule 4 requires.
     Messages,
+    /// Each calendar event's title, beside its times (ADR-0192). Means
+    /// nothing without [`Signal::Calendar`]. A title is shown on Today and
+    /// in the sentence, read on the phone and never kept: never an op, never
+    /// in the connector's copy, the home-screen widget, a busy window or a
+    /// nudge, never parsed and never sent to a model.
+    MeetingTitles,
 }
 
 /// Something the reader lets Saekhi do on their behalf (ADR-0182). Each is
@@ -2268,5 +2586,61 @@ mod tests {
     fn triage_states_are_distinct() {
         assert_ne!(TriageState::Inbox, TriageState::Later);
         assert_ne!(TriageState::Later, TriageState::Archived);
+    }
+
+    #[test]
+    fn a_switch_that_lets_a_device_read_or_act_stays_on_it_and_settings_carry_over() {
+        let stays = [
+            OpKind::WatchingAllowed { granted: true },
+            OpKind::CatchingAllowed { source: Catch::Clipboard, granted: true },
+            OpKind::SignalAllowed { signal: Signal::Messages, allowed: true },
+            OpKind::ActingAllowed { act: Act::BusyReplies, allowed: true },
+            OpKind::FocusAllowed { granted: true },
+            OpKind::DriftingAllowed {
+                granted: true,
+                places: vec!["youtube.com".to_owned()],
+                minutes: 20,
+            },
+            OpKind::ConnectorAllowed { connector: Connector::Studied, granted: true },
+        ];
+        for kind in &stays {
+            assert!(kind.stays_on_device(), "{kind:?}");
+        }
+        // Withdrawing stays where granting did, or the other device would be
+        // told "no" about a grant it never had.
+        assert!(OpKind::WatchingAllowed { granted: false }.stays_on_device());
+
+        let carries = [
+            OpKind::ObservingAllowed { granted: true },
+            OpKind::AdaptingAllowed { granted: false },
+            OpKind::AskingAllowed { granted: true },
+            OpKind::SharingAllowed { grain: ShareGrain::Shape },
+            sample_kind(),
+            OpKind::SessionStarted,
+        ];
+        for kind in &carries {
+            assert!(!kind.stays_on_device(), "{kind:?}");
+        }
+    }
+
+    #[test]
+    fn work_hours_cross_to_another_device_and_the_title_switch_does_not() {
+        // When the reader works is a fact about their week, which the laptop
+        // plans around (ADR-0192), as it does a timetable.
+        let work = OpKind::WorkHoursSet {
+            slots: vec![WorkSlot { day: Weekday::Mon, start: 540, minutes: 540 }],
+        };
+        assert!(!work.stays_on_device());
+        assert!(
+            !OpKind::WorkHoursSet { slots: Vec::new() }.stays_on_device(),
+            "no fixed hours is an answer, and crosses with the rest"
+        );
+        assert_eq!(work.category(), Category::Intent);
+        // A yes to meeting names is this phone's, like every signal: the
+        // laptop reads no calendar of its own on it (ADR-0190).
+        for allowed in [true, false] {
+            let names = OpKind::SignalAllowed { signal: Signal::MeetingTitles, allowed };
+            assert!(names.stays_on_device(), "{names:?}");
+        }
     }
 }

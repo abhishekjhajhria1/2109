@@ -20,10 +20,12 @@ import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/shell/grow.dart';
+import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+import 'package:flutter/services.dart'
+    show PredictiveBackEvent, SystemUiOverlayStyle;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -51,7 +53,7 @@ void main() {
     );
     expect(
       barFor(chosen: true, arriving: false),
-      <Dest>[Dest.ask, Dest.today, Dest.path, Dest.you],
+      <Dest>[Dest.today, Dest.path, Dest.you],
       reason:
           'the Map arrives with the syllabus it draws, never by being '
           'earned: it used to wait for twenty lit concepts',
@@ -179,6 +181,204 @@ void main() {
     );
   });
 
+  testWidgets('back lets a sheet leave the way its handle does, not cut', (
+    WidgetTester tester,
+  ) async {
+    // R0, 5 Dec 2026: back and every close from inside a sheet removed it in
+    // one frame, while the handle and the scrim lowered it. Now all of them
+    // lower it.
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
+    await tester.pumpAndSettle();
+
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    expect(await shell.didPopRoute(), isTrue);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(
+      find.text('in the sheet'),
+      findsOneWidget,
+      reason: 'still on screen, on its way down',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('in the sheet'), findsNothing, reason: 'then gone');
+  });
+
+  testWidgets('closing one sheet and opening the next keeps the next', (
+    WidgetTester tester,
+  ) async {
+    // The pattern in a dozen sheets: dismissTop, then showNote. The first
+    // sheet is still leaving when the second arrives, and must remove itself
+    // - not "the top one", which is by then the second.
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('first'),
+    );
+    await tester.pumpAndSettle();
+    expect(ShellScope.of(inner).dismissTop(), isTrue);
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('second'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('first'), findsNothing);
+    expect(find.text('second'), findsOneWidget);
+  });
+
+  testWidgets('a predictive back swipe lowers the sheet, and short of '
+      'leaving it comes home', (WidgetTester tester) async {
+    late BuildContext inner;
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    // A sheet of an ordinary height: it gives way by a share of itself.
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) =>
+          const SizedBox(height: 300, child: Text('in the sheet')),
+    );
+    await tester.pumpAndSettle();
+    final double rest = tester.getTopLeft(find.text('in the sheet')).dy;
+
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    PredictiveBackEvent at(double progress) =>
+        PredictiveBackEvent.fromMap(<String?, Object?>{
+          'touchOffset': <double>[0, 400],
+          'progress': progress,
+          'swipeEdge': 0,
+        });
+    expect(shell.handleStartBackGesture(at(0)), isTrue);
+    shell.handleUpdateBackGestureProgress(at(1));
+    await tester.pump();
+    expect(
+      tester.getTopLeft(find.text('in the sheet')).dy,
+      greaterThan(rest + 20),
+      reason: 'it gives way under the finger',
+    );
+    shell.handleCancelBackGesture();
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('in the sheet')).dy,
+      closeTo(rest, 0.5),
+      reason: 'home, to within a fraction of a point',
+    );
+
+    expect(shell.handleStartBackGesture(at(0)), isTrue);
+    shell.handleUpdateBackGestureProgress(at(0.6));
+    shell.handleCommitBackGesture();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('in the sheet'),
+      findsNothing,
+      reason: 'past it, it leaves',
+    );
+  });
+
+  testWidgets('a mode that claims back is not moved by the swipe', (
+    WidgetTester tester,
+  ) async {
+    late BuildContext inner;
+    final List<String> heard = <String>[];
+    await _shell(
+      tester,
+      build: (BuildContext context, Dest dest) {
+        inner = context;
+        return _Marker(dest: dest);
+      },
+    );
+    ShellScope.of(inner).pushSheet((BuildContext _) => _Claimer(heard: heard));
+    await tester.pumpAndSettle();
+    final WidgetsBindingObserver shell =
+        tester.state(find.byType(Shell)) as WidgetsBindingObserver;
+    expect(
+      shell.handleStartBackGesture(
+        PredictiveBackEvent.fromMap(<String?, Object?>{
+          'touchOffset': <double>[0, 400],
+          'progress': 0.0,
+          'swipeEdge': 0,
+        }),
+      ),
+      isFalse,
+      reason: 'its own ✕ decides, on the committed back',
+    );
+  });
+
+  testWidgets('a hidden peer is not rebuilt when the shell is', (
+    WidgetTester tester,
+  ) async {
+    // R0: every write re-reads the core and rebuilds the shell with a new
+    // `build`. Only the peer on screen is built again; the others keep what
+    // they last showed, and catch up the frame they are shown.
+    final Map<Dest, int> built = <Dest, int>{};
+    final ValueNotifier<int> writes = ValueNotifier<int>(0);
+    addTearDown(writes.dispose);
+    await tester.binding.setSurfaceSize(phone);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: phone, devicePixelRatio: 1),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Chrome(
+            palette: Palette.light,
+            child: ValueListenableBuilder<int>(
+              valueListenable: writes,
+              builder: (BuildContext _, int n, Widget? _) => Shell(
+                destinations: const <Dest>[Dest.today, Dest.path, Dest.you],
+                build: (BuildContext context, Dest dest) {
+                  built[dest] = (built[dest] ?? 0) + 1;
+                  return _Marker(dest: dest);
+                },
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Path'));
+    await tester.pumpAndSettle();
+    final int today = built[Dest.today]!;
+    final int path = built[Dest.path]!;
+
+    writes.value += 1;
+    await tester.pump();
+    expect(built[Dest.today], today, reason: 'hidden: not rebuilt');
+    expect(built[Dest.path], path + 1, reason: 'showing: rebuilt');
+
+    await tester.tap(find.text('Today'));
+    await tester.pump();
+    expect(built[Dest.today], today + 1, reason: 'caught up when shown');
+  });
+
   testWidgets('a mode hears back first, but only while it is on top', (
     WidgetTester tester,
   ) async {
@@ -236,7 +436,11 @@ void main() {
     expect(_labels(tester), contains('screen:today'));
     expect(_labels(tester), contains('Path'), reason: 'the bar');
 
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
 
     expect(_labels(tester), contains('in the sheet'));
@@ -275,7 +479,11 @@ void main() {
         return _Marker(dest: dest);
       },
     );
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
 
     expect(_labels(tester), contains('Close'), reason: 'the grip');
@@ -284,8 +492,9 @@ void main() {
     // **A word is not a door.** Performed as the platform performs it: the
     // handle takes a vertical drag and no tap at all, so a synthesised pointer
     // would prove nothing about what a screen reader can actually do.
+    // The grip comes first; the sheet's *Close* word follows it.
     final SemanticsNode grip = tester.semantics.find(
-      find.bySemanticsLabel('Close'),
+      find.bySemanticsLabel('Close').first,
     );
     grip.owner!.performAction(grip.id, SemanticsAction.tap);
     await tester.pumpAndSettle();
@@ -295,35 +504,38 @@ void main() {
   });
 
   testWidgets(
-    "Today's painting stands under the status bar, and the ground comes back as it scrolls away",
+    'on Today nothing sits under the clock: solid ground, scrolled or not (I-86)',
     (WidgetTester tester) async {
-      // ADR-0095: Today's hero is a sky painted up behind the clock, so the
-      // bar's ground stays off it; every other destination keeps its ground,
-      // and so does Today the moment a row would pass under the icons.
-      await _shell(
-        tester,
-        build: (BuildContext context, Dest dest) => dest == Dest.today
-            ? ListView(
-                children: <Widget>[
-                  for (int i = 0; i < 40; i++)
-                    SizedBox(height: 60, child: Text('row $i')),
-                ],
-              )
-            : _Marker(dest: dest),
-      );
-      expect(_statusGround(), findsNothing, reason: 'the painting is there');
+      // ADR-0191 supersedes I-67: the new Today has no painting behind the
+      // clock, so the inset is the page's own ground, solid, with a short
+      // fade under it - at the top and while rows scroll under. Path and
+      // You keep their own band until they convert.
+      Widget build(BuildContext context, Dest dest) => dest == Dest.today
+          ? ListView(
+              children: <Widget>[
+                for (int i = 0; i < 40; i++)
+                  SizedBox(height: 60, child: Text('row $i')),
+              ],
+            )
+          : _Marker(dest: dest);
+      // Day one runs under Today too, in the old look: no paper band over
+      // it, or the first screen wears a warm stripe.
+      await _shell(tester, build: build);
+      expect(_paperBand(), findsNothing, reason: 'not drawn in the new look');
+      expect(_statusGround(), findsOneWidget);
+
+      await _shell(tester, build: build, paper: const <Dest>{Dest.today});
+      expect(_paperBand(), findsOneWidget, reason: 'at the top');
+      expect(_statusGround(), findsNothing);
 
       await tester.drag(find.byType(ListView), const Offset(0, -500));
       await tester.pumpAndSettle();
-      expect(_statusGround(), findsOneWidget, reason: 'rows pass under it now');
-
-      await tester.drag(find.byType(ListView), const Offset(0, 1200));
-      await tester.pumpAndSettle();
-      expect(_statusGround(), findsNothing, reason: 'back at the top');
+      expect(_paperBand(), findsOneWidget, reason: 'rows pass under it');
 
       await tester.tap(find.text('Path'));
       await tester.pumpAndSettle();
-      expect(_statusGround(), findsOneWidget, reason: 'every other screen');
+      expect(_statusGround(), findsOneWidget, reason: 'Path keeps its band');
+      expect(_paperBand(), findsNothing);
     },
   );
   testWidgets(
@@ -350,6 +562,44 @@ void main() {
       expect(icons(), Brightness.dark, reason: 'a light page, dark icons');
     },
   );
+
+  testWidgets('at 200% on a 360-point phone the bar keeps every word', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 800),
+          textScaler: TextScaler.linear(2),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Chrome(
+            palette: Palette.light,
+            child: Shell(
+              destinations: barFor(chosen: true, arriving: false),
+              onAsk: (BuildContext _, {bool rise = false}) {},
+              build: (BuildContext context, Dest dest) =>
+                  const SizedBox.shrink(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final String word in <String>['Today', 'Path', 'You']) {
+      final Rect r = tester.getRect(find.text(word));
+      expect(r.right, lessThanOrEqualTo(360), reason: '$word on screen');
+      expect(find.text(word).hitTestable(), findsOneWidget, reason: word);
+    }
+    // And none of them under the key.
+    final Rect key = tester.getRect(
+      find.bySemanticsLabel('Ask, or add anything'),
+    );
+    expect(tester.getRect(find.text('You')).right, lessThan(key.left));
+  });
 }
 
 /// The ground the shell lays under the status bar.
@@ -362,6 +612,20 @@ Finder _statusGround() => find.byWidgetPredicate((Widget w) {
   return g is LinearGradient &&
       g.colors.length == 2 &&
       g.colors.first == Palette.light.ground.withValues(alpha: 0.72);
+});
+
+/// Today's ground under the status bar since ADR-0191: the page's own
+/// ground, solid for the whole inset, then gone.
+Finder _paperBand() => find.byWidgetPredicate((Widget w) {
+  if (w is! DecoratedBox) return false;
+  final Decoration d = w.decoration;
+  if (d is! BoxDecoration) return false;
+  final Gradient? g = d.gradient;
+  return g is LinearGradient &&
+      g.colors.length == 3 &&
+      g.colors[0] == Paper.light.ground &&
+      g.colors[1] == Paper.light.ground &&
+      g.colors[2].a == 0;
 });
 
 /// Every label in the semantics tree, in the order a screen reader walks them.
@@ -432,6 +696,7 @@ Future<void> _shell(
   List<Dest> destinations = const [Dest.today, Dest.path, Dest.you],
   Widget Function(BuildContext, Dest)? build,
   ValueChanged<Dest>? onGo,
+  Set<Dest> paper = const <Dest>{},
 }) async {
   await tester.binding.setSurfaceSize(phone);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -452,6 +717,7 @@ Future<void> _shell(
             child: Shell(
               destinations: destinations,
               onGo: onGo,
+              paper: paper,
               build:
                   build ??
                   (BuildContext context, Dest dest) => _Marker(dest: dest),

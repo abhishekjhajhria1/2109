@@ -48,6 +48,16 @@ flutter:
     - family: Geist
       fonts:
         - asset: fonts/Geist.ttf
+    # The redo's two faces (ADR-0191), both variable and under the OFL:
+    # Bricolage Grotesque for the one sentence a screen (wdth 80, wght 700,
+    # opsz following size) and IBM Plex Sans for everything else. Newsreader
+    # and Geist stay until Path and You convert (R3).
+    - family: Bricolage
+      fonts:
+        - asset: fonts/BricolageGrotesque.ttf
+    - family: IBMPlexSans
+      fonts:
+        - asset: fonts/IBMPlexSans.ttf
     - family: IBMPlexMono
       fonts:
         - asset: fonts/IBMPlexMono-Regular.ttf

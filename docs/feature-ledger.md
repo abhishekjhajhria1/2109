@@ -1,8 +1,9 @@
 # Feature ledger: everything the owner asked for, and where it stands
 
 Compiled on 26 Sep 2026 from **every message the owner has written in every
-session**, 28 Aug to 26 Sep 2026, and kept since (last: 30 Oct 2026) (205 messages, automated review prompts
-excluded), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
+session**, 28 Aug to 26 Sep 2026, and kept since (205 messages to 26 Sep, automated review prompts
+excluded; rows last moved 30 Oct 2026, and what was built after that is in
+`docs/memory/` and the owner's status doc, "Where Saekhi stands"), checked against the code, the ADRs and `WHAT-WE-ARE-BUILDING.md`
 Part 14. Update the status column in the same change that moves a row.
 
 **§2 and §3 are the whole inventory** - what Saekhi has and what it does not
@@ -80,7 +81,7 @@ decision on record, with what was built instead).
 | Roadmaps from the GitHub repos you listed (EE, developer roadmap, interview handbooks) | 8 Sep | **Built** | Hardware, skills and study bundles, rewritten |
 | Content served from a server, per path, not in the APK | 4 Sep / 21 Sep | **Built** | The content host on Cloudflare (ADR-0082), fetched by the emulator |
 | Diving deeper without the screen getting clumsy | 24 Sep | **Built** | One sheet with a trail (ADR-0088) |
-| Diagrams and flowcharts, daily-life examples, simple words, practice on the page | 27 Sep | **Built, unproven** | A concept page is a lesson: explanation, *In daily life*, a diagram laid out by the core (flow, cycle, tree, table), *Remember it*, *Test yourself* counted as reviews (ADR-0097). 545 of 1,005 concepts carry an example and hook, 230 a diagram; **the 460 older concepts have none yet**. In the camera; **not yet on a device** |
+| Diagrams and flowcharts, daily-life examples, simple words, practice on the page | 27 Sep | **Built, unproven** | A concept page is a lesson: explanation, *In daily life*, a diagram laid out by the core (flow, cycle, tree, table), *Remember it*, *Test yourself* counted as reviews (ADR-0097). On 8 Dec 2026 (`node tools/check-content.cjs`): all 2,045 concepts carry an example and hook, and 375 a diagram. The last 139 (86 in `study.json`, 53 in `tech-roles.json`) were written that day. In the camera; **not yet on a device** |
 | Studying what the reader adds: own topics and cards | 26 Sep | **Built** | ADR-0090 |
 | Keep readers disciplined on what they intend | 4 Sep | **Built** | Promises and what they came to, by weekday (ADR-0035); a *Roast* tone, opt-in |
 | To-dos and time management, decided by the core from screen time, sleep and everything else | 29 Sep | **Built** | Tasks (three ops), *Your day* on Today planned by the core around the routine, tasks, the queue, the exam, last night's sleep and today's screen time (with consent), nudges as alarms at the reader's own minutes, never 23:00-07:00 (ADR-0103). Driven on the emulator 4 Oct, a reboot included; **an alarm not yet seen firing**, not on a physical phone. The browser shows the day on its to-do page |
@@ -90,13 +91,14 @@ decision on record, with what was built instead).
 
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
+| **A complete redo: a minimal app with cool animations, not AI-made or sluggish** | 5 Dec | **Partly, unproven on a phone** | The look chosen 5 Dec (the October look made better: Bricolage for one sentence, Plex for the rest, black buttons, Calm or Pastel rows) is built on Today, the + Ask sheet and a row's sheet (ADR-0191), as the slice the owner lives with for 2-3 days. Path and You keep the old look until the owner's yes on the phone; then screen by screen |
 | The map on Today | 30 Aug | **Built** | Since 26 Sep a landscape: every concept on your path a tree (ADR-0094) |
 | Choose how the map looks (stellar stream, …) | 30 Aug | **Built** | *The sky* in Settings: Constellation or Stellar stream, drawn in You's short sky. This row said there was no picker; there was one. Today is a landscape now (ADR-0094) and has no style of its own |
 | Atlas like a sci-fi scientist exploring: tap a node, a pop-up, dive deeper | 1 Sep | **Built** | Terrain and Stars lenses, the callout with steps and *Back* |
 | Atlas that means something, not random | 20 Sep | **Built** | Laid out by what stands on what (ADR-0091) |
 | The Atlas pop-up without the gap | 26 Sep | **Built** | Sits on the navbar; *Close*; swipe down |
 | Path as a winding road of topic nodes | 3 Sep | **Built** | The Path screen |
-| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, paired browser, AI keys, connectors: built. Add friend: *Studying with you* (ADR-0096), built, unproven. **Share files: not built** |
+| You: settings, theme, strictness, share files, **add friend** | 3 Sep | **Partly** | Theme, tone, routine, exam day, backup, compose Today, your devices (the browser, and since ADR-0190 your own phones and tablets), AI keys, connectors: built. Add friend: *Studying with you* (ADR-0096), built, unproven. **Share files: not built** |
 | You: share what you learned as a card | 6 Sep | **Built** | *Share your map*, drawn on the phone |
 | Today: study and second-brain tasks that clear when done | 3 Sep | **Built** | What is waiting (ADR-0068), in the reader's own order (ADR-0081) |
 | The reader chooses what Today shows | 20 Sep | **Built** | *What Today shows* in Settings |
@@ -111,10 +113,10 @@ decision on record, with what was built instead).
 | Asked for | First asked | Status | Where / what is missing |
 |---|---|---|---|
 | **Add friends; a guardian who can see your progress; groups** | 3 Sep, 17 Sep | **Built, unproven** | *Studying with you* on You: sign in with an emailed code, meet by a QR or an eight-character code - for one person, a guardian, or a group (multi-way) - choose what they see, see their landscape and the day they were last here, stop whenever (ADR-0096). Sealed end to end; run on the emulator against the host locally. **Not deployed**: `node party/stand-up.cjs` with a free Brevo key |
-| Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069); never between two real machines |
+| Phone and browser working together on one network | 28 Aug / 15 Sep | **Built, unproven** | Pairing and sync (ADR-0069), on link v2 since 5 Dec 2026 (ADR-0190): every page carries its schema, an answer opens only for its call, switches that read or act stay on their device. The browser still reaches the phone on its own every fifteen minutes. v1 was paired in a real Chrome on one machine on 20 Sep (`pairing.cjs`), and v2 on 5 Dec, both times with a stand-in phone (a Node server over the WASM core), never the app; never between two real machines |
 | Tasks sent to the browser from the phone | 15 Sep | **Built** | Both compute *what is waiting* from the same log (ADR-0068) |
-| **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files |
-| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Not built - to build later, the owner's call** | Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop Saekhi, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
+| **Share files between devices on one network** | 28 Aug | **Not built** | The link carries ops, not files. Since ADR-0190 two of the reader's apps can call each other, which file sharing will ride on (smart files, the 5 Dec plan Part 5) |
+| **Every device of one reader - phone, tablet, laptop - sharing files LocalSend-style on one Wi-Fi, and photo/video backup to a device and folder the reader picks** | 4 Oct | **Partly** - two apps pair and catch up by tap (built, unproven); files and backup not built | **Built 5 Dec 2026 (ADR-0190), never run between two real phones:** two of the reader's phones, or a phone and a tablet, pair on one Wi-Fi or a hotspot - *Show my code* on one, *Join a device* on the other, six digits and *"Both records become one. This can't be undone."* on both - and catch up only on a tap, by the rule below; switches that let a device read or act stay where they were turned on (`dec-consents-stay-on-device`); the code's address is picked by the core, hotspot first. Covered by tests in the core, at both boundaries and in the app (two host cores over a localhost socket, `link_core_test.dart`); the app's listener and caller have run on no phone or emulator. **Not built:** files, photo backup, a laptop app. Decided 4 Oct: when two devices meet on one network, **notify, then tap to sync** - nothing moves without the tap; send to **your own devices and the friends you allow**. Open, to decide when it is built: what runs on a laptop (a desktop Saekhi, LocalSend's open protocol, or both) and how backup reads photos on Android (Play allows the whole library only to photo apps - a companion backup app, the system picker, or asking Play) |
 | Move heavy work to a bigger machine on the network | 29 Aug | **Not built** | |
 | Accounts, and sync when devices are apart | 29 Aug | **Built, unproven** | The server has accounts and an op relay; **not deployed**. The Supabase project was deleted |
 | Rate limits: explore 300% more in week one; a pro tier | 4 Sep | **Built, unproven** | Written in `db/` (3 roadmaps, 9 in week one); **not live; no billing** |
@@ -262,8 +264,8 @@ same list as the first eight groups, in a reader's words.
 - The Path, the Atlas (a map of what you know, opening on a list) and
   *Curious*, the Library and the Polymath shelf (ADR-0036, 0106, 0140)
 - Concept pages as lessons: an example from daily life, a diagram,
-  *Remember it*, *Test yourself* - on about half the concepts so far
-  (ADR-0097)
+  *Remember it*, *Test yourself* - an example on 1,906 of 2,045
+  concepts, a diagram on 375 (8 Dec 2026, ADR-0097)
 - Promises and what they came to, by weekday; a tone the reader picks,
   *Roast* included (ADR-0035)
 - Your own AI key explains a concept and drafts cards (ADR-0070)
@@ -280,8 +282,104 @@ same list as the first eight groups, in a reader's words.
 - A backup file, Android's own backup of the log, and a restore on a new
   phone (ADR-0113)
 - The assistant is called Saekhi, or a name the reader brings (ADR-0144)
+- **Your devices** (5 Dec 2026, ADR-0190, never run between two real phones):
+  two of your own phones, or a phone and a tablet, pair by a code and six
+  digits on one Wi-Fi or a hotspot and catch up when you tap; the browser
+  pairs the same way. Switches that let a device read or act stay on it. No
+  server, and no files yet
 
 **Around it**
+- **The redo slice** (6 Dec 2026, ADR-0191, walked with the real core,
+  not yet on a phone): Today in the new look - the date, the core's one
+  sentence rewritten word by word as the day moves, Day | Week by the words
+  or a pinch, what was done earlier folding at four, the now row with
+  Start, Needs you, free stretches of 75 minutes or more, rows ticked by
+  the op the core names; the bar is Today, Path, You and a **+ Ask** key
+  whose sheet grows out of it (nothing changes until the ink button);
+  tapping a row grows its sheet with buttons by kind; Row colour Calm or
+  Pastel; *Speed on this phone* counts late frames and the last tap. The
+  colours come from the core and stay out of the purple band by test.
+- **A working day** (6 Dec 2026, ADR-0192, walked with the real core and
+  shot by the camera, not yet on a phone): **work hours** - set in
+  Settings > Your rhythm or from a first step for a reader who works (days,
+  start and end, a second shift, a night shift that ends the next day, *No
+  fixed hours*) - and the planner puts study, practice and the gym after
+  work, lets a task due today go inside it, and keeps a time the reader
+  chose; Today says *At work until 6:00* where work begins and the week
+  says *Work 9 to 6*. **Meetings**: each event in the phone's calendar is
+  its own row; its **name** shows only after a second yes, *Show meeting
+  names* (off), and never reaches the log, a connected AI app, the
+  home-screen widget, another device or a busy reply (I-87) - with names
+  off nothing changes. The week counts meetings without naming one.
+  Hidden calendars no longer count as busy
+  Path and You are in the old look until the owner says yes on the phone
+- **Deadlines** (7 Dec 2026, ADR-0193, plan Part 6c item 2, tested and
+  shot by the camera, not yet on a phone): Today ends with **Due soon** -
+  the week ahead of deadlines, late first, each with its day and time
+  (*Mon 10:00*, *By the end of the day*), the exam among them with no
+  tick; a deadline placed today says *Due 5:00 pm* on its row and the week
+  says *Lab report due 5:00 pm*. Tapping one shows when it is due, where it
+  came from and when the phone will ring, with Done and Later. **Every
+  deadline with no reminder of its own rings twice**: at 8 the evening
+  before, moved past the gym, a class or work to the first free minute,
+  and at 9 (or waking) on the day - never in sleep hours or after it is
+  due; a time the reader set is the one ring. A deadline found in a shared
+  page with no time is due at the end of its day, not at midnight
+- **People to get back to** (7 Dec 2026, ADR-0194, plan Part 6c item 3,
+  tested and shot by the camera, not yet on a phone): *Reply later* on a
+  message caught while busy, *Reply later* on a message shared in (the
+  reader types who it is from), or *"reply to Aman tonight"* in + Ask makes
+  a person to get back to - who, which app and when they wrote, never the
+  message's words. Today shows them in their own **Get back to** group
+  above Due soon, longest waiting first, each with when and where they
+  wrote; tapping one shows when the phone will ring, with **Open WhatsApp**
+  (only for a picked person with a number), **Replied** and **Later**. It
+  rings once: when the class, the gym or the busy calendar hour ends, else
+  an hour after it was added, never in sleep hours (the next morning
+  instead), and people on the same minute share one ring that opens Today.
+  A time the reader picks is the one ring. Never placed as homework, and
+  never in Due soon or the home-screen widget's week
+- **Edit Today, with tiles** (7 Dec 2026, ADR-0195, M1 of the
+  simple-first plan, tested and shot by the camera, not yet on a phone):
+  **four setups** - Student, Work, Learner, Just the day - each a list of
+  sections under the timeline: Get back to, Due soon, Timetable, Review,
+  Goals, Money, Food and water, Practice, Come back to, Notes, Next. Until
+  the reader picks, the setup follows what fills their days; Just the day
+  is the Today of 7 Dec, unchanged. Edit Today opens from Today's foot or a
+  held section, turns sections on and off, drags them into order and says
+  *Student, changed* with *Back to the setup*. **Tiles**: a section that is
+  one number or one thing to do shows like a widget - its name, one figure
+  (*12 cards*, *₹240*, *82%*), a line, *Start* or a plus - two side by side
+  when they fit, each alone at 200%; a list to tick stays rows; **Tile** or
+  **Row** beside each section turns any one either way. The water tile's
+  plus records a glass at once. Every word on a section and a tile is the
+  core's (I-89). *Row spacing* (Roomy or Compact) is a phone setting. The
+  old Today, its composer and the Settings row that did nothing went
+- **One name per thing, thirteen doors, six haptics** (7 Dec 2026,
+  ADR-0197, M2 of the simple-first plan, tested, not yet on a phone): the
+  list is **To do** everywhere (*Added to To do.*), the sheet that was
+  *Classes and gym* is **Timetable**, the week looked back on is **Look
+  back**, and *Week* is left to Today's Day | Week; the old words still find
+  each place. + Ask's **Go to** offers thirteen doors, then Settings' own
+  rows with the room they are in (*rules* finds *Your rules, in Your
+  rhythm*). Touch is felt six ways, each Android's own: a tick or a keep, a
+  refusal, a switch, a step (Day/Week, a setup, a picker, a drag), a grade,
+  the end of a review; **Vibration** in Look and voice turns all six off,
+  and the phone's own touch setting still wins
+- **The first half of the sheets in the new look** (7 Dec 2026, ADR-0198,
+  M3 of the simple-first plan, tested and shot by the camera, not yet on a
+  phone): 23 sheets grow out of what was tapped, in ink on warm paper, on
+  three templates - **pickers** (come back to, exam day, what's in the
+  way, count as practice, remind), **forms** with *Save* above the
+  keyboard (Your own AI, a card, a goal, food and water, a spend, the
+  budget, a skill, words to listen for, work hours) and **lists** (*Needs
+  you*, keep something, a date in a note, money, a kept page, roadmaps, To
+  do and a task, your topics). A sheet opened from a sheet's row stacks on
+  it and the page darkens once; two panes wide a grown sheet is the pane;
+  with nothing tapped it rises from the foot. The capture reviews, the
+  report, consent and pairing keep the old sheet until M4. Found on the
+  way: since the old Today went (M1), nothing draws the stop sign, *Can't
+  miss this week* or the fixes, though the core still answers them
 - Today, Grow and You since ADR-0156 (Path renamed Grow; Ask a box on
   Today). Before that Today, Path, **Ask** and You (5 Nov 2026, ADR-0150): Ask answers from the
   core on the phone - something to do offered for the list, a question
@@ -319,7 +417,8 @@ same list as the first eight groups, in a reader's words.
   something else - one tap, the only required answer - so a working person
   with nothing to study gets in; *What are you studying?* only for those who
   study; first steps and Path in a working person's words; changeable in
-  Settings > Your rhythm. Work hours and meetings are not here yet
+  Settings > Your rhythm. Work hours and meetings came on 6 Dec 2026
+  (ADR-0192, *A working day* below)
 - **Needs you** (18 Nov 2026, ADR-0184, not yet on a device): Today shows
   the day; everything that waits on a tap - while you were busy, what you
   watch, the go-ahead list, a class at risk, what's in the way, Saekhi's
@@ -336,7 +435,8 @@ same list as the first eight groups, in a reader's words.
 - **Frost over moving light, four tabs** (10 Nov 2026, ADR-0159, walked
   with the real core, not yet on a device): soft orbs of colour drifting
   under one frost, every screen on panes above it, *Moving light* in
-  Settings; the bar is Ask, Today, Path, You; Today has a Day / Week switch,
+  Settings (**the frost, the orbs and the setting are gone since M5,
+  8 Dec 2026**: every screen stands on plain paper, ADR-0205); the bar is Ask, Today, Path, You; Today has a Day / Week switch,
   the day's arc from waking to bed, the Now card and the day as a dotted
   timeline; **the week ahead** in a sentence and seven strips; **Your
   things** first on You, with the dates found in what was kept; Path as a
@@ -350,7 +450,40 @@ same list as the first eight groups, in a reader's words.
   "Am I free at 5?", "When is my next class?", "Can I miss Physics?",
   "What's due?" are answered in a sentence from the plan, the timetable and
   the list - on the phone, with no AI model. English phrasings only; it
-  answers and does not yet act on what is said
+  answers and does not yet act on what is said. Since 8 Dec 2026 it also
+  answers **marks**: "How are my marks?", "What do I need in the end sem
+  for Physics?" (what is earned and what the rest needs for the target)
+  and "What's my SGPA?"; **the exam**: "How many days to my exam?" (the
+  days left, and what goes cold by then without review - a floor, never a
+  forecast); **who is waiting on a reply**: "Who do I need to get back
+  to?" (the longest waiting first); and "I work 9 to 6" is offered as work
+  hours. **What came of a call**: "Just had a call with Priya: deck by
+  Friday" or "I agreed to send the numbers by Thursday" is offered as a task
+  with its date (and who, in brackets); **focus time**: "Focus on the deck
+  for 2 hours" is offered as the deck held in the longest free stretch of
+  today's work hours, around meetings, classes and the gym
+- **Revision for semester exams** (8 Dec 2026, ADR-0201): "Physics exam on
+  12 Jan" said to + Ask sets the course's exam date, and Today carries a
+  revision session for it every day from two weeks out (three for a heavy
+  course or a far-off target), sized by credits, with practice questions
+  rather than rereading in the last week. "How many days to my exam?"
+  names each course's exam. Not yet: a date row on the course sheet (drawn
+  first), ticking a session done, a date sheet read from a photo
+- **A day off on one date** (8 Dec 2026, ADR-0203): "I'm off tomorrow",
+  "holiday on Friday", "college is closed on Monday" or "kal chhutti hai"
+  said to + Ask clears that day's work hours, classes and study on Today,
+  in the week ahead and in Ask's answers, and stops "were you in class?"
+  for it - for one tap. "Saturdays off" stays the weekly rule. Not yet: a
+  Days off list in Work hours to see and take them back (drawn first),
+  half days, ranges
+- **Waiting on** (8 Dec 2026, ADR-0202): "Arjun owes me the deck by
+  Thursday", "waiting on Priya for the numbers by Friday" or "Kabir will
+  share the mocks on Monday" said to + Ask is kept as *Did Arjun send the
+  deck?* - never placed in the day as the reader's work, asked about once
+  on its day (at the time said, else that morning), and ticked when it
+  comes. "What am I waiting on?" and "Who owes me?" answer soonest first.
+  Not yet: a *Waiting on* group on Today (drawn first); until then it shows
+  as a dated task in Due soon
 - **A small model on the phone understands what the rules miss** (15 Nov
   2026, ADR-0180): "finally wrapped up that chem lab thing", "aaj physics
   nahi gaya" - FunctionGemma 270M, trained on Saekhi's own actions, names
@@ -400,8 +533,9 @@ same list as the first eight groups, in a reader's words.
   lighter on a year of use (347 ms to 57 ms for a refresh, on a development
   machine - not yet measured on a phone); since ADR-0162 an answer that did
   not change is not read again, a further third off
-- **Battery saver** (10 Nov 2026, ADR-0162): the moving light holds still
-  while the phone is saving battery
+- **Battery saver** (10 Nov 2026, ADR-0162): the moving light held still
+  while the phone was saving battery - **nothing reads it since M5 (8 Dec
+  2026)**, because nothing on screen moves on its own any more
 - **Saekhi Horizon** (ADR-0147, 0149): AI answers paid for by Saekhi through
   a relay that holds the key and keeps nothing asked; any model by
   configuration, Mistral Small on Cloudflare by default; *Report this
@@ -455,6 +589,14 @@ number says where it sits in the plan.
 11a. Jobs done inside Gmail, Slack or Drive rather than handed to the
     reader's apps (ADR-0157 §7) - waits on the Gmail decision and a model;
     building small apps on the phone - left out by the owner
+11b. The rest of a working day (plan Part 6c): days off and holidays (work
+    hours still apply on a day off, since all-day events are skipped),
+    opening a meeting in the calendar, and action items from meetings
+    (deadlines on Today were built 7 Dec 2026, ADR-0193, people owed a
+    reply the same day, ADR-0194, and *"I work 9 to 6"* told to + Ask,
+    offered as work hours and set on the tap, 8 Dec 2026; what came of a
+    call, said to + Ask, and focus time held in the work day, the same day -
+    the notification when a meeting ends waits on the owner)
 
 **Doing your best and improving**
 12. ~~Goals: pick one, get a plan the right size, a weekly check-in (M37)~~ -
@@ -469,7 +611,7 @@ number says where it sits in the plan.
 16. ~~Habits and health in a hostel: food and water~~ - built 12 Nov 2026
     (ADR-0171); a habit the reader picks is a goal of their own
     (ADR-0167); not yet: stress beyond the mood tap, a water reminder (M45)
-17. Lessons on the other half of the concepts; GMAT, GRE and CAT verbal;
+17. ~~Examples and hooks on the last 139 concepts~~ - written 8 Dec 2026, every concept has both; GMAT, GRE and CAT verbal;
     MBBS para-clinical and clinical
 18. Our own AI model; a hosted AI tier the reader can choose
 19. Practice, phase 2 (ADR-0153): ~~sessions placed in the day like

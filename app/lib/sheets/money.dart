@@ -12,39 +12,48 @@
 /// notification, an SMS or a statement (`dec-spending-log`).
 library;
 
+import 'package:flutter/services.dart'
+    show TextCapitalization, TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act, Choice;
 import 'practice.dart' show Record;
 
-/// Opens the money sheet.
-void showMoney(BuildContext context) {
-  showSheet(context, (BuildContext c) => const MoneySheet());
+/// Opens the money sheet, grown out of [origin].
+void showMoney(BuildContext origin) {
+  showGrown(
+    origin,
+    title: 'Money',
+    body: (BuildContext c) => const MoneySheet(),
+  );
 }
 
-/// Opens the form that logs a spend.
-void showSpendForm(BuildContext context) {
-  showSheet(context, (BuildContext c) => const SpendForm());
+/// Opens the form that logs a spend, grown out of [origin].
+void showSpendForm(BuildContext origin) {
+  showFormSheet(
+    origin,
+    title: 'Log spending',
+    form: (BuildContext c) => const SpendForm(),
+  );
 }
 
-/// Opens the form that sets the weekly budget.
-void showBudgetForm(BuildContext context) {
-  showSheet(context, (BuildContext c) => const BudgetForm());
+/// Opens the form that sets the weekly budget, grown out of [origin].
+void showBudgetForm(BuildContext origin) {
+  showFormSheet(
+    origin,
+    title: 'A weekly budget',
+    form: (BuildContext c) => const BudgetForm(),
+  );
 }
 
 /// What was typed as an amount, in the smallest unit: `120` is 12000,
@@ -78,7 +87,9 @@ String _kindLabel(String kind) => spendKinds
     )
     .$2;
 
-void _write(
+/// Writes a spend or a budget: false when the core refused, and the form
+/// stays open as it was.
+bool _write(
   BuildContext context,
   Record? record,
   String kind,
@@ -86,31 +97,11 @@ void _write(
 ) {
   if (record != null) {
     record(kind, fields, DateTime.now());
-  } else {
-    CoreHost.actOn(context).act((Brain brain) => brain.lifeOp(kind, fields));
+    return true;
   }
-}
-
-/// The row on You.
-class MoneyRow extends StatelessWidget {
-  const MoneyRow({super.key, required this.spending});
-
-  final Spending spending;
-
-  @override
-  Widget build(BuildContext context) => Frost(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-    child: AppRow(
-      flat: true,
-      leading: HueTile(hue: Hue.green, glyph: Glyphs.tag),
-      title: 'Money this week',
-      // Until something is logged or a budget set, what the row is for.
-      subtitle: spending.total == 0 && spending.budget == null
-          ? 'Log what you spend, by tap or by saying it'
-          : spending.said,
-      subtitleLines: 2,
-      onTap: () => showMoney(context),
-    ),
+  return sheetWrite(
+    CoreHost.maybeActOn(context),
+    (Brain brain) => brain.lifeOp(kind, fields),
   );
 }
 
@@ -126,7 +117,7 @@ class MoneySheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Spending week =
         spending ?? CoreHost.maybeOf(context)?.spending ?? Spending.none;
     final int? budget = week.budget;
@@ -134,106 +125,107 @@ class MoneySheet extends StatelessWidget {
         ? 0
         : (week.total / budget).clamp(0.0, 1.0);
     final bool over = (week.left ?? 0) < 0;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Money'),
-        if (week.totalSaid.isNotEmpty && week.total > 0)
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // **The week's figure, large** (ADR-0206): the core's own total in
+          // the sentence face, and its sentence under it - no sentence is
+          // written here (`slice_words_test`).
+          if (week.totalSaid.isNotEmpty && week.total > 0) ...<Widget>[
+            SheetFigure(week.totalSaid),
+            const SizedBox(height: PaperSpace.s2),
+          ],
           Text(
-            week.totalSaid,
-            style: Typo.hero(context).copyWith(color: p.ink),
+            week.said.isEmpty ? 'Nothing logged yet.' : week.said,
+            style: PaperType.body.copyWith(color: p.ink),
           ),
-        const SizedBox(height: 4),
-        Text(
-          week.said.isEmpty ? 'Nothing logged yet.' : week.said,
-          style: Typo.body.copyWith(color: p.ink),
-        ),
-        if (budget != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Semantics(
-            label: over
-                ? 'Over the budget'
-                : '${(share * 100).round()} percent of the budget',
-            excludeSemantics: true,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(999),
-              child: SizedBox(
-                height: 8,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    ColoredBox(color: p.inkFaint.withValues(alpha: 0.25)),
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: over ? 1 : share,
-                      child: ColoredBox(
-                        color: over ? Hue.coral.deep : p.accent,
+          // The share of the budget in ink on a sunk track; over it, the
+          // track is full and the sentence above says by how much. There
+          // is no warning colour: the words carry it.
+          if (budget != null) ...<Widget>[
+            const SizedBox(height: PaperSpace.s3),
+            Semantics(
+              label: over
+                  ? 'Over the budget'
+                  : '${(share * 100).round()} percent of the budget',
+              excludeSemantics: true,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: SizedBox(
+                  height: 8,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      ColoredBox(color: p.sunk),
+                      FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: over ? 1 : share,
+                        child: ColoredBox(color: p.ink),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
+          for (final String line in week.lines) ...<Widget>[
+            const SizedBox(height: PaperSpace.s1),
+            Text(line, style: PaperType.small.copyWith(color: p.inkSoft)),
+          ],
         ],
-        for (final String line in week.lines) ...<Widget>[
-          const SizedBox(height: 6),
-          Text(line, style: Typo.sub.copyWith(color: p.inkSoft)),
-        ],
-        const SizedBox(height: 18),
-        Act(
-          label: 'Log spending',
-          main: true,
-          onTap: () => showSpendForm(context),
-        ),
-        const SizedBox(height: 8),
-        Act(
-          label: budget == null ? 'Set a weekly budget' : 'Change the budget',
-          onTap: () => showBudgetForm(context),
-        ),
-        if (week.byKind.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          const SectionLabel('Where it went'),
-          Frost(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-            child: Ledger(
-              children: <Widget>[
-                for (final SpendKindRow k in week.byKind)
-                  AppRow(
-                    flat: true,
-                    chevron: false,
-                    title: _kindLabel(k.kind),
-                    trailing: Text(
-                      k.said,
-                      style: Typo.body.copyWith(color: p.ink),
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          label: 'Where it went',
+          // Each kind as a tile with its figure (ADR-0206).
+          rows: <Widget>[
+            if (week.byKind.isNotEmpty) ...<Widget>[
+              const SizedBox(height: PaperSpace.s3),
+              PaperTiles(
+                tiles: <Widget>[
+                  for (final SpendKindRow k in week.byKind)
+                    PaperTile(
+                      name: _kindLabel(k.kind),
+                      figure: k.said,
+                      kind: p.fillPersonal,
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
+            ],
+          ],
+        ),
+        SheetSection(
+          label: 'This week',
+          rows: <Widget>[
+            for (final SpendRow s in week.recent)
+              _SpendLine(spend: s, record: record),
+          ],
+        ),
+      ],
+      // Each opens its form stacked on this sheet, grown out of the button,
+      // so on a phone the week is here again when the form closes. Two
+      // panes wide the form takes the pane, as every new pane does
+      // (ADR-0101): the pane never navigates.
+      end: <Widget>[
+        Builder(
+          builder: (BuildContext button) => InkButton(
+            label: 'Log spending',
+            onTap: () => showSpendForm(button),
           ),
-        ],
-        if (week.recent.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          const SectionLabel('This week'),
-          Frost(
-            padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-            child: Ledger(
-              children: <Widget>[
-                for (final SpendRow s in week.recent)
-                  _SpendLine(spend: s, record: record),
-              ],
-            ),
+        ),
+        Builder(
+          builder: (BuildContext button) => QuietButton(
+            label: budget == null ? 'Set a weekly budget' : 'Change the budget',
+            onTap: () => showBudgetForm(button),
           ),
-        ],
-        const SizedBox(height: 14),
-        Text(
+        ),
+      ],
+      note:
           'Only what you log is counted. Nothing is read from messages, '
           'notifications or your bank. You can also say it in Ask: '
           '"spent 120 on lunch".',
-          style: Typo.sub.copyWith(color: p.inkSoft),
-        ),
-      ],
     );
   }
 }
@@ -246,43 +238,33 @@ class _SpendLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final String on = spend.on.isEmpty ? _kindLabel(spend.kind) : spend.on;
-    return AppRow(
-      flat: true,
-      chevron: false,
+    return PaperRow(
       title: '${spend.amount}  ·  $on',
-      subtitle: _kindLabel(spend.kind),
+      sub: _kindLabel(spend.kind),
       trailing: Semantics(
         button: true,
         label: 'Take back ${spend.amount} on $on',
         excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: WordButton(
+          label: 'Take back',
           onTap: () {
-            _write(context, record, 'spend_dropped', <String, Object?>{
+            if (!_write(context, record, 'spend_dropped', <String, Object?>{
               'spent': spend.id,
-            });
-            Feel.captured();
+            })) {
+              return;
+            }
+            Feel.done();
             ShellScope.maybeOf(context)?.say?.call('Taken back');
           },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: M.touch, minWidth: 64),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'Take back',
-                style: weighted(Typo.sub, 600).copyWith(color: p.accent),
-              ),
-            ),
-          ),
         ),
       ),
     );
   }
 }
 
-/// Logs one spend.
+/// Logs one spend: how much, on what, and the kind - read from the words
+/// unless one is picked.
 class SpendForm extends StatefulWidget {
   const SpendForm({super.key, this.record});
 
@@ -301,6 +283,14 @@ class _SpendFormState extends State<SpendForm> {
   String? _kind;
 
   @override
+  void initState() {
+    super.initState();
+    _amount.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
+  @override
   void dispose() {
     _amount.dispose();
     _on.dispose();
@@ -308,64 +298,62 @@ class _SpendFormState extends State<SpendForm> {
   }
 
   void _save() {
-    final ShellScope? shell = ShellScope.maybeOf(context);
     final int? minor = minorOf(_amount.text);
     if (minor == null) {
-      shell?.say?.call('Type an amount, like 120 or 45.50');
+      Feel.refused();
+      ShellScope.maybeOf(
+        context,
+      )?.say?.call('Type an amount, like 120 or 45.50');
       return;
     }
     final String currency =
         CoreHost.maybeOf(context)?.spending.currency ?? 'INR';
-    _write(context, widget.record, 'spent', <String, Object?>{
-      'minor': minor,
-      'currency': currency,
-      'on': _on.text.trim(),
-      'kind': ?_kind,
-    });
-    Feel.captured();
-    shell?.say?.call('Logged');
-    shell?.dismissTop();
+    final bool wrote = _write(
+      context,
+      widget.record,
+      'spent',
+      <String, Object?>{
+        'minor': minor,
+        'currency': currency,
+        'on': _on.text.trim(),
+        'kind': ?_kind,
+      },
+    );
+    if (wrote) sheetDone(context, 'Logged');
   }
 
   @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    Widget label(String text) => Padding(
-      padding: const EdgeInsets.only(top: 16, bottom: 8),
-      child: Text(text, style: Typo.sub.copyWith(color: p.inkSoft)),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Log spending'),
-        Writing(
-          controller: _amount,
-          hint: 'How much, e.g. 120',
-          autofocus: true,
-          keyboard: const TextInputType.numberWithOptions(decimal: true),
-        ),
-        const SizedBox(height: 10),
-        Writing(controller: _on, hint: 'On what, e.g. lunch'),
-        label('Kind - left alone, it is read from the words'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final (String word, String shown) in spendKinds)
-              Choice(
-                label: shown,
-                on: _kind == word,
-                onTap: () =>
-                    setState(() => _kind = _kind == word ? null : word),
-              ),
-          ],
-        ),
-        const SizedBox(height: 22),
-        Act(label: 'Log it', main: true, onTap: _save),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => FormSheet(
+    foot: FormFoot(
+      save: 'Log it',
+      onSave: _amount.text.trim().isEmpty ? null : _save,
+    ),
+    children: <Widget>[
+      PaperField(
+        controller: _amount,
+        label: 'How much',
+        hint: 'e.g. 120',
+        autofocus: true,
+        keyboard: const TextInputType.numberWithOptions(decimal: true),
+        action: TextInputAction.next,
+      ),
+      PaperField(
+        controller: _on,
+        label: 'On what',
+        hint: 'e.g. lunch',
+        capitalization: TextCapitalization.sentences,
+      ),
+      PaperChoice<String?>(
+        label: 'Kind',
+        options: <(String?, String)>[
+          (null, 'Read from the words'),
+          ...spendKinds,
+        ],
+        chosen: _kind,
+        onChoose: (String? kind) => setState(() => _kind = kind),
+      ),
+    ],
+  );
 }
 
 /// Sets, changes or clears the weekly budget.
@@ -383,56 +371,62 @@ class _BudgetFormState extends State<BudgetForm> {
   final TextEditingController _amount = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _amount.addListener(_typed);
+  }
+
+  void _typed() => setState(() {});
+
+  @override
   void dispose() {
     _amount.dispose();
     super.dispose();
   }
 
   void _save({bool clear = false}) {
-    final ShellScope? shell = ShellScope.maybeOf(context);
     final int? minor = clear ? 0 : minorOf(_amount.text);
     if (minor == null) {
-      shell?.say?.call('Type a weekly amount, like 2000');
+      Feel.refused();
+      ShellScope.maybeOf(context)?.say?.call('Type a weekly amount, like 2000');
       return;
     }
     final String currency =
         CoreHost.maybeOf(context)?.spending.currency ?? 'INR';
-    _write(context, widget.record, 'spend_budget', <String, Object?>{
-      'minor': minor,
-      'currency': currency,
-    });
-    Feel.captured();
-    shell?.say?.call(clear ? 'Budget cleared' : 'Budget set for each week');
-    shell?.dismissTop();
+    final bool wrote = _write(
+      context,
+      widget.record,
+      'spend_budget',
+      <String, Object?>{'minor': minor, 'currency': currency},
+    );
+    if (wrote) {
+      sheetDone(context, clear ? 'Budget cleared' : 'Budget set for each week');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final bool has = CoreHost.maybeOf(context)?.spending.budget != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('A weekly budget'),
-        Writing(
-          controller: _amount,
-          hint: 'How much a week, e.g. 2000',
-          autofocus: true,
-          keyboard: const TextInputType.numberWithOptions(decimal: true),
-        ),
-        const SizedBox(height: 10),
-        Text(
+    return FormSheet(
+      lead:
           'Weeks run Monday to Sunday. Saekhi says what is left and what a '
           'day can hold to stay inside it - nothing more.',
-          style: Typo.sub.copyWith(color: p.inkSoft),
+      foot: FormFoot(
+        save: 'Set the budget',
+        onSave: _amount.text.trim().isEmpty ? null : _save,
+        also: has
+            ? QuietButton(label: 'No budget', onTap: () => _save(clear: true))
+            : null,
+      ),
+      children: <Widget>[
+        PaperField(
+          controller: _amount,
+          label: 'How much a week',
+          hint: 'e.g. 2000',
+          autofocus: true,
+          keyboard: const TextInputType.numberWithOptions(decimal: true),
+          action: TextInputAction.done,
         ),
-        const SizedBox(height: 22),
-        Act(label: 'Set the budget', main: true, onTap: _save),
-        if (has) ...<Widget>[
-          const SizedBox(height: 8),
-          Act(label: 'No budget', onTap: () => _save(clear: true)),
-        ],
       ],
     );
   }

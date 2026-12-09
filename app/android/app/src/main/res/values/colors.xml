@@ -6,4 +6,10 @@
     <!-- The paper behind the launcher's mark: `ground` in tokens.dart. Not
          in values-night: a launcher icon is the same mark in either theme. -->
     <color name="ic_launcher_background">#F5F6FB</color>
+    <!-- What the window shows before Flutter's first frame: the redo's light
+         `ground` (crates/core/src/design/paper.rs, ADR-0191), the colour
+         main.dart paints the loading frame with, so a cold start goes from
+         this to the app with no flash between. The night value is in
+         values-night/colors.xml. -->
+    <color name="launch_ground">#FAF8F4</color>
 </resources>

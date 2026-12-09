@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The second test APK, handed over by hand (tools/build-apk.cjs with its
+  no-assistant flag): the first test APK, and without Saekhi as the phone's
+  assistant as well. No double hyphen anywhere in this comment: XML refuses
+  one, and the manifest merger then fails the build.
+
+  Kept for one case: the first test APK (src/sideload) is still refused by
+  Play Protect on the owner's phone. Google names four things it refuses in
+  India (RECEIVE_SMS, READ_SMS, notification access, Accessibility), and
+  the first test APK has none of them and no SEND_SMS. What is left that a
+  scanner might read as reaching into other apps is the voice interaction
+  service behind a long press of the power button (ADR-0114) and the
+  recognizer it must name. Google does not name either; this build tests
+  them alone, so a refusal that goes away says which it was.
+
+  It repeats the first test APK's removals, because Gradle takes one
+  manifest per build type. Without the assistant, Settings leaves out
+  Make Saekhi your assistant (MainActivity.assistantHeld answers null), and
+  voice typing elsewhere is untouched: the recognizer only passed requests
+  on to the phone's own.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.SEND_SMS"
+        tools:node="remove" />
+    <application>
+        <service
+            android:name="com.constellation.constellation.MessageWatch"
+            tools:node="remove" />
+        <service
+            android:name="com.constellation.constellation.Assisting"
+            tools:node="remove" />
+        <service
+            android:name="com.constellation.constellation.AssistingSessions"
+            tools:node="remove" />
+        <service
+            android:name="com.constellation.constellation.Hearing"
+            tools:node="remove" />
+    </application>
+</manifest>

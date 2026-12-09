@@ -14,8 +14,8 @@ import '../core/brain.dart';
 import '../core/catching.dart';
 import '../core/folder.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
 import 'shot.dart';
 
 /// *Your screenshots folder*, in Settings > Ways in.
@@ -71,18 +71,16 @@ class _FolderRowState extends State<FolderRow> {
   Widget build(BuildContext context) {
     final bool allowed = CoreHost.maybeOf(context)?.catching.folder ?? false;
     final bool on = allowed && _state.linked;
-    return AppRow(
-      flat: true,
-      chevron: false,
+    return PaperRow(
       title: 'Your screenshots folder',
-      subtitle: on
+      sub: on
           ? '${_state.name ?? 'Linked'} · new ones wait on the Desk · tap to stop'
           : _state.gone
           ? "Can't see the folder any more · tap to link it again"
           : 'Link it, and new screenshots wait on the Desk. Nothing is read '
                 'until you keep one',
-      subtitleLines: 2,
-      onTap: on ? _stop : _link,
+      subLines: 2,
+      onTap: (_) => unawaited(on ? _stop() : _link()),
     );
   }
 }
@@ -152,7 +150,8 @@ class _FolderTrayState extends State<FolderTray> with WidgetsBindingObserver {
     await widget.host.seen();
     if (!mounted) return;
     setState(() => _fresh = const <String>[]);
-    showShots(context, fresh);
+    // The tray goes as the review opens, so the review rises.
+    showShots(context, fresh, rise: true);
   }
 
   Future<void> _later() async {
@@ -165,21 +164,21 @@ class _FolderTrayState extends State<FolderTray> with WidgetsBindingObserver {
     if (_fresh.isEmpty) return const SizedBox.shrink();
     final int n = _fresh.length;
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
-      child: Ledger(
+      padding: const EdgeInsets.only(top: PaperSpace.s5),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          AppRow(
-            flat: true,
+          PaperRow(
             title: n == 1 ? '1 new screenshot' : '$n new screenshots',
-            subtitle: 'From your folder · look, and keep what you want',
-            onTap: _look,
+            sub: 'From your folder · look, and keep what you want',
+            chevron: true,
+            onTap: (_) => _look(),
           ),
-          AppRow(
-            flat: true,
-            chevron: false,
+          PaperRow(
             title: 'Not now',
-            subtitle: 'Only newer ones will show here',
-            onTap: _later,
+            sub: 'Only newer ones will show here',
+            rule: false,
+            onTap: (_) => _later(),
           ),
         ],
       ),

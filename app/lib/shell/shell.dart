@@ -1,4 +1,4 @@
-/// The shell: four peers, a bar, and a stack of sheets.
+/// The shell: three peers, a bar with the + Ask key, and a stack of sheets.
 ///
 /// **There is no `Navigator`.** Destinations are a cross-fade between four
 /// equals, and sheets are a stack this widget owns. Two consequences have to be
@@ -25,13 +25,14 @@ import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
 import '../design/kit.dart';
-import '../design/light.dart';
 import '../design/metrics.dart';
 import '../design/motion.dart';
 import '../design/skin.dart';
 import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/zone.dart';
+import 'bar.dart';
 import 'navbar.dart';
 
 /// What a screen may ask the shell to do.
@@ -50,8 +51,37 @@ class ShellScope extends InheritedWidget {
     this.say,
     this.lift,
     this.foot,
+    this.holdSheet,
+    this.removeSheet,
+    this.ask,
+    this.window,
     required super.child,
   });
+
+  /// A context under this scope that outlives every sheet: the whole
+  /// window. A sheet opened from it rises, as nothing on screen was tapped
+  /// (ADR-0198) - for a hand-off whose tapped row has gone, which two panes
+  /// wide is every row of the pane the next sheet replaced (ADR-0101). Null
+  /// in a test that builds a scope by hand.
+  final BuildContext? Function()? window;
+
+  /// Opens Ask grown out of the + Ask key (ADR-0191), wherever the asking
+  /// came from - a row's *Ask about this*, a box on a screen. Null where
+  /// there is no key: day one, a test that builds a scope by hand.
+  final VoidCallback? ask;
+
+  /// A sheet or room hands the shell its own way out (R0, 5 Dec 2026), so
+  /// system back, [dismissTop] and a predictive back swipe close it **with
+  /// its animation** - before this, every one of them was a cut. `sheet` is
+  /// the caller's own context, which is how the shell knows which sheet it
+  /// is. Null in a test that builds a scope by hand.
+  final void Function(BuildContext sheet, SheetHandle handle)? holdSheet;
+
+  /// A sheet that has finished animating out removes **itself**, by
+  /// identity: a tap that closes one sheet and opens the next has already
+  /// put the next on top, and removing "the top one" would remove that.
+  /// Null in a test that builds a scope by hand; use [dismissTop] then.
+  final void Function(BuildContext sheet)? removeSheet;
 
   /// How tall whatever floats at the current destination's foot stands - the
   /// capsule and the capture key - so what [say] says rises above it rather
@@ -178,11 +208,11 @@ class _Said {
 
 /// Where a sheet is drawn when the window is two panes wide (ADR-0101).
 ///
-/// The shell puts one above every sheet it holds. A [Sheet] that finds a
+/// The shell puts one above every sheet it holds. A grown sheet that finds a
 /// [region] draws itself there - a pane beside the content, with no scrim, so
 /// the list it was opened from stays in reach - and calls [claim] so the shell
 /// knows this sheet is a pane rather than a room. Anything else pushed through
-/// `pushSheet` (a review, Curious) ignores this and still covers the window:
+/// `pushSheet` (a review, a room) ignores this and still covers the window:
 /// **a mode is not a detail**, and only a detail belongs beside the list.
 class PaneHost extends InheritedWidget {
   const PaneHost({
@@ -208,6 +238,65 @@ class PaneHost extends InheritedWidget {
 }
 
 /// One thing the shell is holding above the peers.
+/// What a sheet or room gives the shell so that every way out of it moves.
+class SheetHandle {
+  const SheetHandle({
+    required this.close,
+    required this.follow,
+    required this.settle,
+    this.dims = false,
+  });
+
+  /// Whether it darkens what is under it with a scrim. A sheet does, a room
+  /// (opaque, the whole window) does not. A sheet opened over one that dims
+  /// darkens nothing more (ADR-0198): the page darkens once, however deep.
+  final bool dims;
+
+  /// Animate out, then remove itself through [ShellScope.removeSheet].
+  final VoidCallback close;
+
+  /// A predictive back swipe's progress, 0 to 1 (Android 14 and up): the
+  /// sheet gives way under the finger, and the page behind starts to return.
+  /// Letting go past the system's threshold calls [close]; short of it,
+  /// [settle].
+  final void Function(double progress) follow;
+
+  /// The swipe was let go short: back to rest.
+  final VoidCallback settle;
+}
+
+/// Whether a sheet under this one already darkens the page (ADR-0198). A
+/// sheet that finds one draws its scrim clear - still a *Dismiss* button
+/// (I-48), only no second shade - so the page darkens once, however deep
+/// the stack: Money, then a spend over it, reads as one step down, not two.
+class UnderSheet extends InheritedWidget {
+  const UnderSheet({super.key, required this.dimmed, required super.child});
+
+  /// True when a sheet below has already laid its shade.
+  final bool dimmed;
+
+  /// False outside the shell, where a sheet is always the first.
+  static bool dimmedOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<UnderSheet>()?.dimmed ?? false;
+
+  @override
+  bool updateShouldNotify(UnderSheet old) => old.dimmed != dimmed;
+}
+
+/// Which held sheet a subtree belongs to, so [ShellScope.holdSheet] and
+/// [ShellScope.removeSheet] can name it from a context.
+class _HeldScope extends InheritedWidget {
+  const _HeldScope({required this.held, required super.child});
+
+  final _Held held;
+
+  static _Held? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_HeldScope>()?.held;
+
+  @override
+  bool updateShouldNotify(_HeldScope old) => held != old.held;
+}
+
 class _Held {
   _Held(this.build);
 
@@ -219,6 +308,14 @@ class _Held {
 
   /// Whether it drew itself as the pane. A sheet does; a mode never does.
   bool paned = false;
+
+  /// Its own way out, when it gave one. A mode that gave none is removed at
+  /// once, as every sheet was before.
+  SheetHandle? handle;
+
+  /// Whether it is on its way out. It stays drawn until it removes itself,
+  /// and the next back goes to the sheet under it.
+  bool closing = false;
 }
 
 /// The four peers and the layer above them.
@@ -228,7 +325,21 @@ class Shell extends StatefulWidget {
     required this.destinations,
     required this.build,
     this.onGo,
+    this.onAsk,
+    this.paper = const <Dest>{},
   });
+
+  /// The peers drawn in the new look (ADR-0191), which stand on its paper
+  /// band under the clock (I-86). **By what is drawn, not by name**: day one
+  /// runs under [Dest.today] too, in the old look, and a paper band over it
+  /// was a warm stripe across the first screen a reader sees.
+  final Set<Dest> paper;
+
+  /// Opens Ask from the bar's + Ask key (ADR-0191), given the key's own
+  /// context to grow from - or, with [rise], a context under the shell when
+  /// the key is not drawn, to rise from the window's foot (ADR-0198). Null
+  /// draws no key, as on day one.
+  final void Function(BuildContext origin, {bool rise})? onAsk;
 
   /// Which peers exist yet. Nothing is ever drawn locked, so a destination that
   /// has not arrived is simply absent from this list.
@@ -259,6 +370,27 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   /// have thrown both away every time.
   late final Set<Dest> _visited = {_current};
 
+  /// The + Ask key, on the bar or the rail, whichever is drawn.
+  final GlobalKey _askKey = GlobalKey();
+
+  /// A context under [ShellScope], for Ask when the key is not drawn: this
+  /// State's own context is above the scope it builds, and a sheet opened
+  /// from it found no shell at all (known-traps: *Every destination drew
+  /// perfectly and none of its taps worked*).
+  final GlobalKey _below = GlobalKey();
+
+  /// Ask, grown out of the key when it is on screen; rising from the
+  /// window's foot otherwise (ADR-0198), as nothing on screen was tapped.
+  void _ask() {
+    final BuildContext? key = _askKey.currentContext;
+    final BuildContext? below = _below.currentContext;
+    if (key != null) {
+      widget.onAsk?.call(key);
+    } else if (below != null) {
+      widget.onAsk?.call(below, rise: true);
+    }
+  }
+
   final List<_Held> _sheets = [];
 
   /// The first sheet's rise, which the page recedes by. See [Lift].
@@ -275,11 +407,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     setState(() => _said = _Said(said, action, onAction));
   }
 
-  /// How far Today has scrolled: its top is a painting (ADR-0095), and the
-  /// status bar's ground stays away until the painting has left it. A
-  /// notifier rather than state, so a scroll repaints the ground and not the
-  /// shell.
-  final ValueNotifier<double> _todayScrolled = ValueNotifier<double>(0);
+  /// Each peer as it was last built while it was showing (R0, 5 Dec 2026).
+  ///
+  /// **A hidden peer is handed the same widget again, so it does not
+  /// rebuild.** Every write re-reads the core and rebuilds this shell with a
+  /// new `build`; before this, all four peers rebuilt each time while one was
+  /// on screen - three whole screens laid out for nothing on every tick of a
+  /// task. A peer is rebuilt with the latest answer the frame it is shown.
+  final Map<Dest, Widget> _shown = <Dest, Widget>{};
 
   void _go(Dest d) {
     if (d == _current) return;
@@ -317,10 +452,104 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     });
   }
 
+  /// Closes the topmost sheet not already leaving - with its own animation
+  /// when it gave the shell a way out, at once when it did not.
   bool _dismissTop() {
-    if (_sheets.isEmpty) return false;
-    setState(_sheets.removeLast);
+    final int at = _sheets.lastIndexWhere((_Held h) => !h.closing);
+    // Everything up is already leaving: back is still ours, not the app's.
+    if (at < 0) return _sheets.isNotEmpty;
+    final _Held held = _sheets[at];
+    final SheetHandle? handle = held.handle;
+    if (handle != null) {
+      held.closing = true;
+      handle.close();
+      return true;
+    }
+    setState(() => _sheets.removeAt(at));
     return true;
+  }
+
+  void _holdSheet(BuildContext sheet, SheetHandle handle) {
+    final _Held? held = _HeldScope.of(sheet);
+    if (held == null) return;
+    held.handle = handle;
+    // A sheet already above this one was told nothing under it dims; tell
+    // it again now that this one has said it does.
+    if (handle.dims && _sheets.isNotEmpty && _sheets.last != held) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  /// Whether a sheet under the one at [i] has laid its shade (ADR-0198),
+  /// walking down from it to the first thing that is drawn over the page:
+  ///
+  /// - **a pane lays none** while the window is two panes wide ([panes]) -
+  ///   it sits beside the list. `paned` stays set when a fold closes, and
+  ///   the same sheet then draws a scrim like any other, so the flag alone
+  ///   would let the sheet above it lay a second;
+  /// - **a sheet already leaving lays none**: its shade is fading, so the
+  ///   one opened as it goes lays its own. Counted, the page brightened as
+  ///   the old shade went and the new one snapped in a frame after;
+  /// - **a room or a mode stops the walk**: it covers the window, shade and
+  ///   all, so a sheet opened over Settings still darkens Settings.
+  bool _dimmedUnder(int i, {required bool panes}) {
+    for (int j = i - 1; j >= 0; j--) {
+      final _Held h = _sheets[j];
+      if (h.closing || (panes && h.paned)) continue;
+      return h.handle?.dims ?? false;
+    }
+    return false;
+  }
+
+  void _removeSheet(BuildContext sheet) {
+    final _Held? held = _HeldScope.of(sheet);
+    if (held == null || !mounted || !_sheets.contains(held)) return;
+    if (_following == held) _following = null;
+    setState(() => _sheets.remove(held));
+  }
+
+  /// The sheet a predictive back swipe is moving, while one is under way.
+  _Held? _following;
+
+  /// **A predictive back swipe moves the top sheet** (Android 14 and up).
+  /// Followed only when back would close that sheet: a mode inside it that
+  /// claimed back (Review's put-down) hears the committed back instead,
+  /// through [didPopRoute], and nothing moves under the finger that would
+  /// not then leave.
+  @override
+  bool handleStartBackGesture(PredictiveBackEvent backEvent) {
+    final int depth = _sheets.length;
+    if (depth == 0) return false;
+    if (_claims.any(((int, bool Function()) c) => c.$1 == depth)) {
+      return false;
+    }
+    final _Held top = _sheets.last;
+    if (top.closing || top.handle == null) return false;
+    _following = top;
+    top.handle!.follow(0);
+    return true;
+  }
+
+  @override
+  void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) =>
+      _following?.handle?.follow(backEvent.progress);
+
+  @override
+  void handleCommitBackGesture() {
+    final _Held? held = _following;
+    _following = null;
+    if (held == null || held.closing) return;
+    held.closing = true;
+    held.handle?.close();
+  }
+
+  @override
+  void handleCancelBackGesture() {
+    final _Held? held = _following;
+    _following = null;
+    held?.handle?.settle();
   }
 
   /// Claims on back, each with the depth of the sheet that made it.
@@ -348,7 +577,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _todayScrolled.dispose();
     _lift.dispose();
     _foot.dispose();
     super.dispose();
@@ -384,6 +612,18 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _toldPlatform = ours;
     SystemNavigator.setFrameworkHandlesBack(ours);
   }
+
+  /// One peer.
+  ///
+  /// **A `Builder`, so the screen is built BELOW the `ShellScope` this state
+  /// returns.** `context` here is this `State`'s own, which sits *above* the
+  /// scope - a destination built with it cannot see the shell, and every
+  /// `ShellScope.of` in a callback throws the moment a finger lands on it.
+  /// Nothing catches that at build time: the screens draw perfectly and only
+  /// the taps are dead. The sheets have always had this `Builder`; the peers
+  /// did not.
+  Widget _peer(Dest d) =>
+      Builder(builder: (BuildContext c) => widget.build(c, d));
 
   @override
   Widget build(BuildContext context) {
@@ -453,31 +693,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 enabled: d == _current,
                 child: IgnorePointer(
                   ignoring: d != _current,
-                  // **A `Builder`, so the screen is built BELOW the
-                  // `ShellScope` this method returns.** `context` here is this
-                  // `State`'s own, which sits *above* the scope — a destination
-                  // built with it cannot see the shell, and every
-                  // `ShellScope.of` in a callback throws the moment a finger
-                  // lands on it. Nothing catches that at build time: the
-                  // screens draw perfectly and only the taps are dead. The
-                  // sheets below have always had this `Builder`; the peers did
-                  // not.
-                  child: d == Dest.today
-                      ? NotificationListener<ScrollNotification>(
-                          onNotification: (ScrollNotification n) {
-                            if (n.depth == 0 &&
-                                n.metrics.axis == Axis.vertical) {
-                              _todayScrolled.value = n.metrics.pixels;
-                            }
-                            return false;
-                          },
-                          child: Builder(
-                            builder: (BuildContext c) => widget.build(c, d),
-                          ),
-                        )
-                      : Builder(
-                          builder: (BuildContext c) => widget.build(c, d),
-                        ),
+                  child: d == _current
+                      ? (_shown[d] = _peer(d))
+                      : (_shown[d] ??= _peer(d)),
                 ),
               ),
             ),
@@ -490,6 +708,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     // a `navRoom` constant each screen adds for itself, is four places to get it
     // wrong and the reason the last row of a list ended up under the bar.
     final MediaQueryData mq = window;
+    final bool onPaper = widget.paper.contains(_current);
     final Widget inset = MediaQuery(
       data: mq.copyWith(
         // **The main pane's own width**, beside a rail or a pane: a
@@ -499,7 +718,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             ? Size(mainWidth, mq.size.height)
             : mq.size,
         padding: mq.padding.copyWith(
-          bottom: mq.padding.bottom + (barred ? navBarHeight(context) : 0),
+          bottom: mq.padding.bottom + (barred ? paperBarHeight(context) : 0),
         ),
       ),
       child: peers,
@@ -514,6 +733,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       dismissTop: _dismissTop,
       claimBack: _claim,
       releaseBack: _release,
+      holdSheet: _holdSheet,
+      removeSheet: _removeSheet,
+      ask: widget.onAsk == null ? null : _ask,
+      window: () => _below.currentContext,
       say: _say,
       lift: _lift,
       foot: _foot,
@@ -522,7 +745,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       // keeps the last style it was told, so without a region here the icons
       // stayed white over the light page of every other destination (found on
       // the emulator, 26 Sep 2026). The painting's region is deeper and wins
-      // only while it is under the clock (I-67).
+      // only while it is under the clock (I-67, superseded by I-86 now that
+      // Today is drawn in the new look, ADR-0191).
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
           statusBarColor: const Color(0x00000000),
@@ -535,11 +759,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               ? Brightness.light
               : Brightness.dark,
         ),
-        // **Black behind everything**, so a page receding under a sheet stands
-        // on something darker than itself - its own ground, scaled, would be
-        // a frame of the same colour and no depth at all.
+        // The paper's ground behind everything (ADR-0205). It was black while
+        // a page shrank under a sheet and needed something darker to stand
+        // on; the page holds still now, and only dims.
         child: ColoredBox(
-          color: const Color(0xFF000000),
+          key: _below,
+          color: Paper.of(context).ground,
           child: Stack(
             children: [
               // **Everything under the sheets, and it leaves the semantics and
@@ -552,7 +777,6 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
               Positioned.fill(
                 child: _Receding(
                   lift: _lift,
-                  moving: !covered,
                   child: ExcludeFocus(
                     excluding: covered,
                     child: ExcludeSemantics(
@@ -570,6 +794,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                                           current: _current,
                                           onChanged: _go,
                                           destinations: dests,
+                                          onAsk: widget.onAsk,
+                                          askKey: _askKey,
                                         ),
                                       SizedBox(width: mainWidth, child: inset),
                                       // The seam itself: nothing is drawn on it.
@@ -598,62 +824,38 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                           // translucent ground under system icons is still two things
                           // drawn in one place.
                           //
-                          // **Except over Today's painting** (ADR-0095): the hero is
-                          // a sky painted up behind the status bar, whose top is dark
-                          // at every hour and whose icons are light over it. The
-                          // ground comes back as the painting scrolls away, so the
-                          // clock never stands on a passing row.
+                          // **On a screen in the new look, solid ground under
+                          // the whole inset, then a 14pt fade** (ADR-0191,
+                          // I-86): content never sits under the clock. Day
+                          // one keeps its own band until it converts (M7).
                           if (mq.padding.top > 0)
                             Positioned(
                               top: 0,
                               left: 0,
                               right: 0,
-                              height: mq.padding.top + 20,
+                              height: mq.padding.top + (onPaper ? 14 : 20),
                               child: IgnorePointer(
-                                child: ValueListenableBuilder<double>(
-                                  valueListenable: _todayScrolled,
-                                  builder:
-                                      (
-                                        BuildContext _,
-                                        double scrolled,
-                                        Widget? ground,
-                                      ) {
-                                        if (_current != Dest.today) {
-                                          return ground!;
-                                        }
-                                        // The painting's foot reaches the bar's ground
-                                        // at its own height less the fade.
-                                        final double gone =
-                                            SkyTuning.todayHero.height - 20;
-                                        final double shown =
-                                            ((scrolled - (gone - 28)) / 28)
-                                                .clamp(0.0, 1.0);
-                                        return shown == 0
-                                            ? const SizedBox.shrink()
-                                            : Opacity(
-                                                opacity: shown,
-                                                child: ground,
-                                              );
-                                      },
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        // One smooth fall, no flat
-                                        // stretch (ADR-0164): a band of
-                                        // ground held at 90% drew as a hard
-                                        // stripe across the lit backgrounds.
-                                        // The clock still stands on ground
-                                        // where rows pass under it.
-                                        colors: <Color>[
-                                          p.ground.withValues(alpha: 0.72),
-                                          p.ground.withValues(alpha: 0),
-                                        ],
+                                child: onPaper
+                                    ? _PaperBand(inset: mq.padding.top)
+                                    : DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            // One smooth fall, no flat
+                                            // stretch (ADR-0164): a band of
+                                            // ground held at 90% drew as a
+                                            // hard stripe across the lit
+                                            // backgrounds. The clock still
+                                            // stands on ground where rows
+                                            // pass under it.
+                                            colors: <Color>[
+                                              p.ground.withValues(alpha: 0.72),
+                                              p.ground.withValues(alpha: 0),
+                                            ],
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                ),
                               ),
                             ),
                           // The bar floats OVER the content and outside every scroll view.
@@ -665,10 +867,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                               left: 0,
                               right: pane == null ? 0 : width - mainWidth,
                               bottom: 0,
-                              child: GlassNav(
+                              child: PaperBar(
                                 current: _current,
                                 onChanged: _go,
                                 destinations: dests,
+                                onAsk: widget.onAsk,
+                                askKey: _askKey,
                               ),
                             ),
                         ],
@@ -688,10 +892,16 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                     excluding: i != _sheets.length - 1,
                     child: ExcludeSemantics(
                       excluding: i != _sheets.length - 1,
-                      child: PaneHost(
-                        region: pane,
-                        claim: () => _claimPane(_sheets[i]),
-                        child: Builder(builder: _sheets[i].build),
+                      child: _HeldScope(
+                        held: _sheets[i],
+                        child: UnderSheet(
+                          dimmed: _dimmedUnder(i, panes: pane != null),
+                          child: PaneHost(
+                            region: pane,
+                            claim: () => _claimPane(_sheets[i]),
+                            child: Builder(builder: _sheets[i].build),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -717,7 +927,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                             ? mq.padding.bottom + 12
                             : math.max(
                                 mq.padding.bottom +
-                                    (barred ? navBarHeight(context) : 0) +
+                                    (barred ? paperBarHeight(context) : 0) +
                                     12,
                                 foot - 16,
                               ),
@@ -842,17 +1052,9 @@ class _RenderProbe extends RenderProxyBox {
 /// one movement, not two that happen to coincide. **Travel, so Reduce Motion
 /// drops it**: the scrim still says a sheet is up.
 class _Receding extends StatelessWidget {
-  const _Receding({
-    required this.lift,
-    required this.moving,
-    required this.child,
-  });
+  const _Receding({required this.lift, required this.child});
 
   final Lift lift;
-
-  /// Whether the light under the page may drift: not while a room or a sheet
-  /// covers it (ADR-0159), so only the light in front is moving.
-  final bool moving;
   final Widget child;
 
   @override
@@ -860,9 +1062,9 @@ class _Receding extends StatelessWidget {
     final bool still = reduced(context);
     return ValueListenableBuilder<double>(
       valueListenable: lift,
-      // The page's own ground travels with it, because the shell's is black:
-      // since ADR-0159 the ground is the moving light, orbs under frost.
-      child: MovingLight(moving: moving, child: child),
+      // Each screen stands on its own paper (ADR-0205); the moving light
+      // that was the ground here went with the glass (M5).
+      child: child,
       builder: (BuildContext context, double t, Widget? page) {
         final double at = still ? 0 : t;
         // **The same two parents at every value, rest included.** Returning
@@ -933,11 +1135,12 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    // The paper look's ink pill (ADR-0205): ink, words in on-ink, Plex.
+    final Paper p = Paper.of(context);
     final bool still = reduced(context);
     final String? action = widget.said.action;
     final VoidCallback? onAction = widget.said.onAction;
-    final TextStyle said = Typo.sub.copyWith(color: p.ground);
+    final TextStyle said = PaperType.small.copyWith(color: p.onInk);
 
     final Widget body = Container(
       constraints: const BoxConstraints(minHeight: M.touch),
@@ -978,10 +1181,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                           widthFactor: 1,
                           child: Text(
                             action,
-                            style: weighted(Typo.sub, 600).copyWith(
-                              color: p.ground,
+                            style: PaperType.label.copyWith(
+                              color: p.onInk,
                               decoration: TextDecoration.underline,
-                              decorationColor: p.ground.withValues(alpha: 0.6),
+                              decorationColor: p.onInk.withValues(alpha: 0.6),
                             ),
                           ),
                         ),
@@ -1027,6 +1230,8 @@ class _Rail extends StatelessWidget {
     required this.current,
     required this.onChanged,
     required this.destinations,
+    this.onAsk,
+    this.askKey,
   });
 
   /// How much of the window the rail takes.
@@ -1036,9 +1241,16 @@ class _Rail extends StatelessWidget {
   final ValueChanged<Dest> onChanged;
   final List<Dest> destinations;
 
+  /// The + Ask key, at the top of the rail where the bar has it at the end.
+  final void Function(BuildContext key)? onAsk;
+
+  /// The key's identity, so [ShellScope.ask] can grow Ask out of it.
+  final Key? askKey;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    // Paper's ground and hairline (ADR-0205), as the bar has them.
+    final Paper p = Paper.of(context);
     return Container(
       width: width,
       padding: EdgeInsets.only(
@@ -1047,12 +1259,18 @@ class _Rail extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: p.ground,
-        border: Border(
-          right: BorderSide(color: p.rule, width: M.hair),
-        ),
+        border: Border(right: BorderSide(color: p.hairline)),
       ),
       child: Column(
         children: [
+          if (onAsk != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Builder(
+                builder: (BuildContext key) =>
+                    AskKey(key: askKey, tight: true, onTap: () => onAsk!(key)),
+              ),
+            ),
           for (final Dest d in destinations)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
@@ -1091,7 +1309,7 @@ class _RailTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double k = drawScale(context);
     final Color tint = selected ? p.ink : p.inkSoft;
 
@@ -1102,8 +1320,8 @@ class _RailTab extends StatelessWidget {
         duration: travel(context, D.destination),
         curve: ease,
         decoration: BoxDecoration(
-          color: selected ? p.surface : const Color(0x00000000),
-          borderRadius: BorderRadius.circular(R.navPill),
+          color: selected ? p.sunk : const Color(0x00000000),
+          borderRadius: BorderRadius.circular(PaperRadius.press),
         ),
         constraints: BoxConstraints(minHeight: M.touch * k),
         padding: EdgeInsets.symmetric(vertical: 8 * k),
@@ -1116,10 +1334,13 @@ class _RailTab extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: weighted(
-                Typo.label,
-                selected ? 600 : 500,
-              ).copyWith(color: tint),
+              style: PaperType.control.copyWith(
+                color: tint,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                fontVariations: <FontVariation>[
+                  FontVariation('wght', selected ? 600 : 500),
+                ],
+              ),
             ),
           ],
         ),
@@ -1158,13 +1379,11 @@ class _PaneAtRest extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(
-          left: BorderSide(color: p.rule, width: M.hair),
-        ),
+        color: p.sheet,
+        border: Border(left: BorderSide(color: p.hairline)),
       ),
       child: Center(
         child: Padding(
@@ -1172,8 +1391,32 @@ class _PaneAtRest extends StatelessWidget {
           child: Text(
             'What you open appears here.',
             textAlign: TextAlign.center,
-            style: Typo.label.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The band behind the clock on a screen in the new look (I-86): the page's
+/// own ground, solid for the whole inset, then gone over 14pt.
+class _PaperBand extends StatelessWidget {
+  const _PaperBand({required this.inset});
+
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final double all = inset + 14;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: <double>[0, inset / all, 1],
+          colors: <Color>[p.ground, p.ground, p.ground.withValues(alpha: 0)],
         ),
       ),
     );

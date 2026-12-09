@@ -14,13 +14,12 @@ import 'package:constellation/core/ai.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/kit.dart';
+import 'package:constellation/design/paper/kit.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/card.dart';
 import 'package:constellation/sheets/yours.dart';
 import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -140,24 +139,6 @@ void main() {
     expect(find.text('A new topic'), findsOneWidget);
   });
 
-  testWidgets('a next step the reader has material on says so', (
-    WidgetTester tester,
-  ) async {
-    await _pump(
-      tester,
-      MapTarget(
-        target: ValueNotifier<String?>(null),
-        child: Today(
-          view: _view(next: 'prob/bayes', counts: _counts),
-          onReview: () {},
-          onOpenMap: () {},
-        ),
-      ),
-    );
-    expect(find.text("Bayes' theorem"), findsOneWidget);
-    expect(find.textContaining('2 of yours on it'), findsOneWidget);
-  });
-
   testWidgets('a card cannot be kept until it has a question and an answer', (
     WidgetTester tester,
   ) async {
@@ -167,18 +148,20 @@ void main() {
         child: CardSheet(concept: 'prob/bayes', view: _view()),
       ),
     );
+    bool ready() =>
+        tester.widget<InkButton>(find.byType(InkButton)).onTap != null;
     expect(find.text('Keep this card'), findsOneWidget);
-    expect(find.text('Needs a question'), findsOneWidget);
+    expect(ready(), isFalse, reason: 'no question yet');
     // Opened from a concept, there is nothing to choose, so no chooser.
     expect(find.text('A topic of your own'), findsNothing);
     expect(find.text("Bayes' theorem"), findsOneWidget);
 
     await tester.enterText(find.byType(EditableText).at(0), 'Why a prior?');
     await tester.pump();
-    expect(find.text('Needs an answer'), findsOneWidget);
+    expect(ready(), isFalse, reason: 'no answer yet');
     await tester.enterText(find.byType(EditableText).at(1), 'Because.');
     await tester.pump();
-    expect(find.text('Written to your own log'), findsOneWidget);
+    expect(ready(), isTrue);
   });
 
   testWidgets('a tap anywhere in a tall field takes the keyboard', (
@@ -225,8 +208,17 @@ void main() {
     expect(find.text("Bayes' theorem"), findsOneWidget);
     expect(find.text('Named in this note'), findsOneWidget);
     expect(find.text('Your own topic'), findsOneWidget);
-    // The first named concept is chosen, said in a word and not a colour.
-    expect(find.text('Chosen'), findsOneWidget);
+    // The first named concept is chosen, ticked and not only coloured.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text("Bayes' theorem"),
+          matching: find.byType(PaperRow),
+        ),
+        matching: find.byType(PenTick),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text('A topic of your own'));
     await tester.pump();
@@ -257,13 +249,6 @@ CoreView _view({String? yours, String? next, String counts = '{}'}) => CoreView(
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
-  // Off the default Today since ADR-0158; on here, as a reader would
-  // switch it on in What Today shows.
-  composition: const CompositionView(
-    bands: <String>['noticed', 'missing', 'day', 'asked', 'next'],
-    isDefault: false,
-    offerable: <BandChoice>[],
-  ),
   sources: parseSourceCounts(counts),
   yours: yours == null ? const <OwnConcept>[] : OwnConcept.parseAll(yours),
 );

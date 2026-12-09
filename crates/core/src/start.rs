@@ -103,8 +103,9 @@ pub const FIRST_STEPS_OFFER: &str = "first-steps";
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Step {
     /// Which, and so what a tap opens: `timetable` (the timetable import),
-    /// `keep` (the capture sheet), `learn` (the topic in [`Step::concept`]),
-    /// `practise` (the skill in [`Step::skill`]) or `path` (the Path tab).
+    /// `keep` (the capture sheet), `work` (the work-hours sheet), `learn`
+    /// (the topic in [`Step::concept`]), `practise` (the skill in
+    /// [`Step::skill`]) or `path` (the Path tab).
     pub key: &'static str,
     /// What to do, as a button says it: "Add your timetable".
     pub title: String,
@@ -139,8 +140,12 @@ pub struct Firsts {
     /// A skill they practise, when they have one: the first they named.
     pub skill: Option<(crate::ids::SkillId, String)>,
     /// What fills their days, when they said (ADR-0185): a reader who does
-    /// not study is asked to pick something to get better at, not to learn.
+    /// not study is asked to pick something to get better at, not to learn,
+    /// and one who works is asked for their work hours (ADR-0192).
     pub days: Option<Days>,
+    /// Whether the reader answered the work-hours sheet - hours, or *No
+    /// fixed hours* (ADR-0192).
+    pub work_hours: bool,
 }
 
 /// A new reader's first steps (ADR-0176): add a timetable (when they named
@@ -148,6 +153,11 @@ pub struct Firsts {
 /// practise a skill once, or pick something on Path, whichever is theirs.
 /// Each is done once the log holds it. Empty once all are done, or once the
 /// reader said *Not now*.
+///
+/// **A reader who works is also asked for their work hours** (ADR-0192), so
+/// the gym and study land after work - but that step never holds the card
+/// up on its own: once the others are done the card goes, and a card gone
+/// does not come back for it. Settings is the way in after that.
 ///
 /// The owner, 10 Nov 2026, asked what bothers them most: *it is not clear
 /// what to do*. A day one that ends on an empty plan answers nothing; a few
@@ -177,6 +187,16 @@ pub fn first_steps(firsts: &Firsts) -> Vec<Step> {
         concept: None,
         skill: None,
     });
+    if firsts.days.is_some_and(Days::works) {
+        steps.push(Step {
+            key: "work",
+            title: "Add your work hours".to_owned(),
+            said: "So the gym and study land after work.".to_owned(),
+            done: firsts.work_hours,
+            concept: None,
+            skill: None,
+        });
+    }
     let improving = firsts.met > 0 || firsts.practised;
     steps.push(match (&firsts.next, &firsts.skill) {
         (Some((id, name, opens)), _) => Step {
@@ -216,7 +236,8 @@ pub fn first_steps(firsts: &Firsts) -> Vec<Step> {
             skill: None,
         },
     });
-    if steps.iter().all(|s| s.done) {
+    // The work step is never the one that keeps the card up.
+    if steps.iter().filter(|s| s.key != "work").all(|s| s.done) {
         Vec::new()
     } else {
         steps
@@ -239,6 +260,7 @@ mod first_steps_tests {
             next: Some((ConceptId::new("quant/integers"), "Integers".to_owned(), 38)),
             skill: None,
             days: None,
+            work_hours: false,
         }
     }
 
@@ -288,14 +310,53 @@ mod first_steps_tests {
         assert_eq!(steps[2].key, "path");
         assert_eq!(steps[2].title, "Pick something to learn");
         // A student is still asked to learn; a working person to get better.
+        // (By its key: a working reader's work-hours step comes before it.)
+        let path =
+            |f: &Firsts| first_steps(f).into_iter().find(|s| s.key == "path").unwrap().title;
         f.days = Some(Days::Studying);
-        assert_eq!(first_steps(&f)[2].title, "Pick something to learn");
+        assert_eq!(path(&f), "Pick something to learn");
         f.days = Some(Days::Working);
-        assert_eq!(first_steps(&f)[2].title, "Pick something to get better at");
+        assert_eq!(path(&f), "Pick something to get better at");
     }
 
     #[test]
     fn not_now_takes_them_away_for_good() {
         assert!(first_steps(&Firsts { declined: true, ..firsts(false, false, 0) }).is_empty());
+    }
+
+    #[test]
+    fn a_reader_who_works_is_asked_for_their_work_hours_until_they_answer() {
+        for days in [Days::Working, Days::Both] {
+            let asked = Firsts { days: Some(days), ..firsts(false, false, 0) };
+            let steps = first_steps(&asked);
+            let work = steps.iter().find(|s| s.key == "work").expect("asked");
+            assert_eq!(work.title, "Add your work hours");
+            assert_eq!(work.said, "So the gym and study land after work.");
+            assert!(!work.done);
+            let answered = first_steps(&Firsts { work_hours: true, ..asked });
+            assert!(
+                answered.iter().any(|s| s.key == "work" && s.done),
+                "a tick, as the others"
+            );
+        }
+    }
+
+    #[test]
+    fn a_reader_who_does_not_work_is_never_asked_for_work_hours() {
+        for days in [None, Some(Days::Studying), Some(Days::Other)] {
+            let steps = first_steps(&Firsts { days, ..firsts(false, false, 0) });
+            assert!(steps.iter().all(|s| s.key != "work"), "{days:?}");
+        }
+    }
+
+    #[test]
+    fn the_work_step_never_brings_back_a_finished_card() {
+        // Everything else done, work hours not: the card goes, as it would
+        // have before the step existed.
+        let done = Firsts { days: Some(Days::Working), ..firsts(true, true, 1) };
+        assert!(first_steps(&done).is_empty());
+        // With something else still to do, the work step rides along.
+        let open = Firsts { days: Some(Days::Working), ..firsts(true, false, 1) };
+        assert!(first_steps(&open).iter().any(|s| s.key == "work"));
     }
 }

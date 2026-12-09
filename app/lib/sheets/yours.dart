@@ -13,18 +13,20 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/kit.dart' show Pip, drawScale, heatToken;
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../shell/grow.dart';
 import 'card.dart';
 import 'concept.dart';
 
-/// Opens the list.
-void showYours(BuildContext context) {
-  showSheet(context, (BuildContext c) => const YoursSheet());
+/// Opens the list, grown out of [origin].
+void showYours(BuildContext origin) {
+  showGrown(
+    origin,
+    title: 'Your own topics',
+    body: (BuildContext c) => const YoursSheet(),
+  );
 }
 
 class YoursSheet extends StatelessWidget {
@@ -36,41 +38,31 @@ class YoursSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
     final List<OwnConcept> yours =
         (view ?? CoreHost.maybeOf(context))?.yours ?? const <OwnConcept>[];
+    final double pip = 6 * drawScale(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          'Your own topics',
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 4),
-        Text(
+    return ListSheet(
+      lead:
           'For what you are studying that no syllabus here holds. Each one '
           'holds the cards you write about it, and is asked like any other.',
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 18),
-        Ledger(
-          children: <Widget>[
+      sections: <SheetSection>[
+        SheetSection(
+          rows: <Widget>[
             for (final OwnConcept c in yours)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: c.title,
-                subtitle: _line(c),
-                temperature: c.heat == Heat.unlit ? null : heatToken(c.heat),
-                onTap: () => showConcept(context, c.concept),
+                sub: _line(c),
+                mark: c.heat == Heat.unlit
+                    ? null
+                    : Pip(heatToken(c.heat), size: pip),
+                chevron: true,
+                onTap: (BuildContext row) => showConcept(row, c.concept),
               ),
-            AppRow(
-              flat: true,
-              chevron: false,
+            PaperRow(
               title: 'A new topic',
-              subtitle: 'Named by you, with its first card',
-              onTap: () => showCardMaker(context),
+              sub: 'Named by you, with its first card',
+              onTap: showCardMaker,
             ),
           ],
         ),

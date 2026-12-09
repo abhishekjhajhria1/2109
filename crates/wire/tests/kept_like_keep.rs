@@ -64,39 +64,33 @@ fn order(answer: &Value) -> Vec<String> {
 }
 
 #[test]
-fn notes_leave_the_default_today_and_stay_offered_after_the_inbox() {
-    // ADR-0117: the notes live on You; a reader who never composed Today does
-    // not see the band, and the composer still lists it straight after the
-    // inbox, so turning it on is one switch.
+fn notes_are_off_on_the_default_today_and_one_switch_away() {
+    // ADR-0117, kept by ADR-0195: the notes live on You; a reader who never
+    // chose is not shown them, and Edit Today lists them, off.
     let session = Session::new();
     let composition = json(&brain_wire::composition(&session).expect("composition"));
-    let bands: Vec<&str> = composition["bands"]
+    let rows: Vec<(&str, bool)> = composition["sections"]
         .as_array()
-        .expect("bands")
+        .expect("sections")
         .iter()
-        .filter_map(Value::as_str)
+        .map(|o| (o["key"].as_str().expect("key"), o["on"].as_bool().expect("on")))
         .collect();
-    assert!(!bands.contains(&"notes"), "{bands:?}");
-    let offered: Vec<(&str, bool)> = composition["offerable"]
-        .as_array()
-        .expect("offerable")
-        .iter()
-        .map(|o| (o["band"].as_str().expect("band"), o["wanted"].as_bool().expect("wanted")))
-        .collect();
-    assert!(offered.contains(&("notes", false)), "{offered:?}");
-    let at = |band: &str| offered.iter().position(|(b, _)| *b == band);
-    assert_eq!(at("notes"), at("waiting").map(|waiting| waiting + 1), "{offered:?}");
+    assert!(rows.contains(&("notes", false)), "{rows:?}");
 }
 
 #[test]
-fn a_reader_can_compose_today_with_notes_and_without() {
+fn a_reader_can_put_their_notes_on_today() {
     let mut session = Session::new();
+    write(&mut session, 1, "Trip", "pack the charger");
     record(
         &mut session,
-        &brain_wire::today_composed_op("op-c", AT, "notes,waiting").expect("notes is a band"),
+        &brain_wire::today_set_op("op-c", AT + 1e6, "learner", "notes,next", "next")
+            .expect("notes is a section"),
     );
     let composition = json(&brain_wire::composition(&session).expect("composition"));
-    assert_eq!(composition["bands"], serde_json::json!(["notes", "waiting"]));
+    assert_eq!(composition["sections"][0]["key"], "notes");
+    assert_eq!(composition["sections"][0]["on"], true);
+    assert_eq!(composition["said"], "Learner, changed");
 }
 
 #[test]

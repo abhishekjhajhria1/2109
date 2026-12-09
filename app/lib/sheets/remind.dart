@@ -6,6 +6,10 @@
 /// them louder than the rest, because which one is right is the reader's to say
 /// (ADR-0068). One tap writes the op and closes the sheet; there is no Save to
 /// forget and no half-made choice to leave behind.
+///
+/// A picker (ADR-0198). The *What is this about?* block above the answers is
+/// still the old look's (`ask.dart`), shared with the concept sheet and the
+/// desk, until they convert.
 library;
 
 import 'package:flutter/widgets.dart';
@@ -13,31 +17,33 @@ import 'package:flutter/widgets.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import 'ask.dart';
 
-/// Opens the choice for [capture], called [title] on screen.
+/// Opens the choice for [capture], called [title] on screen, growing out of
+/// [origin].
 ///
 /// [current] is when it already comes back, if it does, so the sheet can say
 /// so and offer to stop asking.
 void showRemind(
-  BuildContext context, {
+  BuildContext origin, {
   required String capture,
   required String title,
   DateTime? current,
 }) {
-  showSheet(
-    context,
-    (BuildContext c) =>
+  showGrown(
+    origin,
+    title: 'What happens to it',
+    body: (BuildContext c) =>
         RemindSheet(capture: capture, title: title, current: current),
   );
 }
+
+/// Which answer: a time to come back, done with it, or no reminder.
+typedef RemindAnswer = (String, DateTime?);
 
 /// Five answers, one tap each.
 class RemindSheet extends StatelessWidget {
@@ -46,6 +52,7 @@ class RemindSheet extends StatelessWidget {
     required this.capture,
     required this.title,
     this.current,
+    this.write,
   });
 
   /// The capture the answer is about.
@@ -57,89 +64,87 @@ class RemindSheet extends StatelessWidget {
   /// When it already comes back, if it does.
   final DateTime? current;
 
+  /// The answer - `remind` with its time, `archived` or `clear` - in place
+  /// of the core, in a test.
+  final void Function(String answer, DateTime? when)? write;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final DateTime now = DateTime.now();
     final DateTime? back = current;
+    final CoreHostState? host = CoreHost.maybeActOn(context);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('What happens to it'),
-        Text(
-          title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: Typo.body.copyWith(color: p.ink),
+    return PickerSheet<RemindAnswer>(
+      lead: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: PaperType.body.copyWith(color: p.ink),
+          ),
+          if (back != null)
+            Text(
+              backWhen(back, now),
+              style: PaperType.small.copyWith(color: p.inkSoft),
+            ),
+          // What this actually is. Not remembering why a thing was saved is
+          // most of how a saved thing goes stale, and the title alone rarely
+          // says (ADR-0070).
+          const SizedBox(height: PaperSpace.s4),
+          AiSaid(
+            about: Asking.capture,
+            subject: capture,
+            offer: 'What is this about?',
+          ),
+        ],
+      ),
+      options: <PickerOption<RemindAnswer>>[
+        for (final WhenChoice choice in whenChoices(now))
+          PickerOption<RemindAnswer>(
+            ('remind', choice.when),
+            choice.label,
+            sub: choice.says,
+          ),
+        const PickerOption<RemindAnswer>(
+          ('archived', null),
+          'Done with it',
+          sub: 'Archive it. Done with is a real answer.',
         ),
         if (back != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              backWhen(back, now),
-              style: Typo.body.copyWith(color: p.inkSoft),
-            ),
+          const PickerOption<RemindAnswer>(
+            ('clear', null),
+            'No reminder',
+            sub: 'Stop asking about it',
           ),
-        // What this actually is. Not remembering why a thing was saved is most
-        // of how a saved thing goes stale, and the title alone rarely says
-        // (ADR-0070).
-        const SizedBox(height: 16),
-        AiSaid(
-          about: Asking.capture,
-          subject: capture,
-          offer: 'What is this about?',
-        ),
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
-            for (final WhenChoice choice in whenChoices(now))
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: choice.label,
-                subtitle: choice.says,
-                onTap: () => _answer(
-                  context,
-                  (Brain brain) => brain.remind(
-                    capture,
-                    when: choice.when,
-                    at: DateTime.now(),
-                  ),
-                ),
-              ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Done with it',
-              subtitle: 'Archive it. Done with is a real answer.',
-              onTap: () => _answer(
-                context,
-                (Brain brain) =>
-                    brain.triage(capture, 'archived', DateTime.now()),
-              ),
-            ),
-            if (back != null)
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'No reminder',
-                subtitle: 'Stop asking about it',
-                onTap: () => _answer(
-                  context,
-                  (Brain brain) => brain.clearReminder(capture, DateTime.now()),
-                ),
-              ),
-          ],
-        ),
       ],
+      onPick: (RemindAnswer answer) {
+        final (String kind, DateTime? time) = answer;
+        final void Function(String, DateTime?)? given = write;
+        if (given != null) {
+          given(kind, time);
+        } else if (!sheetWrite(host, (Brain brain) {
+          final DateTime at = DateTime.now();
+          switch (kind) {
+            case 'remind':
+              brain.remind(capture, when: time!, at: at);
+            case 'archived':
+              brain.triage(capture, 'archived', at);
+            default:
+              brain.clearReminder(capture, at);
+          }
+        })) {
+          return null;
+        }
+        return Pick(switch (kind) {
+          'remind' => 'Back ${daySaid(time!, DateTime.now())}',
+          'archived' => 'Archived',
+          _ => 'Reminder off',
+        });
+      },
     );
-  }
-
-  /// Writes the answer through the one write path, then closes.
-  static void _answer(BuildContext context, void Function(Brain) op) {
-    CoreHost.actOn(context).act(op);
-    ShellScope.of(context).dismissTop();
   }
 }

@@ -24,12 +24,16 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../design/glyph.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import 'note.dart';
+
+/// How much bigger than at 100% the reader's words are, so a box drawn
+/// beside a line grows with it - never past twice.
+double _k(BuildContext context) =>
+    (MediaQuery.textScalerOf(context).scale(PaperSize.small) / PaperSize.small)
+        .clamp(1.0, 2.0);
 
 /// Notes in columns, in the core's order read across and then down.
 ///
@@ -45,10 +49,11 @@ class NoteGrid extends StatelessWidget {
   /// What a tap does. Opens the note when null.
   final void Function(BuildContext context, ShelfNote note)? onOpen;
 
-  /// How wide a column must be, at the reader's text size, to hold a note.
-  static const double _fewest = 150;
+  /// How wide a column must be, at the reader's text size, to hold a note:
+  /// the same as a tile on Today.
+  static const double _fewest = PaperSpace.tileMin;
 
-  static const double _gap = 10;
+  static const double _gap = PaperSpace.tileGap;
 
   @override
   Widget build(BuildContext context) {
@@ -97,57 +102,64 @@ class ShelfNoteView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
+    final Paper p = Paper.of(context);
+    final double k = _k(context);
     final String? title = note.title;
+    void open() =>
+        onOpen == null ? showNote(context, note.id) : onOpen!(context, note);
 
+    // Drawn as a tile on Today is: the sheet's paper with a hairline round
+    // it, pressed by a small squish.
     return Semantics(
+      container: true,
       button: true,
       label: _spoken(),
+      onTap: open,
       excludeSemantics: true,
-      child: Pressable(
-        onTap: () => onOpen == null
-            ? showNote(context, note.id)
-            : onOpen!(context, note),
-        builder: (BuildContext context, bool down, Duration follow) =>
-            AnimatedContainer(
-              duration: follow,
-              decoration: ShapeDecoration(
-                color: down ? p.surfaceHover : p.surface,
-                shape: RoundedSuperellipseBorder(
-                  borderRadius: BorderRadius.circular(R.panel),
-                  side: BorderSide(color: p.rule, width: M.hair),
-                ),
-              ),
-              constraints: const BoxConstraints(minHeight: 64),
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      child: PaperPress(
+        squish: true,
+        button: false,
+        onTap: open,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: p.sheet,
+              borderRadius: BorderRadius.circular(PaperRadius.tile),
+              border: Border.all(color: p.hairline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(PaperSpace.tilePad),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   if (note.pinned)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.only(bottom: PaperSpace.s1),
                       child: Text(
                         'Pinned',
-                        style: Typo.section.copyWith(color: p.inkSoft),
+                        style: PaperType.label.copyWith(color: p.inkSoft),
                       ),
                     ),
                   if (title != null)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.only(bottom: PaperSpace.s2),
                       child: Text(
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Typo.row.copyWith(color: p.ink),
+                        style: PaperType.body.copyWith(
+                          color: p.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   for (final Glimpse line in note.glimpse)
                     _Line(line: line, k: k),
                   if (note.boxes > 0 || note.labels.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.only(top: PaperSpace.s2),
                       child: Wrap(
                         spacing: 6,
                         runSpacing: 6,
@@ -156,7 +168,9 @@ class ShelfNoteView extends StatelessWidget {
                           if (note.boxes > 0)
                             Text(
                               '${note.boxesDone} of ${note.boxes} done',
-                              style: Typo.caption.copyWith(color: p.inkFaint),
+                              style: PaperType.small.copyWith(
+                                color: p.inkFaint,
+                              ),
                             ),
                           for (final String label in note.labels)
                             LabelChip(label: label),
@@ -166,6 +180,8 @@ class ShelfNoteView extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
       ),
     );
   }
@@ -197,7 +213,8 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
+    final TextStyle sub = PaperType.small;
     switch (line.look) {
       case GlimpseLook.heading:
         return Padding(
@@ -206,7 +223,7 @@ class _Line extends StatelessWidget {
             line.text,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Typo.sub.copyWith(color: p.ink, fontWeight: FontWeight.w600),
+            style: sub.copyWith(color: p.ink, fontWeight: FontWeight.w600),
           ),
         );
       case GlimpseLook.box:
@@ -228,7 +245,7 @@ class _Line extends StatelessWidget {
                   line.text,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Typo.sub.copyWith(
+                  style: sub.copyWith(
                     color: line.done ? p.inkFaint : p.inkSoft,
                     decoration: line.done ? TextDecoration.lineThrough : null,
                     decorationColor: p.inkFaint,
@@ -245,7 +262,7 @@ class _Line extends StatelessWidget {
             line.text,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: Typo.sub.copyWith(color: p.inkSoft),
+            style: sub.copyWith(color: p.inkSoft),
           ),
         );
     }
@@ -277,22 +294,18 @@ class LabelChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final int? n = count;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: ShapeDecoration(
-        color: chosen ? p.surface : p.surfaceSunk,
-        shape: RoundedSuperellipseBorder(
-          borderRadius: BorderRadius.circular(R.chip),
-          side: chosen
-              ? BorderSide(color: p.ink, width: M.hair * 2)
-              : BorderSide.none,
-        ),
+      decoration: BoxDecoration(
+        color: chosen ? p.sheet : p.sunk,
+        borderRadius: BorderRadius.circular(PaperRadius.action),
+        border: chosen ? Border.all(color: p.ink, width: 1.5) : null,
       ),
       child: Text(
         words ?? (n == null ? '#$label' : '#$label · $n'),
-        style: Typo.caption.copyWith(
+        style: PaperType.small.copyWith(
           color: chosen ? p.ink : p.inkSoft,
           fontWeight: chosen ? FontWeight.w600 : null,
         ),

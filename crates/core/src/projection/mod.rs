@@ -135,7 +135,9 @@ pub use meter::{Meter, Spend};
 pub use notes::{Held, Notes, Page};
 pub use party::{Partner, Party};
 pub use readiness::{Readiness, Rung, Trigger, LADDER};
-pub use shape::{Drifting, Shape, BAND_ORDER, DEFAULT_BANDS};
+pub use shape::{
+    default_tiles, preset, tile_by_default, Composed, Drifting, Shape, SECTIONS, SETUPS,
+};
 pub use tasks::{Task, Tasks};
 pub use usage::Usage;
 pub use yours::{Declared, Yours};

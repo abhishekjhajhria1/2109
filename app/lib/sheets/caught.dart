@@ -26,7 +26,7 @@
 /// not to keep. So above *Keep it* the core offers two or three replies that
 /// fit it - *Tomorrow at 4 works for me.* - and a tap copies one and opens
 /// the share sheet to send it back where it came from. A message that asks
-/// for something also offers *Add to my list*, and one that asks to meet at
+/// for something also offers *Add to To do*, and one that asks to meet at
 /// a time *Add to calendar*. Saekhi sends nothing itself; the message is
 /// read to offer these and kept only on *Keep it*.
 ///
@@ -38,7 +38,8 @@
 /// the thing can be titled while the reason for keeping it is still in mind.
 library;
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:flutter/services.dart'
+    show Clipboard, ClipboardData, TextCapitalization;
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
@@ -47,28 +48,29 @@ import '../core/calendar.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act;
 import 'note.dart';
 
 /// Offers what was on the clipboard, or words shared from another app
-/// ([heading] then says so).
+/// ([heading] then says so). Nothing on screen was tapped - it arrived - so
+/// it rises from the window's foot unless an [origin] row opened it.
 void showCaught(
-  BuildContext context,
+  BuildContext origin,
   String text, {
   String heading = 'Keep what you copied?',
   bool shared = false,
+  bool rise = true,
 }) {
-  showSheet(
-    context,
-    (BuildContext _) =>
-        CaughtSheet(text: text, heading: heading, shared: shared),
+  showGrown(
+    origin,
+    title: heading,
+    rise: rise,
+    body: (BuildContext _) => CaughtSheet(text: text, shared: shared),
   );
 }
 
@@ -77,7 +79,6 @@ class CaughtSheet extends StatelessWidget {
   const CaughtSheet({
     super.key,
     required this.text,
-    this.heading = 'Keep what you copied?',
     this.shared = false,
     this.replies,
   });
@@ -89,9 +90,6 @@ class CaughtSheet extends StatelessWidget {
   /// The replies, when a test hands them in; the core's otherwise.
   final ReplyChoices? replies;
 
-  /// The question at the top: the clipboard's, or a share's (ADR-0102).
-  final String heading;
-
   /// The copied text, exactly as the phone handed it over. **Never trimmed,
   /// cleaned or reformatted here** — what is kept has to be what was shown,
   /// and a surface quietly improving somebody's text is a surface they cannot
@@ -102,13 +100,13 @@ class CaughtSheet extends StatelessWidget {
   ///
   /// Generous rather than tidy: the question this sheet asks is *is this worth
   /// keeping*, and a two-line preview of a long paste is not enough to answer
-  /// it. Long enough to recognise, short enough that the two rows underneath
-  /// are still on screen without scrolling on a small phone.
+  /// it. Long enough to recognise, short enough that the two buttons
+  /// underneath are still on screen without scrolling on a small phone.
   static const int _preview = 600;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final bool cut = text.length > _preview;
     final String shown = cut ? '${text.substring(0, _preview)}…' : text;
     final ReplyChoices? replies = shared
@@ -119,49 +117,44 @@ class CaughtSheet extends StatelessWidget {
               )
         : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Heading(heading),
-        Text(
-          shown,
-          style: Typo.body.copyWith(color: p.ink),
-          // A cap on the tall case as well as the long one: a paste of six
-          // hundred characters with no spaces in it is still one paragraph,
-          // and a sheet taller than the phone has no rows on it.
-          maxLines: 12,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 10),
-        Text(
-          _size(text, cut: cut),
-          style: Typo.caption.copyWith(color: p.inkFaint),
-        ),
-        if (replies != null) _Replies(replies: replies),
-        const SizedBox(height: 18),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Keep it',
-              subtitle: 'Becomes a note you can title and search',
-              onTap: () => _keep(context),
-            ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Not this one',
-              // Says what happens to it, because the thing people want to know
-              // about a feature that reads their clipboard is what it does
-              // with the times they say no.
-              subtitle: 'Forgotten. Nothing is written down',
-              onTap: () => ShellScope.of(context).dismissTop(),
-            ),
-          ],
-        ),
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            shown,
+            style: PaperType.body.copyWith(color: p.ink),
+            // A cap on the tall case as well as the long one: a paste of six
+            // hundred characters with no spaces in it is still one paragraph,
+            // and a sheet taller than the phone has no buttons on it.
+            maxLines: 12,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(
+            _size(text, cut: cut),
+            style: PaperType.small.copyWith(color: p.inkFaint),
+          ),
+        ],
+      ),
+      sections: <SheetSection>[
+        if (replies != null)
+          SheetSection(
+            label: 'Reply',
+            rows: <Widget>[_Replies(replies: replies)],
+          ),
       ],
+      end: <Widget>[
+        InkButton(label: 'Keep it', onTap: () => _keep(context)),
+        QuietButton(label: 'Not this one', onTap: () => Grown.close(context)),
+      ],
+      // Says what happens to it, because the thing people want to know about
+      // a feature that reads their clipboard is what it does with the times
+      // they say no.
+      note:
+          'Keep makes it a note you can title and search. Not this one '
+          'forgets it: nothing is written down.',
     );
   }
 
@@ -186,89 +179,159 @@ class CaughtSheet extends StatelessWidget {
   /// `saveNote` so the core runs the same markdown parse and the same block
   /// reconciliation as every other note. Nothing here decides what a block is.
   void _keep(BuildContext context) {
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
-
     String? made;
-    host.act((Brain brain) {
+    if (!sheetWrite(CoreHost.maybeActOn(context), (Brain brain) {
       final DateTime now = DateTime.now();
       final String note = brain.createNote(now);
       brain.saveNote(noteId: note, text: text, at: now);
       made = note;
-    });
-
-    final ShellScope shell = ShellScope.of(context);
+    })) {
+      return;
+    }
+    final String? id = made;
+    if (id == null) return;
     // Replaced rather than stacked: closing the note should put the reader back
     // where they were, not looking at the offer they already answered.
-    shell.dismissTop();
-
-    final String? id = made;
-    if (id != null) showNote(context, id);
+    Grown.handOff(context, (BuildContext from) => showNote(from, id));
   }
 }
 
 /// The replies to a message shared in, and what else it offers: a line for
 /// the list, an event for the calendar (ADR-0157).
-class _Replies extends StatelessWidget {
+class _Replies extends StatefulWidget {
   const _Replies({required this.replies});
 
   final ReplyChoices replies;
 
   @override
+  State<_Replies> createState() => _RepliesState();
+}
+
+/// *Reply later* (ADR-0194): a shared message does not say who sent it, so
+/// the name is typed once. Nothing is kept until *Remind me*, and then only
+/// the name - never the message.
+class _RepliesState extends State<_Replies> {
+  final TextEditingController _who = TextEditingController();
+  bool _asking = false;
+
+  /// What the core said when it would not keep the name, or null.
+  String? _refused;
+
+  ReplyChoices get replies => widget.replies;
+
+  @override
+  void dispose() {
+    _who.dispose();
+    super.dispose();
+  }
+
+  void _remind(BuildContext context) {
+    final String person = _who.text.trim();
+    if (person.isEmpty) return;
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    String? made;
+    try {
+      host.act(
+        (Brain brain) => made = brain.setTask(
+          reply: TaskReply(person: person, via: 'shared'),
+          at: DateTime.now(),
+        ),
+      );
+    } on BrainError catch (refused) {
+      Feel.refused();
+      // Kept nowhere, so say why: a name pasted past the core's length
+      // would otherwise do nothing at all.
+      setState(() => _refused = refused.message);
+      return;
+    }
+    final String? id = made;
+    if (id == null) return;
+    sheetDone(
+      context,
+      'On Today, to get back to',
+      action: 'Undo',
+      onAction: () =>
+          sheetWrite(host, (Brain brain) => brain.dropTask(id, DateTime.now())),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String? task = replies.task;
     final DateTime? starts = replies.starts;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const SizedBox(height: 22),
-        const Heading('Reply'),
+        const SizedBox(height: PaperSpace.s3),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: PaperSpace.s2,
+          runSpacing: PaperSpace.s2,
           children: <Widget>[
             for (final String choice in replies.choices)
-              Act(label: choice, onTap: () => _reply(context, choice)),
+              QuietButton(label: choice, onTap: () => _reply(context, choice)),
+            if (!_asking)
+              WordButton(
+                label: 'Reply later',
+                onTap: () => setState(() => _asking = true),
+              ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: PaperSpace.s2),
         Text(
           'Copied, then you pick where it goes. Saekhi sends nothing itself.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
-        if ((replies.toDo && task != null) ||
-            (starts != null && canAddToCalendar)) ...<Widget>[
-          const SizedBox(height: 18),
-          Ledger(
+        if (_asking) ...<Widget>[
+          const SizedBox(height: PaperSpace.s4),
+          PaperField(
+            controller: _who,
+            hint: "Who's it from?",
+            capitalization: TextCapitalization.words,
+            autofocus: true,
+            onSubmitted: (_) => _remind(context),
+          ),
+          if (_refused case final String refused) ...<Widget>[
+            const SizedBox(height: PaperSpace.s2),
+            Text(refused, style: PaperType.small.copyWith(color: p.ink)),
+          ],
+          const SizedBox(height: PaperSpace.s3),
+          Row(
             children: <Widget>[
-              if (replies.toDo && task != null)
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: 'Add to my list',
-                  subtitle: replies.due == null
-                      ? task
-                      : '$task · by ${dayNamed(replies.due!, DateTime.now())}',
-                  onTap: () => _list(context, task),
-                ),
-              if (starts != null && canAddToCalendar)
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: 'Add to calendar',
-                  subtitle: daySaid(starts, DateTime.now()),
-                  onTap: () async {
-                    final bool ok = await addEvent(_title(), starts, 60);
-                    if (!ok && context.mounted) {
-                      ShellScope.maybeOf(
-                        context,
-                      )?.say?.call('No calendar app took it.');
-                    }
-                  },
-                ),
+              InkButton(label: 'Remind me', onTap: () => _remind(context)),
             ],
           ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(
+            "A shared message doesn't say who sent it. Nothing is kept "
+            'unless you tap Remind me.',
+            style: PaperType.small.copyWith(color: p.inkFaint),
+          ),
+        ],
+        if ((replies.toDo && task != null) ||
+            (starts != null && canAddToCalendar)) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
+          if (replies.toDo && task != null)
+            PaperRow(
+              title: 'Add to To do',
+              sub: replies.due == null
+                  ? task
+                  : '$task · by ${dayNamed(replies.due!, DateTime.now())}',
+              subLines: 2,
+              onTap: (BuildContext row) => _list(row, task),
+            ),
+          if (starts != null && canAddToCalendar)
+            PaperRow(
+              title: 'Add to calendar',
+              sub: daySaid(starts, DateTime.now()),
+              onTap: (BuildContext row) async {
+                final ShellScope? shell = ShellScope.maybeOf(row);
+                final bool ok = await addEvent(_title(), starts, 60);
+                if (!ok) shell?.say?.call('No calendar app took it.');
+              },
+            ),
         ],
       ],
     );
@@ -288,23 +351,25 @@ class _Replies extends StatelessWidget {
 
   void _list(BuildContext context, String task) {
     final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
     String? made;
-    host.act(
+    if (!sheetWrite(
+      host,
       (Brain brain) => made = brain.setTask(
         title: task,
         due: replies.due,
         at: DateTime.now(),
       ),
-    );
+    )) {
+      return;
+    }
     final String? id = made;
     if (id == null) return;
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call(
-      'On your list',
+      'Added to To do',
       action: 'Undo',
       onAction: () =>
-          host.act((Brain brain) => brain.dropTask(id, DateTime.now())),
+          sheetWrite(host, (Brain brain) => brain.dropTask(id, DateTime.now())),
     );
   }
 }

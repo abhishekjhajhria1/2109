@@ -13,8 +13,10 @@ use super::{at, encode, encode_op};
 use brain_core::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use brain_core::life::{DayState, Today, DAYS};
 use brain_core::op::{
-    ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, OpKind, SpendKind, Weekday,
+    ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, OpKind, SpendKind,
+    Weekday, WorkSlot,
 };
+use brain_core::projection::life::{LONGEST_SHIFT, MOST_WORK_SLOTS};
 use brain_core::session::Session;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -44,6 +46,24 @@ struct LifeDto {
     size: SizeDto,
     stop: Option<String>,
     light_day: Option<&'static str>,
+    /// When the reader works (ADR-0192): `null` when never asked.
+    work_hours: Option<WorkHoursDto>,
+}
+
+#[derive(Serialize)]
+struct WorkHoursDto {
+    /// Each stretch, as the work-hours sheet edits it: an `end` at or
+    /// before `start` is the next morning.
+    slots: Vec<WorkSlotDto>,
+    /// The week in a line, the core's: `Mon to Fri, 9 to 6`.
+    said: String,
+}
+
+#[derive(Serialize)]
+struct WorkSlotDto {
+    day: &'static str,
+    start: u16,
+    end: u16,
 }
 
 #[derive(Serialize)]
@@ -91,6 +111,8 @@ struct CourseDto {
     needed: Option<u32>,
     slots: Vec<SlotDto>,
     kind: &'static str,
+    /// When its next exam begins, once said (ADR-0201).
+    exam_ms: Option<i64>,
 }
 
 #[derive(Serialize)]
@@ -183,6 +205,7 @@ fn dto(today: &Today) -> LifeDto {
                 needed: c.needed,
                 slots: c.slots.iter().map(slot_dto).collect(),
                 kind: course_kind_name(c.kind),
+                exam_ms: c.exam.map(|at| at.as_millis()),
             })
             .collect(),
         sgpa: today.sgpa_tenths.map(|t| format!("{}.{}", t / 10, t % 10)),
@@ -225,7 +248,52 @@ fn dto(today: &Today) -> LifeDto {
         },
         stop: today.stop.clone(),
         light_day: today.light_day.map(weekday_name),
+        work_hours: today.work_hours.as_ref().map(|w| WorkHoursDto {
+            slots: w
+                .slots
+                .iter()
+                .map(|s| WorkSlotDto {
+                    day: weekday_name(s.day),
+                    start: s.start,
+                    end: ((u32::from(s.start) + u32::from(s.minutes)) % (24 * 60)) as u16,
+                })
+                .collect(),
+            said: w.said.clone(),
+        }),
     }
+}
+
+/// The work-hours sheet's slots, `[{day, start, end}]` in local minutes,
+/// as a [`WorkSlot`] list (ADR-0192). An end at or before the start is the
+/// next morning, so a night shift is one slot; the same start and end is no
+/// stretch at all and is refused, as is one past [`LONGEST_SHIFT`].
+fn work_slots_from(fields: &Map<String, Value>) -> Result<Vec<WorkSlot>, String> {
+    let list = fields
+        .get("slots")
+        .and_then(Value::as_array)
+        .ok_or("work hours need a list of slots: an empty one for no fixed hours")?;
+    if list.len() > MOST_WORK_SLOTS {
+        return Err(format!("{} stretches of work is more than a week holds", list.len()));
+    }
+    list.iter()
+        .map(|item| {
+            let item = item.as_object().ok_or("a stretch of work is not an object")?;
+            let day = weekday_from(&text(item, "day")?)?;
+            let start: u16 = small(item, "start")?;
+            let end: u16 = small(item, "end")?;
+            if start >= 24 * 60 || end >= 24 * 60 {
+                return Err("start and end are minutes past midnight".to_owned());
+            }
+            let minutes = (i32::from(end) - i32::from(start)).rem_euclid(24 * 60) as u16;
+            if minutes == 0 {
+                return Err("a stretch of work cannot start and end at once".to_owned());
+            }
+            if minutes > LONGEST_SHIFT {
+                return Err(format!("{minutes} minutes is longer than one stretch of work"));
+            }
+            Ok(WorkSlot { day, start, minutes })
+        })
+        .collect()
 }
 
 fn course_kind_name(kind: CourseKind) -> &'static str {
@@ -402,6 +470,8 @@ fn flag(fields: &Map<String, Value>, key: &str) -> bool {
 ///   and optional `kind`: `class` (the default) or `weekly` (ADR-0146).
 /// - `class_marked`: `course`, `attended`.
 /// - `mark`: `course`, `label`, `got`, `out_of`, `weight`.
+/// - `course_exam` (ADR-0201): `course`, and `at_ms` when its next exam
+///   begins, or none to clear it.
 /// - `obstacle`: `task`, `obstacle` (too_big, too_tired, no_start, other).
 /// - `light_day`: `day` (mon..sun), or none to clear it.
 /// - `skill` (ADR-0153): `skill` (an id the surface minted), `name`,
@@ -469,6 +539,14 @@ pub fn life_op(
                 kind: course_kind_from(&fields)?,
             }
         }
+        "course_exam" => OpKind::CourseExamSet {
+            course: CourseId::new(text(&fields, "course")?),
+            at: fields
+                .get("at_ms")
+                .and_then(Value::as_f64)
+                .filter(|ms| *ms > 0.0)
+                .map(|ms| brain_core::time::Timestamp::from_millis(ms as i64)),
+        },
         "class_marked" => OpKind::ClassMarked {
             course: CourseId::new(text(&fields, "course")?),
             attended: flag(&fields, "attended"),
@@ -635,6 +713,7 @@ pub fn life_op(
                 .ok_or_else(|| format!("{word:?} is not what fills a day"))?;
             OpKind::DaysSaid { days }
         }
+        "work_hours" => OpKind::WorkHoursSet { slots: work_slots_from(&fields)? },
         "offer_declined" => {
             let offer = text(&fields, "offer")?;
             if offer.trim().is_empty() {
@@ -932,6 +1011,9 @@ mod tests {
             ("light_day", "{}"),
             ("days", r#"{"days":"studying"}"#),
             ("days", r#"{"days":"other"}"#),
+            ("work_hours", r#"{"slots":[{"day":"mon","start":540,"end":1080}]}"#),
+            ("work_hours", r#"{"slots":[]}"#),
+            ("work_hours", r#"{"slots":[{"day":"fri","start":1320,"end":360}]}"#),
         ] {
             assert!(op(kind, fields).is_ok(), "{kind} {fields}: {:?}", op(kind, fields));
         }
@@ -979,9 +1061,54 @@ mod tests {
                 "course",
                 r#"{"course":"c1","name":"X","credits":0,"min_attendance":0,"kind":"hobby"}"#,
             ),
+            ("work_hours", "{}"),
+            ("work_hours", r#"{"slots":{}}"#),
+            ("work_hours", r#"{"slots":[{"day":"mon","start":540,"end":540}]}"#),
+            ("work_hours", r#"{"slots":[{"day":"mon","start":360,"end":1380}]}"#),
+            ("work_hours", r#"{"slots":[{"day":"mon","start":1440,"end":60}]}"#),
+            ("work_hours", r#"{"slots":[{"day":"someday","start":540,"end":1080}]}"#),
+            ("work_hours", r#"{"slots":[{"day":"mon","start":540}]}"#),
         ] {
             assert!(op(kind, fields).is_err(), "{kind} {fields} was built");
         }
+        let fortnight = vec![r#"{"day":"mon","start":540,"end":600}"#; MOST_WORK_SLOTS + 1];
+        let fields = format!(r#"{{"slots":[{}]}}"#, fortnight.join(","));
+        assert!(op("work_hours", &fields).is_err(), "more stretches than a week holds");
+    }
+
+    #[test]
+    fn the_work_hours_sheet_is_read_back_as_it_was_said() {
+        use brain_core::op::PendingOp;
+        let mut session = Session::new();
+        let life = |session: &Session| -> Value {
+            serde_json::from_str(&life_with(session, 1_800_000_000_000.0, 330, "{}").unwrap())
+                .unwrap()
+        };
+        assert_eq!(life(&session)["work_hours"], Value::Null, "never asked");
+        // A day shift and a night shift: the night one ends before it starts.
+        let json = life_op(
+            "op-w",
+            1_000.0,
+            "work_hours",
+            r#"{"slots":[{"day":"mon","start":540,"end":1080},{"day":"sat","start":1320,"end":360}]}"#,
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        let v = life(&session);
+        assert_eq!(v["work_hours"]["said"], "Mon, 9 to 6; Sat, 10 pm to 6 am");
+        assert_eq!(
+            v["work_hours"]["slots"],
+            serde_json::json!([
+                {"day": "mon", "start": 540, "end": 1080},
+                {"day": "sat", "start": 1320, "end": 360},
+            ])
+        );
+        // No fixed hours is an answer, said as one.
+        let json = life_op("op-x", 2_000.0, "work_hours", r#"{"slots":[]}"#).unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        let v = life(&session);
+        assert_eq!(v["work_hours"]["said"], "No fixed hours");
+        assert_eq!(v["work_hours"]["slots"], serde_json::json!([]));
     }
 
     #[test]

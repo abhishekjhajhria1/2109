@@ -31,6 +31,32 @@ String _str(Map<String, dynamic> m, String key) => (m[key] as String?) ?? '';
 List<String> _strings(Map<String, dynamic> m, String key) =>
     ((m[key] as List?) ?? const []).whereType<String>().toList(growable: false);
 
+/// A tile from the core, or null when there is none or it has no figure.
+DayTile? _tile(Object? raw) {
+  if (raw is! Map<String, dynamic> || _str(raw, 'figure').isEmpty) return null;
+  final Object? button = raw['button'];
+  return DayTile(
+    figure: _str(raw, 'figure'),
+    words: raw['words'] == true,
+    line: _maybe(raw, 'line'),
+    open: _str(raw, 'open'),
+    id: _maybe(raw, 'id'),
+    button: button is Map<String, dynamic> && _str(button, 'said').isNotEmpty
+        ? DayButton(
+            said: _str(button, 'said'),
+            plus: button['plus'] == true,
+            does: _str(button, 'does'),
+          )
+        : null,
+    progress: (raw['progress'] as num?)?.toInt(),
+    days: <bool>[
+      for (final Object? day in (raw['days'] as List?) ?? const <Object?>[])
+        day == true,
+    ],
+    fill: _maybe(raw, 'fill'),
+  );
+}
+
 /// A string the core may legitimately send as null.
 ///
 /// [_str] flattens null to `''` and that is right for a name that must always
@@ -530,78 +556,259 @@ class ConnectorsView {
   };
 }
 
-/// One band the composer can offer.
-class BandChoice {
-  const BandChoice({required this.band, required this.wanted});
-
-  /// The core's own name for it, which is also what is sent back.
-  final String band;
-
-  /// Whether the reader currently wants it on Today.
-  final bool wanted;
-}
-
-/// What Today draws, and what the composer offers (ADR-0081).
-///
-/// **Both lists have already been filtered by what has arrived**, so nothing
-/// on this side decides whether a band may appear. A screen iterates [bands]
-/// in order and asks no questions — which is the rule that keeps the policy in
-/// the core where all three surfaces read the same one.
-class CompositionView {
-  const CompositionView({
-    required this.bands,
-    required this.isDefault,
-    required this.offerable,
+/// One setup Edit Today offers (ADR-0195): its wire key and its name.
+class SetupChoice {
+  const SetupChoice({
+    required this.key,
+    required this.name,
+    this.sections = const <String>[],
+    this.tiles = const <String>[],
   });
 
-  /// What a core that has never been asked answers, and what a screen draws
-  /// before the first reply arrives: the default Today, in its usual order.
+  /// What is sent back: `student`, `work`, `learner`, `just_the_day`.
+  final String key;
+
+  /// *Student*, *Just the day* - the core's words.
+  final String name;
+
+  /// The setup's own sections, in order: what a tap on it sends back. The
+  /// core's list, so the phone keeps no copy of a preset.
+  final List<String> sections;
+
+  /// Which of [sections] the setup draws as tiles, sent back with them.
+  final List<String> tiles;
+}
+
+/// One row of Edit Today: a section, the line saying what it is, and
+/// whether it is on.
+class SectionChoice {
+  const SectionChoice({
+    required this.key,
+    required this.name,
+    required this.about,
+    required this.on,
+    this.tile = false,
+  });
+
+  /// The core's word for it, which is also what is sent back.
+  final String key;
+
+  /// *Get back to*.
+  final String name;
+
+  /// *People you said you'd reply to*.
+  final String about;
+
+  /// Whether Today carries it.
+  final bool on;
+
+  /// Whether it draws as a tile (ADR-0195 §6): on Today, the reader's look;
+  /// off it, the look the core gives it once switched on.
+  final bool tile;
+}
+
+/// What Edit Today shows (ADR-0195): the setup in force, and all eleven
+/// sections, the ones on in the reader's order and the rest after them.
+///
+/// **Nothing on this side decides what Today draws** - that is
+/// `DayView.sections`, filled by the core. This is the list the reader
+/// edits, and every word of it is the core's.
+class CompositionView {
+  const CompositionView({
+    required this.setup,
+    required this.said,
+    required this.chosen,
+    required this.changed,
+    required this.setups,
+    required this.sections,
+  });
+
+  /// What a screen draws before the first reply: a reader who never chose,
+  /// with nothing to offer yet.
   static const CompositionView none = CompositionView(
-    // The core's `DEFAULT_BANDS` (ADR-0158): what to do now, and only that.
-    bands: <String>['noticed', 'missing', 'day', 'asked'],
-    isDefault: true,
-    offerable: <BandChoice>[],
+    setup: 'just_the_day',
+    said: '',
+    chosen: false,
+    changed: false,
+    setups: <SetupChoice>[],
+    sections: <SectionChoice>[],
   );
 
   static CompositionView parse(String json) {
     final Map<String, dynamic> m = _obj(json);
-    final List<BandChoice> offerable = <BandChoice>[];
-    final Object? rows = m['offerable'];
-    if (rows is List) {
-      for (final Object? row in rows) {
-        if (row is Map && row['band'] is String) {
-          offerable.add(
-            BandChoice(
-              band: row['band'] as String,
-              wanted: row['wanted'] == true,
-            ),
-          );
-        }
-      }
-    }
     return CompositionView(
-      bands: _strings(m, 'bands'),
-      isDefault: m['is_default'] == true,
-      offerable: offerable,
+      setup: _str(m, 'setup'),
+      said: _str(m, 'said'),
+      chosen: m['chosen'] == true,
+      changed: m['changed'] == true,
+      setups: <SetupChoice>[
+        for (final Object? row in (m['setups'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'key').isNotEmpty)
+            SetupChoice(
+              key: _str(row, 'key'),
+              name: _str(row, 'name'),
+              sections: _strings(row, 'sections'),
+              tiles: _strings(row, 'tiles'),
+            ),
+      ],
+      sections: <SectionChoice>[
+        for (final Object? row in (m['sections'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'key').isNotEmpty)
+            SectionChoice(
+              key: _str(row, 'key'),
+              name: _str(row, 'name'),
+              about: _str(row, 'about'),
+              on: row['on'] == true,
+              tile: row['tile'] == true,
+            ),
+      ],
     );
   }
 
-  /// What to draw, in order.
-  final List<String> bands;
+  /// The setup in force, as its key.
+  final String setup;
 
-  /// Whether the reader has never chosen. The composer says so in a line
-  /// rather than drawing switches that all happen to be on.
-  final bool isDefault;
+  /// *Student*, or *Student, changed*.
+  final String said;
 
-  /// Every band that has arrived, in one fixed order, with whether it is
-  /// wanted.
-  ///
-  /// Always sent — the composer needs no second call — and empty only on day
-  /// one, when nothing has arrived for anybody to choose between.
-  final List<BandChoice> offerable;
+  /// Whether the reader ever picked on the new Today. Until they do, the
+  /// setup follows what they said fills their days.
+  final bool chosen;
 
-  /// Whether a band should be drawn.
-  bool has(String band) => bands.contains(band);
+  /// Whether the sections differ from the setup's own.
+  final bool changed;
+
+  /// The four setups, in the order Edit Today shows them.
+  final List<SetupChoice> setups;
+
+  /// Every section, the ones on first in the reader's order.
+  final List<SectionChoice> sections;
+
+  /// The keys that are on, in order: what is sent back after a change.
+  List<String> get on => <String>[
+    for (final SectionChoice s in sections)
+      if (s.on) s.key,
+  ];
+
+  /// The keys on Today drawn as tiles, in order: sent back with [on].
+  List<String> get tiles => <String>[
+    for (final SectionChoice s in sections)
+      if (s.on && s.tile) s.key,
+  ];
+}
+
+/// One section Today draws (ADR-0195): a name and its lines, all the core's.
+///
+/// *Get back to* and *Due soon* have their own rows on [DayView]; their
+/// section carries no lines and only says where they go.
+///
+/// **A section the reader shows as a tile carries [tile]** (ADR-0195 §6),
+/// and is drawn as that tile alone; one shown as rows carries none. The
+/// look is the core's answer, never decided here.
+class DaySection {
+  const DaySection({
+    required this.key,
+    required this.name,
+    this.lines = const <DayLine>[],
+    this.tile,
+  });
+
+  /// The section's word: `money`, `due_soon`.
+  final String key;
+
+  /// *Money*.
+  final String name;
+
+  final List<DayLine> lines;
+
+  /// The tile, when the section is drawn as one.
+  final DayTile? tile;
+}
+
+/// A section drawn as one tile, as the core words it: the section's name,
+/// then [figure], then [line], and at most one [button].
+class DayTile {
+  const DayTile({
+    required this.figure,
+    required this.open,
+    this.words = false,
+    this.line,
+    this.id,
+    this.button,
+    this.progress,
+    this.days = const <bool>[],
+    this.fill,
+  });
+
+  /// *12 cards*, *₹240*, *4 of 8* - or a name: *Aman*, *Percentages*.
+  final String figure;
+
+  /// Whether [figure] is words: drawn smaller, on up to two lines.
+  final bool words;
+
+  /// The line under the figure.
+  final String? line;
+
+  /// What a tap on the tile opens, as [DayLine.open] does, plus
+  /// `get_back_to` and `due_soon`.
+  final String open;
+
+  /// Which one, where [open] names a thing.
+  final String? id;
+
+  final DayButton? button;
+
+  /// How far along, 0 to 100, drawn as a bar.
+  final int? progress;
+
+  /// The last seven days, oldest first, drawn as dots: Practice only.
+  final List<bool> days;
+
+  /// Its colour under Pastel rows (`study`, `personal`, ...).
+  final String? fill;
+}
+
+/// A tile's one button.
+class DayButton {
+  const DayButton({required this.said, required this.does, this.plus = false});
+
+  /// Its word, *Start* - or, for a plus, what a screen reader says.
+  final String said;
+
+  /// Drawn as a plus rather than its word.
+  final bool plus;
+
+  /// `open` - what the tile opens - or `glass`, which records a glass of
+  /// water at once.
+  final String does;
+}
+
+/// One line of a section, and what a tap on it opens.
+class DayLine {
+  const DayLine({
+    required this.title,
+    required this.open,
+    this.sub,
+    this.id,
+    this.action,
+  });
+
+  /// *₹240 spent today*.
+  final String title;
+
+  /// The quieter second line, or null.
+  final String? sub;
+
+  /// What a tap opens, as the core's word: `review`, `timetable`, `goals`,
+  /// `add_goal`, `money`, `food_water`, `skill`, `practice`, `come_back`,
+  /// `note`, `concept`.
+  final String open;
+
+  /// Which one, where [open] names a thing: a skill, a note, a concept.
+  final String? id;
+
+  /// A word for a button at the line's end, *Start*, or null.
+  final String? action;
 }
 
 class UsageView {
@@ -2427,6 +2634,7 @@ class FoundDate {
     required this.title,
     required this.line,
     required this.start,
+    required this.due,
     required this.begins,
     required this.ends,
     required this.days,
@@ -2453,6 +2661,11 @@ class FoundDate {
 
   /// When it begins: the time said, or the start of its first day.
   final DateTime start;
+
+  /// What a task made from it is due by: the time said, or the last minute
+  /// of its last day. A deadline's due is this, never [start], which is
+  /// midnight at the start of a day with no time.
+  final DateTime due;
 
   /// Where a calendar entry for it begins and ends.
   final DateTime begins;
@@ -2591,6 +2804,7 @@ class FoundDates {
               title: _str(m, 'title'),
               line: _str(m, 'line'),
               start: _instant(m['start_ms']) ?? epoch,
+              due: _instant(m['due_ms']) ?? _instant(m['start_ms']) ?? epoch,
               begins: _instant(m['begins_ms']) ?? epoch,
               ends: _instant(m['end_ms']) ?? epoch,
               days: math.max(1, _int(m, 'days')),
@@ -3356,6 +3570,14 @@ class DayView {
     this.canWait = const <Waiting>[],
     this.canWaitSaid,
     this.ruleSaid,
+    this.saidFrom = const <SaidFrom>[],
+    this.nextFrom = const <NextFrom>[],
+    this.free = const <FreeStretch>[],
+    this.workHours = const <WorkStretch>[],
+    this.earlier = const <Earlier>[],
+    this.dueSoon = const <DueSoon>[],
+    this.getBackTo = const <GetBack>[],
+    this.sections = const <DaySection>[],
   });
 
   /// Nothing planned and nothing to say — what a screen draws before the
@@ -3397,7 +3619,173 @@ class DayView {
       ],
       canWaitSaid: _maybe(m, 'can_wait_said'),
       ruleSaid: _maybe(m, 'rule_said'),
+      saidFrom: <SaidFrom>[
+        for (final Object? row
+            in (m['said_from'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _instant(row['from_ms']) != null &&
+              _str(row, 'said').isNotEmpty)
+            SaidFrom(from: _instant(row['from_ms'])!, said: _str(row, 'said')),
+      ],
+      nextFrom: <NextFrom>[
+        for (final Object? row
+            in (m['next_from'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _instant(row['from_ms']) != null)
+            NextFrom(
+              from: _instant(row['from_ms'])!,
+              block: (row['block'] as num?)?.toInt(),
+            ),
+      ],
+      free: <FreeStretch>[
+        for (final Object? row in (m['free'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _instant(row['from_ms']) != null &&
+              _instant(row['until_ms']) != null)
+            FreeStretch(
+              from: _instant(row['from_ms'])!,
+              until: _instant(row['until_ms'])!,
+              said: _str(row, 'said'),
+            ),
+      ],
+      workHours: <WorkStretch>[
+        for (final Object? row
+            in (m['work_hours'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _instant(row['from_ms']) != null &&
+              _instant(row['until_ms']) != null)
+            WorkStretch(
+              from: _instant(row['from_ms'])!,
+              until: _instant(row['until_ms'])!,
+              said: _str(row, 'said'),
+            ),
+      ],
+      earlier: <Earlier>[
+        for (final Object? row in (m['earlier'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic>)
+            Earlier(
+              block: DayBlock.from(row),
+              mark: _str(row, 'mark'),
+              untick: row['untick'] == true,
+            ),
+      ],
+      dueSoon: <DueSoon>[
+        for (final Object? row in (m['due_soon'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'title').isNotEmpty)
+            DueSoon(
+              task: _maybe(row, 'task'),
+              title: _str(row, 'title'),
+              due:
+                  _instant(row['due_ms']) ??
+                  DateTime.fromMillisecondsSinceEpoch(0),
+              when: _str(row, 'when'),
+              said: _str(row, 'said'),
+              overdue: row['overdue'] == true,
+              fill: _maybe(row, 'fill'),
+              fillWord: _maybe(row, 'fill_word'),
+              long: _str(row, 'long'),
+              from: _maybe(row, 'from'),
+              reminds: _maybe(row, 'reminds'),
+            ),
+      ],
+      getBackTo: <GetBack>[
+        for (final Object? row
+            in (m['get_back_to'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> &&
+              _str(row, 'task').isNotEmpty &&
+              _str(row, 'person').isNotEmpty)
+            GetBack(
+              task: _str(row, 'task'),
+              person: _str(row, 'person'),
+              title: _str(row, 'title'),
+              own: _maybe(row, 'own'),
+              when: _str(row, 'when'),
+              said: _str(row, 'said'),
+              wrote: _str(row, 'wrote'),
+              reminds: _str(row, 'reminds'),
+              ring: _instant(row['ring_ms']),
+              open: _maybe(row, 'open'),
+              fill: _maybe(row, 'fill'),
+              fillWord: _maybe(row, 'fill_word'),
+            ),
+      ],
+      sections: <DaySection>[
+        for (final Object? row in (m['sections'] as List?) ?? const <Object?>[])
+          if (row is Map<String, dynamic> && _str(row, 'key').isNotEmpty)
+            DaySection(
+              key: _str(row, 'key'),
+              name: _str(row, 'name'),
+              lines: <DayLine>[
+                for (final Object? line
+                    in (row['lines'] as List?) ?? const <Object?>[])
+                  if (line is Map<String, dynamic> &&
+                      _str(line, 'title').isNotEmpty)
+                    DayLine(
+                      title: _str(line, 'title'),
+                      sub: _maybe(line, 'sub'),
+                      open: _str(line, 'open'),
+                      id: _maybe(line, 'id'),
+                      action: _maybe(line, 'action'),
+                    ),
+              ],
+              tile: row['look'] == 'tile' ? _tile(row['tile']) : null,
+            ),
+      ],
     );
+  }
+
+  /// The sections Today draws after the timeline, in the reader's order
+  /// (ADR-0195). **The core has already left out the empty ones and the
+  /// ones switched off**: a screen draws every one, and asks nothing.
+  final List<DaySection> sections;
+
+  /// What is on now and what comes next, from each instant it changes
+  /// (ADR-0191), in time order.
+  final List<SaidFrom> saidFrom;
+
+  /// Stretches of 75 minutes or more with nothing planned, each in the
+  /// core's words: *Free until 4:00*.
+  final List<FreeStretch> free;
+
+  /// Today's work hours (ADR-0192), real start and end, each in the core's
+  /// words: *At work until 6:00*. A stretch, never a block: nothing is
+  /// drawn as busy for it, and a meeting inside it is its own row.
+  final List<WorkStretch> workHours;
+
+  /// What today already held, in time order: done, marked, asked about or
+  /// passed.
+  final List<Earlier> earlier;
+
+  /// What is due in the week ahead that today's rows do not hold, anything
+  /// late first, and the exam (feat-deadlines), each worded by the core.
+  final List<DueSoon> dueSoon;
+
+  /// The people to get back to (ADR-0194), the one who has waited longest
+  /// first, each worded by the core.
+  final List<GetBack> getBackTo;
+
+  /// The block the home-screen widget leads with, from each instant it
+  /// changes, in time order: the core's answer (ADR-0177, M21).
+  final List<NextFrom> nextFrom;
+
+  /// The block to lead with at [now], as the core says to choose it: the
+  /// last whose start has come. Null before any has, or once none is left.
+  DayBlock? nextAt(DateTime now) {
+    int? index;
+    for (final NextFrom n in nextFrom) {
+      if (!n.from.isAfter(now)) index = n.block;
+    }
+    if (index == null || index < 0 || index >= blocks.length) return null;
+    return blocks[index];
+  }
+
+  /// The sentence for [now], as the core says to choose it: the last whose
+  /// start has come; before any has, [said].
+  String? saidAt(DateTime now) {
+    String? out = said;
+    for (final SaidFrom s in saidFrom) {
+      if (!s.from.isAfter(now)) out = s.said;
+    }
+    return out;
   }
 
   /// What can wait (ADR-0169): tasks a full day has no room for, each with
@@ -3442,6 +3830,166 @@ class DayView {
   bool get isEmpty => blocks.isEmpty && said == null;
 }
 
+/// One sentence about the day, and when it starts to hold (ADR-0191).
+class SaidFrom {
+  const SaidFrom({required this.from, required this.said});
+
+  final DateTime from;
+
+  /// *Ratios review now, then Physics at 11.* The core's.
+  final String said;
+}
+
+/// Which block leads, and from when.
+class NextFrom {
+  const NextFrom({required this.from, this.block});
+
+  final DateTime from;
+
+  /// An index into [DayView.blocks], or null once nothing is left to press.
+  final int? block;
+}
+
+/// A stretch with nothing planned, 75 minutes or more (ADR-0191).
+class FreeStretch {
+  const FreeStretch({
+    required this.from,
+    required this.until,
+    required this.said,
+  });
+
+  final DateTime from;
+  final DateTime until;
+
+  /// *Free until 4:00*, as the core words it.
+  final String said;
+}
+
+/// A stretch of work hours on the day (ADR-0192).
+class WorkStretch {
+  const WorkStretch({
+    required this.from,
+    required this.until,
+    required this.said,
+  });
+
+  final DateTime from;
+  final DateTime until;
+
+  /// *At work until 6:00*, as the core words it.
+  final String said;
+}
+
+/// Something due soon, as the core words it for Today's due list.
+class DueSoon {
+  const DueSoon({
+    required this.task,
+    required this.title,
+    required this.due,
+    required this.when,
+    required this.said,
+    this.overdue = false,
+    this.fill,
+    this.fillWord,
+    this.long = '',
+    this.from,
+    this.reminds,
+  });
+
+  /// The task a tick marks done; null for the exam, which has no tick.
+  final String? task;
+  final String title;
+  final DateTime due;
+
+  /// The time column: *Sat 9:00*, *Tomorrow*, *Yesterday*.
+  final String when;
+
+  /// The line under it: *Due 5:00 pm*, *By the end of the day*.
+  final String said;
+
+  /// Whether it is past due.
+  final bool overdue;
+
+  /// The row's fill and its word, as a day block's are.
+  final String? fill;
+  final String? fillWord;
+
+  /// Its sheet's first line: *Due Friday, by the end of the day*.
+  final String long;
+
+  /// Where it came from: *To do*, *From a note*; null for the exam.
+  final String? from;
+
+  /// When the phone will ring for it (ADR-0193): *Reminders tonight at
+  /// 8:00 pm and Friday at 9:00 am*; null when nothing is set to ring.
+  final String? reminds;
+}
+
+/// Someone to get back to (ADR-0194), as Today's group and their sheet say
+/// it. Every word is the core's.
+class GetBack {
+  const GetBack({
+    required this.task,
+    required this.person,
+    required this.title,
+    required this.when,
+    required this.said,
+    required this.wrote,
+    required this.reminds,
+    this.own,
+    this.ring,
+    this.open,
+    this.fill,
+    this.fillWord,
+  });
+
+  /// The task a tick marks done.
+  final String task;
+  final String person;
+
+  /// *Get back to Aman*, unless the reader changed it.
+  final String title;
+
+  /// The title, when it says more than *Get back to Aman*: *Get back to Aman
+  /// about the match*. Null otherwise.
+  final String? own;
+
+  /// The time column: when they wrote, or when the reader added them.
+  final String when;
+
+  /// The line under the name: *WhatsApp, while you were busy*.
+  final String said;
+
+  /// The sheet's two lines: *Wrote on WhatsApp at 10:12 am, while you were
+  /// busy* and *Reminder at 11:00 am, when class ends*.
+  final String wrote;
+  final String reminds;
+
+  /// When the phone will ring for them; null when nothing is left to.
+  final DateTime? ring;
+
+  /// *Open WhatsApp*, or null when no chat can be opened.
+  final String? open;
+
+  /// The row's fill and its word, as a day block's are.
+  final String? fill;
+  final String? fillWord;
+}
+
+/// A row today already held (ADR-0191).
+class Earlier {
+  const Earlier({required this.block, required this.mark, this.untick = false});
+
+  final DayBlock block;
+
+  /// `done` (ticked), `marked` (a class marked either way), `asked` - a
+  /// class nobody marked, *Did you go?* - or `passed` (its time went by).
+  final String mark;
+
+  /// Whether a tick on it can be taken back: only a done task can.
+  final bool untick;
+}
+
 /// A task a full day has no room for (ADR-0169).
 class Waiting {
   const Waiting({
@@ -3477,6 +4025,10 @@ class DayBlock {
     this.focus = false,
     this.ends,
     this.from,
+    this.course,
+    this.fill,
+    this.fillWord,
+    this.tick,
   });
 
   factory DayBlock.from(Map<String, dynamic> m) => DayBlock(
@@ -3492,13 +4044,32 @@ class DayBlock {
     focus: m['focus'] == true,
     ends: _instant(m['ends_ms']),
     from: m['from'] as String?,
+    course: _maybe(m, 'course'),
+    fill: _maybe(m, 'fill'),
+    fillWord: _maybe(m, 'fill_word'),
+    tick: _maybe(m, 'tick'),
   );
+
+  /// The course a `class` block marks, when its attendance is kept.
+  final String? course;
+
+  /// Its Pastel fill (ADR-0191): `class`, `study`, `exercise`, `personal`
+  /// or `deadline`; null for a rest or a break, which sit plain.
+  final String? fill;
+
+  /// The fill's word - *Class*, *Due today* - said with it, so colour is
+  /// never the only signal (I-35).
+  final String? fillWord;
+
+  /// What ticking it writes: `task_done`, `class_marked`,
+  /// `exercise_logged`, or null when it cannot be ticked.
+  final String? tick;
 
   /// The skill, for a `practice` block (ADR-0172): what its Start starts.
   final String? skill;
 
-  /// Where it came from, in a few words (ADR-0157): `Your timetable`,
-  /// `Your gym plan`, `From a note`. The core's words.
+  /// Where it came from, in a few words (ADR-0157, named in ADR-0197):
+  /// `Timetable`, `To do`, `From a note`. The core's words.
   final String? from;
 
   /// Whether Study mode may be offered for it (ADR-0128): allowed, and a
@@ -3531,18 +4102,6 @@ class DayBlock {
 
   /// The concept, for `learn` and a task about one.
   final String? concept;
-
-  /// Whether this block has something to press: the review, a topic to
-  /// learn, a task to open, a practice to start. A class, the gym, a rest and
-  /// a busy hour are gone to, not pressed. One answer, read by Today's Now
-  /// and Next cards and by the home-screen widget (ADR-0177, M21).
-  bool get acts => switch (kind) {
-    'review' => true,
-    'learn' => concept != null,
-    'task' => task != null,
-    'practice' => skill != null,
-    _ => false,
-  };
 }
 
 /// An instant worth a notification, with its two lines.
@@ -3908,6 +4467,7 @@ class TaskRow {
     this.note,
     this.noteTitle,
     this.line,
+    this.reply,
   });
 
   factory TaskRow.from(Map<String, dynamic> m) => TaskRow(
@@ -3921,6 +4481,7 @@ class TaskRow {
     note: m['note'] as String?,
     noteTitle: _maybe(m, 'note_title'),
     line: m['line'] as String?,
+    reply: TaskReply.from(m['reply']),
   );
 
   final String task;
@@ -3942,6 +4503,39 @@ class TaskRow {
   final String? note;
   final String? noteTitle;
   final String? line;
+
+  /// Someone to get back to (ADR-0194), or null. Sent back on every rewrite.
+  final TaskReply? reply;
+}
+
+/// Someone to get back to (ADR-0194): who, and when Saekhi saw the message,
+/// which app and when they wrote. Never what they wrote.
+class TaskReply {
+  const TaskReply({
+    required this.person,
+    this.app,
+    this.wrote,
+    this.via = 'said',
+  });
+
+  static TaskReply? from(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final String person = _str(json, 'person');
+    if (person.isEmpty) return null;
+    return TaskReply(
+      person: person,
+      app: json['app'] as String?,
+      wrote: _instant(json['wrote_ms']),
+      via: _str(json, 'via'),
+    );
+  }
+
+  final String person;
+  final String? app;
+  final DateTime? wrote;
+
+  /// `busy`, `told`, `shared` or `said`.
+  final String via;
 }
 
 /// One line holding the reader's words.
@@ -4150,10 +4744,20 @@ class IntentionRead {
     required this.allDay,
     required this.deadline,
     required this.marked,
+    this.when,
+    this.go = 'Add to To do',
+    this.offered = false,
   });
 
   /// The task's title: the words with the marker and the time taken out.
   final String title;
+
+  /// When it is, in the core's words for Ask's reading (ADR-0191):
+  /// *Today, 6:00 pm*, *By Friday*. Null when no day or time was said.
+  final String? when;
+
+  /// The one button that keeps it, in the core's words.
+  final String go;
 
   /// The words that said when, as written.
   final String? said;
@@ -4176,6 +4780,11 @@ class IntentionRead {
   /// Whether it says when at all.
   bool get timed => due != null || planned != null;
 
+  /// Whether the words ask for a task on their own, as the core reads them
+  /// (ADR-0191): marked, or timed and not a question. Only from typed
+  /// words; a note's line is false here.
+  final bool offered;
+
   static IntentionRead? from(Map<String, dynamic> m) {
     final String title = _str(m, 'title');
     if (title.isEmpty) return null;
@@ -4187,6 +4796,9 @@ class IntentionRead {
       allDay: m['all_day'] == true,
       deadline: m['deadline'] == true,
       marked: m['marked'] == true,
+      when: _maybe(m, 'when'),
+      go: _maybe(m, 'go') ?? 'Add to To do',
+      offered: m['offered'] == true,
     );
   }
 
@@ -5338,6 +5950,7 @@ class DayAhead {
     required this.due,
     required this.load,
     required this.stretches,
+    this.work = const <Stretch>[],
   });
 
   factory DayAhead.from(Map<String, dynamic> m) => DayAhead(
@@ -5353,6 +5966,15 @@ class DayAhead {
     stretches: <Stretch>[
       for (final Object? row in _list(m['stretches']))
         if (row is Map<String, dynamic>) Stretch.from(row),
+    ],
+    work: <Stretch>[
+      for (final Object? row in _list(m['work']))
+        if (row is Map<String, dynamic>)
+          Stretch(
+            kind: 'work',
+            start: _int(row, 'start'),
+            minutes: _int(row, 'minutes'),
+          ),
     ],
   );
 
@@ -5373,6 +5995,10 @@ class DayAhead {
   final int load;
 
   final List<Stretch> stretches;
+
+  /// Its work hours, cut to the day (ADR-0192), kind `work`. Never in
+  /// [load] or [stretches]: work is when the day happens, not what it holds.
+  final List<Stretch> work;
 }
 
 /// One block of a day ahead, in local minutes past midnight.

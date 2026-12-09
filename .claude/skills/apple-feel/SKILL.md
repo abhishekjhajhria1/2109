@@ -183,8 +183,10 @@ Three rules:
 This project's haptic table is in `WHAT-WE-ARE-BUILDING.md` Part 10 and the rule
 is stricter than Apple's: **on the state change, never on touch-down, never on
 scroll, and never for something the person did not cause.** A feature arriving
-gets no haptic. `Feel.arrived()` exists and is deliberately empty, so the next
-person to wonder finds the answer rather than the silence.
+gets no haptic. Since ADR-0197 there are six moments, one method each on `Feel`
+(`done`, `refused`, `toggle`, `step`, `graded`, `finished`), each Android's own
+kind, behind a Vibration switch; pick one of the six rather than calling
+`HapticFeedback` - `test/haptics_test.dart` fails if anything else does.
 
 ## 12. Accessibility is three independent signals, not one
 

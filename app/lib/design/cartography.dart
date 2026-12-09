@@ -79,7 +79,8 @@ const double contourReach = _spacing * 1.9;
 /// The brighter ground of a district, same rule.
 const double shoreReach = _spacing * 1.3;
 
-/// How long a road may run before it is drawn faint (ADR-0091).
+/// How long a road may run before it is left off the map at rest (ADR-0091,
+/// ADR-0207: drawn faint until then), and drawn only when a tap traces it.
 ///
 /// Nine spacings: past the neighbouring district and into the one beyond. A
 /// road that long crosses ground that is not its own, and at full weight it
@@ -264,7 +265,9 @@ abstract final class Cartography {
 
     // Which district each place is in, and every link counted once per pair of
     // districts - the pull that decides who sits beside whom.
-    final List<int> districtOf = <int>[for (final Place p in t.places) p.district];
+    final List<int> districtOf = <int>[
+      for (final Place p in t.places) p.district,
+    ];
 
     // 1. Districts: a radial tree each (or a sunflower), in their own frame.
     final List<List<Offset>> local = <List<Offset>>[
@@ -280,10 +283,8 @@ abstract final class Cartography {
       final int a = districtOf[l.from];
       final int b = districtOf[l.to];
       if (a == b) continue;
-      (districtPull[a] ??= <int, int>{})[b] =
-          (districtPull[a]?[b] ?? 0) + 1;
-      (districtPull[b] ??= <int, int>{})[a] =
-          (districtPull[b]?[a] ?? 0) + 1;
+      (districtPull[a] ??= <int, int>{})[b] = (districtPull[a]?[b] ?? 0) + 1;
+      (districtPull[b] ??= <int, int>{})[a] = (districtPull[b]?[a] ?? 0) + 1;
     }
 
     // 2. Districts inside their region, most-connected first.
@@ -876,9 +877,7 @@ abstract final class Cartography {
           if (clearAt(at)) found = at;
         }
       }
-      out[k] =
-          found ??
-          Offset.fromDirection(angle[k], radiusOf[k] + 6 * _ring);
+      out[k] = found ?? Offset.fromDirection(angle[k], radiusOf[k] + 6 * _ring);
       down.add(k);
     }
     return out;

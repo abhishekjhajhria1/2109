@@ -782,7 +782,10 @@ impl Brain {
         brain_wire::ai::answer(&self.session, purpose, dialect, status, body)
     }
 
-    /// A sealed call to the paired phone. See `brain_wire::link::call`.
+    /// A sealed call to a paired device. See `brain_wire::link::call`.
+    ///
+    /// Returns `{"body", "ticket", "sending"}`: send `body`, and hand
+    /// `JSON.stringify(ticket)` to [`Brain::link_take`] with the answer.
     ///
     /// Cursors cross as numbers rather than `u64`, which JavaScript would receive
     /// as a `BigInt` and every caller would then have to remember to convert. A
@@ -808,7 +811,7 @@ impl Brain {
         )
     }
 
-    /// The phone's answer. See `brain_wire::link::answer`.
+    /// The listener's answer. See `brain_wire::link::answer`.
     ///
     /// Here for the browser's tests, which play the phone, and for any listener
     /// that runs JavaScript. The caller persists `taken`.
@@ -831,23 +834,24 @@ impl Brain {
         )
     }
 
-    /// Takes the phone's answer. See `brain_wire::link::take`.
+    /// Takes the answer to one call. See `brain_wire::link::take`.
+    ///
+    /// `ticket_json` is the call's `ticket`, as JSON. The caller persists
+    /// `taken` before it keeps the cursors.
     #[wasm_bindgen(js_name = linkTake)]
     pub fn link_take(
         &mut self,
         secret_hex: &str,
         listener_public_hex: &str,
+        ticket_json: &str,
         body: &str,
-        through: f64,
-        more: bool,
     ) -> Result<String, String> {
         brain_wire::link::take(
             &mut self.session,
             secret_hex,
             listener_public_hex,
+            ticket_json,
             body,
-            through as u64,
-            more,
         )
     }
 
@@ -1477,9 +1481,14 @@ pub fn task_set_op(
     concept: &str,
     note: &str,
     line: &str,
+    person: &str,
+    app: &str,
+    wrote_ms: f64,
+    via: &str,
 ) -> Result<String, String> {
     brain_wire::tasks::task_set_op(
-        op_id, at_ms, task, title, due_ms, planned_ms, minutes, concept, note, line,
+        op_id, at_ms, task, title, due_ms, planned_ms, minutes, concept, note, line, person,
+        app, wrote_ms, via,
     )
 }
 
@@ -1614,10 +1623,16 @@ pub fn nudge_heard_op(
     brain_wire::butler::nudge_heard_op(op_id, at_ms, kind, sent_ms, opened)
 }
 
-/// Builds the op of the same name. See `brain_wire::today_composed_op`.
-#[wasm_bindgen(js_name = todayComposedOp)]
-pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String, String> {
-    brain_wire::today_composed_op(op_id, at_ms, bands)
+/// Builds the reader's Edit Today (ADR-0195). See `brain_wire::today_set_op`.
+#[wasm_bindgen(js_name = todaySetOp)]
+pub fn today_set_op(
+    op_id: &str,
+    at_ms: f64,
+    setup: &str,
+    bands: &str,
+    tiles: &str,
+) -> Result<String, String> {
+    brain_wire::today_set_op(op_id, at_ms, setup, bands, tiles)
 }
 
 /// Builds the op of the same name. See `brain_wire::feature_enabled_op`.

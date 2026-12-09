@@ -18,20 +18,19 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../shell/shell.dart';
 
 /// Brings a waiting task back to its free time; the core by default. A test
 /// records the call instead.
 typedef BringBack = void Function(Waiting waiting);
 
+/// The section's rows: the core's sentence, what it means, and each task
+/// that can wait. Nothing at all on a day that fits.
 class CanWait extends StatelessWidget {
   const CanWait({super.key, required this.day, this.onBringBack});
 
@@ -44,13 +43,13 @@ class CanWait extends StatelessWidget {
     final BringBack? given = onBringBack;
     if (given != null) {
       given(w);
-    } else {
-      CoreHost.actOn(context).act((Brain brain) {
-        final String op = brain.bringBack(w.task, back, DateTime.now());
-        if (op != 'null') brain.append(op);
-      });
+    } else if (!sheetWrite(CoreHost.maybeActOn(context), (Brain brain) {
+      final String op = brain.bringBack(w.task, back, DateTime.now());
+      if (op != 'null') brain.append(op);
+    })) {
+      return;
     }
-    Feel.captured();
+    Feel.done();
     ShellScope.maybeOf(context)?.say?.call('Back today at ${clockSaid(back)}');
   }
 
@@ -58,64 +57,35 @@ class CanWait extends StatelessWidget {
   Widget build(BuildContext context) {
     final String? said = day.canWaitSaid;
     if (day.canWait.isEmpty || said == null) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Frost(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(said, style: weighted(Typo.row, 600).copyWith(color: p.ink)),
-            const SizedBox(height: 2),
-            Text(
-              'Moved out of today so the rest fits. Nothing due today is here.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
-            const SizedBox(height: 6),
-            Ledger(
-              top: false,
-              children: <Widget>[
-                for (final Waiting w in day.canWait)
-                  AppRow(
-                    flat: true,
-                    chevron: false,
-                    title: w.title,
-                    subtitle: w.why,
-                    subtitleLines: 2,
-                    trailing: w.back == null
-                        ? null
-                        : Semantics(
-                            button: true,
-                            label: 'Bring ${w.title} back to today',
-                            excludeSemantics: true,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => _bringBack(context, w),
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minHeight: M.touch,
-                                  minWidth: 72,
-                                ),
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: Text(
-                                    'Bring back',
-                                    style: weighted(
-                                      Typo.sub,
-                                      600,
-                                    ).copyWith(color: p.accent),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                  ),
-              ],
-            ),
-          ],
+    final Paper p = Paper.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        const SizedBox(height: PaperSpace.s3),
+        Text(said, style: PaperType.body.copyWith(color: p.ink)),
+        Text(
+          'Moved out of today so the rest fits. Nothing due today is here.',
+          style: PaperType.small.copyWith(color: p.inkSoft),
         ),
-      ),
+        for (final Waiting w in day.canWait)
+          PaperRow(
+            title: w.title,
+            sub: w.why,
+            subLines: 2,
+            trailing: w.back == null
+                ? null
+                : Semantics(
+                    button: true,
+                    label: 'Bring ${w.title} back to today',
+                    excludeSemantics: true,
+                    child: WordButton(
+                      label: 'Bring back',
+                      onTap: () => _bringBack(context, w),
+                    ),
+                  ),
+          ),
+      ],
     );
   }
 }

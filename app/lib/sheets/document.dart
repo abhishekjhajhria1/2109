@@ -18,19 +18,23 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/shot.dart' as edge;
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import 'facts.dart';
 import 'note.dart';
 
-/// Opens the review of a PDF, by uri.
-void showDocument(BuildContext context, String uri) {
-  showSheet(context, (BuildContext _) => DocumentSheet(uri: uri));
+/// Opens the review of a PDF, by uri, grown out of [origin] - or, with
+/// [rise], from the window's foot, when it arrived by a share.
+void showDocument(BuildContext origin, String uri, {bool rise = false}) {
+  showGrown(
+    origin,
+    title: 'A PDF',
+    rise: rise,
+    body: (BuildContext _) => DocumentSheet(uri: uri),
+  );
 }
 
 /// What the core made of a PDF's words.
@@ -145,85 +149,74 @@ class _DocumentSheetState extends State<DocumentSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     if (_working) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 28),
-        child: Text('Reading…', style: Typo.body.copyWith(color: p.inkSoft)),
+        child: Text(
+          'Reading…',
+          style: PaperType.body.copyWith(color: p.inkSoft),
+        ),
       );
     }
     final DocumentReading? r = _reading;
     if (r == null || r.note.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Text(
-          r == null
-              ? 'That PDF could not be opened.'
-              : 'There were no words this phone could read in that PDF.',
-          style: Typo.body.copyWith(color: p.ink),
-        ),
+      return PaperEmpty(
+        r == null
+            ? 'That PDF could not be opened.'
+            : 'There were no words this phone could read in that PDF.',
       );
     }
     final String pages = r.pages == 1 ? '1 page' : '${r.pages} pages';
     final String words = r.words == 1 ? '1 word' : 'about ${r.words} words';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(r.title, style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 6),
-        Text(
-          '$pages · $words',
-          style: Typo.caption.copyWith(color: p.inkFaint),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          r.opening,
-          maxLines: 6,
-          overflow: TextOverflow.ellipsis,
-          style: Typo.body.copyWith(color: p.inkSoft, height: 1.5),
-        ),
-        for (final String caveat in r.caveats) ...<Widget>[
-          const SizedBox(height: 10),
-          Text(caveat, style: Typo.caption.copyWith(color: p.inkFaint)),
-        ],
-        FactsBlock(facts: _facts),
-        const SizedBox(height: 22),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Keep the words as a note',
-              subtitle: 'The file itself is not kept',
-              onTap: () => _keep(r),
-            ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Not this one',
-              subtitle: 'Forgotten. Nothing is written down',
-              onTap: () => ShellScope.of(context).dismissTop(),
-            ),
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(r.title, style: PaperType.body.copyWith(color: p.ink)),
+          Text(
+            '$pages · $words',
+            style: PaperType.small.copyWith(color: p.inkFaint),
+          ),
+          const SizedBox(height: PaperSpace.s3),
+          Text(
+            r.opening,
+            maxLines: 6,
+            overflow: TextOverflow.ellipsis,
+            style: PaperType.small.copyWith(color: p.inkSoft, height: 1.5),
+          ),
+          for (final String caveat in r.caveats) ...<Widget>[
+            const SizedBox(height: PaperSpace.s2),
+            Text(caveat, style: PaperType.small.copyWith(color: p.inkFaint)),
           ],
-        ),
+          FactsBlock(facts: _facts),
+        ],
+      ),
+      sections: const <SheetSection>[],
+      end: <Widget>[
+        InkButton(label: 'Keep the words as a note', onTap: () => _keep(r)),
+        QuietButton(label: 'Not this one', onTap: () => Grown.close(context)),
       ],
+      note:
+          'Keep puts the words in your notes; the file itself is not kept. '
+          'Not this one forgets it.',
     );
   }
 
   void _keep(DocumentReading r) {
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
     String? made;
-    host.act((Brain brain) {
+    if (!sheetWrite(CoreHost.maybeActOn(context), (Brain brain) {
       final DateTime now = DateTime.now();
       final String note = brain.createNote(now);
       brain.titleNote(noteId: note, title: r.title, at: now);
       brain.saveNote(noteId: note, text: r.note, at: now);
       made = note;
-    });
-    ShellScope.of(context).dismissTop();
+    })) {
+      return;
+    }
     final String? id = made;
-    if (id != null) showNote(context, id);
+    if (id == null) return;
+    Grown.handOff(context, (BuildContext from) => showNote(from, id));
   }
 }

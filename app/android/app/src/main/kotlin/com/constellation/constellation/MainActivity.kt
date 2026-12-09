@@ -515,11 +515,22 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    /** Whether the reader made Saekhi the phone's assistant. */
-    private fun assistantHeld(): Boolean = try {
-        val roles = getSystemService(RoleManager::class.java)
-        roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
-            roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    /**
+     * Whether the reader made Saekhi the phone's assistant; null in a test
+     * APK built without the assistant (`tools/build-apk.cjs --no-assistant`),
+     * where Android's page would not list Saekhi and the row would lead
+     * nowhere. Settings leaves the row out on null.
+     */
+    private fun assistantHeld(): Boolean? = try {
+        val ours = Intent(android.service.voice.VoiceInteractionService.SERVICE_INTERFACE)
+            .setPackage(packageName)
+        if (packageManager.queryIntentServices(ours, 0).isEmpty()) {
+            null
+        } else {
+            val roles = getSystemService(RoleManager::class.java)
+            roles != null && roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
+                roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        }
     } catch (_: Throwable) {
         false
     }
@@ -993,6 +1004,18 @@ class MainActivity : FlutterActivity() {
         )
         val timer = PracticeTimer(this)
         practising.setMethodCallHandler(guarded("practice") { call, result -> timer.handle(call, result) })
+
+        // The two haptics Flutter has no name for (ADR-0197): Feel.kt holds
+        // the call and nothing else.
+        MethodChannel(engine.dartExecutor.binaryMessenger, "constellation/feel")
+            .setMethodCallHandler(guarded("feel") { call, result ->
+                when (call.method) {
+                    "play" -> result.success(
+                        Feel.play(window.decorView, call.arguments as? String ?: ""),
+                    )
+                    else -> result.notImplemented()
+                }
+            })
 
         // Battery saver (ADR-0162): asked, never watched. The moving light
         // holds still while it is on.

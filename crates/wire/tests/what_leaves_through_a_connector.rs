@@ -297,3 +297,36 @@ fn a_sealed_copy_opens_to_exactly_what_was_studied_and_shows_the_host_nothing() 
         "and no other address does"
     );
 }
+
+#[test]
+fn a_lent_day_never_carries_a_meeting_title() {
+    // A reader who lets Today name their meetings (ADR-0192) and lends their
+    // day: the copy says Busy, as it did before names could be read (I-87).
+    let mut session = opening(reader(), &["day"]);
+    for (n, signal) in ["calendar", "meeting_titles"].iter().enumerate() {
+        record(
+            &mut session,
+            &brain_wire::signals::signal_allowed_op(
+                &format!("op-signal-{n}"),
+                1_700_000_600_000.0,
+                signal,
+                true,
+            )
+            .expect("builds"),
+        );
+    }
+    let morning = NOW + 12.0 * 3_600_000.0;
+    let phone = format!(
+        r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":"Salary talk with Priya"}}]}}"#,
+        morning + 3_600_000.0,
+        morning + 5_400_000.0
+    );
+    let lent = brain_wire::day_copy(&session, morning, 0, &phone).expect("lends");
+    let copy = json(&lent);
+    let blocks = copy["blocks"].as_array().expect("blocks");
+    assert!(blocks.iter().any(|b| b["kind"] == "busy"), "the time is lent: {lent}");
+    assert!(!lent.contains("Salary") && !lent.contains("Priya"), "{lent}");
+    // Today, on the reader's own screen, does name it.
+    let today = brain_wire::signals::day_with(&session, morning, 0, &phone).expect("a day");
+    assert!(today.contains("Salary talk with Priya"));
+}

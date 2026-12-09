@@ -36,20 +36,19 @@ import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
-import '../design/hue.dart';
 import '../design/glyph.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/instrument.dart' show Capsule, CapsuleFoot;
+import '../design/kit.dart' show bottomRoom, drawScale;
+import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../design/zone.dart';
 import '../sheets/health.dart';
-import '../sheets/letter.dart';
+import '../sheets/letter.dart' show showLetter;
+import '../sheets/life.dart' show showLife;
 import '../sheets/money.dart';
-import '../sheets/browser.dart';
+import '../sheets/devices.dart';
 import '../sheets/note.dart' show showNote;
 import '../sheets/page.dart' show showKeptPage;
 import '../sheets/party.dart';
@@ -58,7 +57,6 @@ import '../sheets/settings.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
 import 'desk.dart';
-import 'today_life.dart' show WeekRow;
 
 /// The fourth destination. Present from the first chosen path (ADR-0071).
 class You extends StatelessWidget {
@@ -73,217 +71,253 @@ class You extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
+    final MediaQueryData mq = MediaQuery.of(context);
     final WardView ward = view.ward;
-    final double top = MediaQuery.paddingOf(context).top;
-    // The foot holds the capture key alone; the list scrolls clear of it.
+    final double gutter = PaperSpace.gutterFor(
+      mq.size.width < measure ? mq.size.width : measure,
+    );
+    // The foot holds the add key alone; the list scrolls clear of it.
     final double foot = Capsule.height * drawScale(context) + 40;
 
-    return Stack(
-      children: <Widget>[
-        CustomScrollView(
-          slivers: <Widget>[
-            SliverToBoxAdapter(
-              child: Measured(
+    // **Today's head**, so the three screens' lines sit at the same height:
+    // the date, then the core's greeting in the sentence face. Settings is
+    // the word in the corner above it, as the redo drawing has it.
+    final Widget head = Padding(
+      padding: EdgeInsets.fromLTRB(gutter, mq.padding.top + 22, gutter, 0),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: <Widget>[
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 20),
                 child: Padding(
-                  padding: EdgeInsets.only(
-                    left: M.margin,
-                    right: M.margin,
-                    top: top + 18,
-                    bottom: bottomRoom(context) + foot,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(
-                            child: Semantics(
-                              header: true,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    ward.hello.isEmpty ? 'You' : ward.hello,
-                                    style: Typo.hero(
-                                      context,
-                                    ).copyWith(color: p.ink),
-                                  ),
-                                  if (ward.date.isNotEmpty) ...<Widget>[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      ward.date,
-                                      style: Typo.body.copyWith(
-                                        color: p.inkSoft,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          const _Disc(),
-                        ],
-                      ),
-                      // **One line from the core**: the soonest dated thing,
-                      // then what waits to be read and done. Absent on day
-                      // one, when the Desk says what gathers here.
-                      if (ward.you.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 14),
-                        Text(
-                          ward.you,
-                          style: Typo.body.copyWith(color: p.ink, height: 1.45),
-                        ),
-                      ],
-                      // **Your things first** (ADR-0159): what was kept, by
-                      // kind, and the dates found in it that are still
-                      // ahead - then the Desk itself, where each opens.
-                      const SizedBox(height: M.sectionGap),
-                      const SectionLabel('Your things'),
-                      _Counts(things: view.things),
-                      if (view.things.found.isNotEmpty) ...<Widget>[
-                        const SizedBox(height: 10),
-                        _Found(found: view.things.found),
-                      ],
-                      const SizedBox(height: 24),
-                      Desk(view: view),
-                      const SizedBox(height: M.sectionGap),
-                      // **Your week** (ADR-0145): exercise, classes and marks,
-                      // one tap from You as well as from Today.
-                      WeekRow(started: view.life.started),
-                      const SizedBox(height: 10),
-                      // **Money** (ADR-0168): the week's spending, logged by
-                      // tap or by saying it.
-                      MoneyRow(spending: view.spending),
-                      const SizedBox(height: 10),
-                      // **Food and water** (ADR-0171): today, one tap each.
-                      HealthRow(health: view.health),
-                      const SizedBox(height: 10),
-                      // **A letter from Saekhi** (ADR-0170): the last month,
-                      // from the reader's own record, in their tone.
-                      LetterRow(letter: view.letter),
-                      const SizedBox(height: 10),
-                      // **Studying with you** (ADR-0096): a friend, a guardian
-                      // or a group, by the reader's choice and on their terms.
-                      Frost(
-                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-                        child: AppRow(
-                          flat: true,
-                          leading: HueTile(hue: Hue.teal, glyph: Glyphs.people),
-                          title: 'Studying with you',
-                          subtitle: 'A friend, a guardian or a group',
-                          onTap: () => showParty(context),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Frost(
-                        padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-                        child: Ledger(
-                          children: <Widget>[
-                            AppRow(
-                              flat: true,
-                              title: "Saekhi's voice and the look",
-                              onTap: () =>
-                                  showSettings(context, at: SettingsGroup.look),
-                            ),
-                            AppRow(
-                              flat: true,
-                              title: 'The browser extension',
-                              onTap: () => showBrowser(context),
-                            ),
-                            AppRow(
-                              flat: true,
-                              title: 'Your data and backup',
-                              onTap: () =>
-                                  showSettings(context, at: SettingsGroup.data),
-                            ),
-                            AppRow(
-                              flat: true,
-                              title: 'Every setting',
-                              onTap: () => showSettings(context),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  // Clear of the word in the corner.
+                  padding: const EdgeInsets.only(right: 96),
+                  child: Text(
+                    ward.date,
+                    style: PaperType.small.copyWith(color: p.inkFaint),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-        // **Add, with its word** (ADR-0178): every way in - say, record,
-        // write, photos, scan, a PDF, a thing to do - in the corner the round
-        // key held. A circle with a microphone read as voice only; Today's
-        // four labelled buttons said so first (ADR-0177).
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: ShellFoot(
-            child: CapsuleFoot(
-              child: Row(
-                children: <Widget>[
-                  const Spacer(),
-                  _AddPill(onTap: () => showCapture(context)),
-                ],
+              const SizedBox(height: 6),
+              Semantics(
+                header: true,
+                child: Text(
+                  ward.hello.isEmpty ? 'You' : ward.hello,
+                  style: PaperType.say(context).copyWith(color: p.ink),
+                ),
+              ),
+            ],
+          ),
+          Positioned(
+            top: -12,
+            right: -12,
+            child: Builder(
+              builder: (BuildContext word) => Semantics(
+                label: 'Settings',
+                button: true,
+                excludeSemantics: true,
+                child: WordButton(
+                  label: 'Settings',
+                  onTap: () => showSettings(word),
+                ),
               ),
             ),
           ),
+        ],
+      ),
+    );
+
+    final Widget body = Padding(
+      padding: EdgeInsets.symmetric(horizontal: gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // **One line from the core**: the soonest dated thing, then what
+          // waits to be read and done. Absent on day one, when the Desk says
+          // what gathers here.
+          if (ward.you.isNotEmpty) ...<Widget>[
+            const SizedBox(height: PaperSpace.s3),
+            Text(ward.you, style: PaperType.body.copyWith(color: p.ink)),
+          ],
+          // **What is logged, first** (the redo drawing): money and food and
+          // water, one tap each.
+          // As two tiles, Today's language (ADR-0206): the figure, a line,
+          // and a plus that opens the sheet to log.
+          const SizedBox(height: PaperSpace.s5),
+          _LogTiles(spending: view.spending, health: view.health),
+          // **Your things** (ADR-0159): what was kept, by kind, and the
+          // dates found in it that are still ahead - then the Desk itself,
+          // where each opens.
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('Your things', gutter: 0),
+          const SizedBox(height: PaperSpace.s3),
+          _Counts(things: view.things),
+          if (view.things.found.isNotEmpty) ...<Widget>[
+            const SizedBox(height: PaperSpace.s2),
+            _Found(found: view.things.found),
+          ],
+          // **A letter from Saekhi** (ADR-0170): the last month, from the
+          // reader's own record, in their tone - something kept for them.
+          LetterRow(letter: view.letter),
+          const SizedBox(height: PaperSpace.s3),
+          Desk(view: view),
+          // **Timetable** (ADR-0145, ADR-0197): exercise, classes and marks,
+          // one tap from You as well as from Today; and **studying with
+          // you** (ADR-0096): a friend, a guardian or a group, by the
+          // reader's choice and on their terms.
+          const SizedBox(height: PaperSpace.s5),
+          const PaperLabel('Timetable and people', gutter: 0),
+          WeekRow(started: view.life.started),
+          PaperRow(
+            title: 'Studying with you',
+            titleLines: 2,
+            sub: 'A friend, a guardian or a group',
+            chevron: true,
+            rule: false,
+            onTap: (BuildContext row) => showParty(row),
+          ),
+          const SizedBox(height: PaperSpace.s5),
+          // Not "Settings": that is the word at the top, and two things
+          // with one name on one screen read as two ways to one place.
+          const PaperLabel('Look, devices and data', gutter: 0),
+          // The room's own name, so the row and the page it opens agree.
+          PaperRow(
+            title: SettingsGroup.look.heading,
+            titleLines: 2,
+            sub: 'Theme, rows, vibration, backup',
+            chevron: true,
+            onTap: (BuildContext row) =>
+                showSettings(row, at: SettingsGroup.look),
+          ),
+          PaperRow(
+            title: 'Your devices',
+            titleLines: 2,
+            chevron: true,
+            onTap: (BuildContext row) => showDevices(row),
+          ),
+          PaperRow(
+            title: 'Every setting',
+            titleLines: 2,
+            chevron: true,
+            rule: false,
+            onTap: (BuildContext row) => showSettings(row),
+          ),
+        ],
+      ),
+    );
+
+    return ColoredBox(
+      color: p.ground,
+      child: Stack(
+        children: <Widget>[
+          CustomScrollView(
+            physics: const BouncingScrollPhysics(),
+            slivers: <Widget>[
+              SliverToBoxAdapter(
+                child: Measured(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: bottomRoom(context) + foot,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[head, body],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // **Add, with its word** (ADR-0178): every way in - say, record,
+          // write, photos, scan, a PDF, a thing to do - in the corner the
+          // round key held. A circle with a microphone read as voice only;
+          // Today's four labelled buttons said so first (ADR-0177).
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ShellFoot(
+              child: CapsuleFoot(
+                child: Row(
+                  children: <Widget>[
+                    const Spacer(),
+                    Builder(
+                      builder: (BuildContext key) =>
+                          _AddPill(onTap: () => showCapture(key)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Money and food and water as tiles (ADR-0206, after ADR-0168 and
+/// ADR-0171): the week's spending and today's glasses, each with a plus that
+/// opens its sheet. The figures are the core's; with nothing logged, what
+/// the tile is for.
+class _LogTiles extends StatelessWidget {
+  const _LogTiles({required this.spending, required this.health});
+
+  final Spending spending;
+  final Health health;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final bool spent = spending.total > 0 || spending.budget != null;
+    final int eaten = health.meals.values.where((bool? a) => a == true).length;
+    final bool drank = health.glasses > 0 || eaten > 0;
+    return PaperTiles(
+      tiles: <Widget>[
+        PaperTile(
+          name: 'Money',
+          figure: spent ? spending.totalSaid : 'Nothing yet',
+          words: !spent,
+          // The core's sentence for the week, as the sheet has it.
+          line: !spent ? 'Log what you spend' : spending.said,
+          kind: p.fillPersonal,
+          action: TileAction(
+            label: 'Log spending',
+            plus: true,
+            onTap: (BuildContext c) => showMoney(c),
+          ),
+          onTap: (BuildContext c) => showMoney(c),
+        ),
+        PaperTile(
+          name: 'Food and water',
+          figure: drank
+              ? '${health.glasses} ${health.glasses == 1 ? 'glass' : 'glasses'}'
+              : 'Nothing yet',
+          words: !drank,
+          // The core's sentence for today.
+          line: !drank ? 'A glass, a meal' : health.said,
+          kind: p.fillExercise,
+          action: TileAction(
+            label: 'Log food or water',
+            plus: true,
+            onTap: (BuildContext c) => showHealth(c),
+          ),
+          onTap: (BuildContext c) => showHealth(c),
         ),
       ],
     );
   }
 }
 
-/// The way to Settings: a 44pt target holding a disc with the person glyph.
-///
-/// **Ground on ground**, a hairline round it and the glyph in ink: it sits on
-/// plain ground now, not on a picture, so it needs no backing to be read.
-class _Disc extends StatelessWidget {
-  const _Disc();
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    final double disc = 38 * k;
-    return Semantics(
-      button: true,
-      label: 'Settings',
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: () => showSettings(context),
-        builder: (BuildContext context, bool down, Duration follow) => SizedBox(
-          width: 44 * k,
-          height: 44 * k,
-          child: Center(
-            child: Pressed(
-              down: down,
-              follow: follow,
-              child: Container(
-                width: disc,
-                height: disc,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: p.pane,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: p.rim, width: M.hair * 2),
-                ),
-                child: Glyph(Glyphs.gear, size: 20 * k, color: p.ink),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What was kept, counted by kind (ADR-0159): four panes, each opening its
-/// part of the Desk below. The counts are the core's.
+/// What was kept, counted by kind (ADR-0159), as tiles (ADR-0206): the
+/// count is the figure, each opening its part of the Desk below. **Unknown
+/// is not zero, and absent beats empty** (ADR-0164): a kind with nothing
+/// kept says its own name where the figure goes, never a 0 - four tiles
+/// each reading 0 said the app was empty four times over.
 class _Counts extends StatelessWidget {
   const _Counts({required this.things});
 
@@ -291,75 +325,18 @@ class _Counts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    Widget tile(GlyphSpec glyph, String label, int count, DeskPart part) =>
-        Expanded(
-          child: Semantics(
-            button: true,
-            label: count == 0 ? '$label, none yet' : '$label, $count',
-            excludeSemantics: true,
-            child: Pressable(
-              onTap: () => openDesk(context, part),
-              builder: (BuildContext _, bool down, Duration follow) => Pressed(
-                down: down,
-                follow: follow,
-                child: Frost(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Glyph(glyph, size: 22 * k, color: p.ink),
-                      SizedBox(height: 14 * k),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Typo.row.copyWith(color: p.ink),
-                            ),
-                          ),
-                          // **Unknown is not zero, and absent beats empty**
-                          // (ADR-0164): four tiles each reading 0 said the
-                          // app was empty four times over.
-                          if (count > 0)
-                            Text(
-                              '$count',
-                              style: Typo.sub.copyWith(color: p.inkFaint),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-    return Column(
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            tile(Glyphs.note, 'Notes', things.notes, DeskPart.notes),
-            const SizedBox(width: 10),
-            tile(Glyphs.window, 'Screenshots', things.pictures, DeskPart.saved),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: <Widget>[
-            tile(
-              Glyphs.thread,
-              'Links and pages',
-              things.links,
-              DeskPart.saved,
-            ),
-            const SizedBox(width: 10),
-            tile(Glyphs.page, 'PDFs', things.documents, DeskPart.saved),
-          ],
-        ),
+    Widget tile(String label, int count, DeskPart part) => PaperTile(
+      name: count > 0 ? label : '',
+      figure: count > 0 ? '$count' : label,
+      words: count == 0,
+      onTap: (_) => openDesk(context, part),
+    );
+    return PaperTiles(
+      tiles: <Widget>[
+        tile('Notes', things.notes, DeskPart.notes),
+        tile('Screenshots', things.pictures, DeskPart.saved),
+        tile('Links and pages', things.links, DeskPart.saved),
+        tile('PDFs', things.documents, DeskPart.saved),
       ],
     );
   }
@@ -373,34 +350,29 @@ class _Found extends StatelessWidget {
   final List<FoundThing> found;
 
   @override
-  Widget build(BuildContext context) {
-    return Frost(
-      strong: true,
-      padding: const EdgeInsets.fromLTRB(14, 2, 14, 2),
-      child: Ledger(
-        children: <Widget>[
-          for (final FoundThing f in found)
-            AppRow(
-              flat: true,
-              leading: HueTile(hue: Hue.orange, glyph: Glyphs.calendar),
-              title: '${f.title} · ${f.said}',
-              subtitle: f.from,
-              onTap: () {
-                if (f.note case final String note) {
-                  showNote(context, note);
-                } else if (f.capture case final String capture) {
-                  showKeptPage(context, capture: capture, title: f.title);
-                }
-              },
-            ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      for (final FoundThing f in found)
+        PaperRow(
+          title: '${f.title} · ${f.said}',
+          titleLines: 2,
+          sub: f.from,
+          chevron: true,
+          onTap: (BuildContext row) {
+            if (f.note case final String note) {
+              showNote(row, note);
+            } else if (f.capture case final String capture) {
+              showKeptPage(row, capture: capture, title: f.title);
+            }
+          },
+        ),
+    ],
+  );
 }
 
 /// The labelled way in on You (ADR-0178): a plus and the word, as tall as
-/// the capsule it replaced, ink on the surface - not a second accent.
+/// the capsule it replaced, ink on the sheet - not a second accent.
 class _AddPill extends StatelessWidget {
   const _AddPill({required this.onTap});
 
@@ -408,37 +380,104 @@ class _AddPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final double k = drawScale(context);
-    return Semantics(
-      button: true,
+    return PaperPress(
+      squish: true,
       label: 'Add something: say, record, write, a photo, a scan or a PDF',
-      excludeSemantics: true,
-      child: Pressable(
-        onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) =>
-            AnimatedContainer(
-              duration: follow,
-              height: Capsule.height * k,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              decoration: BoxDecoration(
-                color: down ? p.surfaceHover : p.surface,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: p.rule, width: M.hair * 2),
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Container(
+          constraints: BoxConstraints(minHeight: Capsule.height * k),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            color: p.sheet,
+            borderRadius: BorderRadius.circular(PaperRadius.action),
+            border: Border.all(color: p.rule, width: 1.5),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Glyph(Glyphs.plus, size: 18 * k, color: p.ink),
+              const SizedBox(width: PaperSpace.s2),
+              Text(
+                'Add',
+                style: PaperType.control.copyWith(
+                  color: p.ink,
+                  fontWeight: FontWeight.w600,
+                  fontVariations: const <FontVariation>[
+                    FontVariation('wght', 600),
+                  ],
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Glyph(Glyphs.plus, size: 18 * k, color: p.ink),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Add',
-                    style: weighted(Typo.body, 600).copyWith(color: p.ink),
-                  ),
-                ],
-              ),
-            ),
+            ],
+          ),
+        ),
       ),
     );
   }
+}
+
+/// The row on You: the week's money in the core's sentence. It opens the
+/// money sheet (`sheets/money.dart`), grown from the row.
+class MoneyRow extends StatelessWidget {
+  const MoneyRow({super.key, required this.spending});
+
+  final Spending spending;
+
+  @override
+  Widget build(BuildContext context) => PaperRow(
+    title: 'Money this week',
+    titleLines: 2,
+    // Until something is logged or a budget set, what the row is for.
+    sub: spending.total == 0 && spending.budget == null
+        ? 'Log what you spend, by tap or by saying it'
+        : spending.said,
+    subLines: 2,
+    chevron: true,
+    onTap: (BuildContext row) => showMoney(row),
+  );
+}
+
+/// The door to *Timetable* - exercise, classes and marks - as a row: an
+/// invitation until something is set up, the way back in after.
+class WeekRow extends StatelessWidget {
+  const WeekRow({super.key, required this.started});
+
+  /// Whether a gym plan or a course has been set up.
+  final bool started;
+
+  @override
+  Widget build(BuildContext context) => PaperRow(
+    title: started ? 'Timetable' : 'Set up your timetable',
+    titleLines: 2,
+    sub: started
+        ? 'Exercise, classes and marks'
+        : 'Your gym plan and courses: the sessions placed, attendance kept',
+    subLines: 2,
+    chevron: true,
+    onTap: (BuildContext row) => showLife(row),
+  );
+}
+
+/// The letter's row on You (ADR-0170): the month it is for, and how it
+/// opens.
+class LetterRow extends StatelessWidget {
+  const LetterRow({super.key, required this.letter});
+
+  final Letter letter;
+
+  @override
+  Widget build(BuildContext context) => PaperRow(
+    title: letter.month.isEmpty
+        ? 'A letter each month'
+        : 'A letter for ${letter.month}',
+    titleLines: 2,
+    sub: letter.month.isEmpty
+        ? 'Your month, from your own record'
+        : letter.opening,
+    subLines: 2,
+    chevron: true,
+    onTap: (BuildContext row) => showLetter(row),
+  );
 }

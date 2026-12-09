@@ -12,8 +12,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Loads Newsreader, Geist and IBM Plex Mono under the family names the
-/// app asks for in `pubspec.yaml`.
+/// Loads Newsreader, Geist, IBM Plex Mono, and the redo's Bricolage and IBM
+/// Plex Sans (ADR-0191), under the family names the app asks for in
+/// `pubspec.yaml`.
 Future<void> loadShippedFonts() async {
   TestWidgetsFlutterBinding.ensureInitialized();
   await _load('Newsreader', [
@@ -21,6 +22,8 @@ Future<void> loadShippedFonts() async {
     'fonts/Newsreader-Italic.ttf',
   ]);
   await _load('Geist', ['fonts/Geist.ttf']);
+  await _load('Bricolage', ['fonts/BricolageGrotesque.ttf']);
+  await _load('IBMPlexSans', ['fonts/IBMPlexSans.ttf']);
   await _load('IBMPlexMono', [
     'fonts/IBMPlexMono-Regular.ttf',
     'fonts/IBMPlexMono-Medium.ttf',

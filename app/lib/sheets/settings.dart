@@ -43,6 +43,7 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/calendar.dart';
 import '../core/catching.dart';
+import '../core/life.dart' show WorkHours;
 import '../core/link.dart';
 import '../core/party.dart';
 import '../core/glance.dart';
@@ -50,14 +51,10 @@ import '../core/messages.dart';
 import '../core/sleep_sensing.dart';
 import '../core/understanding.dart';
 import '../core/view.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import 'connect.dart';
 import 'exam_day.dart';
 import 'focus.dart';
@@ -66,195 +63,227 @@ import 'folder.dart';
 import 'party.dart' show showParty;
 import 'partner.dart' show showPartner;
 import 'roadmaps.dart';
-import 'browser.dart';
-import 'compose.dart';
+import 'sleep_times.dart';
+import 'devices.dart';
+import 'edit_today.dart' show showEditToday;
 import 'share.dart';
 import 'assistant.dart';
 import 'words.dart';
+import '../shell/frames.dart';
 import '../shell/prefs.dart';
 import '../shell/room.dart';
 import 'ward.dart';
+import 'work_hours.dart';
 
-/// Opens Settings: the index, or straight into [at] when a door names one.
+/// Opens Settings: the five rooms, or straight into [at] when a door names
+/// one.
 ///
-/// **A door opens only its group** (ADR-0139): a reader sent here from a
+/// **A door opens only its room** (ADR-0139): a reader sent here from a
 /// prompt came for one switch, and back returns them to where they were.
 void showSettings(BuildContext context, {SettingsGroup? at}) {
   final SettingsGroup? group = at;
-  if (group != null) {
-    showRoom(
-      context,
-      title: group.title(CoreHost.of(context)),
-      body: (BuildContext c) =>
-          SettingsGroupBody(group: group, view: CoreHost.of(c)),
-    );
-    return;
-  }
   showRoom(
     context,
-    title: 'Settings',
-    body: (BuildContext c) => SettingsIndex(view: CoreHost.of(c)),
+    title: group?.heading ?? 'Settings',
+    body: (BuildContext c) => group == null
+        ? SettingsIndex(view: CoreHost.of(c))
+        : SettingsGroupBody(group: group, view: CoreHost.of(c)),
   );
 }
 
-/// The groups, in order. **Their names are the rows and the rooms' titles**,
-/// so a door that points at a group and the page it lands on cannot disagree.
+/// The five rooms, in order, as the owner-approved redo drawing has them
+/// (q-redo-look, M6 of the simple-first plan). **Their names are the rows
+/// and the rooms' titles**, so a door that points at a room and the page it
+/// lands on cannot disagree.
 enum SettingsGroup {
-  butler('Your assistant'),
-  path('Your path'),
-  rhythm('Your rhythm'),
-  signals('Signals and privacy'),
-  learns('How it learns'),
-  look('Look and voice'),
-  ways('Ways in'),
-  connectors('Connectors'),
-  ai('Your own AI'),
-  data('Your data');
+  days('Your days'),
+  assistant('Assistant'),
+  privacy('Privacy'),
+  connections('Connections'),
+  look('Look and data');
 
   const SettingsGroup(this.heading);
 
-  /// The group's name.
+  /// The room's name.
   final String heading;
 
-  /// The group's tile, the same here and in Ask's *Go to* (ADR-0155): a door
-  /// keeps one colour wherever it is drawn.
-  GlyphSpec get glyph => switch (this) {
-    butler => Glyphs.ask,
-    path => Glyphs.path,
-    rhythm => Glyphs.clock,
-    signals => Glyphs.shield,
-    learns => Glyphs.bars,
-    look => Glyphs.drop,
-    ways => Glyphs.inbox,
-    connectors => Glyphs.plug,
-    ai => Glyphs.spark,
-    data => Glyphs.archive,
+  /// Other words a door is found by: the assistant's room answers to the
+  /// name the reader gave it, as it did when the room was called by it.
+  String also(CoreView? view) => switch (this) {
+    days => 'routine sleep work days rhythm path exam',
+    assistant => 'your assistant butler ${view?.ward.name ?? ''}',
+    privacy => 'signals permissions consent',
+    connections => 'connectors ways in devices',
+    look => 'look voice theme data',
   };
 
-  /// The tile's colour.
-  Hue get hue => switch (this) {
-    butler => Hue.violet,
-    path => Hue.green,
-    rhythm => Hue.teal,
-    signals => Hue.green,
-    learns => Hue.cyan,
-    look => Hue.pink,
-    ways => Hue.orange,
-    connectors => Hue.blue,
-    ai => Hue.indigo,
-    data => Hue.graphite,
-  };
-
-  /// The title its room and row carry: the butler's group is called by the
-  /// butler's name, which is the reader's to choose.
-  String title(CoreView view) => this == butler ? view.ward.name : heading;
-
-  /// One line under the row, saying what is inside - or, where it is short,
-  /// how it is set.
+  /// One line under the room's row, true to what is inside it.
   String summary(CoreView view) => switch (this) {
-    butler => switch (view.ward.setting) {
-      null =>
-        'A brief each morning and a look back each evening, when you '
-            'want them',
-      final WardSetting s when !s.speaks => 'Quiet. The brief stays on Today',
-      final WardSetting s => <String>[
-        if (s.morning != null) 'Brief at ${_clock(s.morning!)}',
-        if (s.evening != null) 'look back at ${_clock(s.evening!)}',
-      ].join(' · ').ifEmpty('Speaks only at the times you choose'),
-    },
-    path =>
-      view.today.exams.isEmpty
-          ? 'Choose what you are working towards'
-          : <String>[
-              for (final String id in view.today.exams)
-                view.examNames[id] ?? id,
-            ].join(' · '),
-    rhythm =>
-      view.routine.set
-          ? 'The days you mean to work, and for how long'
-          : 'Not set yet',
-    signals => 'Sleep, screen time, and what you copy',
-    learns => 'What it notices, and what it fits to you',
-    look => 'Theme, the sky, how it speaks, what Today shows',
-    ways => 'Words to listen for, the tiles, the assistant',
-    connectors => 'Your browser, AI apps, and people',
-    ai => 'Your own AI key',
-    data => 'Backup, and what has arrived',
+    days => 'Sleep, work hours, Study mode, your rules and your exam',
+    assistant => '${view.ward.name}: the brief, how it speaks, your own AI',
+    privacy => 'Every signal, next to its switch',
+    connections => 'Ways in, devices, the widget, people',
+    look => 'Theme, rows, vibration, backup',
   };
-}
-
-String _clock(int minute) =>
-    '${minute ~/ 60}:${(minute % 60).toString().padLeft(2, '0')}';
-
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
 }
 
 /// What the search looks through: every control's name and the words a
-/// reader might type for it, and the group it lives in.
+/// reader might type for it, and the room it lives in.
 ///
 /// **Words about the app, not about the reader** (ADR-0139): this is a
 /// surface's own vocabulary for its own switches, so it lives here, and it
 /// never reaches anything the reader kept - the Desk's search does that.
-const List<(String, SettingsGroup, String)> settingsIndex =
-    <(String, SettingsGroup, String)>[
-      ('Name', SettingsGroup.butler, 'assistant saekhi rename call own'),
-      ('Morning brief', SettingsGroup.butler, 'notification wake morning'),
-      ('Evening look-back', SettingsGroup.butler, 'night evening mood'),
-      ('Speaks first', SettingsGroup.butler, 'quiet nudges notifications'),
-      ('Roadmaps', SettingsGroup.path, 'exam path gmat gre cat upsc'),
-      ('Exam day', SettingsGroup.path, 'date exam when'),
-      (
-        'What fills your days',
-        SettingsGroup.rhythm,
-        'studying working job both student work',
-      ),
-      ('Days you mean to work', SettingsGroup.rhythm, 'routine week days'),
-      ('How long you can give it', SettingsGroup.rhythm, 'minutes length'),
-      ('Study mode', SettingsGroup.rhythm, 'focus quiet do not disturb dnd'),
-      ('Sleep', SettingsGroup.signals, 'health connect nights rest'),
-      ('Screen time', SettingsGroup.signals, 'usage phone digital wellbeing'),
-      (
-        'Stop the scroll',
-        SettingsGroup.signals,
-        'doomscroll reels instagram youtube break',
-      ),
-      ('What you copy', SettingsGroup.signals, 'clipboard catching'),
-      ('Adapting to you', SettingsGroup.learns, 'observing fit curve model'),
-      ('Theme', SettingsGroup.look, 'dark light dusk night colour'),
-      ('The sky', SettingsGroup.look, 'stars constellation stream'),
-      ('How it speaks', SettingsGroup.look, 'tone plain warm roast voice'),
-      ('What Today shows', SettingsGroup.look, 'bands compose today'),
-      ('Words to listen for', SettingsGroup.ways, 'keywords transcript'),
-      ('Quick Settings tile', SettingsGroup.ways, 'tile capture keep screen'),
-      ('Phone assistant', SettingsGroup.ways, 'long press power assistant'),
-      ('Your browser', SettingsGroup.connectors, 'extension pair chrome'),
-      ('AI apps', SettingsGroup.connectors, 'connect claude mcp'),
-      ('Share your map', SettingsGroup.connectors, 'picture card share'),
-      ('Studying with you', SettingsGroup.connectors, 'friends partner group'),
-      ('Your own AI', SettingsGroup.ai, 'key claude openai gemini model'),
-      (
-        'Understand more ways of saying things',
-        SettingsGroup.ai,
-        'model download hinglish understand offline gemma',
-      ),
-      (
-        'Word answers from your notes',
-        SettingsGroup.ai,
-        'ask question answer ai notes',
-      ),
-      (
-        'Backup',
-        SettingsGroup.data,
-        'export save file restore import pocket raindrop instapaper bookmarks',
-      ),
-      ('Everything that has arrived', SettingsGroup.data, 'features ladder'),
-      (
-        'Speed on this phone',
-        SettingsGroup.data,
-        'fast slow lag performance milliseconds meter',
-      ),
-    ];
+/// **Every consent has a line** (AGENTS.md rule 4): `settings_room_test`
+/// reads the core's consent ops and fails when one has no row here.
+const List<(String, SettingsGroup, String)>
+settingsIndex = <(String, SettingsGroup, String)>[
+  ('Sleep times', SettingsGroup.days, 'bed bedtime wake up night hours'),
+  (
+    'What fills your days',
+    SettingsGroup.days,
+    'studying working job both student work',
+  ),
+  ('Work hours', SettingsGroup.days, 'office job shift nine six meetings'),
+  ('Days you mean to work', SettingsGroup.days, 'routine week days'),
+  ('How long you can give it', SettingsGroup.days, 'minutes length'),
+  ('Study mode', SettingsGroup.days, 'focus quiet do not disturb dnd'),
+  (
+    'Your rules',
+    SettingsGroup.days,
+    'rules never always keep free plans follow',
+  ),
+  ('Roadmaps', SettingsGroup.days, 'exam path gmat gre cat upsc'),
+  ('Exam day', SettingsGroup.days, 'date exam when sitting'),
+  ('Name', SettingsGroup.assistant, 'assistant saekhi rename call own'),
+  ('Speaks first', SettingsGroup.assistant, 'quiet nudges notifications'),
+  ('Morning brief', SettingsGroup.assistant, 'notification wake morning'),
+  ('Evening look-back', SettingsGroup.assistant, 'night evening mood'),
+  ('Look back at your week', SettingsGroup.assistant, 'weekly review'),
+  ('How it speaks', SettingsGroup.assistant, 'tone plain warm roast voice'),
+  (
+    'Adapt to how I study',
+    SettingsGroup.assistant,
+    'adapting fit forgetting curve model',
+  ),
+  ('Your own AI', SettingsGroup.assistant, 'key claude openai gemini'),
+  (
+    'Understand more ways of saying things',
+    SettingsGroup.assistant,
+    'model download hinglish understand offline gemma',
+  ),
+  (
+    'Word answers from your notes',
+    SettingsGroup.assistant,
+    'ask question answer ai notes',
+  ),
+  ('Sleep', SettingsGroup.privacy, 'health connect nights rest'),
+  (
+    'No watch? Let the phone tell',
+    SettingsGroup.privacy,
+    'sleep sensing movement light',
+  ),
+  ('Steps', SettingsGroup.privacy, 'walk walking health connect'),
+  (
+    'Workouts from your watch',
+    SettingsGroup.privacy,
+    'gym fitness samsung garmin health connect',
+  ),
+  ('Screen time', SettingsGroup.privacy, 'usage phone digital wellbeing'),
+  ('Which apps', SettingsGroup.privacy, 'apps usage screen time'),
+  (
+    'Stop the scroll',
+    SettingsGroup.privacy,
+    'doomscroll reels instagram youtube break',
+  ),
+  (
+    'Plan around your calendar',
+    SettingsGroup.privacy,
+    'calendar events meetings outlook google',
+  ),
+  (
+    'Show meeting names',
+    SettingsGroup.privacy,
+    'meeting titles names calendar events',
+  ),
+  ('What you copy', SettingsGroup.privacy, 'clipboard catching paste'),
+  (
+    'Your screenshots folder',
+    SettingsGroup.privacy,
+    'screenshots folder pictures link',
+  ),
+  (
+    'Messages while you\'re busy',
+    SettingsGroup.privacy,
+    'whatsapp notifications telegram busy',
+  ),
+  (
+    'Tell them you\'re busy',
+    SettingsGroup.privacy,
+    'busy replies auto reply whatsapp',
+  ),
+  ('Send texts for me', SettingsGroup.privacy, 'sms text message send'),
+  ('Notice how I study', SettingsGroup.privacy, 'observing noticing'),
+  ('Keep from any app', SettingsGroup.connections, 'select menu text share'),
+  (
+    'Images, up to ten at a time',
+    SettingsGroup.connections,
+    'photos pictures share several',
+  ),
+  ('Words to listen for', SettingsGroup.connections, 'keywords transcript'),
+  (
+    'Quick Settings tile',
+    SettingsGroup.connections,
+    'tile capture keep screen',
+  ),
+  (
+    'Phone assistant',
+    SettingsGroup.connections,
+    'long press power assistant gemini',
+  ),
+  (
+    'Today on your home screen',
+    SettingsGroup.connections,
+    'widget home screen',
+  ),
+  (
+    'Your devices',
+    SettingsGroup.connections,
+    'browser extension pair chrome phone tablet laptop sync',
+  ),
+  ('AI apps', SettingsGroup.connections, 'connect claude chatgpt mcp'),
+  ('Share your map', SettingsGroup.connections, 'picture card share'),
+  (
+    'Studying with you',
+    SettingsGroup.connections,
+    'friends partner group party',
+  ),
+  ('Theme', SettingsGroup.look, 'dark light night colour automatic'),
+  ('Row colour', SettingsGroup.look, 'calm pastel fill rows day colour'),
+  ('Row spacing', SettingsGroup.look, 'roomy compact dense tight rows spacing'),
+  ('The sky', SettingsGroup.look, 'stars constellation stream'),
+  ('Vibration', SettingsGroup.look, 'haptics vibrate buzz touch feel'),
+  (
+    'Edit Today',
+    SettingsGroup.look,
+    'today sections setup student work learner customise order',
+  ),
+  (
+    'Backup',
+    SettingsGroup.look,
+    'export save file restore import pocket raindrop instapaper bookmarks',
+  ),
+  ('Everything that has arrived', SettingsGroup.look, 'features ladder'),
+  (
+    'Speed on this phone',
+    SettingsGroup.look,
+    'fast slow lag performance milliseconds meter',
+  ),
+  (
+    'Ring a test reminder',
+    SettingsGroup.look,
+    'reminders alarm notification test ring battery',
+  ),
+];
 
 /// The rows a search for [query] finds, in index order. Every word typed must
 /// be in the name or its words, so *dark theme* finds Theme.
@@ -275,7 +304,7 @@ List<(String, SettingsGroup, String)> settingsFound(String query) {
   ];
 }
 
-/// Settings' first page: a search, then every group with what is inside.
+/// Settings' first page: a search, then the five rooms with what is inside.
 class SettingsIndex extends StatefulWidget {
   const SettingsIndex({super.key, required this.view});
 
@@ -296,11 +325,12 @@ class _SettingsIndexState extends State<SettingsIndex> {
     super.dispose();
   }
 
-  void _open(SettingsGroup group) => showSettings(context, at: group);
+  void _open(BuildContext row, SettingsGroup group) =>
+      showSettings(row, at: group);
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CoreView view = widget.view;
     final List<(String, SettingsGroup, String)> found = settingsFound(
       _query.text,
@@ -312,52 +342,139 @@ class _SettingsIndexState extends State<SettingsIndex> {
       children: <Widget>[
         Text(
           'How the app is set up for you. What you kept is on You.',
-          style: Typo.body.copyWith(color: p.inkSoft),
+          style: PaperType.body.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 16),
-        Writing(
+        const SizedBox(height: PaperSpace.s4),
+        PaperField(
           controller: _query,
           hint: 'Search settings',
           action: TextInputAction.search,
           capitalization: TextCapitalization.none,
+          clear: true,
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: PaperSpace.s3),
         if (searching && found.isEmpty)
-          Text(
-            'Nothing in Settings is called that.',
-            style: Typo.body.copyWith(color: p.inkSoft),
+          Padding(
+            padding: const EdgeInsets.only(top: PaperSpace.s3),
+            child: Text(
+              'Nothing in Settings is called that.',
+              style: PaperType.body.copyWith(color: p.inkSoft),
+            ),
           ),
-        Ledger(
-          children: <Widget>[
-            if (searching)
-              for (final (String name, SettingsGroup group, String _) in found)
-                AppRow(
-                  flat: true,
-                  leading: HueTile(hue: group.hue, glyph: group.glyph),
-                  title: name,
-                  subtitle: group.title(view),
-                  onTap: () => _open(group),
-                )
-            else
+        if (searching)
+          for (final (String name, SettingsGroup group, String _) in found)
+            PaperRow(
+              title: name,
+              titleLines: 2,
+              sub: group.heading,
+              chevron: true,
+              onTap: (BuildContext row) => _open(row, group),
+            )
+        else ...<Widget>[
+          const SizedBox(height: PaperSpace.s2),
+          // **The five rooms as tiles** (ADR-0206): each with the one
+          // figure a reader comes to check - when they sleep, how many
+          // signals are on, how the app looks - and a tap into the room.
+          PaperTiles(
+            tiles: <Widget>[
               for (final SettingsGroup group in SettingsGroup.values)
-                AppRow(
-                  flat: true,
-                  leading: HueTile(hue: group.hue, glyph: group.glyph),
-                  title: group.title(view),
-                  subtitle: group.summary(view),
-                  subtitleLines: 2,
-                  onTap: () => _open(group),
-                ),
-          ],
-        ),
+                _RoomTile(group: group, view: view, onOpen: _open),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
-/// One group's controls, as its room draws them. **Every control keeps its
-/// caption and its note**, unchanged from the sheet it moved out of.
+/// One room on Settings' first page, as a tile (ADR-0206).
+class _RoomTile extends StatelessWidget {
+  const _RoomTile({
+    required this.group,
+    required this.view,
+    required this.onOpen,
+  });
+
+  final SettingsGroup group;
+  final CoreView view;
+  final void Function(BuildContext tile, SettingsGroup group) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final Settings? look = SettingsHost.maybeOf(context);
+    final int on = view.signals.values.where((bool v) => v).length;
+    final (
+      String figure,
+      bool words,
+      String line,
+      Color kind,
+    ) = switch (group) {
+      SettingsGroup.days => (
+        sleepClock(view.start.bed),
+        false,
+        'to bed, up at ${sleepClock(view.start.wake)}',
+        p.fillClass,
+      ),
+      SettingsGroup.assistant => (
+        view.ward.name,
+        true,
+        'The brief, how it speaks, your own AI',
+        p.fillStudy,
+      ),
+      SettingsGroup.privacy => (
+        on == 0 ? 'All off' : '$on on',
+        on == 0,
+        'Every signal, next to its switch',
+        p.fillDeadline,
+      ),
+      SettingsGroup.connections => (
+        'Devices and apps',
+        true,
+        'The widget, people, ways in',
+        p.fillExercise,
+      ),
+      SettingsGroup.look => (
+        look?.theme.label ?? 'Automatic',
+        true,
+        look == null
+            ? 'Theme, rows, backup'
+            : '${look.rows.label} rows · ${look.surfaces.label} tiles',
+        p.fillPersonal,
+      ),
+    };
+    return PaperTile(
+      name: group.heading,
+      figure: figure,
+      words: words,
+      line: line,
+      kind: kind,
+      onTap: (BuildContext tile) => onOpen(tile, group),
+    );
+  }
+}
+
+/// A room's own heading over a run of its controls, with the room between
+/// it and what came before.
+class _Part extends StatelessWidget {
+  const _Part(this.title, {this.first = false});
+
+  final String title;
+
+  /// The first heading in a room sits under the room's title, not under
+  /// another run of controls.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(top: first ? PaperSpace.s3 : PaperSpace.s6),
+    child: PaperLabel(title, gutter: 0),
+  );
+}
+
+/// One room's controls. **Every control keeps its caption and its note**,
+/// unchanged from the group it moved out of.
 class SettingsGroupBody extends StatelessWidget {
   const SettingsGroupBody({super.key, required this.group, required this.view});
 
@@ -369,39 +486,97 @@ class SettingsGroupBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: switch (group) {
-        // **Ward** (ADR-0138): its name, whether it speaks first, and when.
-        SettingsGroup.butler => <Widget>[WardSettings(view: view)],
-        // **Your path** (the owner, 19 Oct 2026: roadmaps *"Into
-        // Settings"*). The exam date sits with the roadmaps because choosing
-        // GMAT and saying when you sit it are one decision.
-        SettingsGroup.path => <Widget>[
-          _Roadmaps(view: view),
-          const SizedBox(height: 16),
-          _ExamDay(view: view),
-        ],
-        // Everything the reader has told the app about their own life: a
-        // thing they state, which the app then has to be honest about.
-        SettingsGroup.rhythm => <Widget>[
+        // **Your days**: everything the reader has told the app about their
+        // own life - a thing they state, which the app then has to be honest
+        // about.
+        SettingsGroup.days => <Widget>[
+          // When the reader sleeps (ADR-0156): asked on day one, and the
+          // ready card promises it can be changed here.
+          SleepTimesRow(start: view.start),
+          // **When the reader works** (ADR-0192): the core's line for the
+          // week, and the sheet that writes it whole.
+          WorkHoursRow(hours: view.life.workHours),
+          // A quiet phone for a planned block (ADR-0128).
+          StudyModeRow(allowed: view.day.focus),
+          const SizedBox(height: PaperSpace.s5),
           // Day one's first answer (ADR-0185), changeable here as day one
           // promises.
           DaysRow(days: view.start.days),
-          const SizedBox(height: 16),
+          const _Part('When you mean to work'),
+          const SizedBox(height: PaperSpace.s4),
           _Routine(routine: view.routine),
           // The promise, joined to the record - ADR-0035. Directly under the
           // control it measures, because a mirror somewhere else on the
           // screen is a scoreboard.
           _Kept(kept: view.kept, routine: view.routine),
-          // A quiet phone for a planned block (ADR-0128).
-          const SizedBox(height: 16),
-          StudyModeRow(allowed: view.day.focus),
           // **The reader's own rules** (ADR-0183): said once in Ask, kept
           // here to read and take away.
-          const SizedBox(height: 16),
+          const SizedBox(height: PaperSpace.s6),
           _Rules(opCount: view.opCount),
+          // **What the reader is working towards** (the owner, 19 Oct 2026:
+          // roadmaps *"Into Settings"*). The exam date sits with the
+          // roadmaps because choosing GMAT and saying when you sit it are one
+          // decision.
+          const _Part('What you are working towards'),
+          _Roadmaps(view: view),
+          _ExamDay(view: view),
         ],
-        // **Every signal the app may read, beside its switch** (rule 4): the
-        // night, the screen, and what the reader copies.
-        SettingsGroup.signals => <Widget>[
+        // **Assistant** (ADR-0138): its name, whether it speaks first and
+        // when, how it words things, how it fits the plan to the reader,
+        // and the AI it may ask.
+        SettingsGroup.assistant => <Widget>[
+          WardSettings(view: view),
+          const _Part('How it speaks'),
+          const SizedBox(height: PaperSpace.s4),
+          _Field(
+            label: 'Tone',
+            note: 'Only ever changes the wording, never what gets said.',
+            child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
+          ),
+          const _Part('How it plans for you'),
+          const SizedBox(height: PaperSpace.s4),
+          _Adapting(
+            on: view.usage.adapting,
+            fit: view.fit,
+            weightFit: view.weightFit,
+          ),
+          // Until there is a model of our own, it asks the reader's.
+          const _Part('Your own AI'),
+          const SizedBox(height: PaperSpace.s4),
+          // The phone's own model first (ADR-0180): it is this app's, and it
+          // asks nobody.
+          const _SmallModel(),
+          const _Assistant(),
+          const SizedBox(height: PaperSpace.s5),
+          // **Its own switch** (ADR-0143): lending the passages a question
+          // cites to the reader's own AI is a separate disclosure from asking
+          // it to explain a concept.
+          _Field(
+            label: 'Word answers from your notes',
+            note:
+                'When you ask a question on your Desk, your AI may word the '
+                'answer from only the passages it cites - sent to the '
+                'provider you chose, on your tap, and nowhere else.',
+            child: PaperChoice<bool>(
+              options: PaperChoice.onOff,
+              chosen: view.lendToAsk,
+              switches: true,
+              onChoose: (bool v) => CoreHost.maybeActOn(
+                context,
+              )?.act((Brain brain) => brain.allowAsking(v, DateTime.now())),
+            ),
+          ),
+        ],
+        // **Every signal the app may read, beside its switch** (rule 4).
+        // Each was off until the reader said yes; the sentence at the top
+        // says so, and is true of everything under it.
+        SettingsGroup.privacy => <Widget>[
+          Text(
+            'Each of these was off until you turned it on. Turn one off and '
+            'it stops at once.',
+            style: PaperType.body.copyWith(color: Paper.of(context).inkSoft),
+          ),
+          const _Part('Sleep and your body'),
           _Signal(
             signal: 'sleep',
             label: 'Sleep',
@@ -430,18 +605,6 @@ class SettingsGroupBody extends StatelessWidget {
               ),
             _Sleep(opCount: view.opCount),
           ],
-          _ScreenTime(watching: view.watching),
-          if (view.watching)
-            _Signal(
-              signal: 'apps',
-              label: 'Which apps',
-              on: view.signals['apps'] ?? false,
-              note:
-                  'When a long day on screens leads your plan, it can say '
-                  'which app took most of it. The top few are read on this '
-                  'phone each time and never kept.',
-            ),
-          _ScrollRow(watch: view.scrollWatch),
           _Signal(
             signal: 'steps',
             label: 'Steps',
@@ -462,159 +625,172 @@ class SettingsGroupBody extends StatelessWidget {
                 'plan: a gym session for the gym, never a walk to class. Read '
                 'from Health Connect and never kept.',
           ),
+          const _Part('Your screen'),
+          _ScreenTime(watching: view.watching),
+          if (view.watching)
+            _Signal(
+              signal: 'apps',
+              label: 'Which apps',
+              on: view.signals['apps'] ?? false,
+              note:
+                  'When a long day on screens leads your plan, it can say '
+                  'which app took most of it. The top few are read on this '
+                  'phone each time and never kept.',
+            ),
+          _ScrollRow(watch: view.scrollWatch),
+          const _Part('Your calendar'),
           _Signal(
             signal: 'calendar',
             label: 'Plan around your calendar',
             on: view.signals['calendar'] ?? false,
+            // The Outlook line: Microsoft 365 meetings reach the phone's
+            // calendar, which this switch reads, only once Outlook's own
+            // *Sync calendars* is on (8 Dec research, how-the-rest §2).
             note:
-                'Your day and your gym sessions go around the events in your '
-                'phone’s calendar. Only when each event starts and ends is '
-                'read - never its name, place or who is there - and nothing '
-                'is kept.',
+                'When each event starts and ends, so nothing is planned on '
+                'top of it. Never its place or who is there, and nothing is '
+                'kept. Use Outlook for work? Turn on Sync calendars in '
+                'Outlook’s settings, and your meetings show here.',
           ),
-          const SizedBox(height: 16),
+          // **Meeting names, their own yes under the calendar's**
+          // (ADR-0192): off until turned on, and gone with the calendar.
+          if (view.signals['calendar'] ?? false)
+            _Signal(
+              signal: 'meeting_titles',
+              label: 'Show meeting names',
+              on: view.signals['meeting_titles'] ?? false,
+              note:
+                  'Each event’s name on Today, read on this phone and never '
+                  'kept. Never sent to a connected app, a widget or another '
+                  'device.',
+            ),
+          const _Part('What you copy and keep'),
+          const SizedBox(height: PaperSpace.s4),
           const _Catching(),
+          // **The one folder the reader linked** (ADR-0126): a source that
+          // is caught, so its switch sits with the clipboard's.
+          const SizedBox(height: PaperSpace.s3),
+          const FolderRow(),
           // **Messages while you're busy** (ADR-0182): reading before a tap,
           // said out loud, its own switch; replies its own yes on top.
-          if (Platform.isAndroid) _BusyMessages(view: view),
+          if (Platform.isAndroid) ...<Widget>[
+            const _Part('Messages'),
+            _BusyMessages(view: view),
+          ],
+          // **What the app has noticed, beside the switch that stops it**
+          // (ADR-0057).
+          const _Part('How you study'),
+          const SizedBox(height: PaperSpace.s4),
+          _Noticing(usage: view.usage),
         ],
-        // **What the app has noticed, beside the switches that stop it**
-        // (ADR-0057).
-        SettingsGroup.learns => <Widget>[
-          _Learning(
-            usage: view.usage,
-            fit: view.fit,
-            weightFit: view.weightFit,
+        // **Everything outside the app it talks to**: the ways something
+        // made elsewhere gets in, the reader's other devices, the home
+        // screen, their AI apps (ADR-0089), and the people they study with.
+        SettingsGroup.connections => <Widget>[
+          const _Part('Ways in', first: true),
+          // **From any app's selection menu** (ADR-0121): nothing to switch,
+          // so a row that says where it is.
+          const PaperRow(
+            title: 'Keep from any app',
+            sub:
+                'Select words anywhere, then choose Keep in Saekhi from the '
+                'menu',
+            subLines: 2,
           ),
+          // **Several at once, or from your photos** (ADR-0142, ADR-0126):
+          // nothing to switch either.
+          const PaperRow(
+            title: 'Images, up to ten at a time',
+            titleLines: 2,
+            sub:
+                'Share them to Saekhi, or tap capture and choose From your '
+                'photos. Each is reviewed; only words are kept',
+            subLines: 2,
+          ),
+          PaperRow(
+            title: 'Words to listen for',
+            sub: view.keywords.isEmpty
+                ? 'The lines that hold them, found in what you keep'
+                : view.keywords.join(', '),
+            chevron: true,
+            onTap: (BuildContext row) => showWords(row),
+          ),
+          const _QuickTile(),
+          const _PhoneAssistant(),
+          const _TodayWidget(),
+          const _Part('Devices and apps'),
+          const _Devices(),
+          if (connectHostUrl.isNotEmpty)
+            _Connectors(connectors: view.connectors),
+          PaperRow(
+            title: 'Share your map',
+            sub: 'Drawn on the phone · nothing uploaded',
+            chevron: true,
+            onTap: (BuildContext row) => showShareCard(row, view),
+          ),
+          _Party(view: view),
         ],
-        // How the app *presents*. Theme and sky style are ways of looking and
-        // live in `settings.json`; tone is said rather than inferred and is an
-        // op, because it belongs in the log beside the sentences it changed.
+        // How the app *presents*, and the reader's data. Theme, rows and
+        // vibration are ways of looking and live in `settings.json`.
         SettingsGroup.look => <Widget>[
+          const SizedBox(height: PaperSpace.s3),
           const _Field(label: 'Theme', child: ThemePicker()),
-          const SizedBox(height: 16),
+          const SizedBox(height: PaperSpace.s5),
+          // **Sharp or Frosted** (ADR-0206): the owner wanted both drawings
+          // as a choice. How the phone draws a tile, so a setting.
           const _Field(
-            label: 'Background',
-            // The pictures say what each is (ADR-0179); the note keeps only
-            // what a picture cannot.
+            label: 'Tiles',
             note:
-                'Moving light drifts slowly, and holds still when your phone '
-                'asks for less motion.',
-            child: BackdropPicker(),
+                'Frosted puts the tiles on soft glass over colour. Sharp is '
+                'plain paper.',
+            child: SurfacesPicker(),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: PaperSpace.s5),
+          // **Calm or Pastel** (ADR-0191): how the phone shows the day, so
+          // a setting and not an op.
+          const _Field(
+            label: 'Row colour',
+            note:
+                'Pastel puts each row of your day on a soft colour by kind, '
+                'with its word beside it.',
+            child: RowColourPicker(),
+          ),
+          const SizedBox(height: PaperSpace.s5),
+          // **Roomy or Compact** (ADR-0195 §5): how tightly Today is
+          // packed, a fact about this screen, so a setting and not an op.
+          const _Field(
+            label: 'Row spacing',
+            note: 'Compact fits more of a long day on the screen.',
+            child: RowSpacingPicker(),
+          ),
+          const SizedBox(height: PaperSpace.s5),
           const _Field(
             label: 'The sky',
             note: 'Stellar stream drifts slowly. Constellation holds still.',
             child: SkyStylePicker(),
           ),
-          const SizedBox(height: 16),
-          _Field(
-            label: 'How it speaks',
-            note: 'Only ever changes the wording, never what gets said.',
-            child: _ToneChoice(tone: view.checkIn?.tone ?? 'plain'),
-          ),
-          const SizedBox(height: 16),
-          // **What Today shows, chosen by the reader** (ADR-0081). Here
-          // rather than on Today itself: a control that reshapes a screen does
-          // not belong on that screen.
-          _Composition(composition: view.composition),
-        ],
-        // **How something made elsewhere gets in here**: the words to listen
-        // for in all of it, the tiles and the assistant.
-        SettingsGroup.ways => <Widget>[
-          Ledger(
-            children: <Widget>[
-              // **From any app's selection menu** (ADR-0121): nothing to
-              // switch, so a row that says where it is.
-              const AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Keep from any app',
-                subtitle:
-                    'Select words anywhere, then choose Keep in Saekhi '
-                    'from the menu',
-                subtitleLines: 2,
-              ),
-              // **The one folder the reader linked** (ADR-0126).
-              const FolderRow(),
-              // **Several at once, or from your photos** (ADR-0142,
-              // ADR-0126): nothing to switch either.
-              const AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Images, up to ten at a time',
-                subtitle:
-                    'Share them to Saekhi, or tap capture and choose From '
-                    'your photos. Each is reviewed; only words are kept',
-                subtitleLines: 2,
-              ),
-              AppRow(
-                flat: true,
-                title: 'Words to listen for',
-                subtitle: view.keywords.isEmpty
-                    ? 'The lines that hold them, found in what you keep'
-                    : view.keywords.join(', '),
-                onTap: () => showWords(context),
-              ),
-            ],
-          ),
-          const _QuickTile(),
-          const _PhoneAssistant(),
-          const _TodayWidget(),
-        ],
-        // **Everything outside the phone it talks to**: the browser, the
-        // reader's AI apps (ADR-0089), and the people they study with.
-        SettingsGroup.connectors => <Widget>[
-          const _Browser(),
-          if (connectHostUrl.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 16),
-            _Connectors(connectors: view.connectors),
-          ],
-          const SizedBox(height: 16),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Share your map',
-                subtitle: 'Drawn on the phone · nothing uploaded',
-                onTap: () => showShareCard(context, view),
-              ),
-            ],
-          ),
-          _Party(view: view),
-        ],
-        // Until there is a model of our own, it asks the reader's.
-        SettingsGroup.ai => <Widget>[
-          // The phone's own model first (ADR-0180): it is this app's, and it
-          // asks nobody.
-          const _SmallModel(),
-          const _Assistant(),
-          // **Its own switch** (ADR-0143): lending the passages a question
-          // cites to the reader's own AI is a separate disclosure from asking
-          // it to explain a concept.
-          _Field(
-            label: 'Word answers from your notes',
+          const SizedBox(height: PaperSpace.s5),
+          // **Six moments, or none** (ADR-0197): a preference of this phone,
+          // in `settings.json`, like the theme.
+          const _Field(
+            label: 'Vibration',
             note:
-                'When you ask a question on your Desk, your AI may word the '
-                'answer from only the passages it cites - sent to the '
-                'provider you chose, on your tap, and nowhere else.',
-            child: Segmented<bool>(
-              options: const <bool>[true, false],
-              selected: view.lendToAsk,
-              label: (bool v) => v ? 'On' : 'Off',
-              onChanged: (bool v) => CoreHost.maybeActOn(
-                context,
-              )?.act((Brain brain) => brain.allowAsking(v, DateTime.now())),
-            ),
+                'A light touch when you tick, keep, switch or finish. Your '
+                "phone's own touch setting still wins.",
+            child: VibrationPicker(),
           ),
-        ],
-        SettingsGroup.data => <Widget>[
+          const SizedBox(height: PaperSpace.s5),
+          // **What Today shows, chosen by the reader** (ADR-0195). On Today
+          // too, at its foot; here because Settings is where people look.
+          _Composition(composition: view.composition),
+          const _Part('Your data'),
           _Backup(opCount: view.opCount),
-          const SizedBox(height: 30),
+          const SizedBox(height: PaperSpace.s6),
           _Arrived(ladder: view.ladder),
-          const SizedBox(height: 30),
+          const SizedBox(height: PaperSpace.s6),
           const _Speed(),
+          const SizedBox(height: PaperSpace.s6),
+          const _TestReminder(),
         ],
       },
     );
@@ -647,24 +823,26 @@ class _Party extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             const SizedBox(height: 34),
-            const Heading('Studying with you'),
-            Ledger(
+            const PaperLabel('Studying with you', gutter: 0),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 for (final ({String id, String name}) partner
                     in view.party.partners)
-                  AppRow(
-                    flat: true,
+                  PaperRow(
                     title: partner.name,
-                    subtitle: _subline(party.person(partner.id), now),
-                    onTap: () => showPartner(context, partner.id, partner.name),
+                    sub: _subline(party.person(partner.id), now),
+                    onTap: (BuildContext row) =>
+                        showPartner(row, partner.id, partner.name),
+                    chevron: true,
                   ),
-                AppRow(
-                  flat: true,
+                PaperRow(
                   title: 'Study with someone',
-                  subtitle: party.signedIn
+                  sub: party.signedIn
                       ? 'Show your code, or enter theirs'
                       : 'Sign in with your email, then share a code',
-                  onTap: () => showParty(context),
+                  onTap: (BuildContext row) => showParty(row),
+                  chevron: true,
                 ),
               ],
             ),
@@ -724,7 +902,7 @@ class _QuickTileState extends State<_QuickTile> {
   @override
   Widget build(BuildContext context) {
     if (_offerable != true) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
 
     Future<void> offer(TileKind tile) async {
       final bool yes = await offerTile(tile);
@@ -736,49 +914,37 @@ class _QuickTileState extends State<_QuickTile> {
       if (_added.contains(TileKind.keep)) 'Keep the screen',
     ];
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (added.length < 2)
-            Ledger(
-              children: <Widget>[
-                if (!_added.contains(TileKind.capture))
-                  AppRow(
-                    flat: true,
-                    chevron: false,
-                    title: 'Capture from anywhere',
-                    subtitle:
-                        'Put it in Quick Settings · one swipe, even from the '
-                        'lock screen',
-                    subtitleLines: 2,
-                    onTap: () => offer(TileKind.capture),
-                  ),
-                if (!_added.contains(TileKind.keep))
-                  AppRow(
-                    flat: true,
-                    chevron: false,
-                    title: 'Keep the screen',
-                    subtitle:
-                        'Put it in Quick Settings · what is on screen in any '
-                        'app, kept after Android asks',
-                    subtitleLines: 2,
-                    onTap: () => offer(TileKind.keep),
-                  ),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (!_added.contains(TileKind.capture))
+          PaperRow(
+            title: 'Capture from anywhere',
+            sub:
+                'Put it in Quick Settings · one swipe, even from the '
+                'lock screen',
+            subLines: 2,
+            onTap: (_) => offer(TileKind.capture),
+          ),
+        if (!_added.contains(TileKind.keep))
+          PaperRow(
+            title: 'Keep the screen',
+            sub:
+                'Put it in Quick Settings · what is on screen in any '
+                'app, kept after Android asks',
+            subLines: 2,
+            onTap: (_) => offer(TileKind.keep),
+          ),
+        if (added.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: PaperSpace.s3),
+            child: Text(
+              '${added.join(' and ')} ${added.length == 1 ? 'is' : 'are'} '
+              'in your Quick Settings.',
+              style: PaperType.small.copyWith(color: p.inkSoft),
             ),
-          if (added.isNotEmpty)
-            Padding(
-              padding: EdgeInsets.only(top: added.length < 2 ? 8 : 0),
-              child: Text(
-                '${added.join(' and ')} ${added.length == 1 ? 'is' : 'are'} '
-                'in your Quick Settings.',
-                style: Typo.caption.copyWith(color: p.inkFaint),
-              ),
-            ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -832,53 +998,92 @@ class _PhoneAssistantState extends State<_PhoneAssistant>
   Widget build(BuildContext context) {
     final bool? held = _held;
     if (held == null) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 14),
-      child: held
-          ? Text(
+    return held
+        ? Padding(
+            padding: const EdgeInsets.symmetric(vertical: PaperSpace.s3),
+            child: Text(
               'Saekhi is your assistant. Hold the power button over any app '
               'and it reads what is on screen for you to keep. Change it back '
               'in Settings, Default apps.',
-              style: Typo.caption.copyWith(color: p.inkFaint),
-            )
-          : Ledger(
-              children: <Widget>[
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: 'Make Saekhi your assistant',
-                  subtitle:
-                      'Hold the power button over any app · it reads what is '
-                      'on screen, instead of Gemini',
-                  subtitleLines: 2,
-                  onTap: () => unawaited(chooseAssistant()),
-                ),
-              ],
+              style: PaperType.small.copyWith(color: p.inkSoft),
             ),
+          )
+        : PaperRow(
+            title: 'Make Saekhi your assistant',
+            sub:
+                'Hold the power button over any app · it reads what is '
+                'on screen, instead of Gemini',
+            subLines: 2,
+            onTap: (_) => unawaited(chooseAssistant()),
+          );
+  }
+}
+
+/// The switch over what the app may notice about how the reader studies,
+/// and what it has concluded (ADR-0057): a consent, off until the reader
+/// said yes, and switching it off makes the core forget what it had
+/// concluded.
+///
+/// The receipt is the core's sentences, drawn as they arrive. Absent for
+/// somebody who said no; one plain line for somebody who said yes and for
+/// whom nothing has its evidence yet.
+class _Noticing extends StatelessWidget {
+  const _Noticing({required this.usage});
+
+  final UsageView usage;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _Field(
+          label: 'Notice how I study',
+          note:
+              'The pause before you check an answer, where you stop, what you '
+              'open. Kept on this phone.',
+          child: PaperChoice<bool>(
+            options: PaperChoice.onOff,
+            chosen: usage.observing,
+            switches: true,
+            onChoose: (bool on) => CoreHost.actOn(
+              context,
+            ).act((brain) => brain.allowObserving(on, DateTime.now())),
+          ),
+        ),
+        if (usage.observing) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
+          if (usage.noticed.isEmpty)
+            Text(
+              'Nothing concluded yet.',
+              style: PaperType.body.copyWith(color: p.inkSoft),
+            )
+          else
+            for (final String line in usage.noticed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: PaperSpace.s2),
+                child: Text(line, style: PaperType.body.copyWith(color: p.ink)),
+              ),
+        ],
+      ],
     );
   }
 }
 
-/// The two switches over how the app learns, and what it has concluded.
-///
-/// - **Noticing** is a consent (ADR-0057): off until the reader said yes, and
-///   switching it off makes the core forget what it had concluded.
-/// - **Adapting** is a preference (ADR-0056): on until switched off, and off
-///   returns the plain plan — the one anybody starting today would get.
-///
-/// The receipt is the core's sentences, drawn as they arrive. Absent for
-/// somebody who said no; one plain line for somebody who said yes and for whom
-/// nothing has its evidence yet.
-class _Learning extends StatelessWidget {
-  const _Learning({
-    required this.usage,
+/// Whether the plan is fitted to the reader (ADR-0056): a preference, on
+/// until switched off, and off returns the plain plan - the one anybody
+/// starting today would get. Under it, how far the fit still has to go.
+class _Adapting extends StatelessWidget {
+  const _Adapting({
+    required this.on,
     required this.fit,
     required this.weightFit,
   });
 
-  final UsageView usage;
+  final bool on;
 
   /// How close this reader is to their own forgetting curve (ADR-0017).
   final FitView fit;
@@ -889,38 +1094,24 @@ class _Learning extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+      children: <Widget>[
         _Field(
-          label: 'Notice how I study',
+          label: 'Adapt to how I study',
           note:
-              'The pause before you check an answer, where you stop, what you '
-              'open. Kept on this phone.',
-          child: Segmented<bool>(
-            options: const <bool>[true, false],
-            selected: usage.observing,
-            label: (bool on) => on ? 'On' : 'Off',
-            onChanged: (bool on) => CoreHost.actOn(
+              'Off gives the plain plan — the same one anybody starting today '
+              'would get.',
+          child: PaperChoice<bool>(
+            options: PaperChoice.onOff,
+            chosen: on,
+            switches: true,
+            onChoose: (bool on) => CoreHost.actOn(
               context,
-            ).act((brain) => brain.allowObserving(on, DateTime.now())),
+            ).act((brain) => brain.allowAdapting(on, DateTime.now())),
           ),
         ),
-        if (usage.observing) ...[
-          const SizedBox(height: 12),
-          if (usage.noticed.isEmpty)
-            Text(
-              'Nothing concluded yet.',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            )
-          else
-            for (final String line in usage.noticed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(line, style: Typo.sub.copyWith(color: p.ink)),
-              ),
-        ],
         // **Why nothing has been personalised yet, as a number.**
         //
         // The forgetting curve is fitted to this reader's own reviews once
@@ -930,13 +1121,13 @@ class _Learning extends StatelessWidget {
         // drawn as a bar, nothing counts up on screen, and **the line
         // disappears the moment it is reached** rather than turning into a
         // badge for having got there.
-        if (usage.adapting && fit.more > 0) ...<Widget>[
-          const SizedBox(height: 12),
+        if (on && fit.more > 0) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
           Text(
             'Your own forgetting curve is fitted after '
             '${fit.more} more ${fit.more == 1 ? "review" : "reviews"}. '
             'Until then the plan uses the one that fits people in general.',
-            style: Typo.sub.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
         ],
         // **And the second, larger fit — but only once the first is done.**
@@ -945,44 +1136,18 @@ class _Learning extends StatelessWidget {
         // is exactly the shape this product refuses. The whole model is fitted
         // long after the curve is, so saying so before the curve exists would
         // be describing something months away to somebody in their first week.
-        if (usage.adapting && fit.more == 0 && !weightFit.ready) ...<Widget>[
-          const SizedBox(height: 12),
+        if (on && fit.more == 0 && !weightFit.ready) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
           Text(
             _wholeModelWait(weightFit),
-            style: Typo.sub.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
         ],
-        const SizedBox(height: 16),
-        _Field(
-          label: 'Adapt to how I study',
-          note:
-              'Off gives the plain plan — the same one anybody starting today '
-              'would get.',
-          child: Segmented<bool>(
-            options: const <bool>[true, false],
-            selected: usage.adapting,
-            label: (bool on) => on ? 'On' : 'Off',
-            onChanged: (bool on) => CoreHost.actOn(
-              context,
-            ).act((brain) => brain.allowAdapting(on, DateTime.now())),
-          ),
-        ),
       ],
     );
   }
 }
 
-/// One labelled control.
-///
-/// **A segmented picker with no caption is a puzzle**, and this screen had six
-/// of them stacked in two groups. *Automatic / Light / Dark* is guessable;
-/// *Constellation / Stellar stream* is not, and nothing else on the screen said
-/// what it applied to.
-///
-/// [note] is for the ones where naming the control is not enough — where a
-/// reader would still have to pick one and watch what happened. It says what
-/// the choice *does*, in one line, and it is absent where the label already
-/// answers that.
 /// What fills the reader's days (ADR-0185): day one's first answer, the
 /// whole answer written again on a tap. Nothing selected for a reader from
 /// before the question, until they pick.
@@ -1021,6 +1186,35 @@ class DaysRow extends StatelessWidget {
   );
 }
 
+/// When the reader works (ADR-0192): the core's line for the week - *Mon to
+/// Fri, 9 to 6*, *No fixed hours* - and a tap to the sheet that changes it.
+/// Never asked is said as that, not drawn as an empty row.
+class WorkHoursRow extends StatelessWidget {
+  const WorkHoursRow({super.key, required this.hours});
+
+  /// The core's record, or null when the reader was never asked.
+  final WorkHours? hours;
+
+  @override
+  Widget build(BuildContext context) => PaperRow(
+    title: 'Work hours',
+    sub: hours?.said ?? 'Not set',
+    onTap: (BuildContext row) => showWorkHours(row, hours),
+    chevron: true,
+  );
+}
+
+/// One labelled control.
+///
+/// **A segmented picker with no caption is a puzzle**, and this screen had six
+/// of them stacked in two groups. *Automatic / Light / Dark* is guessable;
+/// *Constellation / Stellar stream* is not, and nothing else on the screen said
+/// what it applied to.
+///
+/// [note] is for the ones where naming the control is not enough — where a
+/// reader would still have to pick one and watch what happened. It says what
+/// the choice *does*, in one line, and it is absent where the label already
+/// answers that.
 class _Field extends StatelessWidget {
   const _Field({required this.label, required this.child, this.note});
 
@@ -1034,23 +1228,26 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
+    final Paper p = Paper.of(context);
     final String? note = this.note;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 7 * k),
-          child: Text(label, style: Typo.section.copyWith(color: p.inkSoft)),
-        ),
-        child,
-        if (note != null)
-          Padding(
-            padding: EdgeInsets.only(left: 4, top: 7 * k),
-            child: Text(note, style: Typo.caption.copyWith(color: p.inkFaint)),
-          ),
-      ],
+    return Semantics(
+      container: true,
+      label: label,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          FieldLabel(label),
+          child,
+          if (note != null)
+            Padding(
+              padding: const EdgeInsets.only(top: PaperSpace.s2),
+              child: Text(
+                note,
+                style: PaperType.small.copyWith(color: p.inkSoft),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -1127,7 +1324,7 @@ class _Routine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Set<String> chosen = routine.days.toSet();
 
     return Column(
@@ -1140,7 +1337,7 @@ class _Routine extends StatelessWidget {
               for (int i = 0; i < _week.length; i++) ...[
                 if (i > 0) const SizedBox(width: 6),
                 Expanded(
-                  child: _DayChip(
+                  child: DayChip(
                     letter: _week[i].$2,
                     wire: _week[i].$1,
                     on: chosen.contains(_week[i].$1),
@@ -1164,13 +1361,16 @@ class _Routine extends StatelessWidget {
         const SizedBox(height: 16),
         _Field(
           label: 'When, roughly',
-          child: Segmented<int>(
-            options: [for (final (int h, _) in _times) h],
-            selected: routine.hour,
-            label: (int h) => _times
-                .firstWhere((t) => t.$1 == h, orElse: () => (h, '$h:00'))
-                .$2,
-            onChanged: (int h) => _write(context, hour: h),
+          // An hour set elsewhere - Ask, an older build - is shown as its
+          // clock time rather than leaving nothing chosen.
+          child: PaperChoice<int>(
+            options: <(int, String)>[
+              ..._times,
+              if (!_times.any(((int, String) t) => t.$1 == routine.hour))
+                (routine.hour, '${routine.hour}:00'),
+            ],
+            chosen: routine.hour,
+            onChoose: (int h) => _write(context, hour: h),
           ),
         ),
         const SizedBox(height: 16),
@@ -1179,13 +1379,14 @@ class _Routine extends StatelessWidget {
           // The one control on this screen whose number the app actually
           // *uses* for something a reader will notice, so it says so.
           note: 'The plan on Today is sized to this.',
-          child: Segmented<int>(
-            options: [for (final (int m, _) in _lengths) m],
-            selected: routine.minutes,
-            label: (int m) => _lengths
-                .firstWhere((l) => l.$1 == m, orElse: () => (m, '$m min'))
-                .$2,
-            onChanged: (int m) => _write(context, minutes: m),
+          child: PaperChoice<int>(
+            options: <(int, String)>[
+              ..._lengths,
+              if (!_lengths.any(((int, String) l) => l.$1 == routine.minutes))
+                (routine.minutes, '${routine.minutes} min'),
+            ],
+            chosen: routine.minutes,
+            onChoose: (int m) => _write(context, minutes: m),
           ),
         ),
         const SizedBox(height: 12),
@@ -1194,7 +1395,7 @@ class _Routine extends StatelessWidget {
           routine.set
               ? 'The app may speak to you then, and not otherwise.'
               : 'Nothing set. Pick the days you mean to work.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
       ],
     );
@@ -1227,7 +1428,7 @@ class _ExamDay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final List<ExamStanding> chosen = [
       for (final ExamStanding e in view.exams)
         if (e.chosen) e,
@@ -1242,12 +1443,12 @@ class _ExamDay extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Ledger(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppRow(
-              flat: true,
+            PaperRow(
               title: 'Exam day',
-              subtitle: day == null
+              sub: day == null
                   ? 'Not set'
                   // The count is the second half of the line and never the
                   // first: the date is the fact, the days are context. A
@@ -1255,12 +1456,13 @@ class _ExamDay extends StatelessWidget {
                   // morning whether or not the reader did anything, is the
                   // countdown this product refuses.
                   : '${spell(day)} — $days days',
-              onTap: () => showExamDay(
-                context,
+              onTap: (BuildContext row) => showExamDay(
+                row,
                 chosen.first.id,
                 view.examName(chosen.first.id),
                 current: day,
               ),
+              chevron: true,
             ),
           ],
         ),
@@ -1271,7 +1473,7 @@ class _ExamDay extends StatelessWidget {
               : chosen.length > 1
               ? 'One sitting is held. Setting another replaces it.'
               : 'Used only to say what will have faded by then.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
       ],
     );
@@ -1297,15 +1499,13 @@ class _ToneChoice extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) => Segmented<String>(
-    options: [for (final (String wire, _) in _tones) wire],
+  Widget build(BuildContext context) => PaperChoice<String>(
+    options: _tones,
     // Falls back to the first rather than to nothing: the core's own default is
     // plain, and a control with nothing selected in it reads as broken rather
     // than as unset.
-    selected: _tones.any((t) => t.$1 == tone) ? tone : 'plain',
-    label: (String wire) =>
-        _tones.firstWhere((t) => t.$1 == wire, orElse: () => (wire, wire)).$2,
-    onChanged: (String wire) => CoreHost.actOn(
+    chosen: _tones.any((t) => t.$1 == tone) ? tone : 'plain',
+    onChoose: (String wire) => CoreHost.actOn(
       context,
     ).act((brain) => brain.chooseTone(wire, DateTime.now())),
   );
@@ -1376,7 +1576,7 @@ class _CatchingState extends State<_Catching> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     // **`maybeOf`, not `of`.** This row is inside a screen the camera
     // photographs standing alone and several tests pump with no core above
     // them, and a `!` on a missing scope is a crash rather than a blank row.
@@ -1391,7 +1591,7 @@ class _CatchingState extends State<_Catching> {
     if (!can.screenshot && !can.clipboard) {
       return Text(
         'This phone cannot offer you what you make in other apps.',
-        style: Typo.sub.copyWith(color: p.inkSoft),
+        style: PaperType.small.copyWith(color: p.inkSoft),
       );
     }
 
@@ -1404,11 +1604,11 @@ class _CatchingState extends State<_Catching> {
             note:
                 'When you screenshot anything, this offers to keep it. '
                 'Nothing is read until you say yes.',
-            child: Segmented<bool>(
-              options: const <bool>[true, false],
-              selected: allowed.screenshot,
-              label: (bool on) => on ? 'On' : 'Off',
-              onChanged: (bool on) => _set(Catch.screenshot, on),
+            child: PaperChoice<bool>(
+              options: PaperChoice.onOff,
+              chosen: allowed.screenshot,
+              switches: true,
+              onChoose: (bool on) => _set(Catch.screenshot, on),
             ),
           ),
           // **Allowed here, refused by the phone.** The one state that would
@@ -1430,11 +1630,11 @@ class _CatchingState extends State<_Catching> {
             note:
                 'Read when you open this app, and at no other time. Neither '
                 'phone allows more than that.',
-            child: Segmented<bool>(
-              options: const <bool>[true, false],
-              selected: allowed.clipboard,
-              label: (bool on) => on ? 'On' : 'Off',
-              onChanged: (bool on) => _set(Catch.clipboard, on),
+            child: PaperChoice<bool>(
+              options: PaperChoice.onOff,
+              chosen: allowed.clipboard,
+              switches: true,
+              onChoose: (bool on) => _set(Catch.clipboard, on),
             ),
           ),
         if (allowed.any) ...<Widget>[
@@ -1444,7 +1644,7 @@ class _CatchingState extends State<_Catching> {
             // is deciding rather than only in an ADR nobody reads.
             'Nothing is kept until you tap Keep. What you ignore leaves no '
             'trace at all.',
-            style: Typo.sub.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
         ],
       ],
@@ -1487,56 +1687,33 @@ class _Refused extends StatelessWidget {
     padding: const EdgeInsets.only(left: 4, top: 7),
     child: Text(
       said,
-      style: Typo.caption.copyWith(color: Skin.of(context).inkSoft),
+      style: PaperType.small.copyWith(color: Paper.of(context).inkSoft),
     ),
   );
 }
 
-/// The way into the composer (ADR-0081).
-///
-/// One row, because the choosing is a sheet's worth of rows and putting them
-/// inline here would make *Look and voice* the longest section on a screen
-/// that is already long.
-///
-/// **The subtitle is a fact, not a score.** It says whether the reader has
-/// changed anything and how much is hidden; it is not a fraction, nothing
-/// counts up, and having hidden nothing is not drawn as better than having
-/// hidden something.
+/// The way into Edit Today (ADR-0195) from here as well as from Today's
+/// foot: a reader looking for how to change Today looks in Settings first.
+/// The subtitle is the core's: *Student*, or *Student, changed*.
 class _Composition extends StatelessWidget {
   const _Composition({required this.composition});
 
   final CompositionView composition;
 
   @override
-  Widget build(BuildContext context) => Ledger(
-    children: <Widget>[
-      AppRow(
-        flat: true,
-        title: 'What Today shows',
-        subtitle: _said(composition),
-        onTap: () => showCompose(context),
-      ),
-    ],
+  Widget build(BuildContext context) => PaperRow(
+    title: 'Edit Today',
+    sub: composition.said.isEmpty ? null : composition.said,
+    onTap: (BuildContext row) => showEditToday(row),
+    chevron: true,
   );
-
-  static String _said(CompositionView c) {
-    if (c.isDefault) return 'Everything, in the order it was designed in';
-
-    final int hidden = c.offerable.where((BandChoice b) => !b.wanted).length;
-    return switch (hidden) {
-      // Chosen, and they chose all of it. Not the same as never having chosen
-      // - the log keeps both - but the same screen, so it says the same thing
-      // without the word "default", which would be untrue here.
-      0 => 'Everything',
-      1 => 'One section hidden',
-      _ => '$hidden sections hidden',
-    };
-  }
 }
 
-/// One day of the week, on or off.
-class _DayChip extends StatelessWidget {
-  const _DayChip({
+/// One day of the week, on or off: the routine's days here, and the days of
+/// the work-hours sheet.
+class DayChip extends StatelessWidget {
+  const DayChip({
+    super.key,
     required this.letter,
     required this.wire,
     required this.on,
@@ -1550,7 +1727,7 @@ class _DayChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Semantics(
       button: true,
       selected: on,
@@ -1558,32 +1735,32 @@ class _DayChip extends StatelessWidget {
       // screen reader gets no help at all from the shape.
       label: wire,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PaperPress(
         onTap: onTap,
         child: Container(
           alignment: Alignment.center,
+          // 44 for the finger, growing with the letter at the reader's size.
           constraints: BoxConstraints(
-            minHeight: (M.touch - 6) * drawScale(context),
+            minHeight: MediaQuery.textScalerOf(context).scale(44),
           ),
           // **A ring, never a fill** (ADR-0058). Chosen is an ink ring and an
-          // ink letter; not chosen is a hairline and a faint one. Shape and
+          // ink letter; not chosen is a hairline and a soft one. Shape and
           // weight carry the state, so it survives greyscale (I-35), and a row
           // of seven filled pills is no longer the heaviest thing on the page.
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(R.chip),
-            border: Border.all(
-              color: on ? p.ink : p.rule,
-              width: on ? 1.5 : M.hair * 2,
-            ),
+            borderRadius: BorderRadius.circular(PaperRadius.action),
+            border: Border.all(color: on ? p.ink : p.rule, width: on ? 1.5 : 1),
           ),
           child: Text(
             letter,
             maxLines: 1,
-            style: weighted(
-              Typo.label,
-              on ? 600 : 500,
-            ).copyWith(color: on ? p.ink : p.inkFaint),
+            style: PaperType.label.copyWith(
+              color: on ? p.ink : p.inkSoft,
+              fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+              fontVariations: <FontVariation>[
+                FontVariation('wght', on ? 600 : 500),
+              ],
+            ),
           ),
         ),
       ),
@@ -1726,62 +1903,61 @@ class _BackupState extends State<_Backup> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final int ops = widget.opCount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Ledger(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppRow(
-              flat: true,
+            PaperRow(
               title: _busy ? 'Saving…' : 'Save a backup',
               // The op count is the honest measure of what a backup contains:
               // the log *is* the history, so this is the whole of it.
-              subtitle: switch (ops) {
+              sub: switch (ops) {
                 0 => 'Nothing has been recorded yet',
                 1 => 'Everything you have done — 1 entry',
                 _ => 'Everything you have done — $ops entries',
               },
-              chevron: false,
-              onTap: _busy ? null : _save,
+              onTap: _busy ? null : (_) => _save(),
             ),
-            AppRow(
-              flat: true,
+            PaperRow(
               title: 'Restore a backup',
-              subtitle:
+              sub:
                   'Choose a backup file. It is added to what is here; '
                   'nothing is lost',
-              subtitleLines: 2,
-              onTap: _busy ? null : _restore,
+              subLines: 2,
+              onTap: _busy ? null : (_) => _restore(),
+              chevron: true,
             ),
-            AppRow(
-              flat: true,
+            PaperRow(
               title: 'Bring in your bookmarks',
-              subtitle:
+              sub:
                   'An export from Pocket, Raindrop or Instapaper, or a '
                   "browser's bookmarks file. Pages are read when you open them",
-              subtitleLines: 2,
-              onTap: _busy ? null : _bookmarks,
+              subLines: 2,
+              onTap: _busy ? null : (_) => _bookmarks(),
+              chevron: true,
             ),
           ],
         ),
         if (_restored != null) ...[
           const SizedBox(height: 10),
-          Text(_restored!, style: Typo.caption.copyWith(color: p.inkSoft)),
+          Text(_restored!, style: PaperType.small.copyWith(color: p.inkSoft)),
         ],
         if (_wrote != null) ...[
           const SizedBox(height: 10),
           Text(
             'Saved to $_wrote',
-            style: Typo.caption.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
         ],
         if (_failed != null) ...[
           const SizedBox(height: 10),
           Text(
             'The backup could not be written. $_failed',
-            style: Typo.caption.copyWith(color: p.inkSoft),
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
         ],
       ],
@@ -1789,32 +1965,28 @@ class _BackupState extends State<_Backup> {
   }
 }
 
-/// The way to the browser on the same network.
+/// The way to the reader's other devices on the same network.
 ///
-/// One row, and it says which of the two states it is in: nothing paired, or
-/// how many browsers are. The work is in the sheet, because pairing is a thing
-/// a reader does once and then never thinks about again.
-class _Browser extends StatelessWidget {
-  const _Browser();
+/// One row, under the one name the sheet has everywhere, and it says which
+/// state it is in: nothing paired, or what is. The work is in the sheet,
+/// because pairing is a thing a reader does once and then rarely thinks about
+/// again.
+class _Devices extends StatelessWidget {
+  const _Devices();
 
   @override
   Widget build(BuildContext context) {
-    final List<PairedBrowser> paired =
-        CoreHost.maybeActOn(context)?.link?.keeper.paired ??
-        const <PairedBrowser>[];
-    return Ledger(
-      children: <Widget>[
-        AppRow(
-          flat: true,
-          title: paired.isEmpty ? 'Pair a browser' : 'Your browser',
-          subtitle: switch (paired.length) {
-            0 => 'What you save while reading arrives here',
-            1 => paired.first.name,
-            _ => '${paired.length} browsers',
-          },
-          onTap: () => showBrowser(context),
-        ),
-      ],
+    final List<Peer> peers =
+        CoreHost.maybeActOn(context)?.link?.keeper.peers ?? const <Peer>[];
+    return PaperRow(
+      title: 'Your devices',
+      sub: switch (peers.length) {
+        0 => 'Pair a phone, a tablet or the browser',
+        1 => peers.first.name,
+        _ => '${peers.length} paired',
+      },
+      onTap: (BuildContext row) => showDevices(row),
+      chevron: true,
     );
   }
 }
@@ -1831,17 +2003,17 @@ class _Connectors extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Ledger(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             for (final String which in connectorNames)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: connectorTitle(which),
-                subtitle: connectors.open(which)
+                sub: connectors.open(which)
                     ? 'On · an AI app you connected can read it'
                     : switch (which) {
                         'studied' =>
@@ -1850,7 +2022,8 @@ class _Connectors extends StatelessWidget {
                           'Today, the week and what is due · never event names',
                         _ => 'Your notes, and saved pages by title',
                       },
-                onTap: () => showConnector(context, which),
+                onTap: (BuildContext row) => showConnector(row, which),
+                chevron: true,
               ),
           ],
         ),
@@ -1859,18 +2032,13 @@ class _Connectors extends StatelessWidget {
           'Ask Claude, ChatGPT or another AI app about your day and your '
           'studying. Nothing is shared until you turn one on, and each is its '
           'own switch.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
       ],
     );
   }
 }
 
-/// Where the AI comes from, and whose key pays for it (ADR-0070).
-///
-/// Absent from nothing and loud in nothing: a row that says what it is, and
-/// says the honest thing about why it exists — this app has no model of its
-/// own yet, so it asks the reader's.
 /// What is still missing before the whole model can be fitted, in words.
 ///
 /// **Two ways to be short, and they need different advice.** Missing reviews
@@ -1896,10 +2064,6 @@ String _wholeModelWait(WeightFitView fit) {
       '${fit.moreReviews == 1 ? "review" : "reviews"}.$tail';
 }
 
-/// Messages while the reader is busy (ADR-0182): read only during a busy
-/// stretch, a busy reply only to the people they pick, in their own words,
-/// and a text sent by Saekhi only as the phone's assistant. Every part says
-/// what it reads and what it sends.
 /// The reader's own rules for their days (ADR-0183), each in their words
 /// and the core's, a tap away from gone. Rules are made in Ask, the way they
 /// are said; this is where they are read back.
@@ -1924,15 +2088,14 @@ class _Rules extends StatelessWidget {
                 'take one away.',
       child: rules.isEmpty
           ? const SizedBox.shrink()
-          : Ledger(
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 for (final RuleSaid rule in rules)
-                  AppRow(
-                    flat: true,
-                    chevron: false,
+                  PaperRow(
                     title: rule.plain,
-                    subtitle: '\u201c${rule.said}\u201d · tap to take it away',
-                    onTap: () =>
+                    sub: '\u201c${rule.said}\u201d · tap to take it away',
+                    onTap: (_) =>
                         host.act((Brain brain) => brain.dropRule(rule.id)),
                   ),
               ],
@@ -1941,6 +2104,10 @@ class _Rules extends StatelessWidget {
   }
 }
 
+/// Messages while the reader is busy (ADR-0182): read only during a busy
+/// stretch, a busy reply only to the people they pick, in their own words,
+/// and a text sent by Saekhi only as the phone's assistant. Every part says
+/// what it reads and what it sends.
 class _BusyMessages extends StatefulWidget {
   const _BusyMessages({required this.view});
 
@@ -2006,50 +2173,61 @@ class _BusyMessagesState extends State<_BusyMessages>
     return ListenableBuilder(
       listenable: m,
       builder: (BuildContext context, _) {
-        final Palette p = Skin.of(context);
+        final Paper p = Paper.of(context);
         return Padding(
           padding: const EdgeInsets.only(top: 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _Field(
-                label: 'Messages while you\'re busy',
-                note:
-                    'During a class, the gym, a busy hour in your calendar, '
-                    'Study mode, a practice session or your sleep hours, '
-                    'Saekhi reads who wrote and what the message says, from '
-                    'WhatsApp, Messages, Telegram, Instagram, Messenger, '
-                    'Signal and Discord - never at any other time. Today '
-                    'tells you afterwards. Kept on this phone for a day, '
-                    'never sent anywhere; login codes are hidden by Android.',
-                child: Segmented<bool>(
-                  options: const <bool>[true, false],
-                  selected: reading,
-                  label: (bool v) => v ? 'On' : 'Off',
-                  onChanged: (bool v) {
-                    _act((Brain brain) => brain.allowSignal('messages', v));
-                    if (v && !m.access) unawaited(m.openAccess());
-                  },
+              // **The test APK has no listener** (src/sideload/
+              // AndroidManifest.xml): Play Protect in India refuses to
+              // install a sideloaded app that declares one. Nothing to
+              // switch on, so nothing is offered - and nothing reads.
+              if (!m.listener)
+                _Field(
+                  label: 'Messages while you\'re busy',
+                  note:
+                      'Not in this test build. Play Protect will not install '
+                      'an app that can read notifications unless it comes '
+                      'from the Play Store, so this copy leaves it out. It '
+                      'comes back once Saekhi installs from the Play Store.',
+                  child: const SizedBox.shrink(),
+                )
+              else
+                _Field(
+                  label: 'Messages while you\'re busy',
+                  note:
+                      'During a class, the gym, a busy hour in your calendar, '
+                      'Study mode, a practice session or your sleep hours, '
+                      'Saekhi reads who wrote and what the message says, from '
+                      'WhatsApp, Messages, Telegram, Instagram, Messenger, '
+                      'Signal and Discord - never at any other time. Today '
+                      'tells you afterwards. Kept on this phone for a day, '
+                      'never sent anywhere; login codes are hidden by Android.',
+                  child: PaperChoice<bool>(
+                    options: PaperChoice.onOff,
+                    chosen: reading,
+                    switches: true,
+                    onChoose: (bool v) {
+                      _act((Brain brain) => brain.allowSignal('messages', v));
+                      if (v && !m.access) unawaited(m.openAccess());
+                    },
+                  ),
                 ),
-              ),
-              if (reading && !m.access) ...<Widget>[
+              if (m.listener && reading && !m.access) ...<Widget>[
                 const SizedBox(height: 10),
-                Ledger(
-                  children: <Widget>[
-                    AppRow(
-                      flat: true,
-                      title: 'Turn on notification access',
-                      subtitle:
-                          'Android\'s own switch for Saekhi. On an app you '
-                          'installed yourself, first allow restricted '
-                          'settings in Saekhi\'s app info',
-                      subtitleLines: 3,
-                      onTap: m.openAccess,
-                    ),
-                  ],
+                PaperRow(
+                  title: 'Turn on notification access',
+                  sub:
+                      'Android\'s own switch for Saekhi. On an app you '
+                      'installed yourself, first allow restricted '
+                      'settings in Saekhi\'s app info',
+                  subLines: 3,
+                  onTap: (_) => m.openAccess(),
+                  chevron: true,
                 ),
               ],
-              if (reading) ...<Widget>[
+              if (m.listener && reading) ...<Widget>[
                 const SizedBox(height: 20),
                 _Field(
                   label: 'Tell them you\'re busy',
@@ -2059,36 +2237,35 @@ class _BusyMessagesState extends State<_BusyMessages>
                       'through the app they wrote from. Only your words go, '
                       'with the time you are free; never where you are, and '
                       'never anything from their message.',
-                  child: Segmented<bool>(
-                    options: const <bool>[true, false],
-                    selected: replying,
-                    label: (bool v) => v ? 'On' : 'Off',
-                    onChanged: (bool v) => _act(
+                  child: PaperChoice<bool>(
+                    options: PaperChoice.onOff,
+                    chosen: replying,
+                    switches: true,
+                    onChoose: (bool v) => _act(
                       (Brain brain) => brain.allowActing('busy_replies', v),
                     ),
                   ),
                 ),
                 if (replying) ...<Widget>[
                   const SizedBox(height: 12),
-                  Ledger(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       for (final Picked person in m.people)
-                        AppRow(
-                          flat: true,
-                          chevron: false,
+                        PaperRow(
                           title: person.name,
-                          subtitle: person.number.isEmpty
+                          sub: person.number.isEmpty
                               ? 'Tap to take off the list'
                               : '${person.number} · tap to take off the list',
-                          onTap: () => unawaited(m.forget(person.name)),
+                          onTap: (_) => unawaited(m.forget(person.name)),
                         ),
-                      AppRow(
-                        flat: true,
+                      PaperRow(
                         title: 'Add someone',
-                        subtitle: m.people.isEmpty
+                        sub: m.people.isEmpty
                             ? 'Nobody gets a reply until you add them'
                             : 'From your contacts, one at a time',
-                        onTap: () => unawaited(m.pick()),
+                        onTap: (_) => unawaited(m.pick()),
+                        chevron: true,
                       ),
                     ],
                   ),
@@ -2099,7 +2276,7 @@ class _BusyMessagesState extends State<_BusyMessages>
                         'Write {until} where the time you are free goes. '
                         'Empty is: Can\'t reply right now - I\'m busy till '
                         '{until}. I\'ll get back to you.',
-                    child: Writing(
+                    child: PaperField(
                       controller: _words,
                       hint: 'Can\'t reply right now - I\'m busy till {until}.',
                       rows: 2,
@@ -2113,38 +2290,53 @@ class _BusyMessagesState extends State<_BusyMessages>
                 ],
               ],
               // **A text sent by Saekhi itself**: only as the phone's
-              // assistant, which is the one case Play allows.
+              // assistant, which is the one case Play allows. **The test APK
+              // cannot** (src/sideload/AndroidManifest.xml): it leaves
+              // SEND_SMS out, so there is no switch to offer.
               const SizedBox(height: 20),
-              _Field(
-                label: 'Send texts for me',
-                note: m.assistant
-                    ? 'When you ask Saekhi to message someone on your list '
-                          'with a number, it sends the text itself - with a '
-                          'few seconds to undo. Android asks for SMS once.'
-                    : 'Saekhi can send a text you ask for only while it is '
-                          'your phone\'s assistant (Settings > Ways in). '
-                          'Until then a message opens written, in WhatsApp '
-                          'or Messages, for you to send.',
-                child: m.assistant
-                    ? Segmented<bool>(
-                        options: const <bool>[true, false],
-                        selected: texting && m.smsReady,
-                        label: (bool v) => v ? 'On' : 'Off',
-                        onChanged: (bool v) async {
-                          if (v && !m.smsReady) await m.askSms();
-                          if (!context.mounted) return;
-                          if (!v || m.smsReady) {
-                            _act(
-                              (Brain brain) => brain.allowActing('send_sms', v),
-                            );
-                          }
-                        },
-                      )
-                    : Text(
-                        'Off: Saekhi is not your phone\'s assistant',
-                        style: Typo.body.copyWith(color: p.inkSoft),
-                      ),
-              ),
+              if (!m.texts)
+                _Field(
+                  label: 'Send texts for me',
+                  note:
+                      'Not in this test build, which leaves out sending texts '
+                      'so that Play Protect lets it install. A message you '
+                      'ask for opens written, in WhatsApp or Messages, for '
+                      'you to send. It comes back once Saekhi installs from '
+                      'the Play Store.',
+                  child: const SizedBox.shrink(),
+                )
+              else
+                _Field(
+                  label: 'Send texts for me',
+                  note: m.assistant
+                      ? 'When you ask Saekhi to message someone you added, '
+                            'with a number, it sends the text itself - with a '
+                            'few seconds to undo. Android asks for SMS once.'
+                      : 'Saekhi can send a text you ask for only while it is '
+                            'your phone\'s assistant (Settings > Ways in). '
+                            'Until then a message opens written, in WhatsApp '
+                            'or Messages, for you to send.',
+                  child: m.assistant
+                      ? PaperChoice<bool>(
+                          options: PaperChoice.onOff,
+                          chosen: texting && m.smsReady,
+                          switches: true,
+                          onChoose: (bool v) async {
+                            if (v && !m.smsReady) await m.askSms();
+                            if (!context.mounted) return;
+                            if (!v || m.smsReady) {
+                              _act(
+                                (Brain brain) =>
+                                    brain.allowActing('send_sms', v),
+                              );
+                            }
+                          },
+                        )
+                      : Text(
+                          'Off: Saekhi is not your phone\'s assistant',
+                          style: PaperType.body.copyWith(color: p.inkSoft),
+                        ),
+                ),
             ],
           ),
         );
@@ -2196,30 +2388,22 @@ class _TodayWidgetState extends State<_TodayWidget>
   Widget build(BuildContext context) {
     final bool? placed = _placed;
     if (placed == null) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Ledger(
-        children: <Widget>[
-          AppRow(
-            flat: true,
-            chevron: !placed,
-            title: 'Today on your home screen',
-            subtitle: placed
-                ? 'On your home screen: what is next, and Done for a task'
-                : 'What is next by name, and Done for a task without '
-                      'opening Saekhi',
-            subtitleLines: 2,
-            onTap: placed
-                ? null
-                : () async {
-                    final bool asked = await Glance.pin();
-                    if (!asked && context.mounted) {
-                      setState(() => _placed = null);
-                    }
-                  },
-          ),
-        ],
-      ),
+    return PaperRow(
+      chevron: !placed,
+      title: 'Today on your home screen',
+      sub: placed
+          ? 'On your home screen: what is next, and Done for a task'
+          : 'What is next by name, and Done for a task without '
+                'opening Saekhi',
+      subLines: 2,
+      onTap: placed
+          ? null
+          : (_) async {
+              final bool asked = await Glance.pin();
+              if (!asked && context.mounted) {
+                setState(() => _placed = null);
+              }
+            },
     );
   }
 }
@@ -2237,7 +2421,7 @@ class _SmallModel extends StatelessWidget {
     return ListenableBuilder(
       listenable: model,
       builder: (BuildContext context, _) {
-        final Palette p = Skin.of(context);
+        final Paper p = Paper.of(context);
         final ModelState state = model.state;
         final (String, VoidCallback) action = switch (state) {
           ModelState.none || ModelState.failed => ('Download', model.fetch),
@@ -2259,7 +2443,7 @@ class _SmallModel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     model.line,
-                    style: Typo.body.copyWith(color: p.ink),
+                    style: PaperType.body.copyWith(color: p.ink),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -2273,27 +2457,28 @@ class _SmallModel extends StatelessWidget {
   }
 }
 
+/// Where the AI comes from, and whose key pays for it (ADR-0070).
+///
+/// Absent from nothing and loud in nothing: a row that says what it is, and
+/// says the honest thing about why it exists — this app has no model of its
+/// own yet, so it asks the reader's.
 class _Assistant extends StatelessWidget {
   const _Assistant();
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final AiSetup? setup = CoreHost.maybeActOn(context)?.assistant?.setup;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: setup == null ? 'Bring your own AI' : 'Your own AI',
-              subtitle: setup == null
-                  ? 'Until this app has a model of its own, it asks yours'
-                  : '${setup.provider} · ${setup.model}',
-              onTap: () => showAssistant(context),
-            ),
-          ],
+        PaperRow(
+          title: setup == null ? 'Bring your own AI' : 'Your own AI',
+          sub: setup == null
+              ? 'Until this app has a model of its own, it asks yours'
+              : '${setup.provider} · ${setup.model}',
+          onTap: (BuildContext row) => showAssistant(row),
+          chevron: true,
         ),
         const SizedBox(height: 10),
         // **Where it actually appears**, which nothing else on the screen says.
@@ -2309,7 +2494,7 @@ class _Assistant extends StatelessWidget {
               : 'Offered on a concept you have open, and on something you '
                     'saved that has come back as a task. Nothing is asked '
                     'without a tap, and an answer you paid for is kept.',
-          style: Typo.caption.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
       ],
     );
@@ -2410,7 +2595,7 @@ class _SleepState extends State<_Sleep> {
       return const SizedBox.shrink();
     }
 
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final String? said = _found?.said;
 
     // Sits in *Your rhythm* now, so it keeps the same air above it that the
@@ -2419,29 +2604,28 @@ class _SleepState extends State<_Sleep> {
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: switch ((_rest.allowed, said)) {
-        (false, _) => Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: 'What your nights cost you',
-              subtitle: 'Reads sleep only · nothing about it is kept',
-              onTap: () => unawaited(_rest.ask()),
-            ),
-          ],
+        (false, _) => PaperRow(
+          title: 'What your nights cost you',
+          sub: 'Reads sleep only · nothing about it is kept',
+          onTap: (_) => unawaited(_rest.ask()),
+          chevron: true,
         ),
         (true, null) => Text(
           'Not enough nights yet to say anything about sleep.',
-          style: Typo.sub.copyWith(color: p.inkFaint),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
         (true, final String line) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(line, style: Typo.body.copyWith(color: p.ink, height: 1.55)),
+            Text(
+              line,
+              style: PaperType.body.copyWith(color: p.ink, height: 1.55),
+            ),
             const SizedBox(height: 6),
             Text(
               'Your own reviews, against your own nights. Nothing is stored.',
-              style: Typo.caption.copyWith(color: p.inkFaint),
+              style: PaperType.small.copyWith(color: p.inkFaint),
             ),
           ],
         ),
@@ -2553,11 +2737,19 @@ class _ScrollRowState extends State<_ScrollRow> with WidgetsBindingObserver {
                       'front is read on this phone and never kept.'
                 : 'A word when you have been in an app you name for longer '
                       'than you meant. Off until you pick how long.',
-            child: Segmented<int>(
-              options: const <int>[0, 15, 20, 30],
-              selected: minutes,
-              label: (int m) => m == 0 ? 'Off' : '$m min',
-              onChanged: (int m) => unawaited(
+            child: PaperChoice<int>(
+              options: <(int, String)>[
+                for (final int m in <int>[
+                  0,
+                  15,
+                  20,
+                  30,
+                  if (!const <int>[0, 15, 20, 30].contains(minutes)) minutes,
+                ])
+                  (m, m == 0 ? 'Off' : '$m min'),
+              ],
+              chosen: minutes,
+              onChoose: (int m) => unawaited(
                 _set(
                   m,
                   picked.isEmpty && m > 0
@@ -2600,16 +2792,12 @@ class _ScrollRowState extends State<_ScrollRow> with WidgetsBindingObserver {
                   'Your phone is not allowing this yet. Turn on Usage access '
                   'for Saekhi in Android settings.',
             ),
-            Ledger(
-              children: <Widget>[
-                AppRow(
-                  flat: true,
-                  title: 'Open Usage access',
-                  subtitle: 'The system’s own switch',
-                  onTap: () =>
-                      unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
-                ),
-              ],
+            PaperRow(
+              title: 'Open Usage access',
+              sub: 'The system’s own switch',
+              onTap: (_) =>
+                  unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
+              chevron: true,
             ),
           ],
         ],
@@ -2722,11 +2910,11 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
           _Field(
             label: 'Screen time',
             note: note,
-            child: Segmented<bool>(
-              options: const <bool>[true, false],
-              selected: widget.watching,
-              label: (bool on) => on ? 'On' : 'Off',
-              onChanged: (bool on) => unawaited(_set(on)),
+            child: PaperChoice<bool>(
+              options: PaperChoice.onOff,
+              chosen: widget.watching,
+              switches: true,
+              onChoose: (bool on) => unawaited(_set(on)),
             ),
           ),
           if (widget.watching && !_granted && !_sideloaded) ...<Widget>[
@@ -2735,16 +2923,12 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
                   'Your phone is not allowing this yet. Turn on Usage access '
                   'for Saekhi in Android settings.',
             ),
-            Ledger(
-              children: <Widget>[
-                AppRow(
-                  flat: true,
-                  title: 'Open Usage access',
-                  subtitle: 'The system’s own switch',
-                  onTap: () =>
-                      unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
-                ),
-              ],
+            PaperRow(
+              title: 'Open Usage access',
+              sub: 'The system’s own switch',
+              onTap: (_) =>
+                  unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
+              chevron: true,
             ),
           ],
           // **Installed outside a store, Android greys the switch out and
@@ -2756,28 +2940,27 @@ class _ScreenTimeState extends State<_ScreenTime> with WidgetsBindingObserver {
                   'Android is blocking this because Saekhi was installed '
                   'outside a store. Three steps let it through.',
             ),
-            Ledger(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                AppRow(
-                  flat: true,
+                PaperRow(
                   title: '1  Open Saekhi’s app info',
-                  subtitle: 'The system’s page for this app',
-                  onTap: () =>
+                  sub: 'The system’s page for this app',
+                  onTap: (_) =>
                       unawaited(CoreHost.maybeActOn(context)?.screen.appInfo()),
+                  chevron: true,
                 ),
-                const AppRow(
-                  flat: true,
-                  chevron: false,
+                const PaperRow(
                   title:
                       '2  Tap the three dots, then Allow restricted settings',
-                  subtitle: 'At the top right of that page',
+                  sub: 'At the top right of that page',
                 ),
-                AppRow(
-                  flat: true,
+                PaperRow(
                   title: '3  Turn on Usage access',
-                  subtitle: 'Then come back here',
-                  onTap: () =>
+                  sub: 'Then come back here',
+                  onTap: (_) =>
                       unawaited(CoreHost.maybeActOn(context)?.screen.ask()),
+                  chevron: true,
                 ),
               ],
             ),
@@ -2806,8 +2989,8 @@ class _Signal extends StatelessWidget {
     required this.note,
   });
 
-  /// The core's word: `apps`, `steps`, `calendar`, `sleep`, `workouts` or
-  /// `sleep_sensed`.
+  /// The core's word: `apps`, `steps`, `calendar`, `meeting_titles`,
+  /// `sleep`, `workouts` or `sleep_sensed`.
   final String signal;
   final String label;
   final bool on;
@@ -2844,11 +3027,11 @@ class _Signal extends StatelessWidget {
     child: _Field(
       label: label,
       note: note,
-      child: Segmented<bool>(
-        options: const <bool>[true, false],
-        selected: on,
-        label: (bool v) => v ? 'On' : 'Off',
-        onChanged: (bool v) => unawaited(_set(context, v)),
+      child: PaperChoice<bool>(
+        options: PaperChoice.onOff,
+        chosen: on,
+        switches: true,
+        onChoose: (bool v) => unawaited(_set(context, v)),
       ),
     ),
   );
@@ -2879,6 +3062,7 @@ class _Speed extends StatelessWidget {
     if (host == null) return const SizedBox.shrink();
     final List<CoreCost> costs = host.costs();
     if (costs.isEmpty) return const SizedBox.shrink();
+    final FrameMeter frames = FrameMeter.instance;
     CoreCost? open;
     final List<CoreCost> answers = <CoreCost>[];
     for (final CoreCost c in costs) {
@@ -2894,35 +3078,56 @@ class _Speed extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const Heading('Speed on this phone'),
-        Ledger(
+        const PaperLabel('Speed on this phone', gutter: 0),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             if (open != null)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Opening everything you have',
-                subtitle: _ms(open.totalUs),
-                chevron: false,
+                sub: _ms(open.totalUs),
+              ),
+            // The redo is judged on this phone (ADR-0191): late frames and
+            // the last tap, counted by the engine, not guessed.
+            if (frames.frames > 0)
+              PaperRow(
+                title: 'Frames that came late',
+                sub:
+                    '${frames.late} of ${frames.frames} over '
+                    '${_ms(frames.budgetUs)} · slowest ${_ms(frames.worstUs)}',
+                subLines: 2,
+              ),
+            if (frames.lastTapUs > 0)
+              PaperRow(
+                title: 'Your last tap, to the screen',
+                sub:
+                    '${_ms(frames.lastTapUs)} · '
+                    'slowest ${_ms(frames.worstTapUs)}',
               ),
             if (host.refreshes > 0)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'After your last tap',
-                subtitle:
+                sub:
                     '${_ms(host.lastRefreshUs)} · '
                     'slowest ${_ms(host.worstRefreshUs)}',
-                chevron: false,
+              ),
+            // The part of it the screen waited for (ADR-0199): the rest is
+            // read on the core's own isolate while the screen keeps drawing.
+            if (host.refreshes > 0)
+              PaperRow(
+                title: 'Of that, the screen waited',
+                sub:
+                    '${_ms(host.lastApplyUs)} · '
+                    'longest ${_ms(host.worstApplyUs)}',
               ),
             if (answers.isNotEmpty)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Slowest parts',
-                subtitle: <String>[
+                sub: <String>[
                   for (final CoreCost c in answers.take(3))
                     '${c.call} ${_ms(c.maxUs)}',
                 ].join(' · '),
-                subtitleLines: 2,
-                chevron: false,
+                subLines: 2,
               ),
           ],
         ),
@@ -2930,7 +3135,7 @@ class _Speed extends StatelessWidget {
         Text(
           'Measured on this phone since you opened Saekhi. Nothing here is '
           'sent anywhere.',
-          style: Typo.caption.copyWith(color: Skin.of(context).inkSoft),
+          style: PaperType.small.copyWith(color: Paper.of(context).inkSoft),
         ),
       ],
     );
@@ -2957,31 +3162,26 @@ class _Arrived extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Heading('What arrived'),
+        const PaperLabel('What arrived', gutter: 0),
         if (arrived.isEmpty && !anyWaiting)
           Text(
             'Nothing has been held back.',
-            style: Typo.body.copyWith(color: Skin.of(context).inkSoft),
+            style: PaperType.body.copyWith(color: Paper.of(context).inkSoft),
           )
         else
-          Ledger(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final LadderRung rung in arrived)
-                AppRow(
-                  flat: true,
+                PaperRow(
                   title: _featureName(rung.feature),
-                  subtitle: _receipt(rung),
-                  // A receipt is read, not followed. No arrow, no tap — the
-                  // feature already lives wherever it lives.
-                  chevron: false,
+                  sub: _receipt(rung),
                 ),
               if (anyWaiting)
-                AppRow(
-                  flat: true,
+                PaperRow(
                   title: 'Turn everything on',
-                  subtitle: 'Reveal every feature now, without waiting for it.',
-                  chevron: false,
-                  onTap: () => _enableAll(context),
+                  sub: 'Reveal every feature now, without waiting for it.',
+                  onTap: (_) => _enableAll(context),
                 ),
             ],
           ),
@@ -3044,7 +3244,7 @@ class _Arrived extends StatelessWidget {
     'subject_filters' => 'Subject filters',
     'free_recall' => 'Free recall',
     'overlap_view' => 'Overlap view',
-    'weekly_review' => 'Your week',
+    'weekly_review' => 'Look back at your week',
     _ => id,
   };
 }
@@ -3076,18 +3276,14 @@ class _Roadmaps extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              title: names.isEmpty ? 'Nothing chosen' : names.join(' · '),
-              // The count is the *other* roadmaps, not all of them: the row
-              // above already names what is chosen, and "37 more" is the number
-              // that answers what tapping does.
-              subtitle: _more(view.exams.length - chosen.length),
-              onTap: () => showRoadmaps(context, view),
-            ),
-          ],
+        PaperRow(
+          title: names.isEmpty ? 'Nothing chosen' : names.join(' · '),
+          // The count is the *other* roadmaps, not all of them: the row
+          // above already names what is chosen, and "37 more" is the number
+          // that answers what tapping does.
+          sub: _more(view.exams.length - chosen.length),
+          onTap: (BuildContext row) => showRoadmaps(row, view),
+          chevron: true,
         ),
       ],
     );
@@ -3160,16 +3356,26 @@ class _Kept extends StatelessWidget {
   Widget build(BuildContext context) {
     final KeptView? k = kept;
     if (k == null || !k.tested) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
 
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Figure(
-            value: '${k.kept} of ${k.asked}',
-            label: 'kept, over the last four weeks',
+          // The figure large, in numbers that line up, and what it counts
+          // under it - as a concept's figures are.
+          Text(
+            '${k.kept} of ${k.asked}',
+            style: PaperType.sheet.copyWith(
+              color: p.ink,
+              fontSize: PaperSize.figure,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+          Text(
+            'kept, over the last four weeks',
+            style: PaperType.small.copyWith(color: p.inkSoft),
           ),
           const SizedBox(height: 12),
           // Each day the promise names, with its own count. Wrapped rather than
@@ -3182,7 +3388,7 @@ class _Kept extends StatelessWidget {
               for (final DayKept day in k.byDay)
                 Text(
                   '${_named[day.day] ?? day.day} ${day.kept}/${day.asked}',
-                  style: Typo.caption.copyWith(
+                  style: PaperType.small.copyWith(
                     // The days they never manage are not shouted at in red.
                     // They are simply quieter, and named underneath.
                     color: day.kept == 0 ? p.inkFaint : p.inkSoft,
@@ -3195,14 +3401,13 @@ class _Kept extends StatelessWidget {
             // **The action is the title**, because the row is a tap and a
             // tappable row says what it does. Leading with the failure would
             // make the app's one offer of help read as its one telling-off.
-            // Both lines are short enough to survive `AppRow` truncating to a
+            // Both lines are short enough to survive the row truncating to a
             // single line at 200% type - the row is where a long sentence gets
             // silently eaten.
-            AppRow(
-              flat: true,
+            PaperRow(
               title: 'Drop ${_named[day] ?? day}',
-              subtitle: 'Never once managed, in four weeks',
-              onTap: () => _drop(context, day),
+              sub: 'Never once managed, in four weeks',
+              onTap: (_) => _drop(context, day),
             ),
           ],
         ],
@@ -3240,4 +3445,139 @@ String importSaid(Map<String, dynamic> found) {
           'again to bring them.',
   ];
   return parts.join(' ');
+}
+
+/// **Ring a test reminder** (plan gap f): whether this phone rings a
+/// reminder at all, which no test machine can answer. Some phones stop an
+/// app's alarms once it is swiped away or the battery saver is on; this
+/// shows whether this one does, before a reader misses a real one.
+///
+/// The test goes through the same alarm, channel and notification as a
+/// reminder the reader set (`Nudges.ringTest`), a minute out. It is never an
+/// op and never a heard nudge. Nothing polls for the answer: the row looks
+/// again when the reader comes back to the app.
+class _TestReminder extends StatefulWidget {
+  const _TestReminder();
+
+  @override
+  State<_TestReminder> createState() => _TestReminderState();
+}
+
+class _TestReminderState extends State<_TestReminder>
+    with WidgetsBindingObserver {
+  DateTime? _tapped;
+  DateTime? _setFor;
+  DateTime? _rang;
+  bool _exact = true;
+  bool _refused = false;
+
+  // A safe start sets no reminders, so no test either: it would replace them.
+  bool _notYet = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_look());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The answer arrives while the reader is away: look again on the way back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_look());
+  }
+
+  Future<void> _look() async {
+    final DateTime? rang = await CoreHost.maybeActOn(
+      context,
+    )?.nudges.testRang();
+    if (mounted) setState(() => _rang = rang);
+  }
+
+  Future<void> _ring() async {
+    final CoreHostState? host = CoreHost.maybeActOn(context);
+    if (host == null) return;
+    if (!await host.nudges.ask()) {
+      if (mounted) setState(() => _refused = true);
+      return;
+    }
+    final bool exact = await host.nudges.exactAllowed();
+    final DateTime now = DateTime.now();
+    final DateTime? at = await host.nudges.ringTest(now);
+    if (!mounted) return;
+    setState(() {
+      _refused = false;
+      _notYet = at == null;
+      if (at == null) return;
+      _tapped = now;
+      _setFor = at;
+      _exact = exact;
+    });
+  }
+
+  static String _hm(DateTime t) {
+    final int h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final String m = t.minute.toString().padLeft(2, '0');
+    return '$h:$m ${t.hour < 12 ? 'am' : 'pm'}';
+  }
+
+  String get _said {
+    if (_refused) {
+      return 'Notifications are off for Saekhi. Allow them, then try again';
+    }
+    if (_notYet) {
+      return 'Reminders are not set yet this time Saekhi opened. Try again '
+          'after a restart';
+    }
+    final DateTime? tapped = _tapped;
+    final DateTime? setFor = _setFor;
+    final DateTime? rang = _rang;
+    if (tapped == null || setFor == null) {
+      return rang == null
+          ? 'Rings in a minute, the way your reminders do'
+          : 'Last rang at ${_hm(rang)}';
+    }
+    if (rang != null && !rang.isBefore(tapped)) {
+      return 'Rang at ${_hm(rang)}. Reminders ring on this phone';
+    }
+    // A reminder without Alarms & reminders keeps a ten-minute window.
+    final DateTime late = setFor.add(Duration(minutes: _exact ? 2 : 11));
+    if (DateTime.now().isAfter(late)) {
+      return 'Did not ring by ${_hm(late)}. This phone may be stopping '
+          'Saekhi in the background';
+    }
+    return _exact
+        ? 'Set for ${_hm(setFor)}. Lock the phone and wait'
+        : 'Set for ${_hm(setFor)}, up to ten minutes late without Alarms '
+              '& reminders. Lock the phone and wait';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (CoreHost.maybeActOn(context) == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const PaperLabel('Reminders on this phone', gutter: 0),
+        PaperRow(
+          title: 'Ring a test reminder',
+          sub: _said,
+          subLines: 3,
+          onTap: (_) => _ring(),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Some phones stop reminders once an app is closed or the battery '
+          'saver is on. Close Saekhi after you tap, and come back to see.',
+          style: PaperType.small.copyWith(color: Paper.of(context).inkSoft),
+        ),
+      ],
+    );
+  }
 }

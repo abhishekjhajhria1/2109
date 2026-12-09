@@ -158,7 +158,7 @@ class _BeginState extends State<Begin> {
       given();
       return;
     }
-    showRoadmaps(context, widget.view, closeOnPick: true);
+    showRoadmaps(context, widget.view, closeOnPick: true, rise: true);
   }
 
   String get _stamp => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
@@ -363,8 +363,8 @@ class _BeginState extends State<Begin> {
       BeginStep.rhythm => (
         'Let your phone fill in the rest?',
         'Saekhi can learn when you usually sleep from Health Connect, and '
-            'when you are busy from your calendar - the times only, never '
-            'what the events are. Each can be turned off in Settings.',
+            'when you are busy from your calendar - only when each event '
+            'starts and ends. Each can be turned off in Settings.',
       ),
     };
 
@@ -378,7 +378,7 @@ class _BeginState extends State<Begin> {
     };
 
     // No ground of its own since ADR-0159: day one stands on the shell's
-    // moving light, like every destination.
+    // paper ground (the moving light that was there went in M5).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[

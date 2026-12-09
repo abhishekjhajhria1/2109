@@ -12,9 +12,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::butler::{local_day, local_instant, weekday_of};
+use crate::butler::{local_day, local_instant, weekday_name, weekday_of};
 use crate::ids::{CourseId, TaskId};
-use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Weekday};
+use crate::op::{ClassSlot, CourseKind, ExerciseKind, Obstacle, Weekday, WorkSlot};
 use crate::projection::life::{Course, ExercisePlan, Life};
 use crate::projection::{Routine, Task};
 use crate::rest::{Night, SHORT_NIGHT};
@@ -180,6 +180,18 @@ pub struct Today {
     pub stop: Option<String>,
     /// The weekday the reader keeps light.
     pub light_day: Option<Weekday>,
+    /// When the reader works, as they said it (ADR-0192), with the words
+    /// Settings shows. `None` when never asked.
+    pub work_hours: Option<WorkHours>,
+}
+
+/// The reader's work hours as they said them, and in words (ADR-0192).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WorkHours {
+    /// Each stretch of the working week, sorted; empty for "no fixed hours".
+    pub slots: Vec<WorkSlot>,
+    /// The week in a line: `Mon to Fri, 9 am to 6 pm`, or `No fixed hours`.
+    pub said: String,
 }
 
 /// How big today is.
@@ -233,7 +245,11 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
     let courses: Vec<Standing> = life.courses().map(standing).collect();
     Today {
         exercise: life.exercise().map(|plan| {
-            let busy = taken(life, inputs.busy, now, offset);
+            // Classes, the calendar, and work hours: the gym goes after work
+            // (ADR-0192).
+            let mut busy = taken(life, inputs.busy, now, offset);
+            busy.extend(work_around_gym(life, plan, now, offset));
+            busy.sort_unstable();
             // The reader's own bedtime (ADR-0156), half an hour earlier
             // after a short night: a hard session ends an hour before it.
             let quiet =
@@ -260,7 +276,149 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
         stop: stop(size.done_today, capacity, short, now, offset),
         size,
         light_day: life.light_day(),
+        work_hours: life
+            .work_hours()
+            .map(|slots| WorkHours { slots: slots.to_vec(), said: work_said(slots) }),
     }
+}
+
+const WEEKDAY_SHORT: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/// The working week in one line (ADR-0192): days with the same hours run
+/// together - `Mon to Fri, 9 am to 6 pm; Sat, 10 am to 2 pm` - and a split
+/// day names both stretches - `Mon, 11 am to 3 pm and 6 pm to 11 pm`.
+pub fn work_said(slots: &[WorkSlot]) -> String {
+    if slots.is_empty() {
+        return "No fixed hours".to_owned();
+    }
+    let hours = |day: usize| -> Vec<(u16, u16)> {
+        let mut h: Vec<(u16, u16)> = slots
+            .iter()
+            .filter(|s| s.day as usize == day)
+            .map(|s| (s.start, s.minutes))
+            .collect();
+        h.sort_unstable();
+        h
+    };
+    let mut runs: Vec<String> = Vec::new();
+    let mut day = 0;
+    while day < 7 {
+        let these = hours(day);
+        if these.is_empty() {
+            day += 1;
+            continue;
+        }
+        let mut last = day;
+        while last + 1 < 7 && hours(last + 1) == these {
+            last += 1;
+        }
+        let days = match last - day {
+            0 => WEEKDAY_SHORT[day].to_owned(),
+            1 => format!("{} and {}", WEEKDAY_SHORT[day], WEEKDAY_SHORT[last]),
+            _ => format!("{} to {}", WEEKDAY_SHORT[day], WEEKDAY_SHORT[last]),
+        };
+        let shifts: Vec<String> =
+            these.iter().map(|(start, minutes)| shift_said(*start, *minutes)).collect();
+        runs.push(format!("{days}, {}", shifts.join(" and ")));
+        day = last + 1;
+    }
+    runs.join("; ")
+}
+
+/// One stretch of work in words, as the drawing says it (ADR-0192): *"9 to
+/// 6"* for an office day - begun between 7 and 10 in the morning, over by 7
+/// in the evening, and ending on a smaller hour than it began - which
+/// nobody reads any other way. Every other shift keeps its halves: *"10 pm
+/// to 6 am"*, *"8 am to 8 pm"* (a bare *"8 to 8"* reads as nothing),
+/// *"11 am to 7 pm"* (a bare *"11 to 7"* is also a night shift), *"9 am to
+/// 12 pm"*.
+pub fn shift_said(start: u16, minutes: u16) -> String {
+    let (from, to) = (i64::from(start), i64::from(start) + i64::from(minutes));
+    if (7 * 60..=10 * 60).contains(&from)
+        && to > 12 * 60
+        && to <= 19 * 60
+        && to - 12 * 60 < from
+    {
+        let bare = |minute: i64| {
+            let (h, m) = ((minute / 60 + 11) % 12 + 1, minute % 60);
+            if m == 0 {
+                format!("{h}")
+            } else {
+                format!("{h}:{m:02}")
+            }
+        };
+        format!("{} to {}", bare(from), bare(to))
+    } else {
+        format!("{} to {}", crate::ready::said_time(from), crate::ready::said_time(to))
+    }
+}
+
+/// The stretches of the reader's work hours that fall in local day `day`
+/// (ADR-0192): yesterday's slots that run past midnight, and today's. Each
+/// keeps its real start and end, so a night shift begun yesterday still
+/// reads *"At work until 6:00"* at two in the morning. Stretches that touch
+/// are one. Empty when the reader has no fixed hours, or was never asked.
+pub fn work_stretches(life: &Life, day: i64, offset: i16) -> Vec<crate::day::WorkStretch> {
+    let Some(slots) = life.work_hours() else {
+        return Vec::new();
+    };
+    let midnight = local_instant(day, 0, offset).as_millis();
+    let next = local_instant(day + 1, 0, offset).as_millis();
+    // A day off (ADR-0203) has no work of its own; a night shift from the
+    // evening before still runs into its morning.
+    let mut spans: Vec<(i64, i64)> = (day - 1..=day)
+        .filter(|d| !life.is_off(*d))
+        .flat_map(|d| {
+            let weekday = weekday_of(d);
+            slots.iter().filter(move |s| s.day as usize == weekday).map(move |s| {
+                let start = local_instant(d, i64::from(s.start), offset).as_millis();
+                (start, start + i64::from(s.minutes) * MINUTE)
+            })
+        })
+        .filter(|(from, to)| *to > midnight && *from < next)
+        .collect();
+    spans.sort_unstable();
+    let mut joined: Vec<(i64, i64)> = Vec::new();
+    for (from, to) in spans {
+        match joined.last_mut() {
+            Some(last) if from <= last.1 => last.1 = last.1.max(to),
+            _ => joined.push((from, to)),
+        }
+    }
+    joined
+        .into_iter()
+        .map(|(from, to)| crate::day::WorkStretch {
+            starts: Timestamp::from_millis(from),
+            ends: Timestamp::from_millis(to),
+            said: format!("At work until {}", crate::day::free_clock_at(to, offset)),
+        })
+        .collect()
+}
+
+/// The work hours a gym session must clear, from a week back to a week
+/// ahead (ADR-0192): every stretch of work, except on a day whose exercise
+/// window lies inside one. That window is a lunchtime the reader chose, and
+/// it stands.
+fn work_around_gym(
+    life: &Life,
+    plan: &ExercisePlan,
+    now: Now,
+    offset: i16,
+) -> Vec<(Timestamp, Timestamp)> {
+    let today = local_day(now.instant(), offset);
+    let mut out: Vec<(Timestamp, Timestamp)> = Vec::new();
+    for day in today - 7..=today + 7 {
+        let stretches = work_stretches(life, day, offset);
+        let window = (
+            local_instant(day, i64::from(plan.from), offset),
+            local_instant(day, i64::from(plan.until), offset),
+        );
+        let chosen = stretches.iter().any(|w| w.starts <= window.0 && window.1 <= w.ends);
+        if !chosen {
+            out.extend(stretches.iter().map(|w| (w.starts, w.ends)));
+        }
+    }
+    out
 }
 
 /// Today's size in minutes, from the routine and the record (ADR-0145).
@@ -583,7 +741,7 @@ fn exercise_said(
 /// The days of the week, Monday first.
 pub const DAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-fn kind_word(kind: ExerciseKind) -> &'static str {
+pub(crate) fn kind_word(kind: ExerciseKind) -> &'static str {
     match kind {
         ExerciseKind::Gym => "Gym",
         ExerciseKind::Run => "Run",
@@ -632,8 +790,11 @@ pub fn taken(
 /// The classes on local day `day`, by start: each course with its slot.
 pub fn classes_on(life: &Life, day: i64) -> Vec<(&Course, ClassSlot)> {
     let weekday = weekday_of(day);
+    // On a day off (ADR-0203) college is not on; a weekly slot still is.
+    let off = life.is_off(day);
     let mut out: Vec<(&Course, ClassSlot)> = life
         .courses()
+        .filter(|course| !(off && course.kind.is_class()))
         .flat_map(|course| {
             course
                 .slots
@@ -697,6 +858,9 @@ pub fn fixed_today(
             concept: None,
             chosen: false,
             skill: None,
+            // Only a class's attendance is kept; a shift or a standup is
+            // planned around and nobody marks it (ADR-0146).
+            course: course.kind.is_class().then(|| course.course.clone()),
         });
     }
     if let Some((week, session)) =
@@ -728,6 +892,7 @@ pub fn fixed_today(
             concept: None,
             chosen: false,
             skill: None,
+            course: None,
         });
     }
     out
@@ -777,6 +942,8 @@ pub struct Standing {
     pub slots: Vec<ClassSlot>,
     /// A class, or something else done every week (ADR-0146).
     pub kind: CourseKind,
+    /// When its next exam begins, once said (ADR-0201).
+    pub exam: Option<Timestamp>,
 }
 
 /// One course's attendance and marks (ADR-0145).
@@ -842,6 +1009,7 @@ pub fn standing(course: &Course) -> Standing {
     Standing {
         slots: course.slots.clone(),
         kind: course.kind,
+        exam: course.exam,
         course: course.course.clone(),
         name: course.name.clone(),
         credits: course.credits,
@@ -921,6 +1089,186 @@ pub fn cant_miss(open: &[&Task], now: Now, offset: i16) -> Vec<CantMiss> {
         })
         .collect();
     items.sort_by(|a, b| a.due.cmp(&b.due).then_with(|| a.task.cmp(&b.task)));
+    items
+}
+
+/// The local minute a deadline falls on, or `None` for the last minute of a
+/// day - what a deadline said without a time is due by (`Intention::due`,
+/// `FoundDate::due`), and so reads as the day alone.
+pub fn due_minute(due: Timestamp, offset: i16) -> Option<i64> {
+    let minute = local_minute(due, offset);
+    (minute != 24 * 60 - 1).then_some(minute)
+}
+
+/// A local minute as the day's time column reads: `5:00`, `10:30`.
+pub(crate) fn column_clock(minute: i64) -> String {
+    let (h, m) = (minute / 60, minute % 60);
+    let h12 = match h % 12 {
+        0 => 12,
+        h => h,
+    };
+    format!("{h12}:{m:02}")
+}
+
+/// Something due soon, worded for Today's due list (feat-deadlines): a task
+/// with a fixed date, or the exam.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DueSoon {
+    /// Which task; `None` for the exam, which has no tick.
+    pub task: Option<TaskId>,
+    /// What it is.
+    pub title: String,
+    /// When it is due; the exam's day begins it.
+    pub due: Timestamp,
+    /// The time column: `Today`, `Yesterday`, `Fri`, `Sat 9:00`.
+    pub when: String,
+    /// The line under it: `Due 5:00 pm`, `By the end of the day`,
+    /// `Was due yesterday at 5:00 pm`, `Your exam`.
+    pub said: String,
+    /// Whether it is past due.
+    pub overdue: bool,
+    /// Its sheet's first line: `Due Friday, by the end of the day`, `Due
+    /// tomorrow at 5:00 pm`, `Was due yesterday`, `Your exam is on Saturday`.
+    pub long: String,
+    /// Where it came from: `To do` or `From a note`, as a day row says
+    /// it; `None` for the exam.
+    pub from: Option<&'static str>,
+    /// When the phone will ring for it (ADR-0193): `Reminders tonight at
+    /// 8:00 pm and Friday at 9:00 am`. Filled in from the day's nudges by
+    /// whoever planned the day ([`reminds_said`]); `None` when nothing ahead
+    /// is set to ring.
+    pub reminds: Option<String>,
+}
+
+/// When a deadline will ring, for its sheet (ADR-0193): `Reminder tomorrow at
+/// 9:00 am`, `Reminders tonight at 8:00 pm and Friday at 9:00 am`. Only what
+/// is still ahead; `None` when nothing is.
+pub fn reminds_said(rings: &[Timestamp], now: Now, offset: i16) -> Option<String> {
+    let today = local_day(now.instant(), offset);
+    let mut ahead: Vec<Timestamp> =
+        rings.iter().copied().filter(|at| *at > now.instant()).collect();
+    ahead.sort();
+    ahead.dedup();
+    let said: Vec<String> = ahead
+        .iter()
+        .map(|at| {
+            let (day, minute) = (local_day(*at, offset), local_minute(*at, offset));
+            let on = match day - today {
+                0 if minute >= 17 * 60 => "tonight".to_owned(),
+                0 => "today".to_owned(),
+                // An evening ring moved past midnight by a late shift.
+                1 if minute < 5 * 60 => "tonight".to_owned(),
+                1 => "tomorrow".to_owned(),
+                _ => weekday_name(weekday_of(day)).to_owned(),
+            };
+            format!("{on} at {}", clock(minute))
+        })
+        .collect();
+    match said.as_slice() {
+        [] => None,
+        [one] => Some(format!("Reminder {one}")),
+        [rest @ .., last] => Some(format!("Reminders {} and {last}", rest.join(", "))),
+    }
+}
+
+/// Today's due list: what can't be missed in the next week, anything past
+/// due first, and the exam when it falls in that week - leaving out what
+/// today's plan already holds as a row, which says its own due time.
+pub fn due_soon(
+    open: &[&Task],
+    placed: &BTreeSet<TaskId>,
+    exam: Option<(Timestamp, String)>,
+    now: Now,
+    offset: i16,
+) -> Vec<DueSoon> {
+    let today = local_day(now.instant(), offset);
+    let day_word = |day: i64| match day - today {
+        0 => "Today".to_owned(),
+        1 => "Tomorrow".to_owned(),
+        -1 => "Yesterday".to_owned(),
+        d if (-6..0).contains(&d) || (2..CANT_MISS_DAYS).contains(&d) => {
+            DAYS[weekday_of(day)].to_owned()
+        }
+        // A week out falls on today's weekday: never a bare `Thu` on a
+        // Thursday.
+        CANT_MISS_DAYS => format!("Next {}", DAYS[weekday_of(day)]),
+        _ => "Overdue".to_owned(),
+    };
+    let long_day = |day: i64| match day - today {
+        0 => "today".to_owned(),
+        1 => "tomorrow".to_owned(),
+        CANT_MISS_DAYS => format!("next {}", weekday_name(weekday_of(day))),
+        _ => weekday_name(weekday_of(day)).to_owned(),
+    };
+    let mut items: Vec<DueSoon> = cant_miss(open, now, offset)
+        .into_iter()
+        .filter(|c| !placed.contains(&c.task))
+        .map(|c| {
+            let day = local_day(c.due, offset);
+            let minute = due_minute(c.due, offset);
+            let overdue = c.due < now.instant();
+            let when = match minute {
+                Some(m) if !overdue && day != today => {
+                    format!("{} {}", day_word(day), column_clock(m))
+                }
+                _ => day_word(day),
+            };
+            let at = minute.map(|m| format!(" at {}", clock(m))).unwrap_or_default();
+            let said = match (overdue, today - day) {
+                (false, _) => match minute {
+                    Some(m) => format!("Due {}", clock(m)),
+                    None => "By the end of the day".to_owned(),
+                },
+                (true, 0) => format!("Was due{at}"),
+                (true, 1) => format!("Was due yesterday{at}"),
+                (true, d) => format!("Was due {d} days ago"),
+            };
+            let long = match (overdue, minute) {
+                (true, _) => said.clone(),
+                (false, Some(m)) => format!("Due {} at {}", long_day(day), clock(m)),
+                (false, None) => format!("Due {}, by the end of the day", long_day(day)),
+            };
+            let from_note = open.iter().any(|t| t.task == c.task && t.source.is_some());
+            DueSoon {
+                from: Some(if from_note { "From a note" } else { "To do" }),
+                task: Some(c.task),
+                title: c.title,
+                due: c.due,
+                when,
+                said,
+                overdue,
+                long,
+                reminds: None,
+            }
+        })
+        .collect();
+    if let Some((on, name)) = exam {
+        let day = local_day(on, offset);
+        if (today..=today + CANT_MISS_DAYS).contains(&day) {
+            let (title, said) = match name.as_str() {
+                "" => ("Your exam".to_owned(), "The day you set".to_owned()),
+                _ => (name, "Your exam".to_owned()),
+            };
+            let long = match day - today {
+                0 | 1 | CANT_MISS_DAYS => format!("Your exam is {}", long_day(day)),
+                _ => format!("Your exam is on {}", long_day(day)),
+            };
+            items.push(DueSoon {
+                task: None,
+                title,
+                due: local_instant(day, 0, offset),
+                when: day_word(day),
+                said,
+                overdue: false,
+                long,
+                from: None,
+                reminds: None,
+            });
+        }
+    }
+    items.sort_by(|a, b| {
+        b.overdue.cmp(&a.overdue).then(a.due.cmp(&b.due)).then_with(|| a.task.cmp(&b.task))
+    });
     items
 }
 
@@ -1084,6 +1432,146 @@ mod tests {
     use super::*;
     use ExerciseKind as K;
 
+    fn due_task(title: &str, due: Timestamp) -> Task {
+        Task {
+            task: TaskId::new(title),
+            title: title.to_owned(),
+            due: Some(due),
+            planned: None,
+            minutes: None,
+            concept: None,
+            source: None,
+            done: false,
+            done_at: None,
+            made: Timestamp::from_millis(0),
+        }
+    }
+
+    /// A Thursday: (20405 + 3) % 7 == 3.
+    const THURSDAY: i64 = 20_405;
+    const IST: i16 = 330;
+    const END_OF_DAY: i64 = 24 * 60 - 1;
+
+    /// Today's due list (feat-deadlines): late first, then by when, each
+    /// with its time when it has one, the exam among them with no tick, and
+    /// nothing today's rows already hold.
+    #[test]
+    fn the_exam_is_among_what_cant_be_missed() {
+        let at = |day, minute| local_instant(day, minute, IST);
+        let tasks = [
+            due_task("Essay draft", at(THURSDAY + 1, END_OF_DAY)),
+            due_task("Hostel fee", at(THURSDAY + 4, 600)),
+            due_task("Lab report", at(THURSDAY - 1, END_OF_DAY)),
+            due_task("Send the deck", at(THURSDAY, 17 * 60)),
+            due_task("Next month", at(THURSDAY + 20, 600)),
+        ];
+        let open: Vec<&Task> = tasks.iter().collect();
+        let placed: BTreeSet<TaskId> = [TaskId::new("Send the deck")].into();
+        let now = Now::at(at(THURSDAY, 600));
+        let exam = Some((at(THURSDAY + 2, 0), "GMAT".to_owned()));
+        let due = due_soon(&open, &placed, exam, now, IST);
+        let rows: Vec<(&str, &str, &str)> =
+            due.iter().map(|d| (d.title.as_str(), d.when.as_str(), d.said.as_str())).collect();
+        assert_eq!(
+            rows,
+            vec![
+                ("Lab report", "Yesterday", "Was due yesterday"),
+                ("Essay draft", "Tomorrow", "By the end of the day"),
+                ("GMAT", "Sat", "Your exam"),
+                ("Hostel fee", "Mon 10:00", "Due 10:00 am"),
+            ]
+        );
+        let longs: Vec<&str> = due.iter().map(|d| d.long.as_str()).collect();
+        assert_eq!(
+            longs,
+            vec![
+                "Was due yesterday",
+                "Due tomorrow, by the end of the day",
+                "Your exam is on Saturday",
+                "Due Monday at 10:00 am",
+            ]
+        );
+        assert_eq!(due[1].from, Some("To do"));
+        assert_eq!(due[2].from, None, "the exam came from no list");
+        assert!(due.iter().all(|d| d.reminds.is_none()), "the session fills it in");
+        assert!(due[0].overdue && !due[1].overdue);
+        assert_eq!(due[2].task, None, "the exam has no tick");
+        assert_eq!(due[3].task, Some(TaskId::new("Hostel fee")));
+
+        // The deck, not yet placed, says its time; past it, when it was due.
+        let none = BTreeSet::new();
+        let deck = |now| {
+            due_soon(&open, &none, None, Now::at(now), IST)
+                .into_iter()
+                .find(|d| d.title == "Send the deck")
+                .map(|d| (d.when, d.said))
+        };
+        assert_eq!(deck(at(THURSDAY, 600)), Some(("Today".into(), "Due 5:00 pm".into())));
+        assert_eq!(
+            deck(at(THURSDAY, 18 * 60)),
+            Some(("Today".into(), "Was due at 5:00 pm".into()))
+        );
+    }
+
+    #[test]
+    fn the_exam_is_left_out_once_its_day_is_past_and_unnamed_it_is_your_exam() {
+        let at = |day, minute| local_instant(day, minute, IST);
+        let now = Now::at(at(THURSDAY, 600));
+        let none = BTreeSet::new();
+        let past = due_soon(&[], &none, Some((at(THURSDAY - 1, 0), "CAT".into())), now, IST);
+        assert!(past.is_empty());
+        let far = due_soon(&[], &none, Some((at(THURSDAY + 9, 0), "CAT".into())), now, IST);
+        assert!(far.is_empty(), "only the week ahead");
+        let today = due_soon(&[], &none, Some((at(THURSDAY, 0), String::new())), now, IST);
+        assert_eq!(
+            (today[0].title.as_str(), today[0].when.as_str(), today[0].said.as_str()),
+            ("Your exam", "Today", "The day you set")
+        );
+        assert!(!today[0].overdue, "the exam is today, not late");
+        assert_eq!(today[0].long, "Your exam is today");
+        let week = due_soon(&[], &none, Some((at(THURSDAY + 7, 0), "CAT".into())), now, IST);
+        assert_eq!(
+            (week[0].when.as_str(), week[0].long.as_str()),
+            ("Next Thu", "Your exam is next Thursday"),
+            "a week out is not today's weekday said bare"
+        );
+    }
+
+    #[test]
+    fn a_deadlines_reminders_are_said_from_tonight_on() {
+        let at = |day, minute| local_instant(day, minute, IST);
+        let now = Now::at(at(THURSDAY, 600));
+        assert_eq!(reminds_said(&[], now, IST), None);
+        assert_eq!(
+            reminds_said(&[at(THURSDAY, 9 * 60)], now, IST),
+            None,
+            "a ring already gone is not said"
+        );
+        assert_eq!(
+            reminds_said(&[at(THURSDAY + 1, 9 * 60)], now, IST).as_deref(),
+            Some("Reminder tomorrow at 9:00 am")
+        );
+        assert_eq!(
+            reminds_said(&[at(THURSDAY + 1, 9 * 60), at(THURSDAY, 20 * 60)], now, IST)
+                .as_deref(),
+            Some("Reminders tonight at 8:00 pm and tomorrow at 9:00 am")
+        );
+        assert_eq!(
+            reminds_said(
+                &[at(THURSDAY, 15 * 60), at(THURSDAY + 2, 20 * 60), at(THURSDAY + 3, 9 * 60)],
+                now,
+                IST
+            )
+            .as_deref(),
+            Some("Reminders today at 3:00 pm, Saturday at 8:00 pm and Sunday at 9:00 am")
+        );
+        assert_eq!(
+            reminds_said(&[at(THURSDAY + 1, 30)], now, IST).as_deref(),
+            Some("Reminder tonight at 12:30 am"),
+            "an evening ring a late shift moved past midnight is still tonight"
+        );
+    }
+
     #[test]
     fn a_watch_workout_counts_only_for_a_plan_of_its_kind() {
         assert!(counts_for(K::Gym, Some(K::Gym)));
@@ -1095,5 +1583,49 @@ mod tests {
         assert!(counts_for(K::Home, None), "a home workout Health Connect has no word for");
         assert!(!counts_for(K::Home, Some(K::Walk)));
         assert!(counts_for(K::Sport, Some(K::Sport)));
+    }
+
+    #[test]
+    fn work_hours_are_said_as_runs_of_days() {
+        use Weekday as D;
+        let slot = |day, start, minutes| WorkSlot { day, start, minutes };
+        assert_eq!(work_said(&[]), "No fixed hours");
+        let weekdays: Vec<WorkSlot> = [D::Mon, D::Tue, D::Wed, D::Thu, D::Fri]
+            .into_iter()
+            .map(|d| slot(d, 540, 540))
+            .collect();
+        assert_eq!(work_said(&weekdays), "Mon to Fri, 9 to 6");
+        assert_eq!(
+            work_said(&[slot(D::Sat, 600, 240), slot(D::Sun, 600, 240)]),
+            "Sat and Sun, 10 to 2"
+        );
+        assert_eq!(work_said(&[slot(D::Mon, 570, 480)]), "Mon, 9:30 to 5:30");
+        // A split shift is two stretches on one day.
+        assert_eq!(
+            work_said(&[slot(D::Tue, 840, 240), slot(D::Tue, 540, 180)]),
+            "Tue, 9 am to 12 pm and 2 pm to 6 pm"
+        );
+        // A night shift ends the next morning.
+        assert_eq!(work_said(&[slot(D::Fri, 22 * 60, 480)]), "Fri, 10 pm to 6 am");
+        // A short Friday breaks the run, and a gap in the week breaks it too.
+        let mut short_friday = weekdays.clone();
+        short_friday[4] = slot(D::Fri, 540, 300);
+        assert_eq!(work_said(&short_friday), "Mon to Thu, 9 to 6; Fri, 9 to 2");
+        assert_eq!(
+            work_said(&[slot(D::Mon, 540, 540), slot(D::Wed, 540, 540)]),
+            "Mon, 9 to 6; Wed, 9 to 6"
+        );
+        // Only an office day goes bare: these could be read two ways, or
+        // as nothing, without their halves.
+        assert_eq!(work_said(&[slot(D::Sun, 360, 300)]), "Sun, 6 am to 11 am");
+        assert_eq!(work_said(&[slot(D::Sun, 780, 300)]), "Sun, 1 pm to 6 pm");
+        assert_eq!(work_said(&[slot(D::Sun, 540, 900)]), "Sun, 9 am to 12 am");
+        assert_eq!(work_said(&[slot(D::Mon, 480, 720)]), "Mon, 8 am to 8 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 420, 960)]), "Mon, 7 am to 11 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 360, 780)]), "Mon, 6 am to 7 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 420, 720)]), "Mon, 7 am to 7 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 660, 480)]), "Mon, 11 am to 7 pm");
+        assert_eq!(work_said(&[slot(D::Mon, 480, 540)]), "Mon, 8 to 5");
+        assert_eq!(work_said(&[slot(D::Mon, 600, 540)]), "Mon, 10 to 7");
     }
 }

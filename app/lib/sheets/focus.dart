@@ -15,24 +15,28 @@ import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/focus.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 
 /// `18:40`.
 String _clock(DateTime at) =>
     '${at.hour}:${at.minute.toString().padLeft(2, '0')}';
 
-/// The consent, in the app's words, before Android's.
+/// The consent, in the app's words, before Android's, grown out of
+/// [origin].
 void showFocusConsent(
-  BuildContext context, {
+  BuildContext origin, {
   FocusHost host = const FocusHost(),
 }) {
-  showSheet(context, (BuildContext _) => FocusConsent(host: host));
+  showGrown(
+    origin,
+    title: 'Study mode',
+    body: (BuildContext _) => FocusConsent(host: host),
+  );
 }
 
 class FocusConsent extends StatelessWidget {
@@ -42,53 +46,46 @@ class FocusConsent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Study mode'),
-        Text(
-          'When a study block on Today begins, you can tap Start and your '
-          'phone goes quiet until the block ends. Alarms, starred contacts and '
-          'a second call from the same person still come through.',
-          style: Typo.body.copyWith(color: p.ink, height: 1.5),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          'It never starts on its own. End it any time from its notification. '
-          'Android will ask you to let Saekhi use Do Not Disturb.',
-          style: Typo.sub.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 18),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Allow Study mode',
-              subtitle: 'Then Android’s Do Not Disturb screen',
-              onTap: () => _allow(context),
-            ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Not now',
-              subtitle: 'Nothing changes',
-              onTap: () => ShellScope.of(context).dismissTop(),
-            ),
-          ],
-        ),
+    final Paper p = Paper.of(context);
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            'When a study block on Today begins, you can tap Start and your '
+            'phone goes quiet until the block ends. Alarms, starred contacts '
+            'and a second call from the same person still come through.',
+            style: PaperType.body.copyWith(color: p.ink, height: 1.5),
+          ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(
+            'It never starts on its own. End it any time from its '
+            'notification.',
+            style: PaperType.small.copyWith(color: p.inkSoft),
+          ),
+        ],
+      ),
+      sections: const <SheetSection>[],
+      end: <Widget>[
+        InkButton(label: 'Allow Study mode', onTap: () => _allow(context)),
+        QuietButton(label: 'Not now', onTap: () => Grown.close(context)),
       ],
+      note:
+          'Allow, and Android asks you to let Saekhi use Do Not Disturb. '
+          'Not now changes nothing.',
     );
   }
 
   /// The op first, then Android's screen - in that order, always.
   Future<void> _allow(BuildContext context) async {
-    final CoreHostState? core = CoreHost.maybeActOn(context);
-    ShellScope.of(context).dismissTop();
-    if (core == null) return;
-    core.act((Brain brain) => brain.allowFocus(true, DateTime.now()));
+    if (!sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain brain) => brain.allowFocus(true, DateTime.now()),
+    )) {
+      return;
+    }
+    sheetDone(context, null);
     final FocusState state = await host.state();
     if (!state.access) await host.openAccess();
   }
@@ -152,36 +149,35 @@ class _StudyModeRowState extends State<StudyModeRow>
   @override
   Widget build(BuildContext context) {
     final bool on = widget.allowed;
-    return Ledger(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        AppRow(
-          flat: true,
-          chevron: false,
+        PaperRow(
           title: 'Study mode',
-          subtitle: !on
+          sub: !on
               ? 'A quiet phone for a study block you planned. Off'
               : !_state.access
               ? 'Allowed, but Android has not let Saekhi use Do Not Disturb · '
                     'tap to stop'
               : 'On. Start it from a study block on Today · tap to stop',
-          subtitleLines: 2,
+          subLines: 2,
           onTap: on
-              ? _stop
-              : () => showFocusConsent(context, host: widget.host),
+              ? (_) => unawaited(_stop())
+              : (BuildContext row) => showFocusConsent(row, host: widget.host),
         ),
         if (on && !_state.access)
-          AppRow(
-            flat: true,
+          PaperRow(
             title: 'Let Saekhi use Do Not Disturb',
-            subtitle: 'Android’s own screen',
-            onTap: widget.host.openAccess,
+            sub: 'Android’s own screen',
+            onTap: (_) => widget.host.openAccess(),
+            chevron: true,
           ),
         if (!on && _stopped && _state.access)
-          AppRow(
-            flat: true,
+          PaperRow(
             title: 'Take back Do Not Disturb access too',
-            subtitle: 'Android still allows it until you turn it off there',
-            onTap: widget.host.openAccess,
+            sub: 'Android still allows it until you turn it off there',
+            onTap: (_) => widget.host.openAccess(),
+            chevron: true,
           ),
       ],
     );
@@ -243,23 +239,21 @@ class _FocusStartRowState extends State<FocusStartRow> {
     final DateTime? ends = widget.block.ends;
     if (ends == null) return const SizedBox.shrink();
     final DateTime? until = _state.until;
+    // A paper row under Today's now row (ADR-0128 §3, drawn again since
+    // ADR-0205): it went undrawn when Today was rebuilt in the new look.
     if (_state.running && until != null) {
-      return AppRow(
-        flat: true,
-        chevron: false,
+      return PaperRow(
         title: 'Study mode is on',
-        subtitle: 'Quiet until ${_clock(until)} · tap to end',
-        onTap: _end,
+        sub: 'Quiet until ${_clock(until)} · tap to end',
+        onTap: (BuildContext _) => _end(),
       );
     }
-    return AppRow(
-      flat: true,
-      chevron: false,
+    return PaperRow(
       title: 'Start Study mode',
-      subtitle: _state.access
+      sub: _state.access
           ? 'A quiet phone until ${_clock(ends)}'
           : 'First let Saekhi use Do Not Disturb, in Android’s screen',
-      onTap: _start,
+      onTap: (BuildContext _) => _start(),
     );
   }
 }

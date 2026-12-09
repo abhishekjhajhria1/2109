@@ -1,8 +1,9 @@
 /// Whether the phone is saving battery (ADR-0162).
 ///
 /// The reader turned battery saver on to make the phone last; a background
-/// that redraws every frame for looks works against that, so the moving
-/// light holds still while it is on (`design/light.dart`). Asked at launch
+/// that redraws every frame for looks works against that. The moving light
+/// that held still for it went in M5 (ADR-0205), so nothing reads this
+/// today; it stays for the next thing that should rest. Asked at launch
 /// and each time the app comes back to the front - turning battery saver on
 /// means leaving the app or pulling the shade down, and both bring the app
 /// back through *resumed*. Nothing is recorded and nothing else changes.

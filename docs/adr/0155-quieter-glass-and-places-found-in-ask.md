@@ -8,7 +8,9 @@
   [ADR-0154](0154-everything-and-the-liquid-bar.md) in part. Not yet on a
   device. **Superseded in part by
   [ADR-0156](0156-day-one-questions-three-tabs-and-paper.md)** (9 Nov 2026):
-  tiles are ink on the well, and Ask is a box on Today, not a tab.
+  tiles are ink on the well, and Ask is a box on Today, not a tab. **Amended by
+  [ADR-0197](0197-thirteen-doors-one-name-per-thing-six-haptics.md)** (7 Dec
+  2026): Go to offers thirteen doors, then Settings' own rows.
 - **Date:** 2026-11-06
 - **Deciders:** the owner, with Claude. Their words, 6 Nov 2026: *"The theme
   looks very cartoonish can we do another round of adjustments and remove

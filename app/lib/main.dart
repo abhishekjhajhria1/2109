@@ -36,6 +36,7 @@ import 'design/chrome.dart';
 import 'design/instrument.dart' show Ledger;
 import 'design/kit.dart' show AppRow;
 import 'design/metrics.dart';
+import 'design/paper/tokens.dart';
 import 'design/scene.dart' show Ambient, paintScenePng;
 import 'design/sky.dart' show paintSkyPng;
 import 'design/skin.dart';
@@ -43,10 +44,9 @@ import 'design/tokens.dart';
 import 'design/type.dart';
 import 'screens/begin.dart';
 import 'screens/atlas_list.dart';
-import 'screens/chat.dart';
 import 'screens/path.dart';
 import 'screens/review.dart';
-import 'screens/today.dart';
+import 'screens/your_day.dart';
 import 'sheets/capture.dart';
 import 'sheets/caught.dart';
 import 'sheets/document.dart';
@@ -56,11 +56,13 @@ import 'sheets/listen.dart';
 import 'sheets/look_back.dart';
 import 'sheets/notes.dart' show writeNote;
 import 'sheets/party.dart' show showParty;
+import 'sheets/plus.dart' show showPlus;
 import 'sheets/shot.dart';
 import 'sheets/quarterly.dart';
 import 'sheets/speak.dart';
 import 'sheets/week.dart';
 import 'screens/you.dart';
+import 'shell/frames.dart';
 import 'shell/navbar.dart';
 import 'shell/power.dart';
 import 'shell/prefs.dart';
@@ -70,11 +72,14 @@ import 'shell/target.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // Speed on this phone: dropped frames and the last tap (ADR-0191).
+  FrameMeter.instance.start();
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   _lockOrientationForPhones();
   // A practice session left running by an earlier launch (ADR-0153).
   unawaited(PracticeClock.load());
-  // Battery saver holds the moving light still (ADR-0162).
+  // Battery saver (ADR-0162). Nothing reads it since M5, when the moving
+  // light went; kept so whatever moves next can ask it.
   Power.watch();
   runApp(const ConstellationApp());
 }
@@ -107,7 +112,7 @@ class ConstellationApp extends StatelessWidget {
       // No `home`, no `routes`, no `onGenerateRoute` — which is what keeps
       // `WidgetsApp` from installing a Navigator. Sheets are a stack the shell
       // owns; there are no routes in this app.
-      color: Palette.light.ground,
+      color: Paper.light.ground,
       debugShowCheckedModeBanner: false,
       // **The settings host is above the theme**, because the theme is one of
       // the settings. It is also above the core, so a re-read never resets which
@@ -208,9 +213,12 @@ class _ThemedState extends State<_Themed> {
     // The reader's choice wins; `Automatic` defers to the phone, which is the
     // default and the right one — somebody who set their phone to dark at night
     // has already told us.
-    final Palette palette = SettingsHost.of(
-      context,
-    ).paletteFor(MediaQuery.platformBrightnessOf(context));
+    final Settings settings = SettingsHost.of(context);
+    final Brightness platform = MediaQuery.platformBrightnessOf(context);
+    final Palette palette = settings.paletteFor(platform);
+    // The redo's paper (ADR-0191), beside the old palette until every
+    // screen converts: the new screens read it, the old ones read `Skin`.
+    final Paper paper = settings.paperFor(platform);
     final bool dark = palette.isDark;
 
     SystemChrome.setSystemUIOverlayStyle(
@@ -231,39 +239,54 @@ class _ThemedState extends State<_Themed> {
     // 420ms rather than swapped in one frame.
     return AnimatedChrome(
       palette: palette,
-      child: MapTarget(
-        target: _mapTarget,
-        child: DeskTarget(
-          target: _deskTarget,
-          child: CoreHost(
-            loading: ColoredBox(color: palette.ground),
-            failed: (BuildContext context, String reason) => _Failed(reason),
-            child: (BuildContext context, CoreView view) => _SkyGlance(
-              view: view,
-              child: Shell(
-                destinations: barFor(
-                  chosen: view.start.started,
-                  arriving: _arriving,
-                ),
-                onGo: (Dest dest) => _visit(context, switch (dest) {
-                  Dest.ask => 'ask',
-                  Dest.today => 'today',
-                  Dest.path => 'path',
-                  Dest.you => 'you',
-                }),
-                build: (BuildContext context, Dest dest) => _Shared(
-                  child: _Opened(
-                    child: _Copied(
-                      child: _screen(
-                        context,
-                        dest,
-                        view,
-                        arriving: _arriving,
-                        arrive: (bool still) {
-                          if (still != _arriving) {
-                            setState(() => _arriving = still);
-                          }
-                        },
+      child: AnimatedPaper(
+        paper: paper,
+        child: MapTarget(
+          target: _mapTarget,
+          child: DeskTarget(
+            target: _deskTarget,
+            child: CoreHost(
+              loading: ColoredBox(color: paper.ground),
+              failed: (BuildContext context, String reason) => _Failed(reason),
+              child: (BuildContext context, CoreView view) => _SkyGlance(
+                view: view,
+                child: Shell(
+                  destinations: barFor(
+                    chosen: view.start.started,
+                    arriving: _arriving,
+                  ),
+                  // + Ask, grown out of the key (ADR-0191): a key, not a
+                  // tab, so what it makes lands on the screen behind.
+                  onAsk: view.start.started && !_arriving
+                      ? (BuildContext key, {bool rise = false}) =>
+                            showPlus(key, doors: _doors, rise: rise)
+                      : null,
+                  // Today, Path and You stand on the paper (ADR-0191, M5);
+                  // day one, under Today, is still the old look until M7.
+                  paper: view.start.started && !_arriving
+                      ? const <Dest>{Dest.today, Dest.path, Dest.you}
+                      : const <Dest>{},
+                  onGo: (Dest dest) => _visit(context, switch (dest) {
+                    Dest.today => 'today',
+                    Dest.path => 'path',
+                    Dest.you => 'you',
+                  }),
+                  build: (BuildContext context, Dest dest) => _Unkept(
+                    child: _Shared(
+                      child: _Opened(
+                        child: _Copied(
+                          child: _screen(
+                            context,
+                            dest,
+                            view,
+                            arriving: _arriving,
+                            arrive: (bool still) {
+                              if (still != _arriving) {
+                                setState(() => _arriving = still);
+                              }
+                            },
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -401,7 +424,7 @@ class _SharedState extends State<_Shared> {
   void _openFile(String uri) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showQuarterly(context, fileUri: uri);
+      if (mounted) showQuarterly(context, fileUri: uri, rise: true);
     });
   }
 
@@ -409,7 +432,7 @@ class _SharedState extends State<_Shared> {
   void _openPdf(String uri) {
     if (!mounted) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showDocument(context, uri);
+      if (mounted) showDocument(context, uri, rise: true);
     });
   }
 
@@ -436,7 +459,9 @@ class _SharedState extends State<_Shared> {
     // After the frame: a share can land while the tree is still building, and
     // pushing a sheet during a build is a setState-during-build error.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showShots(context, shots.uris, left: shots.left);
+      if (mounted) {
+        showShots(context, shots.uris, left: shots.left, rise: true);
+      }
     });
   }
 
@@ -495,13 +520,13 @@ class _OpenedState extends State<_Opened> {
       if (!mounted) return;
       switch (what) {
         case Opening.say:
-          showSpeak(context);
+          showSpeak(context, rise: true);
         case Opening.room:
-          showListen(context);
+          showListen(context, rise: true);
         case Opening.write:
           writeNote(context);
         case Opening.capture:
-          showCapture(context);
+          showCapture(context, rise: true);
         case Opening.map:
           // The Sky widget (ADR-0078). On day one the questions are the right
           // place to land, not the map.
@@ -512,11 +537,11 @@ class _OpenedState extends State<_Opened> {
           // A party code's link, opened by this phone's camera (ADR-0096):
           // the code is put in front of the reader, and nothing joins until
           // they say yes.
-          showParty(context, code: opened.code);
+          showParty(context, code: opened.code, rise: true);
         case Opening.lookBack:
-          showLookBack(context);
+          showLookBack(context, rise: true);
         case Opening.week:
-          showWeek(context);
+          showWeek(context, rise: true);
       }
     });
   }
@@ -610,6 +635,58 @@ class _CopiedState extends State<_Copied> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) showCaught(context, said);
     });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
+/// Says at the window's foot what the core host could not keep (ADR-0084):
+/// a write the reader made that a full disk refused, so they are not left
+/// thinking it was saved.
+///
+/// **Here, below the `ShellScope`,** because the host sits above the shell
+/// and cannot reach the one way the app says something after an act. Every
+/// visited destination has one of these; the first to hear takes the
+/// sentence, so it is said once.
+class _Unkept extends StatefulWidget {
+  const _Unkept({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Unkept> createState() => _UnkeptState();
+}
+
+class _UnkeptState extends State<_Unkept> {
+  ValueNotifier<String?>? _unkept;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ValueNotifier<String?>? unkept = CoreHost.maybeActOn(context)?.unkept;
+    if (identical(unkept, _unkept)) return;
+    _unkept?.removeListener(_heard);
+    _unkept = unkept?..addListener(_heard);
+  }
+
+  @override
+  void dispose() {
+    _unkept?.removeListener(_heard);
+    super.dispose();
+  }
+
+  void _heard() {
+    final ValueNotifier<String?>? unkept = _unkept;
+    final String? said = unkept?.value;
+    if (unkept == null || said == null) return;
+    unkept.value = null;
+    // After the frame, so it replaces a "done" the screen says right after
+    // its act: that act was not kept.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ShellScope.maybeOf(context)?.say?.call(said);
+    });
+    WidgetsBinding.instance.scheduleFrame();
   }
 
   @override
@@ -739,26 +816,18 @@ Widget _screen(
     view: view,
     arrive: arrive,
   ),
-  Dest.today => Today(
+  // The new look's Today (ADR-0191). The old `Today` stays compiled for
+  // its tests until R3 converts the rest.
+  Dest.today => YourDay(
     view: view,
-    // Always tappable. The sky on Today is a picture *of* the map, so a tap
-    // that went nowhere was the strangest of the gates: the thing was already
-    // on screen (ADR-0071).
-    onOpenMap: () => _openAtlas(context),
-    // Review is a mode, not a destination: pushed over everything, full-bleed,
-    // with no navbar to slip out through mid-answer.
-    //
-    // Offered in a run this reader can hold, once the core knows it (ADR-0056)
-    // — a size, not a wall; the session offers to keep going.
+    drawToNow: true,
+    // Review is a mode, not a destination: pushed over everything,
+    // full-bleed, with no bar to slip out through mid-answer - in a run
+    // this reader can hold (ADR-0056).
     onReview: () => ShellScope.of(
       context,
     ).pushSheet((BuildContext _) => Review(run: view.today.sitting)),
-    // Ask is a tab since ADR-0159; anything on Today that asks goes there.
-    onAsk: () => ShellScope.of(context).go(Dest.ask),
   ),
-  // Ask, the assistant, as a peer (ADR-0159): the job done or the answer
-  // given where you type, and any place in the app one word away.
-  Dest.ask => AskScreen(view: view, doors: _doors),
   Dest.path => PathScreen(
     view: view,
     onOpenAtlas: () => _openAtlas(context),
@@ -774,7 +843,7 @@ Widget _screen(
   ),
 };
 
-/// The two doors Ask cannot reach from a sheet (ADR-0155): the Atlas and
+/// The two doors + Ask cannot reach from a sheet (ADR-0155): the Atlas and
 /// Review, both built here at the root.
 const RootDoors _doors = RootDoors(atlas: _openAtlas, review: _review);
 
@@ -820,7 +889,6 @@ void _openAtlas(BuildContext context) {
 /// at screens with nothing on them yet. The shell draws no bar for a single
 /// destination, so this list is the whole rule.
 List<Dest> barFor({required bool chosen, required bool arriving}) => <Dest>[
-  if (chosen && !arriving) Dest.ask,
   Dest.today,
   if (chosen && !arriving) ...<Dest>[Dest.path, Dest.you],
 ];

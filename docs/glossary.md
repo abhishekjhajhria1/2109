@@ -62,13 +62,15 @@ arranging the shelf is not writing.
 The lower half of You: what the reader kept, in three ideas - *Coming up*
 (found dates and the way to the task list), *Notes* (the shelf) and *Saved*
 (kept pages by their queue) - under the one search. **Not a destination**:
-the bar is Today, Path, Ask, You (ADR-0150), and a door that names a section
+the bar is Today, Path and You with the **+ Ask** key (ADR-0191), and a door that names a section
 (`openDesk`) opens You there. **Not a sheet** either: the notes and library
 sheets it replaced are gone, so there is one way to each thing.
 
-**Ask** *(ADR-0150)*
-The third destination, in the place the Atlas had: a box at the thumb and a
-conversation the core answers on the phone - something to do offered for the
+**Ask** *(ADR-0150; a key and a sheet since ADR-0191)*
+Since 6 Dec 2026 **not a destination**: the **+ Ask** key at the right of the
+bar grows a sheet out of itself, and closing it puts the reader back where
+they were. Before that it was the third destination, in the place the Atlas
+had. The sheet holds a box and a conversation the core answers on the phone - something to do offered for the
 list (written only on *Add*), a question answered from what was kept, a
 concept opened, anything else searched. **Not a model chat**: no model off
 the phone is asked anything there without a tap, and the conversation is not
@@ -76,6 +78,101 @@ kept. Since ADR-0180 the phone's own model, if the reader downloaded it,
 reads a sentence the rules found nothing in; it names an action and the core
 decides the rest (*Understood*). Not the `ask` query (ADR-0129), which is
 one of the answers it shows.
+
+**+ Ask** *(ADR-0191)*
+The key at the right of the bar, the one black thing on it: a plus and the
+word *Ask*, sized to the word, and only the plus when the word does not fit
+(at 200% on a narrow phone). Tapped, the **Ask** sheet grows out of it.
+**Not a tab** - it has no screen of its own and never stays lit.
+
+**Grown sheet** *(ADR-0191)*
+A sheet that opens out of what was tapped - a row on Today, the + Ask key -
+and closes back into it, or downward if that is gone (`showGrown`,
+`shell/grow.dart`). Follows the finger down and hands the throw to a spring.
+Not the older **sheet** (`Sheet`), which rises from the bottom; since M3
+(ADR-0198) the grown sheet holds the first half of the app's sheets, and
+the old one only the second half (the capture reviews, the report, consent
+and pairing), until M4. With nothing tapped - a shortcut, a notification,
+day one's button - it **rises** from the foot of the window. Two panes
+wide it is the **pane**, as the old sheet is (ADR-0101).
+
+**Sheet template** *(ADR-0198)*
+One of three shapes a grown sheet's page takes, built from the Paper kit
+(`design/paper/sheets.dart`), so every sheet in the first half is drawn
+the same way:
+- **List sheet** (`ListSheet`) - a lead line, sections of rows under their
+  labels, an empty line, buttons at the end. *Needs you*, money, To do.
+- **Form sheet** (`showFormSheet`, `FormSheet`, `FormFoot`) - fields and
+  choices that scroll, *Save* in the foot above the keyboard, faint until
+  there is something to keep. A goal, a spend, work hours.
+- **Picker sheet** (`PickerSheet`) - the options as rows; a tap is the
+  choice. It writes once, closes and says what it did, with *Undo* where
+  the core can undo. Come back to, exam day, remind.
+Not a **section** (a part of Today, ADR-0195), and not a **mode** (a room
+that covers the whole window).
+
+**Stacked sheet** *(ADR-0198 §2)*
+A grown sheet opened from a row of another sheet, on top of it: it grows
+out of that row and goes back into it, and the sheet under it is still
+there after - a spend over money, a task over To do. **The page darkens
+once** however deep (I-90). Not a **hand-off** (`Grown.handOff`), where a
+sheet closes first and the next one opens from the row it came from, so
+one *Close* lands back on the page - *Keep something* hands off to what was
+chosen. A list chooses one or the other on purpose. **Two panes wide
+nothing stacks**: the new sheet takes the pane, as every new pane does
+(ADR-0101, ADR-0198 §3), so the list it came from is gone when it closes.
+
+**Row colour** *(ADR-0191)*
+How Today's rows are drawn, the reader's choice of two: **Calm** (the
+default - ink on paper, hairlines between rows) and **Pastel** (each row on
+a soft fill by its kind: a class, study, exercise, a task due today, and
+anything else of the reader's; a break or rest has none). A look, so a
+setting (`Settings.rows`) and never an op. The fill never carries a meaning
+alone: every row says its kind in words (I-35). Not the **background**
+(ADR-0161), whose own *Calm* is a different thing: the background is what
+stands behind the old look's pages, and the new look has none.
+
+**Setup** *(ADR-0195)*
+One of four starting shapes for Today - **Student**, **Work**, **Learner**,
+**Just the day** - each a list of sections in order, with its own tiles. A
+preset, not an op of its own: a tap on one writes `TodayComposed` with its
+list and its `setup`. Until the reader picks, the setup follows what fills
+their days (ADR-0185). *"Student, changed"* once the list or a look differs.
+Not a **mode** (ADR-0145), which changes what the phone does for a while.
+
+**Section** *(ADR-0195)*
+A part of Today under the timeline that the reader switches on in Edit
+Today: Get back to, Due soon, Timetable, Review, Goals, Money, Food and
+water, Practice, Come back to, Notes, Next. In code a `Band` (the old word,
+kept because the op stores it). The core fills each one and leaves out the
+empty ones; the date, the sentence, Day | Week, the timeline and Needs you
+are never sections and never switch off. Not a **block** (a row of the
+day's plan).
+
+**Tile** *(ADR-0195 §6)*
+A section drawn like a home-screen widget, on Today: its name, one figure,
+a line, at most one button (*Start*, or a plus). A number or one thing to
+do is a tile by default; a list to tick is **rows**. The reader turns any
+section either way with *Tile* or *Row* in Edit Today, recorded in the same
+op as the list (`TodayComposed.tiles`). Every word on a tile is the core's.
+Not a **widget** (on the phone's home screen, outside the app) - though
+the two show the same figure for the same section.
+
+**The new look** / **Paper** *(ADR-0191)*
+The October look made better, chosen on 5 Dec 2026: one sentence per screen
+in Bricolage, everything else in IBM Plex Sans, no colour but the **row
+colour**, black buttons. Its colours are `Paper` (`design/paper/`), held to
+the core's `design::paper` by a test; the older screens read `Palette`
+until they convert. Today, Path, You and the Desk, the + Ask sheet and
+every sheet but Settings' are drawn in it (M5, 8 Dec 2026). Not the
+**Paper** background (ADR-0161), the older look's solid cards.
+
+**The day's sentence** *(ADR-0191)*
+The one line at the top of Today, worded by the core for the stretch of the
+day it is in - *Ratios review now, then Physics at 11.* - and rewritten word
+by word as the day moves (`said_from`, `SayLine`). When the core has no
+sentence for now, its lead stands instead, with *Start* under it while
+cards are due.
 
 **Busy stretch** *(ADR-0182)*
 A time the core says the reader cannot answer a message: a class, the
@@ -359,6 +456,57 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**To do** *(ADR-0197)*
+The reader's name for their tasks, everywhere: the sheet's title, a task's
+block source, every sentence (*Added to To do.*, *Nothing in To do.*, *Take
+it off To do?*). It replaced *Your list*, *Things to do* and *Something to
+do*. Not `ToDo` in code, which is *Waiting on you*.
+
+**Timetable** *(ADR-0197)*
+The sheet of what repeats every week - classes, the gym plan, shifts,
+coaching - with attendance, and the next three months. It was *Classes and
+gym* and was titled *Your week*; its weekly section is *Every week*. A
+class's or a gym session's block source reads *Timetable*.
+
+**Look back** *(ADR-0197)*
+The week looked back on (`showWeek`): the door that was *Week in review* and
+the sheets that were titled *Your week*. The evening one stays *Look back at
+today*; the month stays *Your letter*. **Week** alone is left to Today's
+*Day | Week*.
+
+**Deadline** *(feat-deadlines, ADR-0193)*
+A task's `due` - when it must be done by - and nothing else: there is no
+deadline op. A `due` at 23:59 local means *by the end of the day* and has no
+time of its own (`life::due_minute`). **Not the reminder**: that is the
+task's `planned`, the reader's own ring. A deadline with no `planned` gets
+two rings the core derives - the evening before, in free time, and the
+morning of - and none of them is recorded. Today's **Due soon** is the week
+ahead of deadlines, with the exam among them.
+
+**Person to get back to** *(feat-reply-owed, ADR-0194)*
+A task whose **source** is `TaskSource::Reply`: who, which app, when they
+wrote, and how it came - `busy` (a message while busy replies watched),
+`told` (Saekhi already told them the reader would reply), `shared` (a message
+the reader shared in) or `said` (*"reply to Aman tonight"* in + Ask). **Never
+the message's words**, and only ever on the reader's tap. **Not homework**:
+it is never placed in the day, never in Due soon and never given the deadline
+rings; it rings once - when the class, the gym or the busy calendar hour it
+was added in ends, else an hour after, never in sleep hours - unless the
+reader picked a time. Today's **Get back to** group lists them, longest
+waiting first. Not a **reply** in the busy-replies sense: that is the
+reader's own sentence Saekhi sends (ADR-0182).
+
+**Owed** (a task's source) *(ADR-0202)*
+Something someone else owes the reader - *"Arjun owes me the deck by
+Thursday"* - kept as a task with `TaskSource::Owed { person }`, titled as
+the question its day asks: *Did Arjun send the deck?* Ticking it means it
+came. The mirror of a **person to get back to**: never placed in the day,
+never given the evening-before ring, rung once on its day. Unlike a reply it
+**is** in Due soon, until a *Waiting on* group is drawn. On the wire it rides
+the task's `reply` with `via: "owed"`, so `reply` there means *who the task
+is about*, told apart by `via`. Ask's topic for *"What am I waiting on?"* is
+`owed`; *"Who is waiting on me?"* is `replies`, the other way round.
+
 **Skill** *(ADR-0153)*
 Something the reader practises towards hours - guitar, code, drawing - with a
 goal (10,000 hours unless they chose another) and a plan (days a week,
@@ -457,7 +605,9 @@ What is on the reader today, as one list both devices compute from the same ops
 saves left a week or more. **Not a Plan.** A Plan fits the minutes somebody has
 and leaves out what does not fit; this fits nothing and leaves nothing out, and
 what happens to each row is the reader's to say. In code it is `ToDo`, because
-the type name had to be short - the product never says "to-do".
+the type name had to be short. **Not the reader's *To do***, which since
+ADR-0197 is the name of the list of tasks; until then the product never said
+"to-do", and `ToDo` keeps its old meaning in code.
 
 ## The assistant (Ward, in code)
 
@@ -502,19 +652,24 @@ The fourth kind of place (ADR-0139), beside a destination, a mode and a sheet:
 a full screen inside a destination, entered from a row, left by the back
 arrow, system back or an edge swipe. Settings and its groups are rooms.
 
-**Door** *(ADR-0154, ADR-0155)*
-One place in the app - the list, classes and the gym, a skill, Settings'
-rhythm - with a name, the other words it is found by, a **hue tile** and
-what it opens (`sheets/doors.dart`). Typed in Ask, a door is offered under
-*Go to* above the box. A door to a destination closes any sheet; one to a
-sheet or room opens it. (ADR-0154's Everything sheet and *All* button are
-gone.)
+**Door** *(ADR-0154, ADR-0155, ADR-0197)*
+One place in the app with a name, the other words it is found by and what it
+opens (`sheets/doors.dart`). Typed in + Ask, a door is offered under *Go to*.
+Since ADR-0197 there are **thirteen**, one flat list - To do, Timetable,
+Money, Food and water, Look back, Review, Atlas, Roadmaps, Add a skill, Keep
+something, Make a card, Study together, Settings - and each of the reader's
+skills by name. Each keeps its old names among its words, so *your list*
+still finds To do. After the doors, *Go to* offers **Settings' own rows**,
+each with the room it is in (*Your rules, in Your rhythm*), at most three in
+all. A door to a destination closes any sheet; one to a sheet or room opens
+it. (ADR-0154's Everything sheet and *All* button are gone, and a door has
+had no glyph or hue since ADR-0197.)
 
 **Hue tile** *(ADR-0154 to ADR-0156)*
-A small sunk square with one ink mark - how a door is drawn beside a
-Settings group, the rows on Today and Grow that open a place, and in Ask's
-*Go to*. Each door still carries a hue (its family), which is not painted
-since ADR-0156. Never without its word beside it (I-35).
+A small sunk square with one ink mark - how a place is drawn beside a
+Settings group and on the rows on Today and Grow that open it. Its hue (the
+family) is not painted since ADR-0156. Never without its word beside it
+(I-35). Ask's *Go to* has shown names alone since ADR-0197.
 
 **Day one** *(ADR-0156)*
 The first launch: four questions, one to a page - what the reader is
@@ -571,14 +726,23 @@ copied and handed to the share sheet on a tap; a request also offers its
 line for the list, a meeting at a time the calendar. Never for what was
 copied.
 
-**Block source** *(ADR-0157)*
-Where a block of the day came from, in the core's words: *Your timetable*,
-*Your calendar*, *From a note*, *Your list*... Drawn beside the block's time.
+**Block source** *(ADR-0157, ADR-0197)*
+Where a block of the day came from, in the core's words: *Timetable*, *Your
+calendar*, *From a note*, *To do*... Drawn beside the block's time.
 
 **Meter** *(ADR-0160)*
 The stopwatch in the FFI boundary that times every call into the core: how
 often, how long in all, the slowest run. Read with `brain_costs`; shown in
 Settings as **Speed on this phone**. Not in the core, never in the log.
+
+**Haptic** *(ADR-0197)*
+One of six moments the phone is felt, each a method on `Feel`
+(`design/feel.dart`) and nothing else: **done** (a tick, a keep, a commit),
+**refused** (the core refusing a write), **toggle** (a switch), **step**
+(Day/Week, a setup, a picker, a drag lifting or dropping), **graded** and
+**finished** (the end of a review). Never on scroll, open or arrival, never
+for what the reader did not do. **Vibration** in Look and voice silences all
+six; it is a preference of this phone in `settings.json`, not an op.
 
 **Memo** *(ADR-0160)*
 What a query read out of a text - a note's dates, the concepts it names, a
@@ -626,11 +790,11 @@ read by the core (`deed.rs`) and **offered for one tap**. Nothing is
 written until the tap. Not a **job** (ADR-0157), which is handed to another
 app; not a **question about the day**, which is asked.
 
-**Glass** *(ADR-0164)*
-A pane as it is painted since 11 Nov 2026: a graded fill, a rim lit along
-the top, and a shadow outside the pane only (`GlassPaint`). Not a blur:
-the only blur in the app is the bar's. Solid under high contrast and on
-**Paper**.
+**Glass** *(ADR-0164; gone since M5)*
+A pane as it was painted from 11 Nov 2026: a graded fill, a rim lit along
+the top, and a shadow outside the pane only (`GlassPaint`). Deleted with
+`Frost` in M5 of the simple-first plan (ADR-0205): one paper look, with no
+glass.
 
 **A question about the day** *(ADR-0163)*
 Words typed in Ask that ask about the reader's own day - what is next,
@@ -648,19 +812,27 @@ is in the app and keeps what an answer read as.
 
 **Battery saver** *(ADR-0162)*
 The phone's own power-saving switch, asked at launch and on return to the
-front, never watched. While it is on the **moving light** holds still.
-Nothing is recorded.
+front, never watched. The **moving light** held still while it was on;
+since that went (M5) nothing reads it. Nothing is recorded.
 
-**Background** *(ADR-0161)*
-What stands behind the page, the reader's choice of four: **Calm** (the
-default - frost panes on a flat ground), **Soft light** (a faint still wash
-of colour), **Moving light** (the same, drifting) and **Paper** (the earlier
-look's solid cards). A look, so a pref and never an op.
+**Background** *(ADR-0161; no longer a choice since ADR-0205)*
+What stands behind the page. It was the reader's choice of four - **Calm**,
+**Soft light**, **Moving light** and **Paper** - until 8 Dec 2026, when one
+look (`dec-one-new-look`) left only **Paper**: every stored background opens
+as Paper and the choice is gone from Settings. The enum went in M5 with the
+screens that read it; a stored `look` is no longer read. A look, so it was a
+pref and never an op.
 
-**Moving light** *(ADR-0159, a choice since ADR-0161)*
-Soft orbs of colour drifting slowly behind one painted frost. One of the
-four **backgrounds**, not the default. It stops when a room or sheet covers
-it and under Reduce Motion.
+**Moving light** *(ADR-0159, a choice from ADR-0161 to ADR-0205)*
+Soft orbs of colour drifting slowly behind one painted frost. Since ADR-0205
+nobody could choose it, and in M5 it was deleted (`design/light.dart`): a
+mode stands on **PaperGround** instead. It stopped when a room or sheet
+covered it and under Reduce Motion.
+
+**Dusk** *(ADR-0098, gone since ADR-0205)*
+The theme between light and dark. One look, light and dark, ended it: a
+reader who chose Dusk opens in Dark, and the picker offers Automatic, Light
+and Dark.
 
 **Your things** *(ADR-0159)*
 The first section of You, and the core's answer behind it
@@ -742,12 +914,41 @@ is a machine you sync with, and one of your own phones is a Peer while never
 being a Partner. Getting these two words the wrong way round produces code that
 authenticates a person and trusts a device, or the reverse.
 
+In the app since ADR-0190, one list of the devices this one has pinned
+(`Peer` in `core/link.dart`): its key, the name and **kind** it gave
+(`phone`, `tablet`, `laptop`, `browser`), its **role**, the address its last
+code pointed at, and two cursors. The only role today is `own` - one of the
+reader's own devices, whose record and this one's are one record - and only an
+own device may exchange ops. A friend's device, later, gets a role and key
+labels of its own. The labels are public, so they only keep an honest friend's
+app from sealing a record exchange; **what refuses one is the listener's role
+check** (`LinkKeeper.mayExchange`). A stronger promise needs something only the
+reader's own devices hold, and is the friends' ADR to make (ADR-0190 §10).
+
 **Link**
 The sealed exchange between two of one reader's own devices on a network
-(ADR-0069): the phone listens, the browser calls, and each holds the other's
-pinned public key. **Not sync.** Sync is a server, a cursor and sequence numbers
-the server mints; a Link has no server, and each side keeps a cursor into the
-other's log. A device on a Link is a Peer.
+(ADR-0069, ADR-0190). One device shows its code and listens; the other types
+the code and calls. A browser only calls. **Since link v2 any Saekhi may call
+any Saekhi**: a phone or a tablet can listen and can call, and the pin is
+mutual, so whichever showed the code, either may call the other later. Each
+holds the other's pinned public key. **Not sync.** Sync is a server, a cursor
+and sequence numbers the server mints; a Link has no server, and the caller
+keeps a cursor into each log. Every page carries its schema number, and an
+answer opens only for the call it answers (I-85). A device on a Link is a
+Peer.
+
+- **Code**: the eight characters a listener shows. **An address, not a
+  secret**, and not the pairing: it changes when the network does, and the
+  pairing - the pinned key - does not.
+- **Pin**: keeping the other device's public key once a person has said the
+  six digits match on both screens - and only the key those digits were
+  worked out for. Pinning is the pairing. Not a *Pinned*
+  note (ADR-0110) and not `PartnerPinned`: a pinned device is never an op.
+- **Ticket**: what a caller keeps between its call and the answer - the
+  call's nonce and both cursors, no secret - and hands back to the core to open
+  the answer.
+- **Catch up**: one exchange, page by page, until neither side has more. Two
+  apps catch up only on a tap; a browser also reaches the phone on its own.
 
 **Endpoint**
 Where a model call goes: a dialect (`anthropic` or `openai`), an address and a
@@ -845,7 +1046,7 @@ nothing.
 The companion column beside a list on a window two panes wide - a tablet, a
 desktop window, an open fold. A sheet opened there is drawn in it, with no
 scrim; a new one replaces it; it never navigates. **Not a destination** (Today,
-Path, Ask, You) and **not a mode** (a review), which still cover the window.
+Path, You) and **not a mode** (a review), which still cover the window.
 
 **Drift** *(ADR-0099)*
 Time spent, in one sitting, on a site the reader named as where they lose
@@ -889,6 +1090,29 @@ One subject the reader takes, with its credits, the attendance it needs and
 the percent aimed for. Classes marked and marks recorded belong to it. Not a
 Concept, not a Roadmap: a course is the college's unit, a concept is ours.
 
+**Exam date** (of a course) *(ADR-0201)*
+When a course's next exam begins, set by its own op (`CourseExamSet`), never
+on the `CourseSet` that states the rest of the course - four writers rewrite
+that whole, and each would clear a date it did not know. One at a time: after
+the midsem, the end sem's date replaces it. Not the **exam** of the companion
+(GMAT, GRE, CAT), which is chosen on Path and has concepts behind it.
+
+**Revision** *(ADR-0201)*
+A block of the day (`revise` on the wire) for a course whose exam is inside
+its window: 14 days, 21 for 4 credits or more, a week more when the target is
+far off. Practice questions in the last 7 days. Study, so Study mode and the
+reader's limits on study apply; nothing to press, because a session done is
+not recorded. Not **review**, which is cards due.
+
+**Day off** (on one date) *(ADR-0203)*
+One date the reader is off - a holiday, a day of leave, a college closed -
+kept by `DayOffSet { date, off }`, where `date` is a day of the reader's own
+calendar (days from 1 January 1970), never an instant. On it there are no
+work hours, no classes kept as `class`, no study and no "were you in class?";
+a `weekly` slot (the gym, coaching) still stands. Not the **weekly day off**,
+the rule `DayOff` (ADR-0183), which is a weekday kept free of study every
+week: *"Saturdays off"* is the rule, *"holiday on Saturday"* is one date.
+
 **Later** *(ADR-0145)*
 A task's planned time moving later. Counted from `TaskSet`, never written as
 its own op. Three of them on one task bring the question "What's in the way?".
@@ -903,7 +1127,8 @@ are its timetable, kept on the `CourseSet` that states the whole course.
 **Kind** (of a course) *(ADR-0146)*
 `class` or `weekly`. A **class** keeps attendance, takes marks and asks *were
 you there?* when it ends. A **weekly** thing - a shift, a standup, coaching,
-practice - is only planned around. Since ADR-0146 a Course can be either, so
+practice - is only planned around (since ADR-0192, the hours of a job are
+**work hours** instead). Since ADR-0146 a Course can be either, so
 "course" in the code means anything on the reader's weekly timetable; on
 screen a weekly thing is never called a course.
 
@@ -913,9 +1138,47 @@ or weekly thing, today's exercise session, or a **Busy** time from the phone's
 calendar. Placed as it is; suggestions flow around it; never counted as work
 the day was sized for.
 
-**Busy** *(ADR-0146)*
-A time the phone's calendar says is taken, read as a start and an end only,
-with the reader's `SignalAllowed { calendar }`. Never titled, never kept.
+**Busy** *(ADR-0146, ADR-0192)*
+A time the phone's calendar says is taken, read as a start and an end, with
+the reader's `SignalAllowed { calendar }`. Never kept. Since ADR-0192 it may
+carry the event's title (`day::BusyTime`), only with **meeting names** allowed
+too. Times with no name merge into one Busy block, as they always did; a time
+with a name is its own block, covered only by a class or the gym. Either way
+the busy replies see one stretch for times that touch.
+
+**Meeting names** *(ADR-0192)*
+`SignalAllowed { meeting_titles }`: the reader's yes to the core reading each
+calendar event's title beside its times. Off until turned on, it means nothing
+without the calendar's yes (the wire's `signals()` says `calendar &&
+meeting_titles`), and it stays on the device. A title is display-only: never
+in the log, never parsed, never sent to a model, the connector's copy, the
+widget, a busy window or a nudge (I-87). `Session::meetings` is the one
+place a title survives; `day::clean_title` makes it one line of at most 80
+characters with control, direction and zero-width characters dropped. The
+switch is recorded since schema 37. The phone asks the calendar for titles
+only while the core's `signals()` says `meeting_titles`, and only from
+calendars the reader shows; Settings has no row for it yet (ADR-0192's plan,
+step 6).
+
+**Work hours** *(ADR-0192)*
+When the reader works, the whole week: the slots of a `WorkHoursSet`, each a
+weekday, a start and a length of up to sixteen hours. A slot may cross
+midnight, so a night shift is one slot, and a day may hold two (a split
+shift). The whole answer replaces the last; an empty list is *no fixed hours*,
+and no `WorkHoursSet` at all means never asked. It syncs. Not a weekly
+Course - a course cannot cross midnight and is placed as a block - and never
+a block, nor a busy stretch messages are read in (ADR-0182). Not **work** in
+`day.rs`, which means the minutes a day was sized for. Settings words it
+*"Mon to Fri, 9 to 6"*: bare for a morning-to-evening shift, with am and pm
+where it could be read two ways.
+
+**Work stretch** (`WorkStretch`) *(ADR-0192)*
+One stretch of work hours that falls in a planned day, on `Plan.work_hours`:
+today's hours, or a night shift begun yesterday, with its real start and end
+and the line Today draws, *"At work until 6:00"*. A stretch, never a block:
+meetings inside it stay rows, it keeps out only what Saekhi picks the time
+of, and it is never a busy stretch messages are read in. See
+`docs/known-traps.md`.
 
 **Part of the day** *(ADR-0146)*
 Morning (until noon), midday (noon to five) or evening. What moved in the plan

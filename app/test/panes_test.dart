@@ -13,8 +13,9 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/design/zone.dart';
+import 'package:constellation/shell/bar.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,6 +93,63 @@ void main() {
     expect(find.text('What you open appears here.'), findsOneWidget);
   });
 
+  testWidgets('a grown sheet is the pane too, beside the list (ADR-0198)', (
+    WidgetTester tester,
+  ) async {
+    // The templates' sheet: every list, form and picker converted in M3
+    // opens through `showGrown`, and must not cover the list on a tablet.
+    await _mount(tester, tablet);
+    await tester.tap(find.text('grown one'));
+    await tester.pumpAndSettle();
+    expect(find.text('grown detail one'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Dismiss'),
+      findsNothing,
+      reason: 'no scrim: the list stays in reach',
+    );
+    expect(
+      tester.getTopLeft(find.text('grown detail one')).dx,
+      greaterThan(tester.getTopRight(find.text('grown one')).dx),
+      reason: 'beside the list, to the right',
+    );
+
+    // A second row replaces the first, and its own word closes it.
+    await tester.tap(find.text('grown two'));
+    await tester.pumpAndSettle();
+    expect(find.text('grown detail two'), findsOneWidget);
+    expect(find.text('grown detail one'), findsNothing);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('grown detail two'), findsNothing);
+    expect(find.text('What you open appears here.'), findsOneWidget);
+  });
+
+  testWidgets('on a fold a grown sheet is the far side of the seam', (
+    WidgetTester tester,
+  ) async {
+    await _mount(tester, fold, seam: hinge);
+    await tester.tap(find.text('grown one'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('grown detail one')).dx,
+      greaterThanOrEqualTo(hinge.right),
+    );
+  });
+
+  testWidgets('on a phone a grown sheet is still a sheet', (
+    WidgetTester tester,
+  ) async {
+    await _mount(tester, phone);
+    await tester.tap(find.text('grown one'));
+    await tester.pumpAndSettle();
+    expect(find.text('grown detail one'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Dismiss'),
+      findsOneWidget,
+      reason: 'a scrim, as a sheet has',
+    );
+  });
+
   testWidgets('a pane closes by its own word', (WidgetTester tester) async {
     await _mount(tester, tablet);
     await tester.tap(find.text('row one'));
@@ -151,7 +209,7 @@ void main() {
       find.byKey(const ValueKey<String>('main')),
     );
     expect(main.right, lessThanOrEqualTo(hinge.left));
-    final Rect bar = tester.getRect(find.byType(GlassNav));
+    final Rect bar = tester.getRect(find.byType(PaperBar));
     expect(
       bar.right,
       lessThanOrEqualTo(hinge.left),
@@ -273,12 +331,32 @@ class _List extends StatelessWidget {
           const SizedBox(height: 60),
           row(
             'row one',
-            () => showSheet(context, (_) => const Text('detail of row one')),
+            () => showGrown(
+              context,
+              title: 'A sheet',
+              body: (_) => const Text('detail of row one'),
+            ),
           ),
           row(
             'row two',
-            () => showSheet(context, (_) => const Text('detail of row two')),
+            () => showGrown(
+              context,
+              title: 'A sheet',
+              body: (_) => const Text('detail of row two'),
+            ),
           ),
+          for (final String n in <String>['one', 'two'])
+            Builder(
+              builder: (BuildContext row) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => showGrown(
+                  row,
+                  title: 'Grown $n',
+                  body: (_) => Text('grown detail $n'),
+                ),
+                child: SizedBox(height: 56, child: Text('grown $n')),
+              ),
+            ),
           row(
             'start a review',
             () => ShellScope.of(context).pushSheet(

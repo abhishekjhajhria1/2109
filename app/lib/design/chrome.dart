@@ -7,6 +7,7 @@
 /// only kind of layout bug that matters here.
 library;
 
+import 'package:flutter/cupertino.dart' show CupertinoTheme, CupertinoThemeData;
 import 'package:flutter/widgets.dart';
 
 import 'motion.dart';
@@ -36,9 +37,19 @@ class Chrome extends StatelessWidget {
         maxScaleFactor: 2.0,
         child: DefaultTextStyle(
           style: Typo.body.copyWith(color: palette.ink),
-          child: ScrollConfiguration(
-            behavior: const OneScroll(),
-            child: ColoredBox(color: palette.ground, child: child),
+          // **The text selection handles in ink** (ADR-0205). They are the
+          // Cupertino handles, which take the Cupertino theme's primary
+          // colour, and with no theme that is iOS blue - the one colour on
+          // a selected word that meant nothing here.
+          child: CupertinoTheme(
+            data: CupertinoThemeData(
+              primaryColor: palette.ink,
+              brightness: palette.isDark ? Brightness.dark : Brightness.light,
+            ),
+            child: ScrollConfiguration(
+              behavior: const OneScroll(),
+              child: ColoredBox(color: palette.ground, child: child),
+            ),
           ),
         ),
       ),

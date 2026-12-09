@@ -113,7 +113,7 @@ void main() {
 
     final List<double> at = <double>[
       for (final SettingsGroup group in SettingsGroup.values)
-        tester.getTopLeft(find.text(group.title(_view()))).dy,
+        tester.getTopLeft(find.text(group.heading)).dy,
     ];
     expect(at, orderedEquals(List<double>.of(at)..sort()));
     // **Never a second way to what was kept**: no notes, no pages.
@@ -124,7 +124,7 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'dark');
     await tester.pump();
     expect(find.text('Theme'), findsOneWidget);
-    expect(find.text(SettingsGroup.path.heading), findsNothing);
+    expect(find.text(SettingsGroup.days.heading), findsNothing);
   });
 
   testWidgets('one of yours comes back on the Desk, with why, and only then', (
@@ -193,7 +193,7 @@ void main() {
   test('the search needs every word, and an empty one finds nothing', () {
     expect(settingsFound('dark theme').map((r) => r.$1), <String>['Theme']);
     expect(settingsFound('   '), isEmpty);
-    expect(settingsFound('screen time').first.$2, SettingsGroup.signals);
+    expect(settingsFound('screen time').first.$2, SettingsGroup.privacy);
   });
 
   testWidgets('You opens on a greeting from the core, not a sky', (

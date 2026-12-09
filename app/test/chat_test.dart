@@ -1,8 +1,11 @@
-/// Ask, in the Atlas's place in the bar, and the Atlas behind a button on
-/// Path (ADR-0150).
+/// What + Ask answers with after Go (ADR-0191): the thread's cards, moved
+/// here from the Ask screen ADR-0197 deleted - an answer about the day and
+/// its link, a change offered, a job, a line for To do, the phone's own
+/// model - and the Atlas behind a button on Path (ADR-0150).
 ///
 /// Built from literal core answers in the shapes `brain_ask`,
-/// `brain_intention_read` and `brain_heard` send, never from mocks.
+/// `brain_intention_read`, `brain_about_with` and `brain_understood_with`
+/// send, never from mocks.
 library;
 
 import 'dart:async';
@@ -10,9 +13,15 @@ import 'dart:async';
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/chat.dart';
 import 'package:constellation/screens/path.dart';
+import 'package:constellation/sheets/doors.dart';
+import 'package:constellation/sheets/plus.dart';
+import 'package:constellation/sheets/tasks.dart' show showTasks;
+import 'package:constellation/shell/bar.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
 import 'package:constellation/shell/shell.dart';
@@ -73,108 +82,105 @@ Exchange _answers(String said, DateTime at) => switch (said) {
   ),
   "What's next?" => Exchange(said: said, at: at, told: _next),
   'I attended Physics' => Exchange(said: said, at: at, deed: _attended),
+  'set an alarm for 6:30' => Exchange(
+    said: said,
+    at: at,
+    job: const Job(
+      kind: 'alarm',
+      hour: 6,
+      minute: 30,
+      label: '',
+      steps: <String>['Read the time: 06:30'],
+    ),
+  ),
   _ => Exchange(said: said, at: at),
 };
 
+/// + Ask, grown out of the key in the real shell, with literal answers and
+/// no reading as the words are typed: Go is what these tests are about.
+Future<void> _plus(
+  WidgetTester tester, {
+  String? Function(String said, DateTime at)? add,
+  void Function(Deed deed)? doDeed,
+  Future<Understood?> Function(String said)? understand,
+  RootDoors? doors,
+}) async {
+  tester.view
+    ..physicalSize = const Size(412, 915)
+    ..devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MediaQuery(
+      data: const MediaQueryData(
+        size: Size(412, 915),
+        padding: EdgeInsets.only(top: 48, bottom: 24),
+      ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: SettingsHost(
+          child: Chrome(
+            palette: Palette.light,
+            child: Shell(
+              destinations: const <Dest>[Dest.today, Dest.path, Dest.you],
+              onAsk: (BuildContext key, {bool rise = false}) => showGrown(
+                key,
+                title: 'Ask',
+                inked: true,
+                face: AskFace(color: Paper.of(key).onInk),
+                body: (BuildContext _) => PlusSheet(
+                  origin: key,
+                  read: (String said, DateTime at) => null,
+                  answer: _answers,
+                  add: add,
+                  doDeed: doDeed,
+                  understand: understand,
+                  doors: doors,
+                  autofocus: false,
+                ),
+              ),
+              build: (BuildContext context, Dest dest) =>
+                  const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.tap(find.bySemanticsLabel('Ask, or add anything'));
+  await tester.pumpAndSettle();
+}
+
+/// Types [said] and presses Go.
+Future<void> _go(WidgetTester tester, String said) async {
+  await tester.enterText(find.byType(EditableText), said);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.testTextInput.receiveAction(TextInputAction.go);
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('the bar is Ask, Today, Path and You (ADR-0159)', (
+  testWidgets('the bar is Today, Path and You; Ask is a key (ADR-0191)', (
     WidgetTester _,
   ) async {
-    expect(Dest.values, <Dest>[Dest.ask, Dest.today, Dest.path, Dest.you]);
+    expect(Dest.values, <Dest>[Dest.today, Dest.path, Dest.you]);
     expect(Dest.path.label, 'Path');
-    expect(Dest.ask.label, 'Ask');
   });
 
-  testWidgets('a first visit offers three tries, and a try is asked', (
+  testWidgets('a question about what was kept is answered, cited', (
     WidgetTester tester,
   ) async {
-    final List<String> asked = <String>[];
-    await _pump(
-      tester,
-      AskScreen(
-        view: _view(),
-        answer: (String said, DateTime at) {
-          asked.add(said);
-          return _answers(said, at);
-        },
-      ),
-    );
-    expect(find.text('Ask'), findsOneWidget);
-    expect(find.text('Try'), findsOneWidget);
-    await tester.tap(find.text('What did I keep about interviews?'));
-    await tester.pumpAndSettle();
-    expect(asked, <String>['What did I keep about interviews?']);
-    // The answer is the core's, cited; the tries are gone once there is a
-    // conversation.
+    await _plus(tester);
+    await _go(tester, 'What did I keep about interviews?');
     expect(find.text('From what you kept'), findsOneWidget);
     expect(find.text('Your note “Interview prep”'), findsOneWidget);
-    expect(find.text('Try'), findsNothing);
   });
 
-  testWidgets('held, the mic listens; let go, what was heard is asked', (
+  testWidgets('a job is done as far as this phone can, and says how', (
     WidgetTester tester,
   ) async {
-    // The recogniser, as the platform would answer it (ADR-0186).
-    const MethodChannel voice = MethodChannel('constellation/voice');
-    final List<String> calls = <String>[];
-    final TestDefaultBinaryMessenger messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(voice, (MethodCall call) async {
-      calls.add(call.method);
-      return switch (call.method) {
-        'available' => true,
-        'start' => 'listening',
-        _ => null,
-      };
-    });
-    addTearDown(() => messenger.setMockMethodCallHandler(voice, null));
-    final List<String> asked = <String>[];
-    await _pump(
-      tester,
-      AskScreen(
-        view: _view(),
-        answer: (String said, DateTime at) {
-          asked.add(said);
-          return Exchange(
-            said: said,
-            at: at,
-            job: const Job(
-              kind: 'alarm',
-              hour: 6,
-              minute: 30,
-              label: '',
-              steps: <String>['Read the time: 06:30'],
-            ),
-          );
-        },
-      ),
-    );
-    await tester.pumpAndSettle();
-    final Finder mic = find.bySemanticsLabel('Hold to speak');
-    expect(mic, findsOneWidget);
-
-    final TestGesture hold = await tester.startGesture(tester.getCenter(mic));
-    await tester.pump();
-    expect(calls, contains('start'));
-    // Partial words fill the box while the finger is down.
-    Future<void> say(String method, Object? args) =>
-        messenger.handlePlatformMessage(
-          'constellation/voice',
-          const StandardMethodCodec().encodeMethodCall(
-            MethodCall(method, args),
-          ),
-          (_) {},
-        );
-    await say('partial', 'set an alarm for');
-    await tester.pump();
-    expect(find.text('set an alarm for'), findsOneWidget);
-    await hold.up();
-    await tester.pump();
-    expect(calls, contains('stop'));
-    // The final answer is asked once, without a second tap.
-    await say('said', 'set an alarm for 6:30');
-    await tester.pumpAndSettle();
-    expect(asked, <String>['set an alarm for 6:30']);
+    await _plus(tester);
+    await _go(tester, 'set an alarm for 6:30');
     expect(find.text('Your alarm'), findsOneWidget);
     expect(find.text('Set alarm'), findsOneWidget);
   });
@@ -182,10 +188,8 @@ void main() {
   testWidgets("a question about the day is answered in the core's sentence", (
     WidgetTester tester,
   ) async {
-    await _pump(tester, AskScreen(view: _view(), answer: _answers));
-    // The day itself is the first thing offered to try (ADR-0163).
-    await tester.tap(find.text("What's next?"));
-    await tester.pumpAndSettle();
+    await _plus(tester);
+    await _go(tester, "What's next?");
     expect(
       find.text('Physics until 11:00 am, then Review at 11:15 am.'),
       findsOneWidget,
@@ -199,21 +203,48 @@ void main() {
     expect(find.text('Open Today'), findsNothing);
   });
 
+  testWidgets('with the doors, an answer about the day links to where it is', (
+    WidgetTester tester,
+  ) async {
+    await _plus(
+      tester,
+      doors: RootDoors(atlas: (_) {}, review: (_) {}),
+    );
+    await _go(tester, "What's next?");
+    expect(find.text('Open Today'), findsOneWidget);
+  });
+
+  test('every place word the core sends has a link, keyed by the word', () {
+    final RootDoors doors = RootDoors(atlas: (_) {}, review: (_) {});
+    // `about::Topic::door` in the core: the whole list.
+    for (final String word in <String>[
+      'today',
+      'week',
+      'list',
+      'courses',
+      'practice',
+      'path',
+      'review',
+      'money',
+      'letter',
+      'health',
+    ]) {
+      expect(placeFor(word, doors), isNotNull, reason: word);
+    }
+    final (String, void Function(BuildContext))? list = placeFor('list', doors);
+    expect(list?.$1, 'Open To do');
+    expect(identical(list?.$2, showTasks), isTrue);
+    expect(placeFor('review', doors)?.$2, same(doors.review));
+    expect(placeFor('nowhere', doors), isNull);
+    expect(placeFor(null, doors), isNull);
+  });
+
   testWidgets('something said is offered, and is done only on the tap', (
     WidgetTester tester,
   ) async {
     final List<String> written = <String>[];
-    await _pump(
-      tester,
-      AskScreen(
-        view: _view(),
-        answer: _answers,
-        doDeed: (Deed deed) => written.add(deed.op),
-      ),
-    );
-    await tester.enterText(find.byType(EditableText), 'I attended Physics');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
+    await _plus(tester, doDeed: (Deed deed) => written.add(deed.op));
+    await _go(tester, 'I attended Physics');
     expect(find.text('Mark Physics as attended today?'), findsOneWidget);
     expect(find.text('Nothing changes until you tap.'), findsOneWidget);
     expect(written, isEmpty, reason: 'offering writes nothing');
@@ -233,24 +264,15 @@ void main() {
       final List<String> asked = <String>[];
       final List<String> written = <String>[];
       final Completer<Understood?> reading = Completer<Understood?>();
-      await _pump(
+      await _plus(
         tester,
-        AskScreen(
-          view: _view(),
-          answer: _answers,
-          doDeed: (Deed deed) => written.add(deed.op),
-          understand: (String said) {
-            asked.add(said);
-            return reading.future;
-          },
-        ),
+        doDeed: (Deed deed) => written.add(deed.op),
+        understand: (String said) {
+          asked.add(said);
+          return reading.future;
+        },
       );
-      await tester.enterText(
-        find.byType(EditableText),
-        'finally wrapped up that chem lab thing',
-      );
-      await tester.testTextInput.receiveAction(TextInputAction.send);
-      await tester.pump();
+      await _go(tester, 'finally wrapped up that chem lab thing');
       expect(asked, <String>['finally wrapped up that chem lab thing']);
       // While it reads: said so, and not yet "nothing answers that".
       expect(
@@ -285,27 +307,19 @@ void main() {
     WidgetTester tester,
   ) async {
     final List<String> asked = <String>[];
-    await _pump(
+    await _plus(
       tester,
-      AskScreen(
-        view: _view(),
-        answer: _answers,
-        understand: (String said) async {
-          asked.add(said);
-          return null;
-        },
-      ),
+      understand: (String said) async {
+        asked.add(said);
+        return null;
+      },
     );
     for (final String said in <String>['I attended Physics', "What's next?"]) {
-      await tester.enterText(find.byType(EditableText), said);
-      await tester.testTextInput.receiveAction(TextInputAction.send);
-      await tester.pumpAndSettle();
+      await _go(tester, said);
     }
     expect(asked, isEmpty);
     // A reading that names nothing leaves the rules' answer as it was.
-    await tester.enterText(find.byType(EditableText), 'hello there');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
+    await _go(tester, 'hello there');
     expect(asked, <String>['hello there']);
     expect(
       find.textContaining('Nothing on this phone answers'),
@@ -357,57 +371,37 @@ void main() {
     expect(told.door, 'today');
   });
 
-  testWidgets('something to do is offered, and is on the list only on Add', (
+  testWidgets('something to do is offered, and is in To do only on Add', (
     WidgetTester tester,
   ) async {
     final List<String> added = <String>[];
-    await _pump(
+    await _plus(
       tester,
-      AskScreen(
-        view: _view(),
-        answer: _answers,
-        add: (String said, DateTime at) {
-          added.add(said);
-          return 'task-1';
-        },
-      ),
+      add: (String said, DateTime at) {
+        added.add(said);
+        return 'task-1';
+      },
     );
-    await tester.enterText(
-      find.byType(EditableText),
-      'Remind me to call Asha at 6 pm',
-    );
-    await tester.tap(find.bySemanticsLabel('Send'));
-    await tester.pumpAndSettle();
-    expect(find.text('For your list'), findsOneWidget);
+    await _go(tester, 'Remind me to call Asha at 6 pm');
+    expect(find.text('For To do'), findsOneWidget);
     expect(find.text('Call Asha'), findsOneWidget);
     expect(added, isEmpty, reason: 'nothing is recorded without a tap');
-    await tester.tap(find.bySemanticsLabel('Add to your list'));
+    await tester.tap(find.bySemanticsLabel('Add to To do'));
     await tester.pumpAndSettle();
     expect(added, <String>['Remind me to call Asha at 6 pm']);
-    expect(find.text('On your list'), findsOneWidget);
-    expect(find.bySemanticsLabel('Add to your list'), findsNothing);
+    expect(find.text('In To do'), findsOneWidget);
+    expect(find.bySemanticsLabel('Add to To do'), findsNothing);
   });
 
-  testWidgets('a concept named opens, and nothing answered says so', (
+  testWidgets('a concept named is offered, and nothing answered says so', (
     WidgetTester tester,
   ) async {
-    final List<WidgetBuilder> pushed = <WidgetBuilder>[];
-    await _pump(
-      tester,
-      AskScreen(view: _view(), answer: _answers),
-      pushed: pushed,
-    );
-    await tester.enterText(find.byType(EditableText), 'Explain ratios');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
+    await _plus(tester);
+    await _go(tester, 'Explain ratios');
     expect(find.text('In your roadmaps'), findsOneWidget);
-    await tester.tap(find.text('Ratios'));
-    await tester.pump();
-    expect(pushed, hasLength(1), reason: 'the concept, as a sheet');
+    expect(find.text('Ratios'), findsOneWidget);
 
-    await tester.enterText(find.byType(EditableText), 'Will it rain?');
-    await tester.testTextInput.receiveAction(TextInputAction.send);
-    await tester.pumpAndSettle();
+    await _go(tester, 'Will it rain?');
     expect(
       find.textContaining('Nothing on this phone answers that yet'),
       findsOneWidget,
@@ -432,11 +426,7 @@ void main() {
   });
 }
 
-Future<void> _pump(
-  WidgetTester tester,
-  Widget child, {
-  List<WidgetBuilder>? pushed,
-}) async {
+Future<void> _pump(WidgetTester tester, Widget child) async {
   tester.view
     ..physicalSize = const Size(412, 915)
     ..devicePixelRatio = 1.0;
@@ -451,7 +441,7 @@ Future<void> _pump(
             palette: Palette.dark,
             child: ShellScope(
               go: (Dest _) {},
-              pushSheet: (WidgetBuilder b) => pushed?.add(b),
+              pushSheet: (WidgetBuilder _) {},
               dismissTop: () => false,
               claimBack: (bool Function() _) {},
               releaseBack: (bool Function() _) {},

@@ -160,6 +160,35 @@ void main() {
     expect(declined, 1);
   });
 
+  testWidgets('a reader who works is asked for their work hours, which opens '
+      'the work-hours sheet (ADR-0192)', (WidgetTester tester) async {
+    final List<WidgetBuilder> sheets = <WidgetBuilder>[];
+    final String steps = jsonEncode(<Object?>[
+      <String, Object?>{
+        'key': 'keep',
+        'title': 'Keep one thing',
+        'said': 'Share a screenshot or write a note.',
+        'done': true,
+      },
+      <String, Object?>{
+        'key': 'work',
+        'title': 'Add your work hours',
+        'said': 'So the gym and study land after work.',
+        'done': false,
+      },
+    ]);
+    await _pump(
+      tester,
+      FirstSteps(steps: FirstStep.parseAll(steps)),
+      sheets: sheets,
+    );
+    expect(find.text('1 of 2 done'), findsOneWidget);
+    expect(find.text('So the gym and study land after work.'), findsOneWidget);
+    await tester.tap(find.text('Add your work hours'));
+    await tester.pump();
+    expect(sheets, hasLength(1), reason: 'work opens the work-hours sheet');
+  });
+
   testWidgets('with every step done, the card is gone', (
     WidgetTester tester,
   ) async {

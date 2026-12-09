@@ -27,29 +27,45 @@ import '../core/brain.dart';
 import '../core/view.dart';
 import '../core/when.dart';
 import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/prefs.dart' show Segmented;
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 import 'note.dart';
 
-/// Opens the list.
-void showTasks(BuildContext context) {
-  showSheet(context, (BuildContext c) => const TasksSheet());
+/// Opens the list, grown out of [origin].
+void showTasks(BuildContext origin) {
+  showGrown(
+    origin,
+    title: 'To do',
+    body: (BuildContext c) => const TasksSheet(),
+  );
 }
 
-/// Opens one task: done, a time, or off the list.
-void showTask(BuildContext context, String task) {
-  showSheet(context, (BuildContext c) => TaskSheet(task: task));
+/// Opens one task, grown out of [origin] - stacked on the list when it is
+/// opened from it: done, a time, or off the list.
+void showTask(BuildContext origin, String task) {
+  showGrown(
+    origin,
+    title: CoreHost.maybeOf(origin)?.tasks.find(task)?.title ?? 'To do',
+    body: (BuildContext c) => TaskSheet(task: task),
+  );
 }
 
 class TasksSheet extends StatefulWidget {
-  const TasksSheet({super.key, this.view, this.now, this.read, this.found});
+  const TasksSheet({
+    super.key,
+    this.view,
+    this.now,
+    this.read,
+    this.found,
+    this.adding = false,
+  });
+
+  /// Opened to add a line: the line takes focus at once.
+  final bool adding;
 
   /// The answers to draw from. Null reads the host's; a sheet with no host —
   /// the camera, a test — draws an empty list rather than failing.
@@ -150,12 +166,12 @@ class _TasksSheetState extends State<TasksSheet> {
     );
     final String? task = made;
     if (task == null) return;
-    Feel.captured();
+    Feel.done();
     // **Asked now, at the moment of value**, and never at launch.
     unawaited(core.nudges.ask());
     setState(() {});
     ShellScope.maybeOf(context)?.say?.call(
-      'On your list',
+      'Added to To do',
       action: 'Undo',
       onAction: () => core.act((Brain b) => b.dropTask(task, DateTime.now())),
     );
@@ -189,10 +205,11 @@ class _TasksSheetState extends State<TasksSheet> {
         );
       }
     } on BrainError catch (refused) {
+      Feel.refused();
       setState(() => _refused = refused.message);
       return;
     }
-    Feel.captured();
+    Feel.done();
     // **Cleared only once it is in the log**, so a refusal leaves what was
     // typed where it was (nothing typed is lost).
     _title.clear();
@@ -205,7 +222,7 @@ class _TasksSheetState extends State<TasksSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final TasksView tasks =
         (widget.view ?? CoreHost.maybeOf(context))?.tasks ?? TasksView.none;
     final DateTime now = widget.now ?? DateTime.now();
@@ -214,136 +231,116 @@ class _TasksSheetState extends State<TasksSheet> {
     final List<NoteIntention> shownFound = _allFound
         ? found.intentions
         : found.intentions.take(_fewFound).toList();
+    final String? refused = _refused;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Things to do'),
-        Text(
+    return ListSheet(
+      lead:
           'Anything you mean to do, with a date or without. The ones with a '
           'date are planned into your day.',
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        // **Asked where it matters, once a time has been given** (ADR-0122):
-        // without the grant a reminder may ring up to ten minutes late.
-        if (_exact == false &&
-            tasks.open.any((TaskRow t) => t.planned != null)) ...<Widget>[
-          const SizedBox(height: 10),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                title: 'Ring reminders on time',
-                subtitle:
-                    'Without this, Android may ring one up to ten '
-                    'minutes late',
-                subtitleLines: 2,
-                onTap: () async {
-                  await CoreHost.maybeActOn(context)?.nudges.askExact();
-                  if (mounted) setState(() => _exact = null);
-                },
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 16),
-        Writing(
-          controller: _title,
-          hint: 'What needs doing',
-          onChanged: (String text) => setState(() {
-            _refused = null;
-            _read = _readOf(text);
-          }),
-        ),
-        const SizedBox(height: 12),
-        Segmented<String>(
-          options: <String>[
-            _anyTime,
-            for (final WhenChoice c in dueChoices(now)) c.label,
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          // **Asked where it matters, once a time has been given**
+          // (ADR-0122): without the grant a reminder may ring up to ten
+          // minutes late.
+          if (_exact == false &&
+              tasks.open.any((TaskRow t) => t.planned != null)) ...<Widget>[
+            PaperRow(
+              title: 'Ring reminders on time',
+              sub:
+                  'Without this, Android may ring one up to ten '
+                  'minutes late',
+              subLines: 2,
+              onTap: (BuildContext _) async {
+                await CoreHost.maybeActOn(context)?.nudges.askExact();
+                if (mounted) setState(() => _exact = null);
+              },
+            ),
+            const SizedBox(height: PaperSpace.s4),
           ],
-          selected: _due,
-          label: (String option) => option,
-          onChanged: (String option) => setState(() => _due = option),
+          PaperField(
+            controller: _title,
+            hint: 'What needs doing',
+            autofocus: widget.adding,
+            onChanged: (String text) => setState(() {
+              _refused = null;
+              _read = _readOf(text);
+            }),
+          ),
+          const SizedBox(height: PaperSpace.s3),
+          PaperChoice<String>(
+            heard: 'Due',
+            options: <(String, String)>[
+              (_anyTime, _anyTime),
+              for (final WhenChoice c in dueChoices(now)) (c.label, c.label),
+            ],
+            chosen: _due,
+            onChoose: (String option) => setState(() => _due = option),
+          ),
+          if (refused != null) ...<Widget>[
+            const SizedBox(height: PaperSpace.s2),
+            Text(refused, style: PaperType.small.copyWith(color: p.ink)),
+          ],
+          PaperRow(
+            title: read != null && read.title != _title.text.trim()
+                ? 'Add \u201c${read.title}\u201d'
+                : 'Add it',
+            sub: _due != _anyTime
+                ? 'Due ${dueChoices(now).firstWhere((WhenChoice c) => c.label == _due).says}'
+                : read != null && read.timed
+                ? '${intentionSaid(read, now)} · from what you typed'
+                : 'No date yet',
+            onTap: (BuildContext _) => _add(),
+          ),
+        ],
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          label: 'In your notes · ${found.total}',
+          rows: <Widget>[
+            for (final NoteIntention f in shownFound)
+              PaperRow(
+                title: f.read.title,
+                sub: <String>[
+                  if (f.read.timed) intentionSaid(f.read, now),
+                  'From ${f.noteTitle ?? 'a note'}',
+                ].join(' · '),
+                value: 'Add',
+                onTap: (BuildContext _) => _take(f),
+              ),
+            if (found.intentions.length > shownFound.length)
+              PaperRow(
+                title: '${found.intentions.length - shownFound.length} more',
+                sub: 'Every line in your notes that says to do it',
+                onTap: (BuildContext _) => setState(() => _allFound = true),
+              ),
+          ],
         ),
-        if (_refused != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(_refused!, style: Typo.sub.copyWith(color: p.ink)),
-        ],
-        const SizedBox(height: 4),
-        // **A row, not a ledger**: the date control above already ends in a
-        // rule, and a ledger's own would draw a second one a few points
-        // under it.
-        AppRow(
-          flat: true,
-          chevron: false,
-          title: read != null && read.title != _title.text.trim()
-              ? 'Add \u201c${read.title}\u201d'
-              : 'Add it',
-          subtitle: _due != _anyTime
-              ? 'Due ${dueChoices(now).firstWhere((WhenChoice c) => c.label == _due).says}'
-              : read != null && read.timed
-              ? '${intentionSaid(read, now)} · from what you typed'
-              : 'No date yet',
-          onTap: _add,
+        SheetSection(
+          label: 'Still to do',
+          rows: <Widget>[
+            for (final TaskRow t in tasks.open)
+              PaperRow(
+                title: t.title,
+                sub: taskSaid(t, now),
+                chevron: true,
+                onTap: (BuildContext row) => showTask(row, t.task),
+              ),
+          ],
         ),
-        if (found.intentions.isNotEmpty) ...<Widget>[
-          const SizedBox(height: M.blockGap),
-          SectionLabel('In your notes · ${found.total}'),
-          Ledger(
-            children: <Widget>[
-              for (final NoteIntention f in shownFound)
-                AppRow(
-                  flat: true,
-                  chevron: false,
-                  title: f.read.title,
-                  subtitle: <String>[
-                    if (f.read.timed) intentionSaid(f.read, now),
-                    'From ${f.noteTitle ?? 'a note'}',
-                  ].join(' · '),
-                  trailing: Text('Add', style: Typo.sub.copyWith(color: p.ink)),
-                  onTap: () => _take(f),
-                ),
-              if (found.intentions.length > shownFound.length)
-                AppRow(
-                  flat: true,
-                  title: '${found.intentions.length - shownFound.length} more',
-                  subtitle: 'Every line in your notes that says to do it',
-                  onTap: () => setState(() => _allFound = true),
-                ),
-            ],
-          ),
-        ],
-        if (tasks.open.isNotEmpty) ...<Widget>[
-          const SizedBox(height: M.blockGap),
-          const SectionLabel('Still to do'),
-          Ledger(
-            children: <Widget>[
-              for (final TaskRow t in tasks.open)
-                AppRow(
-                  flat: true,
-                  title: t.title,
-                  subtitle: taskSaid(t, now),
-                  onTap: () => showTask(context, t.task),
-                ),
-            ],
-          ),
-        ],
-        if (tasks.done.isNotEmpty) ...<Widget>[
-          const SizedBox(height: M.blockGap),
-          const SectionLabel('Done lately'),
-          Ledger(
-            children: <Widget>[
-              for (final TaskRow t in tasks.done)
-                AppRow(
-                  flat: true,
-                  title: t.title,
-                  subtitle: 'Done',
-                  onTap: () => showTask(context, t.task),
-                ),
-            ],
-          ),
-        ],
+        SheetSection(
+          label: 'Done lately',
+          rows: <Widget>[
+            for (final TaskRow t in tasks.done)
+              PaperRow(
+                title: t.title,
+                sub: 'Done',
+                chevron: true,
+                onTap: (BuildContext row) => showTask(row, t.task),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -376,85 +373,81 @@ String taskSaid(TaskRow t, DateTime now) {
 /// is no Save to forget. **None of the answers is louder than the others** —
 /// taking something off the list is as real an answer as doing it.
 class TaskSheet extends StatelessWidget {
-  const TaskSheet({super.key, required this.task, this.view});
+  const TaskSheet({super.key, required this.task, this.view, this.write});
 
   final String task;
 
   /// The answers to draw from; null reads the host's.
   final CoreView? view;
 
+  /// The answer, in place of the core, in a test: `done`, `not_done`,
+  /// `planned` (with when) or `dropped` - and `undo` from the toast.
+  final void Function(String answer, DateTime? planned)? write;
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final TaskRow? t = (view ?? CoreHost.maybeOf(context))?.tasks.find(task);
     // Dropped on another device while this was open: nothing left to decide.
-    if (t == null) {
-      return Text(
-        'This is no longer on your list.',
-        style: Typo.body.copyWith(color: p.inkSoft),
-      );
-    }
+    if (t == null) return const PaperEmpty('This is no longer in To do.');
     final DateTime now = DateTime.now();
     final String? line = t.line;
     final String? note = t.note;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          t.title,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
-          style: Typo.title(context).copyWith(color: p.ink),
-        ),
-        const SizedBox(height: 4),
-        Text(taskSaid(t, now), style: Typo.body.copyWith(color: p.inkSoft)),
-        if (line != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Text('“$line”', style: Typo.body.copyWith(color: p.ink, height: 1.5)),
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            taskSaid(t, now),
+            style: PaperType.body.copyWith(color: p.inkSoft),
+          ),
+          if (line != null) ...<Widget>[
+            const SizedBox(height: PaperSpace.s3),
+            Text(
+              '“$line”',
+              style: PaperType.body.copyWith(color: p.ink, height: 1.5),
+            ),
+          ],
         ],
-        const SizedBox(height: 16),
-        Ledger(
-          children: <Widget>[
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          rows: <Widget>[
             if (!t.done)
-              AppRow(
-                flat: true,
-                chevron: false,
+              PaperRow(
                 title: 'Done',
-                subtitle: 'Off today’s plan, kept under done',
-                onTap: () {
-                  Feel.done();
-                  _answer(
-                    context,
-                    (Brain b) => b.markTask(t.task, true, DateTime.now()),
-                    said: 'Done',
-                    undo: (Brain b) =>
-                        b.markTask(t.task, false, DateTime.now()),
-                  );
-                },
+                sub: 'Off today’s plan, kept under done',
+                onTap: (BuildContext row) => _answer(
+                  row,
+                  'done',
+                  (Brain b) => b.markTask(t.task, true, DateTime.now()),
+                  said: 'Done',
+                  undo: (Brain b) => b.markTask(t.task, false, DateTime.now()),
+                ),
               )
             else
-              AppRow(
-                flat: true,
-                chevron: false,
+              PaperRow(
                 title: 'Not done after all',
-                subtitle: 'Back on the list',
-                onTap: () => _answer(
-                  context,
+                sub: 'Back in To do',
+                onTap: (BuildContext row) => _answer(
+                  row,
+                  'not_done',
                   (Brain b) => b.markTask(t.task, false, DateTime.now()),
                 ),
               ),
             if (!t.done)
               for (final WhenChoice choice in comeBackChoices(now))
-                AppRow(
-                  flat: true,
-                  chevron: false,
+                PaperRow(
                   title: choice.label,
-                  subtitle: 'Plan it for ${choice.says}',
-                  onTap: () {
-                    _answer(
-                      context,
+                  sub: 'Plan it for ${choice.says}',
+                  onTap: (BuildContext row) {
+                    final CoreHostState? core = CoreHost.maybeActOn(row);
+                    if (_answer(
+                      row,
+                      'planned',
+                      planned: choice.when,
                       (Brain b) => b.setTask(
                         task: t.task,
                         title: t.title,
@@ -464,31 +457,32 @@ class TaskSheet extends StatelessWidget {
                         concept: t.concept,
                         note: t.note,
                         line: t.line,
+                        reply: t.reply,
                         at: DateTime.now(),
                       ),
-                    );
-                    unawaited(CoreHost.maybeActOn(context)?.nudges.ask());
+                    )) {
+                      unawaited(core?.nudges.ask());
+                    }
                   },
                 ),
             if (note != null)
-              AppRow(
-                flat: true,
+              PaperRow(
                 title: 'Open the note',
-                subtitle: t.noteTitle ?? 'Where the line came from',
-                onTap: () {
-                  ShellScope.of(context).dismissTop();
-                  showNote(context, note);
-                },
+                sub: t.noteTitle ?? 'Where the line came from',
+                chevron: true,
+                onTap: (BuildContext row) => Grown.handOff(
+                  row,
+                  (BuildContext from) => showNote(from, note),
+                ),
               ),
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: 'Take it off the list',
-              subtitle: 'Not doing it. Nothing is counted against you.',
-              onTap: () => _answer(
-                context,
+            PaperRow(
+              title: 'Take it off To do',
+              sub: 'Not doing it. Nothing is counted against you.',
+              onTap: (BuildContext row) => _answer(
+                row,
+                'dropped',
                 (Brain b) => b.dropTask(t.task, DateTime.now()),
-                said: 'Off the list',
+                said: 'Off To do',
                 // **Written again, whole**, rather than an "undrop" op that
                 // does not exist: a `TaskSet` after a `TaskDropped` is the
                 // task back, and the log keeps both.
@@ -503,6 +497,7 @@ class TaskSheet extends StatelessWidget {
                     concept: t.concept,
                     note: t.note,
                     line: t.line,
+                    reply: t.reply,
                     at: DateTime.now(),
                   );
                   if (t.done) b.markTask(t.task, true, DateTime.now());
@@ -517,23 +512,31 @@ class TaskSheet extends StatelessWidget {
 
   /// Writes the answer through the one write path and closes - and, for an
   /// answer that can be taken back, says so at the foot with the way back
-  /// (`mobile-ux`: undo beats confirm).
-  static void _answer(
+  /// (`mobile-ux`: undo beats confirm). False when the core refused: the
+  /// refusal is felt and the sheet stays.
+  bool _answer(
     BuildContext context,
+    String answer,
     void Function(Brain) op, {
+    DateTime? planned,
     String? said,
     void Function(Brain)? undo,
   }) {
-    final CoreHostState core = CoreHost.actOn(context);
-    final ShellScope shell = ShellScope.of(context);
-    core.act(op);
-    shell.dismissTop();
-    if (said != null) {
-      shell.say?.call(
-        said,
-        action: undo == null ? null : 'Undo',
-        onAction: undo == null ? null : () => core.act(undo),
-      );
+    final void Function(String, DateTime?)? given = write;
+    final CoreHostState? core = CoreHost.maybeActOn(context);
+    if (given != null) {
+      given(answer, planned);
+    } else if (!sheetWrite(core, op)) {
+      return false;
     }
+    sheetDone(
+      context,
+      said,
+      action: undo == null ? null : 'Undo',
+      onAction: undo == null
+          ? null
+          : () => given != null ? given('undo', null) : sheetWrite(core, undo),
+    );
+    return true;
   }
 }

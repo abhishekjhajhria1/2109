@@ -10,6 +10,34 @@
 //   node tools/build-apk.cjs            # arm64, for phones
 //   node tools/build-apk.cjs --emulator # x86_64, for the emulator
 //   node tools/build-apk.cjs --bundle   # the .aab for Play, both ABIs
+//   node tools/build-apk.cjs --no-message-watch
+//                                       # the test APK handed over by hand,
+//                                       # without the notification listener
+//                                       # or SEND_SMS
+//   node tools/build-apk.cjs --no-assistant
+//                                       # the same, and without Saekhi as the
+//                                       # phone's assistant: the next suspect
+//                                       # if the first is still refused
+//
+// **Why a test APK leaves the listener out** (7 Dec 2026): Play Protect in
+// India refuses an app installed from a browser, a chat app or a file
+// manager when its manifest declares notification access, and offers no
+// way to install anyway. It reads the manifest at install, so no prompt the
+// app shows can get round it; the Play Store is not refused. The test APK
+// is the whole app but busy replies and texts Saekhi sends itself
+// (ADR-0182), and lands beside the full one as
+// app-arm64-v8a-release-sideload.apk. See docs/known-traps.md.
+//
+// **And SEND_SMS** (8 Dec 2026): the 7 Dec test APK, listener gone, was
+// still refused on the owner's phone, and SEND_SMS was its one SMS
+// permission. Google's page does not name it; it is the likeliest cause.
+//
+// **And the assistant, if that is not enough** (8 Dec 2026): a test APK
+// still refused with neither has one thing left that a scanner might read
+// as reaching into other apps - the voice interaction service behind a long
+// press of the power button, and its recognizer (ADR-0114). Google does not
+// name it either; this leaves it out alone, so the refusal that goes away
+// says which it was. See app/android/app/src/sideload-no-assistant.
 //
 // Every build ends with tools/check-16kb.cjs: Play refuses an app whose
 // native libraries are not 16 KB aligned, and the core is not the only one.
@@ -66,6 +94,12 @@ try {
 
 const emulator = process.argv.includes("--emulator");
 const bundle = process.argv.includes("--bundle");
+const quiet = process.argv.includes("--no-assistant");
+const sideload = quiet || process.argv.includes("--no-message-watch");
+if (sideload && bundle) {
+  console.error("The Play bundle is the whole app; a test APK is for handing over by hand.");
+  process.exit(1);
+}
 
 // Two things that would get the store build refused (plan M04). Play's AI
 // content policy wants *Report this answer* wherever AI text is shown, and
@@ -103,14 +137,101 @@ const args = [
 ];
 
 console.log(`flutter ${args.join(" ")}`);
-const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit" });
+const env = { ...process.env };
+if (sideload) env.SAEKHI_NO_MESSAGE_WATCH = "1";
+else delete env.SAEKHI_NO_MESSAGE_WATCH;
+if (quiet) env.SAEKHI_NO_ASSISTANT = "1";
+else delete env.SAEKHI_NO_ASSISTANT;
+// **A build that never started leaves the last APK in place** (9 Dec 2026):
+// with `flutter` missing from PATH, spawnSync failed at once, the exit code
+// was lost in a `| tail`, and an APK from before the change was sent as the
+// new one. Say why it did not start, and refuse an output older than now.
+const started = Date.now();
+const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit", env });
+if (built.error) {
+  console.error(`flutter did not start: ${built.error.message}. Is it on PATH?`);
+  process.exit(1);
+}
 if (built.status !== 0) process.exit(built.status ?? 1);
 const abi = emulator ? "x86_64" : "arm64-v8a";
 const out = bundle
   ? path.join(app, "build/app/outputs/bundle/release/app-release.aab")
   : path.join(app, `build/app/outputs/flutter-apk/app-${abi}-release.apk`);
+if (!require("node:fs").existsSync(out) || require("node:fs").statSync(out).mtimeMs < started - 2000) {
+  console.error(`${out} is older than this build: it is not what was just built.`);
+  process.exit(1);
+}
 const aligned = spawnSync("node", [path.join(root, "tools", "check-16kb.cjs"), out], {
   stdio: "inherit",
 });
 if (aligned.status !== 0) process.exit(aligned.status ?? 1);
-console.log(`\n${bundle ? "Bundle" : "APK"}: ${out}`);
+
+// **Which manifest went in.** The test APK must have no notification
+// listener, or Play Protect refuses it on the owner's phone and nothing here
+// would say so; the whole app must still have one, or busy replies are gone.
+// Read from the built file with aapt2, not from the Gradle switch.
+let landed = out;
+if (!bundle) {
+  const fs = require("node:fs");
+  const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT;
+  const tools = sdk ? path.join(sdk, "build-tools") : null;
+  const versions = tools && fs.existsSync(tools)
+    ? fs.readdirSync(tools).sort((a, b) => a.localeCompare(b, "en", { numeric: true }))
+    : [];
+  const aapt2 = versions.length ? path.join(tools, versions[versions.length - 1], "aapt2") : null;
+  if (!aapt2 || !fs.existsSync(aapt2)) {
+    console.error("aapt2 not found under ANDROID_HOME/build-tools; cannot check the manifest.");
+    process.exit(1);
+  }
+  const tree = execFileSync(aapt2, ["dump", "xmltree", "--file", "AndroidManifest.xml", out], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const listens = tree.includes("android.service.notification.NotificationListenerService");
+  if (sideload && listens) {
+    console.error("The test APK still declares the notification listener; Play Protect would refuse it.");
+    process.exit(1);
+  }
+  if (!sideload && !listens) {
+    console.error("The full APK has no notification listener; busy replies would be gone.");
+    process.exit(1);
+  }
+  // **Nor anything else Play Protect is known to refuse** (8 Dec 2026): the
+  // three other permissions Google names, and SEND_SMS, which Google does
+  // not name but which the 7 Dec test APK still declared when the owner's
+  // phone refused it. A library can merge any of these in unseen.
+  const refused = [
+    "android.permission.SEND_SMS",
+    "android.permission.RECEIVE_SMS",
+    "android.permission.READ_SMS",
+    "android.permission.BIND_ACCESSIBILITY_SERVICE",
+  ].filter((name) => tree.includes(`"${name}"`));
+  if (sideload && refused.length) {
+    console.error(`The test APK still declares ${refused.join(", ")}; Play Protect would refuse it.`);
+    process.exit(1);
+  }
+  // The assistant is the one service bound with BIND_VOICE_INTERACTION; the
+  // recognizer's action also appears in <queries>, so it is not the test.
+  const assists = tree.includes('"android.permission.BIND_VOICE_INTERACTION"');
+  if (quiet && assists) {
+    console.error("The no-assistant APK still declares the assistant.");
+    process.exit(1);
+  }
+  if (!sideload && !assists) {
+    console.error("The full APK has no assistant; a long press of the power button would be gone.");
+    process.exit(1);
+  }
+  if (!sideload && !tree.includes('"android.permission.SEND_SMS"')) {
+    console.error("The full APK does not declare SEND_SMS; a text Saekhi sends itself would be gone.");
+    process.exit(1);
+  }
+  if (sideload) {
+    landed = out.replace(/\.apk$/, quiet ? "-sideload-no-assistant.apk" : "-sideload.apk");
+    fs.copyFileSync(out, landed);
+  }
+  console.log(sideload
+    ? "\nNo notification listener, no SMS permission: none of what Play Protect's India block is known to refuse." +
+      (quiet ? "\nAnd no phone's-assistant service." : "")
+    : "\nThe whole app, notification listener and assistant included.");
+}
+console.log(`\n${bundle ? "Bundle" : "APK"}: ${landed}`);

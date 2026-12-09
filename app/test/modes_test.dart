@@ -17,18 +17,21 @@
 ///    be edge-swiped. On Android system back reaches it. **On iOS there is no
 ///    system back**, so a mode with no mark on it is a room with no door.
 ///
-/// This file asserts both, for both modes. It is structural rather than
-/// photographic on purpose: the ground is a paint, and a golden of a screen
-/// alone cannot see a screen that is missing one.
+/// This file asserts both for Curious, which is a room since M6 (the room
+/// brings the ground and the back arrow, as Settings' does). It is
+/// structural rather than photographic on purpose: the ground is a paint, and
+/// a golden of a screen alone cannot see a screen that is missing one.
 library;
 
 import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
-import 'package:constellation/design/light.dart';
+import 'package:constellation/design/paper/kit.dart' show PaperGround;
+import 'package:constellation/design/paper/tokens.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/curious.dart';
 import 'package:constellation/shell/navbar.dart' show Dest;
+import 'package:constellation/shell/room.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,29 +46,26 @@ void main() {
   testWidgets('Curious paints a ground over the destination underneath', (
     WidgetTester tester,
   ) async {
-    await _pump(tester, Curious(view: _view()));
+    await _pump(tester, CuriousDest.room(_view()));
 
-    // Since ADR-0159 a mode stands on its own moving light, whose base is
-    // opaque: a mode is drawn over a live destination, so a translucent
-    // ground would show two screens at once.
+    // It stands on the room's paper ground, opaque (a mode's own until M6,
+    // and the moving light from ADR-0159 to M5): it is drawn over a live
+    // destination, so a translucent ground would show two screens at once.
+    expect(find.byType(Curious), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byType(Curious),
-        matching: find.byType(MovingLight),
+        of: find.byType(Room),
+        matching: find.byType(PaperGround),
       ),
       findsOneWidget,
     );
-    expect(Palette.light.base.a, 1.0);
-    expect(Palette.dark.base.a, 1.0);
-    expect(Palette.dusk.base.a, 1.0);
+    expect(Paper.light.ground.a, 1.0);
+    expect(Paper.dark.ground.a, 1.0);
 
     // And it covers the window rather than only the text it holds.
     final Size covered = tester.getSize(
       find
-          .descendant(
-            of: find.byType(Curious),
-            matching: find.byType(MovingLight),
-          )
+          .descendant(of: find.byType(Room), matching: find.byType(PaperGround))
           .first,
     );
     expect(
@@ -81,12 +81,13 @@ void main() {
     bool dismissed = false;
     await _pump(
       tester,
-      Curious(view: _view()),
+      CuriousDest.room(_view()),
       onDismiss: () => dismissed = true,
     );
 
-    // Found the way a screen reader finds it: an X on its own says nothing.
-    final Finder out = find.bySemanticsLabel('Close');
+    // Found the way a screen reader finds it: an arrow on its own says
+    // nothing.
+    final Finder out = find.bySemanticsLabel('Back');
     expect(
       out,
       findsOneWidget,

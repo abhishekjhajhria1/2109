@@ -66,6 +66,13 @@
      on the phone for a day, never shared; a busy reply only to people the
      reader picked. Record a short video of the switch, the Android access
      screen and the *While you were busy* card.
+   **Since ADR-0192 (6 Dec 2026):**
+   - **Calendar events** in Data safety: when each event starts and ends is
+     read on the phone; with *Show meeting names* (its own switch, off until
+     turned on) each event's name too, shown only on the phone and never
+     kept or sent. Only the busy times a connected *Your day* copy carries
+     leave the phone, as Busy with a time and length and never a name.
+     Answer the form's calendar row from that.
 9. **Target audience.** Are any testers under 18 (`q-under-18`)? If the app
    admits under-18s, Play's teen rules apply, and India's data law asks for a
    parent's consent. Saying *18 and over* for the test is the simple start.

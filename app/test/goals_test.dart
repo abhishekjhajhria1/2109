@@ -167,7 +167,7 @@ void main() {
             wrote.add((kind, fields)),
       ),
     );
-    expect(find.text('Change the goal'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget, reason: 'its own name kept');
     await tester.tap(find.text('Stop this goal'));
     await tester.pump();
     expect(
@@ -202,10 +202,11 @@ void main() {
     );
     await tester.tap(find.text('Set the goal'));
     await tester.pump();
-    expect(wrote, isEmpty);
-    expect(said, contains('Give the goal a name first'));
+    expect(wrote, isEmpty, reason: 'not ready without a name');
+    expect(said, isEmpty);
 
     await tester.enterText(find.byType(EditableText), 'Gym three times');
+    await tester.pump();
     await tester.tap(find.text('The gym'));
     await tester.pump();
     await tester.tap(find.text('4 sessions'));

@@ -11,68 +11,117 @@
 //! - **Where it may notice a drift** - [`Shape::may_notice_drift`], the places
 //!   the reader named and the minutes before the browser may say so
 //!   (ADR-0099).
-//! - **What Today draws** - [`Shape::bands`], the reader's own composition of
-//!   the screen (ADR-0081).
+//! - **What Today draws** - [`Shape::today`], the reader's own Edit Today
+//!   (ADR-0195, after ADR-0081).
 //! - **What to listen for** - [`Shape::keywords`], the words the reader wants
 //!   found in what they record and keep (ADR-0104).
 //!
 //! # Both default to the safe answer, and they are opposite answers
 //!
-//! A grant absent means **no**. A composition absent means **the default
-//! Today**, which is everything. That asymmetry is not an inconsistency: a
+//! A grant absent means **no**. A composition absent means **the setup that
+//! follows what the reader said fills their days** (ADR-0195). That asymmetry is not an inconsistency: a
 //! consent nobody gave must not be assumed, and a layout nobody chose must not
 //! leave the reader with an empty screen.
 //!
 //! # Nothing here reads a clock
 //!
 //! Both questions are present-tense folds over the log and neither has ever
-//! needed a `Now`. Keeping it that way is what lets `bands()` be called during
+//! needed a `Now`. Keeping it that way is what lets `today()` be called during
 //! a draw without the projection rules being bent (I-4).
 
 use crate::drift;
-use crate::op::{Band, Catch, Connector, Feature, Op, OpKind};
-use crate::projection::{Projection, Readiness};
+use crate::op::{Band, Catch, Connector, Op, OpKind, Setup};
+use crate::projection::Projection;
 use std::collections::BTreeMap;
 
-/// Every band, in the order the screen draws them and the composer lists
-/// them.
+/// Every section Edit Today can offer (ADR-0195), in the order its list shows
+/// the ones the reader has not switched on.
 ///
-/// **The composer iterates this, never [`DEFAULT_BANDS`]**, so taking a band
-/// out of the default never takes it out of the reader's reach: a band that
-/// is not drawn by default is still one switch away in *What Today shows*.
-pub const BAND_ORDER: &[Band] = &[
-    Band::Noticed,
-    Band::Missing,
-    Band::Fading,
-    Band::Day,
-    Band::Asked,
-    Band::Waiting,
-    // What the reader wrote, after what they saved (ADR-0110).
+/// **The old Today's bands are not here.** `Noticed`, `Missing`, `Fading`,
+/// `Day`, `Asked`, `Waiting` and `Curiosity` still decode, so every log
+/// written since ADR-0081 loads, and none is ever offered or drawn.
+pub const SECTIONS: &[Band] = &[
+    Band::GetBackTo,
+    Band::DueSoon,
+    Band::Timetable,
+    Band::Review,
+    Band::Goals,
+    Band::Money,
+    Band::FoodWater,
+    Band::Practice,
+    Band::ComeBack,
     Band::Notes,
     Band::Next,
-    Band::Curiosity,
 ];
 
-/// Today's bands for a reader who never composed it.
+/// Every setup, in the order Edit Today offers them.
+pub const SETUPS: [Setup; 4] = [Setup::Student, Setup::Work, Setup::Learner, Setup::JustTheDay];
+
+/// A setup's sections, in order (ADR-0195 §2, `dec-today-setups`).
 ///
-/// **This is the argument the design book makes**, and a reader who never
-/// opens the composer sees exactly this forever. Changing it changes what
-/// every such reader sees, so it is a design decision rather than a list to
-/// tidy.
-///
-/// **The Notes band is not here** (ADR-0117, 20 Oct 2026). The reader's notes
-/// live on You, in the Desk; Today keeps one object, and a reader who wants
-/// their pinned notes on it turns the band on. It was here from 17 Oct
-/// (ADR-0110), and a reader who composed Today in that time keeps exactly
-/// what they chose.
-///
-/// **Today answers what to do now, and only that** (ADR-0158, 9 Nov 2026).
-/// The owner found it "no where minimal or cool", so what is about learning
-/// moved to Grow - what is fading and what to learn next, which Grow already
-/// draws as *Slipping back* and its route - and what was saved to read moved
-/// to You. Curiosity went with them. Each is still one switch away in *What
-/// Today shows*, and a reader who composed Today keeps what they chose.
-pub const DEFAULT_BANDS: &[Band] = &[Band::Noticed, Band::Missing, Band::Day, Band::Asked];
+/// **Just the day is the Today of 7 Dec 2026 exactly**, so a reader who
+/// never chooses and never said what fills their days sees no change.
+/// Changing a list here changes the Today of every reader who has not
+/// changed theirs, so it is a design decision, not a list to tidy.
+pub fn preset(setup: Setup) -> &'static [Band] {
+    match setup {
+        Setup::JustTheDay => &[Band::GetBackTo, Band::DueSoon],
+        Setup::Student => {
+            &[Band::DueSoon, Band::Timetable, Band::GetBackTo, Band::Review, Band::Money]
+        }
+        Setup::Work => &[Band::GetBackTo, Band::DueSoon, Band::Goals, Band::Money],
+        Setup::Learner => &[
+            Band::Review,
+            Band::Next,
+            Band::Practice,
+            Band::DueSoon,
+            Band::ComeBack,
+            Band::Notes,
+            Band::Goals,
+        ],
+    }
+}
+
+/// Whether a section draws as a tile until the reader says otherwise
+/// (ADR-0195 §6, `q-in-app-tiles`): **one number or one thing to do is a
+/// tile**, with its own name and button, as a home-screen widget is; a list
+/// the reader ticks stays rows. The reader can turn any section either way
+/// in Edit Today.
+pub fn tile_by_default(band: Band) -> bool {
+    match band {
+        Band::Timetable
+        | Band::Review
+        | Band::Goals
+        | Band::Money
+        | Band::FoodWater
+        | Band::Practice
+        | Band::Next => true,
+        Band::GetBackTo | Band::DueSoon | Band::ComeBack | Band::Notes => false,
+        Band::Noticed
+        | Band::Missing
+        | Band::Fading
+        | Band::Day
+        | Band::Asked
+        | Band::Waiting
+        | Band::Curiosity => false,
+    }
+}
+
+/// The sections of `bands` that draw as tiles by default, in their order.
+pub fn default_tiles(bands: &[Band]) -> Vec<Band> {
+    bands.iter().copied().filter(|band| tile_by_default(*band)).collect()
+}
+
+/// The reader's own Today, as their last Edit Today wrote it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Composed {
+    /// The setup the list started from.
+    pub setup: Setup,
+    /// The sections, in order.
+    pub bands: Vec<Band>,
+    /// The sections of `bands` drawn as tiles.
+    pub tiles: Vec<Band>,
+}
 
 /// What the reader has asked for.
 #[derive(Clone, Default, Debug, PartialEq, Eq)]
@@ -102,12 +151,13 @@ pub struct Shape {
     /// (ADR-0143). Absent is not allowed.
     asking: Option<bool>,
 
-    /// The reader's own composition, if they have ever set one.
+    /// The reader's own Edit Today, if they have ever set one (ADR-0195): the
+    /// setup it started from and the sections, in order.
     ///
-    /// `None` is the default Today. Deliberately not `DEFAULT_BANDS` eagerly:
-    /// a reader who has never chosen should follow the default *as it changes*
-    /// in later builds, and one who chose should not.
-    composed: Option<Vec<Band>>,
+    /// `None` follows what the reader said fills their days, *as it
+    /// changes*: a reader who has never chosen should not be frozen in the
+    /// first guess, and one who chose should not move.
+    today: Option<Composed>,
 
     /// Where the reader says they drift, if they have allowed it. `None` is
     /// never asked or withdrawn - both mean the browser looks at nothing.
@@ -140,20 +190,26 @@ impl Projection for Shape {
             }
 
             // The whole composition, so a later op supersedes rather than
-            // merges. See ADR-0081: one op per band would make ordering across
-            // two devices a merge with no right answer.
-            OpKind::TodayComposed { bands } => {
+            // merges (ADR-0081). **Only an op with a setup shapes the new
+            // Today** (ADR-0195): one without was written for the old
+            // Today's bands, which the new Today does not draw.
+            OpKind::TodayComposed { bands, setup: Some(setup), tiles } => {
                 let mut wanted = Vec::with_capacity(bands.len());
                 for band in bands {
-                    // A duplicate would draw the band twice. Surfaces should
-                    // not send one; the projection is the wrong place to be
-                    // trusting about it.
-                    if !wanted.contains(band) {
+                    // A duplicate would draw a section twice and an old band
+                    // draws nothing. Surfaces cannot send either; the
+                    // projection is the wrong place to trust that they did not.
+                    if SECTIONS.contains(band) && !wanted.contains(band) {
                         wanted.push(*band);
                     }
                 }
-                self.composed = Some(wanted);
+                // A tile is a look of a section on Today, so one that is not
+                // on Today is nothing; kept in the list's own order.
+                let tiles =
+                    wanted.iter().copied().filter(|band| tiles.contains(band)).collect();
+                self.today = Some(Composed { setup: *setup, bands: wanted, tiles });
             }
+            OpKind::TodayComposed { setup: None, .. } => {}
 
             // The whole list, superseding the last, and cleaned again here
             // for the reason the drift places below are: an op from an import
@@ -169,6 +225,12 @@ impl Projection for Shape {
             // it is no grant at all.
             OpKind::SignalAllowed { signal, allowed } => {
                 self.signals.insert(*signal, *allowed);
+                // Turning the calendar off takes meeting names with it
+                // (ADR-0192): turned on again, the calendar reads times only
+                // until the reader says yes to names a second time.
+                if *signal == crate::op::Signal::Calendar && !*allowed {
+                    self.signals.insert(crate::op::Signal::MeetingTitles, false);
+                }
             }
             OpKind::ActingAllowed { act, allowed } => {
                 self.acts.insert(*act, *allowed);
@@ -286,86 +348,14 @@ impl Shape {
             .map(String::as_str)
     }
 
-    /// The bands the reader wants, in draw order.
+    /// The reader's own Edit Today (ADR-0195): the setup it started from,
+    /// the sections in order, and which of them are tiles. `None` when they have never chosen, and then
+    /// [`crate::today::setup_for`] picks the setup from what fills their days.
     ///
-    /// The default composition when they have never chosen. **Not filtered by
-    /// what has arrived** - that needs [`Readiness`] and so it is a query, not
-    /// a projection. Use [`Shape::drawable`] to draw a screen.
-    pub fn bands(&self) -> &[Band] {
-        match &self.composed {
-            Some(chosen) => chosen,
-            None => DEFAULT_BANDS,
-        }
-    }
-
-    /// Whether Today is still the default composition.
-    ///
-    /// The composer says so in a line rather than drawing seven switches that
-    /// all happen to be on.
-    pub fn is_default(&self) -> bool {
-        self.composed.is_none()
-    }
-
-    /// The bands to actually draw: wanted, and arrived.
-    ///
-    /// **A band whose feature has not arrived is not drawn and is not listed
-    /// anywhere.** ADR-0100 §5: there is no list of what you cannot have. A band
-    /// the reader turned on before it arrived stays on in the log and simply
-    /// appears when it does - turning something off is not the same as never
-    /// having had it, and the log keeps both.
-    pub fn drawable(&self, readiness: &Readiness) -> Vec<Band> {
-        self.bands().iter().copied().filter(|band| arrived(*band, readiness)).collect()
-    }
-
-    /// What the composer draws: every band that has arrived, and whether it is
-    /// currently wanted.
-    ///
-    /// In [`BAND_ORDER`] rather than the reader's order, because a list that
-    /// reorders itself as you switch things off is a list you cannot use, and
-    /// over every band rather than the default ones, so a band left out of the
-    /// default is never left out of reach.
-    pub fn composable(&self, readiness: &Readiness) -> Vec<(Band, bool)> {
-        let wanted = self.bands();
-        BAND_ORDER
-            .iter()
-            .copied()
-            .filter(|band| arrived(*band, readiness))
-            .map(|band| (band, wanted.contains(&band)))
-            .collect()
-    }
-}
-
-/// Whether a band's feature has arrived for this reader.
-///
-/// Most bands gate on nothing: the inbox, what is next and the curious half
-/// are there from the first day and there is no rung that could earn them. Two
-/// are features on the ladder, and they are the two that would be noise before
-/// there is any history to draw them from.
-fn arrived(band: Band, readiness: &Readiness) -> bool {
-    match needs(band) {
-        None => true,
-        Some(feature) => readiness.is_enabled(feature),
-    }
-}
-
-/// The feature a band needs, if any.
-///
-/// Kept as a function rather than a field on `Band` so the mapping is in one
-/// readable place beside the rule that uses it.
-pub fn needs(band: Band) -> Option<Feature> {
-    match band {
-        Band::Missing => Some(Feature::PrerequisiteDiagnosis),
-        Band::Fading => Some(Feature::DecayView),
-        // A note is written from the first day, so its band has nothing to
-        // wait for. Whether there is a note to draw is the band's own
-        // business, answered by `note_shelf`: an empty shelf draws nothing.
-        Band::Noticed
-        | Band::Day
-        | Band::Asked
-        | Band::Waiting
-        | Band::Notes
-        | Band::Next
-        | Band::Curiosity => None,
+    /// **Not filtered by what can show** - that needs the rest of the
+    /// session, so it is a query: [`crate::today::sections`].
+    pub fn today(&self) -> Option<&Composed> {
+        self.today.as_ref()
     }
 }
 
@@ -373,7 +363,7 @@ pub fn needs(band: Band) -> Option<Feature> {
 mod tests {
     use super::*;
     use crate::ids::{OpId, Seq};
-    use crate::op::{Feature, PendingOp};
+    use crate::op::PendingOp;
     use crate::time::Timestamp;
 
     const DAY: i64 = 86_400_000;
@@ -403,10 +393,6 @@ mod tests {
 
         fn shape(&self) -> Shape {
             Shape::rebuild(&self.ops)
-        }
-
-        fn readiness(&self) -> Readiness {
-            Readiness::rebuild(&self.ops)
         }
     }
 
@@ -608,176 +594,124 @@ mod tests {
         assert!(!closed.may_connect(Connector::Notes));
     }
 
-    #[test]
-    fn today_with_no_op_is_the_default_composition() {
-        let quiet = Ops::default().shape();
-        assert_eq!(quiet.bands(), DEFAULT_BANDS);
-        assert!(quiet.is_default());
+    fn composed(setup: Option<Setup>, bands: &[Band]) -> OpKind {
+        OpKind::TodayComposed { bands: bands.to_vec(), setup, tiles: Vec::new() }
+    }
+
+    /// The setup and the sections a shape holds, without the tiles.
+    fn chosen(shape: &Shape) -> Option<(Setup, &[Band])> {
+        shape.today().map(|c| (c.setup, c.bands.as_slice()))
     }
 
     #[test]
-    fn the_default_today_is_what_to_do_now_and_the_rest_is_one_switch_away() {
-        // ADR-0158: learning moved to Grow, reading to You. Nothing left the
-        // composer: every band taken out of the default is still offered.
-        for band in [Band::Fading, Band::Waiting, Band::Next, Band::Curiosity] {
-            assert!(!DEFAULT_BANDS.contains(&band), "{band:?} is not on the default Today");
-            assert!(BAND_ORDER.contains(&band), "{band:?} is still composable");
-        }
-        assert!(DEFAULT_BANDS.contains(&Band::Day));
+    fn no_edit_today_until_the_reader_chooses() {
+        assert_eq!(Ops::default().shape().today(), None);
     }
 
     #[test]
-    fn notes_are_not_on_the_default_today_but_are_one_switch_away() {
-        // ADR-0117: the notes live on You; a reader who never composed Today
-        // does not see the band, and the composer still offers it, switched
-        // off, after what was saved.
-        let ops = Ops::default();
-        let shape = ops.shape();
-        assert!(!shape.drawable(&ops.readiness()).contains(&Band::Notes));
-        let listed = shape.composable(&ops.readiness());
-        let at = |band: Band| listed.iter().position(|(b, _)| *b == band);
-        assert!(listed.contains(&(Band::Notes, false)));
-        assert_eq!(at(Band::Notes), at(Band::Waiting).map(|waiting| waiting + 1));
-        assert_eq!(needs(Band::Notes), None);
-    }
-
-    #[test]
-    fn a_today_composed_with_notes_keeps_them() {
-        // A choice made stays made (ADR-0081): taking the band out of the
-        // default does not take it off a Today the reader composed with it.
+    fn the_readers_order_is_kept() {
         let ops = Ops::default().push(
             0,
-            OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Notes, Band::Next] },
+            composed(Some(Setup::Work), &[Band::Money, Band::GetBackTo, Band::DueSoon]),
         );
         assert_eq!(
-            ops.shape().drawable(&ops.readiness()),
-            vec![Band::Waiting, Band::Notes, Band::Next]
+            chosen(&ops.shape()),
+            Some((Setup::Work, &[Band::Money, Band::GetBackTo, Band::DueSoon][..]))
         );
+        assert_eq!(ops.shape(), ops.shape(), "the same log rebuilds the same");
     }
 
     #[test]
-    fn a_today_the_reader_composed_does_not_gain_notes_but_is_offered_them() {
-        // A choice made stays made (ADR-0081): the band joins the composer's
-        // list, switched off, and the drawn screen is the one they chose.
+    fn a_later_edit_replaces_the_whole_of_the_last() {
         let ops = Ops::default()
-            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Next] });
-        let shape = ops.shape();
-        assert_eq!(shape.drawable(&ops.readiness()), vec![Band::Waiting, Band::Next]);
-        assert!(shape.composable(&ops.readiness()).contains(&(Band::Notes, false)));
+            .push(0, composed(Some(Setup::Student), preset(Setup::Student)))
+            .push(1, composed(Some(Setup::Learner), &[Band::Review]));
+        assert_eq!(chosen(&ops.shape()), Some((Setup::Learner, &[Band::Review][..])));
     }
 
     #[test]
-    fn a_composition_supersedes_entirely_rather_than_merging() {
-        let composed = Ops::default()
-            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Next] })
-            .push(1, OpKind::TodayComposed { bands: vec![Band::Curiosity] })
-            .shape();
+    fn switching_everything_off_is_a_choice_and_not_never_having_chosen() {
+        let ops = Ops::default().push(0, composed(Some(Setup::JustTheDay), &[]));
+        assert_eq!(chosen(&ops.shape()), Some((Setup::JustTheDay, &[][..])));
+    }
 
+    #[test]
+    fn an_op_from_the_old_today_does_not_shape_the_new_one() {
+        // ADR-0195: written in September for the old Today's bands, with no
+        // setup. Ignored - before an edit and after it.
+        let old = Ops::default().push(0, composed(None, &[Band::Waiting, Band::Notes]));
+        assert_eq!(chosen(&old.shape()), None);
+        let after = old
+            .push(1, composed(Some(Setup::Work), &[Band::Goals]))
+            .push(2, composed(None, &[Band::Curiosity]));
+        assert_eq!(chosen(&after.shape()), Some((Setup::Work, &[Band::Goals][..])));
+    }
+
+    #[test]
+    fn an_old_band_or_a_repeat_is_never_drawn() {
+        let ops = Ops::default().push(
+            0,
+            composed(
+                Some(Setup::Learner),
+                &[Band::Next, Band::Fading, Band::Next, Band::Review],
+            ),
+        );
         assert_eq!(
-            composed.bands(),
-            &[Band::Curiosity],
-            "the later op is the whole answer, not an addition to the earlier one"
-        );
-        assert!(!composed.is_default());
-    }
-
-    #[test]
-    fn an_empty_composition_is_allowed_and_is_not_the_default() {
-        // A reader who wants only the lead and the capture key. The spine is
-        // not in this list at all, so an empty one is still a usable screen.
-        let bare = Ops::default().push(0, OpKind::TodayComposed { bands: vec![] }).shape();
-
-        assert!(bare.bands().is_empty());
-        assert!(
-            !bare.is_default(),
-            "choosing nothing is a choice, and must not fall back to everything"
+            chosen(&ops.shape()),
+            Some((Setup::Learner, &[Band::Next, Band::Review][..]))
         );
     }
 
     #[test]
-    fn order_is_the_readers_and_is_kept() {
-        let backwards = Ops::default()
-            .push(
-                0,
-                OpKind::TodayComposed {
-                    bands: vec![Band::Curiosity, Band::Waiting, Band::Noticed],
-                },
-            )
-            .shape();
-
-        assert_eq!(backwards.bands(), &[Band::Curiosity, Band::Waiting, Band::Noticed]);
-    }
-
-    #[test]
-    fn a_band_sent_twice_is_drawn_once() {
-        let doubled = Ops::default()
-            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting, Band::Waiting] })
-            .shape();
-
-        assert_eq!(doubled.bands(), &[Band::Waiting]);
-    }
-
-    #[test]
-    fn a_band_whose_feature_has_not_arrived_is_not_drawn() {
-        let ops = Ops::default().push(0, OpKind::TodayComposed { bands: BAND_ORDER.to_vec() });
-        let shape = ops.shape();
-        let readiness = ops.readiness();
-
-        let drawn = shape.drawable(&readiness);
-        assert!(
-            !drawn.contains(&Band::Fading),
-            "the decay view has not been earned, so it is not on the screen"
-        );
-        assert!(!drawn.contains(&Band::Missing), "and neither has the diagnosis");
-        assert!(drawn.contains(&Band::Waiting), "the inbox needs no rung");
-    }
-
-    #[test]
-    fn it_appears_once_its_feature_arrives_without_being_chosen_again() {
-        let ops = Ops::default()
-            .push(0, OpKind::TodayComposed { bands: vec![Band::Fading, Band::Waiting] })
-            .push(1, OpKind::FeatureEnabled { feature: Feature::DecayView });
-
-        assert_eq!(
-            ops.shape().drawable(&ops.readiness()),
-            vec![Band::Fading, Band::Waiting],
-            "wanting something before it arrives is remembered, not discarded"
-        );
-    }
-
-    #[test]
-    fn the_composer_lists_only_what_has_arrived() {
-        let ops = Ops::default()
-            .push(0, OpKind::TodayComposed { bands: vec![Band::Waiting] })
-            .push(1, OpKind::FeatureEnabled { feature: Feature::DecayView });
-
-        let listed = ops.shape().composable(&ops.readiness());
-        let names: Vec<Band> = listed.iter().map(|(band, _)| *band).collect();
-
-        assert!(names.contains(&Band::Fading), "arrived, so it is offered");
-        assert!(
-            !names.contains(&Band::Missing),
-            "not arrived, so there is no row saying it is unavailable"
-        );
-
-        for (band, wanted) in listed {
-            assert_eq!(wanted, band == Band::Waiting, "{band:?} was wrong");
+    fn every_preset_names_only_sections_that_can_be_offered_and_each_once() {
+        for setup in SETUPS {
+            let bands = preset(setup);
+            assert!(bands.iter().all(|b| SECTIONS.contains(b)), "{setup:?}");
+            for (i, band) in bands.iter().enumerate() {
+                assert!(!bands[..i].contains(band), "{setup:?} names {band:?} twice");
+            }
         }
     }
 
     #[test]
-    fn the_composer_keeps_one_order_whatever_the_reader_chose() {
-        let ops = Ops::default()
-            .push(0, OpKind::TodayComposed { bands: vec![Band::Curiosity, Band::Waiting] });
+    fn just_the_day_is_the_today_of_seven_december() {
+        // dec-today-setups: nobody's screen changes until they choose.
+        assert_eq!(preset(Setup::JustTheDay), &[Band::GetBackTo, Band::DueSoon]);
+    }
 
-        let listed: Vec<Band> =
-            ops.shape().composable(&ops.readiness()).iter().map(|(b, _)| *b).collect();
-        let expected: Vec<Band> =
-            BAND_ORDER.iter().copied().filter(|b| needs(*b).is_none()).collect();
-
-        assert_eq!(
-            listed, expected,
-            "a list that reorders itself as you switch things off is unusable"
+    #[test]
+    fn a_tile_is_kept_in_the_lists_order_and_only_for_a_section_on_today() {
+        let ops = Ops::default().push(
+            0,
+            OpKind::TodayComposed {
+                bands: vec![Band::DueSoon, Band::Money, Band::Review],
+                setup: Some(Setup::Student),
+                // Out of order, and Goals is not on this Today at all.
+                tiles: vec![Band::Review, Band::Goals, Band::DueSoon],
+            },
         );
+        let shape = ops.shape();
+        let today = shape.today().expect("chosen");
+        assert_eq!(today.tiles, vec![Band::DueSoon, Band::Review]);
+        assert_eq!(ops.shape(), ops.shape(), "the same log rebuilds the same");
+    }
+
+    #[test]
+    fn one_number_or_one_thing_to_do_is_a_tile_and_a_list_to_tick_is_rows() {
+        assert_eq!(
+            default_tiles(SECTIONS),
+            vec![
+                Band::Timetable,
+                Band::Review,
+                Band::Goals,
+                Band::Money,
+                Band::FoodWater,
+                Band::Practice,
+                Band::Next
+            ]
+        );
+        // q-in-app-tiles: Just the day holds only lists, so the Today of a
+        // reader who never chose stays exactly as it was.
+        assert!(default_tiles(preset(Setup::JustTheDay)).is_empty());
     }
 }

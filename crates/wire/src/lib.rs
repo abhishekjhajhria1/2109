@@ -3538,46 +3538,73 @@ fn connector_from(word: &str) -> Result<Connector, String> {
     }
 }
 
-/// Builds the op carrying the bands a reader wants on Today - ADR-0081.
+/// Builds the op carrying the reader's Edit Today - ADR-0195.
 ///
-/// `bands` is a comma-separated list in the order they should be drawn, from
-/// `noticed`, `missing`, `fading`, `asked`, `waiting`, `next`, `curiosity`.
-/// **An empty string is a legal composition** and means the reader wants the
-/// lead and the capture key and nothing else - it is not the same as never
-/// having chosen, which is the absence of any op.
+/// `setup` is `student`, `work`, `learner` or `just_the_day`: the setup the
+/// list started from. `bands` is a comma-separated list in draw order, from
+/// `get_back_to`, `due_soon`, `timetable`, `review`, `goals`, `money`,
+/// `food_water`, `practice`, `come_back`, `notes` and `next`. **An empty
+/// string is a legal list** - every section off, the timeline alone - and is
+/// not the same as never having chosen, which is the absence of any op.
 ///
-/// The whole list every time: a later op supersedes an earlier one entirely,
-/// the way `routine_set_op` does. Sending one band per op would make two
-/// devices reordering independently a merge with no right answer.
+/// The whole list every time: a tap on a setup sends its sections, a switch
+/// or a drag sends the whole list again with the same setup. Sending one band
+/// per op would make two devices reordering independently a merge with no
+/// right answer.
 ///
-/// The spine - the hero, the lead and the foot - is not in this vocabulary at
-/// all, so there is no way to express hiding it. That is deliberate: a reader
-/// who hid the capture key would have an app with no door.
-pub fn today_composed_op(op_id: &str, at_ms: f64, bands: &str) -> Result<String, String> {
+/// **Refused**, rather than quietly cleaned: an unknown word, a band of the
+/// old Today (`noticed`, `waiting` and the rest, which the new Today does not
+/// draw), and a band named twice. Each means the surface has a bug, and
+/// swallowing it would hide that. The spine - the date, the sentence, the
+/// timeline with Needs you in it - is not in the vocabulary at all.
+///
+/// `tiles` is the comma-separated list of the sections drawn as tiles
+/// (ADR-0195 §6), each also in `bands`; the rest draw as rows. Empty means
+/// every section is rows. A tile not in `bands`, or named twice, is refused.
+pub fn today_set_op(
+    op_id: &str,
+    at_ms: f64,
+    setup: &str,
+    bands: &str,
+    tiles: &str,
+) -> Result<String, String> {
+    let setup = brain_core::projection::SETUPS
+        .into_iter()
+        .find(|s| brain_core::today::setup_word(*s) == setup)
+        .ok_or_else(|| {
+            format!("unknown setup {setup}; expected student, work, learner or just_the_day")
+        })?;
     let mut wanted: Vec<Band> = Vec::new();
-
     for name in bands.split(',').map(str::trim).filter(|name| !name.is_empty()) {
-        let band = match name {
-            "noticed" => Band::Noticed,
-            "missing" => Band::Missing,
-            "fading" => Band::Fading,
-            "asked" => Band::Asked,
-            "waiting" => Band::Waiting,
-            "notes" => Band::Notes,
-            "next" => Band::Next,
-            "curiosity" => Band::Curiosity,
-            "day" => Band::Day,
-            other => return Err(format!("unknown band {other}")),
-        };
-        // Refused here rather than quietly de-duplicated, because a surface
-        // sending the same band twice has a bug and swallowing it hides that.
+        let band = brain_core::projection::SECTIONS
+            .iter()
+            .copied()
+            .find(|band| name_of(*band) == name)
+            .ok_or_else(|| format!("unknown section {name}"))?;
         if wanted.contains(&band) {
-            return Err(format!("band {name} was named twice"));
+            return Err(format!("section {name} was named twice"));
         }
         wanted.push(band);
     }
-
-    build(op_id, at_ms, OpKind::TodayComposed { bands: wanted })
+    // A tile is a look of a section on Today, so naming one that is not on
+    // it is a surface's mistake - refused rather than quietly dropped.
+    let mut tiled: Vec<Band> = Vec::new();
+    for name in tiles.split(',').map(str::trim).filter(|name| !name.is_empty()) {
+        let band = wanted
+            .iter()
+            .copied()
+            .find(|band| name_of(*band) == name)
+            .ok_or_else(|| format!("tile {name} is not a section on Today"))?;
+        if tiled.contains(&band) {
+            return Err(format!("tile {name} was named twice"));
+        }
+        tiled.push(band);
+    }
+    build(
+        op_id,
+        at_ms,
+        OpKind::TodayComposed { bands: wanted, setup: Some(setup), tiles: tiled },
+    )
 }
 
 /// Builds the op recording that a place in the app was opened.
@@ -3731,7 +3758,8 @@ struct FirstStepDto {
 ///
 /// **Built by `connect::day` and only there**: this shapes it and adds
 /// nothing. `phone_json` is what the phone read today, as the day takes it,
-/// so the copy is the day Today shows.
+/// so the copy is the day Today shows - with every meeting called Busy,
+/// whatever the reader allowed (ADR-0192, I-87).
 pub fn day_copy(
     session: &Session,
     now_ms: f64,
@@ -4044,49 +4072,100 @@ struct WrittenSaveDto {
     saved_ms: i64,
 }
 
-/// What Today should draw, and what the composer should offer. ADR-0081.
+/// What Edit Today shows (ADR-0195).
 ///
-/// `bands` is what to draw, in order, already filtered by what has arrived -
-/// a surface iterates it and asks no questions. `offerable` is the composer's
-/// list in one fixed order, each with whether the reader currently wants it.
-///
-/// **Nothing that has not arrived appears in either.** There is no list of
-/// what you cannot have (ADR-0100 §5), so the surface cannot draw one by mistake.
+/// `{setup, said, chosen, changed, setups: [{key, name, sections, tiles}],
+/// sections: [{key, name, about, on, tile}]}`. `said` is *"Student"* or
+/// *"Student, changed"*; `chosen` is false while the setup follows what
+/// fills the reader's days. `sections` lists the ones switched on in the
+/// reader's order, then the rest in one fixed order: a surface draws it as
+/// it comes and sends the switched-on keys, and those drawn as tiles, back
+/// to `today_set_op`.
 pub fn composition(session: &Session) -> Result<String, String> {
-    let shape = session.shape();
-    let readiness = session.readiness();
-
+    use brain_core::today;
+    let force = session.today_in_force();
+    let off = brain_core::projection::SECTIONS.iter().filter(|b| !force.bands.contains(b));
+    let sections = force
+        .bands
+        .iter()
+        .map(|b| (*b, true))
+        .chain(off.map(|b| (*b, false)))
+        .filter_map(|(band, on)| {
+            let (name, about) = today::named(band)?;
+            // On Today, the look the reader has; off it, the look it takes
+            // when switched on, so a surface hands back what it was given.
+            let tile = if on {
+                force.tiles.contains(&band)
+            } else {
+                brain_core::projection::tile_by_default(band)
+            };
+            Some(SectionChoiceDto { key: name_of(band), name, about, on, tile })
+        })
+        .collect();
     encode(&CompositionDto {
-        bands: shape.drawable(readiness).iter().map(|band| name_of(*band)).collect(),
-        is_default: shape.is_default(),
-        offerable: shape
-            .composable(readiness)
+        setup: today::setup_word(force.setup),
+        said: today::in_force_said(&force),
+        chosen: force.chosen,
+        changed: force.changed,
+        setups: brain_core::projection::SETUPS
             .into_iter()
-            .map(|(band, wanted)| OfferableDto { band: name_of(band), wanted })
+            .map(|s| SetupDto {
+                key: today::setup_word(s),
+                name: today::setup_name(s),
+                sections: brain_core::projection::preset(s)
+                    .iter()
+                    .copied()
+                    .map(name_of)
+                    .collect(),
+                tiles: brain_core::projection::default_tiles(brain_core::projection::preset(s))
+                    .into_iter()
+                    .map(name_of)
+                    .collect(),
+            })
             .collect(),
+        sections,
     })
 }
 
 /// What [`composition`] answers.
 #[derive(Serialize)]
 struct CompositionDto {
-    bands: Vec<&'static str>,
-    /// Whether the reader has never chosen. The composer says so in a line
-    /// rather than drawing seven switches that all happen to be on.
-    is_default: bool,
-    offerable: Vec<OfferableDto>,
+    setup: &'static str,
+    said: String,
+    chosen: bool,
+    changed: bool,
+    setups: Vec<SetupDto>,
+    sections: Vec<SectionChoiceDto>,
 }
 
-/// One row of the composer.
+/// One setup Edit Today offers.
 #[derive(Serialize)]
-struct OfferableDto {
-    band: &'static str,
-    wanted: bool,
+struct SetupDto {
+    key: &'static str,
+    name: &'static str,
+    /// The setup's own sections, in order: what a tap on it sends back, so
+    /// no surface keeps its own copy of a preset.
+    sections: Vec<&'static str>,
+    /// Which of them are tiles, as the setup has them.
+    tiles: Vec<&'static str>,
 }
 
-/// The wire name of a band. The same vocabulary `today_composed_op` parses, so
-/// a surface can hand back exactly what it was given.
-fn name_of(band: Band) -> &'static str {
+/// One row of Edit Today.
+#[derive(Serialize)]
+struct SectionChoiceDto {
+    key: &'static str,
+    name: &'static str,
+    /// The line under its name: *"People you said you'd reply to"*.
+    about: &'static str,
+    on: bool,
+    /// Drawn as a tile: on Today, the reader's look; off it, the look it
+    /// takes once switched on.
+    tile: bool,
+}
+
+/// The wire name of a band: the vocabulary `today_set_op` parses and Today's
+/// sections carry, so a surface can hand back exactly what it was given.
+pub(crate) fn name_of(band: Band) -> &'static str {
     match band {
         Band::Noticed => "noticed",
         Band::Missing => "missing",
@@ -4097,6 +4176,15 @@ fn name_of(band: Band) -> &'static str {
         Band::Next => "next",
         Band::Curiosity => "curiosity",
         Band::Day => "day",
+        Band::GetBackTo => "get_back_to",
+        Band::DueSoon => "due_soon",
+        Band::Timetable => "timetable",
+        Band::Goals => "goals",
+        Band::Money => "money",
+        Band::FoodWater => "food_water",
+        Band::Practice => "practice",
+        Band::ComeBack => "come_back",
+        Band::Review => "review",
     }
 }
 

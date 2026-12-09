@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use crate::ids::{CaptureId, CourseId, GoalId, OpId, SkillId, TaskId};
 use crate::op::{
     ClassSlot, CourseKind, ExerciseKind, GoalToward, Meal, Obstacle, Op, OpKind, SpendKind,
-    Weekday,
+    Weekday, WorkSlot,
 };
 use crate::projection::Projection;
 use crate::time::Timestamp;
@@ -37,6 +37,13 @@ const RECENT_REVIEWS: usize = 20_000;
 
 /// The longest description of a spend kept (ADR-0168).
 pub const LONGEST_SPEND: usize = 60;
+
+/// Stretches of work a week kept (ADR-0192): two a day.
+pub const MOST_WORK_SLOTS: usize = 14;
+
+/// The longest one stretch of work may run, in minutes (ADR-0192): sixteen
+/// hours, which a double shift reaches and nothing a person works goes past.
+pub const LONGEST_SHIFT: u16 = 960;
 
 /// A spend the reader logged and has not taken back (ADR-0168).
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -124,7 +131,16 @@ pub struct Course {
     pub kind: CourseKind,
     /// When a class of it was last marked, attended or missed (ADR-0157).
     pub last_marked: Option<Timestamp>,
+    /// When its most recent classes were marked, oldest first, at most
+    /// [`RECENT_MARKS`] (ADR-0191): a course that meets twice in a day needs
+    /// each class's own mark, which `last_marked` alone cannot tell apart.
+    pub recent_marks: Vec<Timestamp>,
+    /// When its next exam begins, once the reader said (ADR-0201).
+    pub exam: Option<Timestamp>,
 }
+
+/// How many mark times a course keeps: more than a course meets in one day.
+pub const RECENT_MARKS: usize = 8;
 
 /// One mark in one assessment.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -223,9 +239,16 @@ pub struct Life {
     sleep: Option<SleepSaid>,
     /// What fills the reader's days, as the last `DaysSaid` left it.
     days: Option<crate::op::Days>,
+    /// When the reader works, as the last `WorkHoursSet` left it (ADR-0192):
+    /// `None` when never asked, empty for "no fixed hours". Sorted, each
+    /// slot inside the limits, at most [`MOST_WORK_SLOTS`].
+    work: Option<Vec<WorkSlot>>,
     /// The reader's rules for their days (ADR-0183), with their own words,
     /// the last `RuleSet` of each, until `RuleDropped`.
     rules: BTreeMap<crate::ids::RuleId, (String, crate::op::Rule)>,
+    /// Days the reader is off (ADR-0203), as local days, the last
+    /// `DayOffSet` of each.
+    days_off: std::collections::BTreeSet<i64>,
     /// Offers the reader said "Not now" to (ADR-0157), by key.
     declined: std::collections::BTreeSet<String>,
     /// The scroll watch: minutes in one app, and which apps (ADR-0157).
@@ -299,9 +322,19 @@ impl Projection for Life {
                 }
                 let previous =
                     self.courses.remove(course).or_else(|| self.dropped.remove(course));
-                let (attended, held, marks, made, last_marked) = previous
-                    .map(|c| (c.attended, c.held, c.marks, c.made, c.last_marked))
-                    .unwrap_or((0, 0, Vec::new(), op.at, None));
+                let (attended, held, marks, made, last_marked, recent_marks, exam) = previous
+                    .map(|c| {
+                        (
+                            c.attended,
+                            c.held,
+                            c.marks,
+                            c.made,
+                            c.last_marked,
+                            c.recent_marks,
+                            c.exam,
+                        )
+                    })
+                    .unwrap_or((0, 0, Vec::new(), op.at, None, Vec::new(), None));
                 let next = Course {
                     course: course.clone(),
                     name,
@@ -316,6 +349,8 @@ impl Projection for Life {
                     slots: timetable(slots),
                     kind: *kind,
                     last_marked,
+                    recent_marks,
+                    exam,
                 };
                 if *dropped {
                     self.dropped.insert(course.clone(), next);
@@ -329,9 +364,30 @@ impl Projection for Life {
                 {
                     c.held += 1;
                     c.last_marked = Some(op.at);
+                    // By time, not by arrival: a mark synced late is not
+                    // the newest one.
+                    c.recent_marks.push(op.at);
+                    c.recent_marks.sort();
+                    if c.recent_marks.len() > RECENT_MARKS {
+                        c.recent_marks.remove(0);
+                    }
                     if *attended {
                         c.attended += 1;
                     }
+                }
+            }
+            OpKind::DayOffSet { date, off } => {
+                if *off {
+                    self.days_off.insert(*date);
+                } else {
+                    self.days_off.remove(date);
+                }
+            }
+            OpKind::CourseExamSet { course, at } => {
+                if let Some(c) =
+                    self.courses.get_mut(course).or_else(|| self.dropped.get_mut(course))
+                {
+                    c.exam = *at;
                 }
             }
             OpKind::MarkRecorded { course, label, got, out_of, weight } => {
@@ -372,6 +428,19 @@ impl Projection for Life {
                 self.sleep = Some(SleepSaid { fixed: *fixed && bed != wake, bed, wake });
             }
             OpKind::DaysSaid { days } => self.days = Some(*days),
+            OpKind::WorkHoursSet { slots } => {
+                // Kept as said, inside the limits: a slot that cannot be a
+                // stretch of work is left out rather than stretched to fit.
+                let mut kept: Vec<WorkSlot> = slots
+                    .iter()
+                    .filter(|s| s.start < 24 * 60 && (1..=LONGEST_SHIFT).contains(&s.minutes))
+                    .copied()
+                    .collect();
+                kept.sort_unstable();
+                kept.dedup();
+                kept.truncate(MOST_WORK_SLOTS);
+                self.work = Some(kept);
+            }
             OpKind::WeeklyGoalSet { goal, title, toward, per_week, by, dropped } => {
                 let title: String = title.trim().chars().take(LONGEST_GOAL).collect();
                 if title.is_empty() {
@@ -656,6 +725,17 @@ impl Life {
     /// What fills the reader's days, if they said (ADR-0185).
     pub fn days(&self) -> Option<crate::op::Days> {
         self.days
+    }
+
+    /// Whether the reader said local day `day` is off (ADR-0203).
+    pub fn is_off(&self, day: i64) -> bool {
+        self.days_off.contains(&day)
+    }
+
+    /// When the reader works, if they said (ADR-0192): empty for "no fixed
+    /// hours", `None` when never asked.
+    pub fn work_hours(&self) -> Option<&[WorkSlot]> {
+        self.work.as_deref()
     }
 
     /// The reader's rules (ADR-0183): each with its id and their words, in id

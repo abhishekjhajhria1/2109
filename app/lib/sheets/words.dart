@@ -15,22 +15,35 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/feel.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import 'come_back.dart';
 
-/// Opens the words.
-void showWords(BuildContext context) {
-  showSheet(context, (BuildContext c) => const WordsSheet());
+/// Opens the words, grown out of [origin].
+void showWords(BuildContext origin) {
+  showFormSheet(
+    origin,
+    title: 'Words to listen for',
+    form: (BuildContext c) => const WordsSheet(),
+  );
 }
 
+/// The words, as a form whose *Keep* stays: what is kept is looked for at
+/// once, and the lines holding them are listed under it.
 class WordsSheet extends StatefulWidget {
-  const WordsSheet({super.key});
+  const WordsSheet({super.key, this.keywords, this.found, this.write});
+
+  /// The words the core keeps; read from the host when not given.
+  final List<String>? keywords;
+
+  /// Where they are; asked of the core when not given.
+  final List<NoteHits>? found;
+
+  /// The op, in place of the core, in a test.
+  final ValueChanged<List<String>>? write;
 
   @override
   State<WordsSheet> createState() => _WordsSheetState();
@@ -41,15 +54,18 @@ class _WordsSheetState extends State<WordsSheet> {
   bool _filled = false;
   String? _refused;
 
+  List<String> get _held =>
+      widget.keywords ??
+      CoreHost.maybeOf(context)?.keywords ??
+      const <String>[];
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Filled once from the log, then the reader's own: a reread while they
     // type must not put back what they just deleted.
     if (_filled) return;
-    final List<String> held =
-        CoreHost.maybeOf(context)?.keywords ?? const <String>[];
-    _words.text = held.join(', ');
+    _words.text = _held.join(', ');
     _filled = true;
   }
 
@@ -66,97 +82,88 @@ class _WordsSheetState extends State<WordsSheet> {
   ];
 
   void _keep() {
-    final CoreHostState? core = CoreHost.maybeActOn(context);
-    if (core == null) return;
-    try {
-      core.act((Brain brain) => brain.setKeywords(_typed, DateTime.now()));
-    } on BrainError catch (refused) {
-      setState(() => _refused = refused.message);
-      return;
+    final ValueChanged<List<String>>? write = widget.write;
+    if (write != null) {
+      write(_typed);
+    } else {
+      final CoreHostState? core = CoreHost.maybeActOn(context);
+      if (core == null) return;
+      try {
+        core.act((Brain brain) => brain.setKeywords(_typed, DateTime.now()));
+      } on BrainError catch (refused) {
+        Feel.refused();
+        setState(() => _refused = refused.message);
+        return;
+      }
     }
+    Feel.done();
     setState(() => _refused = null);
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final List<String> held =
-        CoreHost.maybeOf(context)?.keywords ?? const <String>[];
+    final Paper p = Paper.of(context);
+    final List<String> held = _held;
     final Brain? brain = CoreHost.maybeActOn(context)?.brain;
     // Asked of the core as the sheet draws, never kept here: the notes change
     // and the core reads them again.
-    final List<NoteHits> found = held.isEmpty || brain == null
-        ? const <NoteHits>[]
-        : NoteHits.parseAll(brain.keywordsInNotes());
+    final List<NoteHits> found =
+        widget.found ??
+        (held.isEmpty || brain == null
+            ? const <NoteHits>[]
+            : NoteHits.parseAll(brain.keywordsInNotes()));
     final bool changed = _typed.join('\n') != held.join('\n');
+    final String? refused = _refused;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading('Words to listen for'),
-        Text(
+    return FormSheet(
+      lead:
           'Found in what you record and keep — whole words, any case. Commas '
           'between them; a short phrase is one.',
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 16),
-        Writing(
-          controller: _words,
-          hint: 'exam, assignment, due date',
-          rows: 2,
-          capitalization: TextCapitalization.none,
-          onChanged: (String _) => setState(() => _refused = null),
-        ),
-        if (_refused != null) ...<Widget>[
-          const SizedBox(height: 8),
-          Text(_refused!, style: Typo.sub.copyWith(color: p.ink)),
-        ],
-        if (changed) ...<Widget>[
-          const SizedBox(height: 8),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: _typed.isEmpty ? 'Stop listening' : 'Keep these words',
-                subtitle: _typed.isEmpty
-                    ? 'No words, and nothing is looked for'
-                    : 'Looked for in every note, and in what you record next',
-                onTap: _keep,
-              ),
+      foot: FormFoot(
+        save: _typed.isEmpty && held.isNotEmpty
+            ? 'Stop listening'
+            : 'Keep these words',
+        onSave: changed ? _keep : null,
+      ),
+      children: <Widget>[
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            PaperField(
+              controller: _words,
+              hint: 'exam, assignment, due date',
+              rows: 2,
+              capitalization: TextCapitalization.none,
+              onChanged: (String _) => setState(() => _refused = null),
+            ),
+            if (refused != null) ...<Widget>[
+              const SizedBox(height: PaperSpace.s2),
+              Text(refused, style: PaperType.small.copyWith(color: p.ink)),
             ],
-          ),
-        ],
-        if (found.isNotEmpty) ...<Widget>[
-          const SizedBox(height: M.blockGap),
-          const SectionLabel('Where they are'),
-          Ledger(
+          ],
+        ),
+        if (found.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              const PaperLabel('Where they are', gutter: 0),
               for (final NoteHits n in found)
                 for (final KeywordHit hit in n.hits)
-                  AppRow(
-                    flat: true,
+                  PaperRow(
                     title: hit.text,
-                    subtitle:
-                        '${n.title ?? 'Untitled'} · ${hit.words.join(', ')}',
-                    onTap: () => showComeBack(
-                      context,
+                    sub: '${n.title ?? 'Untitled'} · ${hit.words.join(', ')}',
+                    chevron: true,
+                    onTap: (BuildContext row) => showComeBack(
+                      row,
                       note: n.note,
                       line: hit.text,
                       words: hit.words,
                     ),
                   ),
             ],
-          ),
-        ] else if (held.isNotEmpty && !changed)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              'None of them is in anything you have kept yet.',
-              style: Typo.sub.copyWith(color: p.inkFaint),
-            ),
-          ),
+          )
+        else if (held.isNotEmpty && !changed)
+          const PaperEmpty('None of them is in anything you have kept yet.'),
       ],
     );
   }

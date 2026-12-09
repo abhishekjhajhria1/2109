@@ -46,6 +46,10 @@ fn with_a_task(session: &mut Session) {
             "",
             "",
             "",
+            "",
+            "",
+            -1.0,
+            "",
         ),
     );
 }
@@ -63,7 +67,8 @@ fn nothing_is_read_until_each_signal_is_allowed() {
         none,
         serde_json::json!({
             "apps": false, "steps": false, "calendar": false, "sleep": false, "workouts": false,
-            "sleep_sensed": false, "messages": false, "busy_replies": false, "send_sms": false
+            "sleep_sensed": false, "messages": false, "busy_replies": false, "send_sms": false,
+            "meeting_titles": false
         })
     );
 

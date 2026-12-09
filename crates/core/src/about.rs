@@ -47,6 +47,17 @@ pub enum Topic {
     Classes,
     /// Attendance, and how many classes can be missed.
     Attendance,
+    /// Marks: how a course stands, what the rest needs for its target, and
+    /// the semester's SGPA.
+    Marks,
+    /// The exam: how many days are left, and what the forgetting curve says
+    /// will still be held on the day.
+    Exam,
+    /// Who is waiting on a reply from the reader (ADR-0194).
+    Replies,
+    /// What the reader is waiting on from others (ADR-0202): *who owes
+    /// me*, *what am I waiting on*.
+    Owed,
     /// The to-do list.
     List,
     /// Practice toward a skill.
@@ -81,6 +92,10 @@ impl Topic {
             Topic::Free => "free",
             Topic::Classes => "classes",
             Topic::Attendance => "attendance",
+            Topic::Marks => "marks",
+            Topic::Exam => "exam",
+            Topic::Replies => "replies",
+            Topic::Owed => "owed",
             Topic::List => "list",
             Topic::Practice => "practice",
             Topic::Review => "review",
@@ -98,11 +113,12 @@ impl Topic {
     /// `money`, `letter` or `health`.
     pub fn door(self) -> &'static str {
         match self {
-            Topic::Next | Topic::Today | Topic::Free | Topic::Wait => "today",
+            Topic::Next | Topic::Today | Topic::Free | Topic::Wait | Topic::Replies => "today",
             Topic::Day | Topic::Week | Topic::WhatIf => "week",
-            Topic::Due | Topic::List => "list",
-            Topic::Classes | Topic::Attendance => "courses",
+            Topic::Due | Topic::List | Topic::Owed => "list",
+            Topic::Classes | Topic::Attendance | Topic::Marks => "courses",
             Topic::Practice | Topic::Goals => "practice",
+            Topic::Exam => "path",
             Topic::Review => "review",
             Topic::Money => "money",
             Topic::Month => "letter",
@@ -193,6 +209,30 @@ const MONTH_NAMES: &[&str] = &[
     "december",
 ];
 
+/// Words that ask about marks, grades or the semester's grade point. Not
+/// `pointer`, though campuses say it for the CGPA: "what is a pointer" is a
+/// C question. `score` counts only with `i` or `my` (see [`read`]), since
+/// "what is a z score" is a statistics one.
+const MARKS: &[&str] = &[
+    "marks",
+    "grade",
+    "grades",
+    "sgpa",
+    "cgpa",
+    "gpa",
+    "endsem",
+    "endsems",
+    "midsem",
+    "midsems",
+    "internals",
+];
+
+/// Exams said by name. Alone, a name is a search ("gmat"); with a word of
+/// time or readiness ("when is my GMAT", "am I ready for CAT") it asks
+/// about the exam.
+const EXAMS: &[&str] =
+    &["gmat", "gre", "cat", "gate", "jee", "neet", "upsc", "ielts", "toefl", "sat"];
+
 const DOING: &[&str] = &["remind", "remember", "add", "email", "message", "draft", "schedule"];
 
 const WEEKDAYS: &[(&str, usize)] = &[
@@ -229,7 +269,17 @@ pub fn read(question: &str) -> Option<Asked> {
     }
     let has = |word: &str| words.iter().any(|w| w == word);
     let any = |list: &[&str]| list.iter().any(|word| has(word));
-    if any(KEPT) || DOING.contains(&words[0].as_str()) {
+    // Something to do, opened as a to-do is ("I need to review the PR",
+    // "promised to send the deck"), is for the reminders, not a question
+    // about the day: "review" there is not the cards.
+    if any(KEPT) || DOING.contains(&words[0].as_str()) || crate::intentions::is_marked(question)
+    {
+        return None;
+    }
+    // Someone said to owe the reader (ADR-0202) is something to keep:
+    // *waiting on Priya for the numbers by Friday* names a day without
+    // asking about it.
+    if crate::intentions::owed_of(question).is_some() {
         return None;
     }
     let text = words.join(" ");
@@ -246,15 +296,70 @@ pub fn read(question: &str) -> Option<Asked> {
     };
     let time = time_in(&words);
 
-    let topic = if has("attendance") || has("bunk") || says("can i miss") || says("can i skip")
-    {
+    // Who is waiting on the reader, asked as a question: "get back to Aman"
+    // alone is something to do, and Ask's reminders take it.
+    let replies = says("get back to")
+        || says("reply to")
+        || says("waiting on me")
+        || says("waiting for me")
+        || any(&["reply", "replies", "owe"]);
+    let asking = any(&["who", "whom", "anyone", "anybody", "whos"]) || says("how many");
+    // What the reader is waiting on from others (ADR-0202), asked: *who
+    // owes me*, *what am I waiting on*. Not *who is waiting on me*, the
+    // replies the reader owes.
+    let owed = (says("waiting on") || says("waiting for") || has("owes") || has("owed"))
+        && !says("waiting on me")
+        && !says("waiting for me");
+    let asks = matches!(
+        words[0].as_str(),
+        "what"
+            | "whats"
+            | "who"
+            | "whos"
+            | "whom"
+            | "anything"
+            | "anyone"
+            | "anybody"
+            | "is"
+            | "am"
+            | "how"
+            | "show"
+            | "list"
+    ) || matches!(text.as_str(), "waiting on" | "waiting for" | "owed to me");
+    let topic = if owed && asks {
+        Topic::Owed
+    } else if replies && asking || matches!(text.as_str(), "replies" | "my replies") {
+        Topic::Replies
+    } else if has("attendance") || has("bunk") || says("can i miss") || says("can i skip") {
         Topic::Attendance
+    } else if any(MARKS)
+        || says("end sem")
+        || says("mid sem")
+        || (any(&["score", "scored"]) && any(&["i", "my"]))
+    {
+        // Before goals: "what do I need for my target in Physics" asks
+        // about a course's marks, not a goal.
+        Topic::Marks
     } else if has("free") && (words.len() <= 2 || any(&["am", "when", "time", "is", "are"])) {
         Topic::Free
+    } else if has("timetable") {
+        // The timetable holds the gym, shifts and coaching as well as
+        // classes (ADR-0197), so a day it names is that day whole, and the
+        // timetable alone is the week.
+        match which {
+            Some(Which::Today) => Topic::Today,
+            Some(_) => Topic::Day,
+            None => Topic::Week,
+        }
     } else if any(&["class", "classes", "lecture", "lectures"]) {
         Topic::Classes
     } else if any(&["due", "deadline", "deadlines"]) {
         Topic::Due
+    } else if any(&["exam", "exams"])
+        || (any(EXAMS)
+            && any(&["when", "days", "long", "left", "ready", "until", "till", "far"]))
+    {
+        Topic::Exam
     } else if any(&["goal", "goals", "target", "targets"]) {
         Topic::Goals
     } else if any(&[
@@ -291,7 +396,13 @@ pub fn read(question: &str) -> Option<Asked> {
     } else if says("can wait") || says("what can i skip") || says("too much") {
         Topic::Wait
     } else if says("my list")
+        || says("your list")
         || says("to do list")
+        || says("my to do")
+        // At the end only: "work on to do well" is not about the list.
+        || text.ends_with(" in to do")
+        || text.ends_with(" on to do")
+        || text == "to do"
         || says("todo")
         || has("tasks")
         || says("on my plate")
@@ -414,10 +525,12 @@ fn counts(block: &Block) -> bool {
     !matches!(block.kind, BlockKind::Rest | BlockKind::Break)
 }
 
-/// What a busy block is called in a sentence. A calendar's busy time has no
-/// title the core was told.
+/// What a block is called in a sentence. A calendar time read without its
+/// name is *something in your calendar*; one the reader let Saekhi name
+/// says its name (ADR-0192), here on their own screen.
 fn called(block: &Block) -> String {
-    if block.kind == BlockKind::Busy || block.title.trim().is_empty() {
+    let unnamed = block.kind == BlockKind::Busy && block.title == "Busy";
+    if unnamed || block.title.trim().is_empty() {
         "Something in your calendar".to_owned()
     } else {
         block.title.clone()
@@ -429,6 +542,15 @@ fn line_of(block: &Block, offset: i16) -> String {
     format!("{} · {} · {}", clock(start), called(block), span(u64::from(block.minutes)))
 }
 
+/// The reader's work hours today, in local minutes past today's midnight
+/// (ADR-0192): a night shift begun yesterday starts below zero.
+fn work_of(plan: &Plan, now: Now, offset: i16) -> Vec<(i64, i64)> {
+    let today = crate::butler::local_day(now.instant(), offset);
+    let midnight = crate::butler::local_instant(today, 0, offset).as_millis();
+    let minute = |at: Timestamp| (at.as_millis() - midnight).div_euclid(60_000);
+    plan.work_hours.iter().map(|w| (minute(w.starts), minute(w.ends))).collect()
+}
+
 /// What is happening now and what comes next.
 pub fn next(plan: &Plan, now: Now, offset: i16) -> Told {
     let at = now.instant();
@@ -438,6 +560,31 @@ pub fn next(plan: &Plan, now: Now, offset: i16) -> Told {
     let current = plan.blocks.iter().find(|b| counts(b) && b.starts <= at && at < ends(b));
     let ahead: Vec<&Block> =
         plan.blocks.iter().filter(|b| counts(b) && b.starts > at).collect();
+    let now_minute = local_minute_of(at, offset);
+    // At work with nothing on (ADR-0192): said first, with the next thing
+    // after work, or the next meeting inside it.
+    let at_work = work_of(plan, now, offset)
+        .into_iter()
+        .find(|(start, end)| *start <= now_minute && now_minute < *end);
+    if let (None, Some((_, end))) = (current, at_work) {
+        let said = match ahead.first() {
+            Some(then) if span_of(then, offset).0 < end => format!(
+                "At work until {}. Next is {} at {}.",
+                clock(end),
+                called(then),
+                clock(span_of(then, offset).0),
+            ),
+            Some(then) => format!(
+                "At work until {}, then {} at {}.",
+                clock(end),
+                called(then),
+                clock(span_of(then, offset).0),
+            ),
+            None => format!("At work until {}. Nothing after that today.", clock(end)),
+        };
+        let lines = ahead.iter().take(MOST_LINES).map(|b| line_of(b, offset)).collect();
+        return Told { topic: Topic::Next, said, lines };
+    }
     let said = match (current, ahead.first()) {
         (Some(now_block), Some(then)) => format!(
             "{} until {}, then {} at {}.",
@@ -598,6 +745,12 @@ pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> T
         })
         .collect();
     busy.sort_by_key(|b| b.0);
+    // Work hours are never free (ADR-0192). A meeting inside them is still
+    // what is said when asked about its time.
+    let work = work_of(plan, now, offset);
+    let mut taken = busy.clone();
+    taken.extend(work.iter().map(|(start, end)| (*start, *end, "Work".to_owned())));
+    taken.sort_by_key(|b| b.0);
 
     if let Some((minute, said_half)) = asked {
         // "at 5" with no half said: the next five o'clock still ahead in
@@ -612,11 +765,14 @@ pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> T
                 evening
             }
         };
-        let said = match busy.iter().find(|(start, end, _)| *start <= minute && minute < *end) {
-            Some((_, end, title)) => {
+        let on = busy.iter().find(|(start, end, _)| *start <= minute && minute < *end);
+        let at_work = work.iter().find(|(start, end)| *start <= minute && minute < *end);
+        let said = match (on, at_work) {
+            (Some((_, end, title)), _) => {
                 format!("No. {title} runs until {}.", clock(*end))
             }
-            None => match busy.iter().find(|(start, _, _)| *start > minute) {
+            (None, Some((_, end))) => format!("No, you're at work until {}.", clock(*end)),
+            (None, None) => match taken.iter().find(|(start, _, _)| *start > minute) {
                 Some((start, _, title)) => format!(
                     "Yes, {} is free. {title} starts at {}.",
                     clock(minute),
@@ -633,7 +789,7 @@ pub fn free(plan: &Plan, now: Now, offset: i16, asked: Option<(i64, bool)>) -> T
     // The gaps between now (or waking, before it) and bed.
     let mut gaps: Vec<(i64, i64)> = Vec::new();
     let mut from = now_minute.max(wake);
-    for (start, end, _) in &busy {
+    for (start, end, _) in &taken {
         if *end <= from {
             continue;
         }
@@ -818,13 +974,286 @@ pub fn attendance(standings: &[Standing], words: &[String]) -> Told {
     Told { topic: Topic::Attendance, said, lines }
 }
 
+/// Marks (plan Part 6, ADR-0145): one course by name - what is earned and
+/// what the rest needs for its target - or every course with marks, the
+/// hardest need first, or the semester's SGPA when the words ask for a
+/// grade point. `sgpa` is in tenths, from [`crate::life::sgpa`]. Only the
+/// semester is known, so a CGPA question is answered with this semester's
+/// SGPA, and says so.
+pub fn marks(standings: &[Standing], sgpa: Option<u32>, words: &[String]) -> Told {
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Marks, said, lines };
+    let courses: Vec<&Standing> =
+        standings.iter().filter(|s| s.kind.is_class() || s.marks > 0).collect();
+    if courses.is_empty() {
+        return told(
+            "No courses are set up yet. Add your courses and their marks are kept from then on."
+                .to_owned(),
+            Vec::new(),
+        );
+    }
+    if ["sgpa", "cgpa", "gpa"].iter().any(|w| words.iter().any(|x| x == w)) {
+        let graded = courses.iter().filter(|s| s.points.is_some() && s.credits > 0).count();
+        let said = match sgpa {
+            Some(tenths) => format!(
+                "This semester's SGPA is {}.{}, from {} with a grade point.",
+                tenths / 10,
+                tenths % 10,
+                if graded == 1 { "1 course".to_owned() } else { format!("{graded} courses") }
+            ),
+            None => "No grade points yet. Add each course's grade point when results are out \
+                     and the SGPA is worked out."
+                .to_owned(),
+        };
+        return told(said, Vec::new());
+    }
+    if let Some(one) = courses.iter().find(|s| named(&s.name, words)) {
+        let said = match &one.marks_said {
+            Some(said) => format!("{}: {said}", one.name),
+            None => format!(
+                "{}: no marks recorded yet. Add a test's marks and what the rest needs is \
+                 worked out.",
+                one.name
+            ),
+        };
+        return told(said, Vec::new());
+    }
+    let mut marked: Vec<&Standing> = courses.iter().copied().filter(|s| s.marks > 0).collect();
+    if marked.is_empty() {
+        return told(
+            "No marks recorded yet. Add a test's marks to a course and what the rest needs is \
+             worked out."
+                .to_owned(),
+            Vec::new(),
+        );
+    }
+    // A course with a target first, the hardest need first; then by name.
+    marked.sort_by_key(|s| {
+        (s.needed.is_none(), std::cmp::Reverse(s.needed.unwrap_or(0)), s.name.clone())
+    });
+    let first = marked[0];
+    let first_said = first.marks_said.clone().unwrap_or_default();
+    if marked.len() == 1 {
+        return told(format!("{}: {first_said}", first.name), Vec::new());
+    }
+    let said = if first.needed.is_some() {
+        format!("{} needs the most. {first_said}", first.name)
+    } else {
+        format!("Marks are kept for {} courses.", marked.len())
+    };
+    let lines = marked
+        .iter()
+        .take(MOST_LINES)
+        .map(|s| format!("{} · {}", s.name, s.marks_said.clone().unwrap_or_default()))
+        .collect();
+    told(said, lines)
+}
+
+/// The exam (ADR-0163 for the asking; `Session::outlook` for the numbers):
+/// how many days are left, and what is held now that the forgetting curve
+/// says goes cold by then. `name` is the exam with that date in capitals,
+/// or empty; `chosen` whether any exam or path is chosen; `days` the local
+/// days from today to the exam, negative once it has passed. Every number is
+/// the outlook's floor - what holds **if nothing more is done** - never a
+/// forecast of the reader.
+pub fn exam(
+    name: &str,
+    chosen: bool,
+    days: Option<i64>,
+    outlook: &crate::session::Outlook,
+) -> Told {
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Exam, said, lines };
+    let the = if name.is_empty() { "your exam".to_owned() } else { format!("the {name}") };
+    let Some(days) = days else {
+        return told(
+            if chosen {
+                format!(
+                    "No date is set for {the}. Set when you sit it on Path and the days left are \
+                     counted."
+                )
+            } else {
+                "No exam chosen yet. Choose one on Path and set when you sit it.".to_owned()
+            },
+            Vec::new(),
+        );
+    };
+    if days < 0 {
+        return told(
+            format!("The date set for {the} has passed. Set the next one on Path."),
+            Vec::new(),
+        );
+    }
+    let when = match days {
+        0 => format!("{} is today.", sentence(&the).trim_end_matches('.')),
+        1 => format!("{} is tomorrow.", sentence(&the).trim_end_matches('.')),
+        n => format!("{} is in {n} days.", sentence(&the).trim_end_matches('.')),
+    };
+    let then = match (outlook.at_risk, outlook.holding) {
+        (1, _) => {
+            " Without another review, 1 concept you hold now goes cold by then.".to_owned()
+        }
+        (n, _) if n > 1 => {
+            format!(" Without another review, {n} concepts you hold now go cold by then.")
+        }
+        (_, held) if held > 0 => " Everything you hold now still holds on the day.".to_owned(),
+        _ => " Nothing is held yet: what you learn on Path counts toward it.".to_owned(),
+    };
+    let lines = [
+        ("Held on the day", outlook.holding),
+        ("Cold by then without review", outlook.at_risk),
+        ("Cold already", outlook.cold),
+        ("Not started", outlook.untouched),
+    ]
+    .into_iter()
+    .filter(|(_, n)| *n > 0)
+    .map(|(what, n)| format!("{what}: {n}"))
+    .collect();
+    told(format!("{when}{then}"), lines)
+}
+
+/// The courses' exams ahead (ADR-0201): `exams` are each course's name and
+/// local day, soonest first, none past.
+pub fn course_exams(exams: &[(String, i64)], today: i64) -> Told {
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Exam, said, lines };
+    let in_days = |days: i64| match days {
+        0 => "today".to_owned(),
+        1 => "tomorrow".to_owned(),
+        n => format!("in {n} days"),
+    };
+    match exams {
+        [] => told("No exam dates set yet.".to_owned(), Vec::new()),
+        [(name, day)] => told(
+            format!(
+                "The {name} exam is {}, on {}.",
+                in_days(day - today),
+                crate::butler::date_words(*day)
+            ),
+            Vec::new(),
+        ),
+        [(name, day), ..] => told(
+            format!("{} exams ahead. {name} is first, {}.", exams.len(), in_days(day - today)),
+            course_exam_lines(exams, today),
+        ),
+    }
+}
+
+/// One line for each course's exam ahead: *Physics: Monday 12 January, in
+/// 12 days*.
+pub fn course_exam_lines(exams: &[(String, i64)], today: i64) -> Vec<String> {
+    exams
+        .iter()
+        .map(|(name, day)| {
+            let when = match day - today {
+                0 => "today".to_owned(),
+                1 => "tomorrow".to_owned(),
+                n => format!("in {n} days"),
+            };
+            format!("{name}: {}, {when}", crate::butler::date_words(*day))
+        })
+        .collect()
+}
+
+/// Who is waiting on a reply (ADR-0194): `rows` are Today's *Get back to*
+/// group, the longest waiting first.
+pub fn replies(rows: &[crate::get_back::Row]) -> Told {
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Replies, said, lines };
+    match rows {
+        [] => told("Nobody is waiting on a reply from you.".to_owned(), Vec::new()),
+        [one] => {
+            told(format!("{} is waiting on a reply. {}.", one.person, one.wrote), Vec::new())
+        }
+        [first, ..] => told(
+            format!(
+                "{} people are waiting on a reply. {} has waited longest.",
+                rows.len(),
+                first.person
+            ),
+            rows.iter()
+                .take(MOST_LINES)
+                .map(|r| format!("{} · {} · {}", r.person, r.when, r.said))
+                .collect(),
+        ),
+    }
+}
+
+/// One thing someone owes the reader, as Ask lists it (ADR-0202).
+pub struct Owed {
+    /// Who owes it.
+    pub person: String,
+    /// The task's title: the question its day asks.
+    pub title: String,
+    /// When it is due from them, if a day was said.
+    pub due: Option<Timestamp>,
+}
+
+/// What the reader is waiting on from others (ADR-0202): `owed` soonest
+/// due first, those with no day last.
+pub fn owed(owed: &[Owed], now: Now, utc_offset_minutes: i16) -> Told {
+    let today = crate::butler::local_day(now.instant(), utc_offset_minutes);
+    let when = |due: Option<Timestamp>| -> String {
+        let Some(due) = due else { return "No day said".to_owned() };
+        let day = crate::butler::local_day(due, utc_offset_minutes);
+        let at = crate::life::due_minute(due, utc_offset_minutes).map(clock);
+        let named = match day - today {
+            0 => "today".to_owned(),
+            1 => "tomorrow".to_owned(),
+            _ => crate::butler::date_words(day),
+        };
+        match (day < today, at) {
+            (true, _) => format!("Was due {named}"),
+            (false, Some(at)) => format!("Due {named}, {at}"),
+            (false, None) => format!("Due {named}"),
+        }
+    };
+    let told = |said: String, lines: Vec<String>| Told { topic: Topic::Owed, said, lines };
+    match owed {
+        [] => told(
+            "You're not waiting on anyone. Say \u{201c}Arjun owes me the deck by \
+             Thursday\u{201d} and I'll ask you on the day."
+                .to_owned(),
+            Vec::new(),
+        ),
+        [one] => told(
+            format!("You're waiting on {}. {}.", one.person, when(one.due)),
+            vec![one.title.clone()],
+        ),
+        [first, ..] => {
+            let mut people: Vec<&str> = Vec::new();
+            for o in owed {
+                if !people.contains(&o.person.as_str()) {
+                    people.push(&o.person);
+                }
+            }
+            let from = match people.as_slice() {
+                [one] => (*one).to_owned(),
+                [a, b] => format!("{a} and {b}"),
+                [a, b, c] => format!("{a}, {b} and {c}"),
+                [a, rest @ ..] => format!("{a} and {} others", rest.len()),
+                [] => String::new(),
+            };
+            let soonest = match first.due {
+                Some(_) => {
+                    format!(" {}'s is first: {}.", first.person, when(first.due).to_lowercase())
+                }
+                None => String::new(),
+            };
+            told(
+                format!("You're waiting on {} things, from {from}.{soonest}", owed.len()),
+                owed.iter()
+                    .take(MOST_LINES)
+                    .map(|o| format!("{} · {}", o.title, when(o.due)))
+                    .collect(),
+            )
+        }
+    }
+}
+
 /// The to-do list: how many things, and the first few. `open` is the open
 /// tasks' titles, soonest first.
 pub fn list(open: &[String]) -> Told {
     let said = match open {
-        [] => "Your list is empty.".to_owned(),
-        [one] => format!("One thing on your list: {one}."),
-        [first, ..] => format!("{} things on your list. First: {first}.", open.len()),
+        [] => "Nothing in To do.".to_owned(),
+        [one] => format!("One thing in To do: {one}."),
+        [first, ..] => format!("{} things in To do. First: {first}.", open.len()),
     };
     let lines = if open.len() > 1 {
         open.iter().take(MOST_LINES).cloned().collect()
@@ -1015,7 +1444,32 @@ mod tests {
             ("How is my attendance?", Topic::Attendance),
             ("how many classes can I miss in physics", Topic::Attendance),
             ("can I bunk chemistry", Topic::Attendance),
+            ("how are my marks", Topic::Marks),
+            ("what do I need in the end sem for physics", Topic::Marks),
+            ("what did I score in the physics midsem", Topic::Marks),
+            ("whats my sgpa", Topic::Marks),
+            ("cgpa", Topic::Marks),
+            ("what marks do I need for my target in physics", Topic::Marks),
+            ("how much did i score in maths", Topic::Marks),
+            ("how many days to my exam", Topic::Exam),
+            ("when is my gmat", Topic::Exam),
+            ("am I ready for CAT", Topic::Exam),
+            ("exam", Topic::Exam),
+            ("who do I need to get back to", Topic::Replies),
+            ("anyone waiting on me", Topic::Replies),
+            ("who do I owe a reply", Topic::Replies),
+            ("how many replies do I owe", Topic::Replies),
+            ("replies", Topic::Replies),
             ("What's on my list?", Topic::List),
+            ("what's on my timetable tomorrow", Topic::Day),
+            ("what's on my timetable today", Topic::Today),
+            ("timetable", Topic::Week),
+            ("what's in to do", Topic::List),
+            ("whats on to do?", Topic::List),
+            ("what should I work on to do well tomorrow", Topic::Day),
+            ("to do", Topic::List),
+            ("what is on your list", Topic::List),
+            ("what do I have to do today", Topic::Today),
             ("how much did I practise guitar", Topic::Practice),
             ("how are my goals going", Topic::Goals),
             ("goals", Topic::Goals),
@@ -1037,6 +1491,110 @@ mod tests {
     }
 
     #[test]
+    fn the_exam_says_what_goes_cold_without_review_and_never_forecasts() {
+        let outlook = crate::session::Outlook {
+            holding: 120,
+            at_risk: 18,
+            cold: 4,
+            untouched: 300,
+            ..crate::session::Outlook::default()
+        };
+        let told = exam("CAT", true, Some(42), &outlook);
+        assert_eq!(
+            told.said,
+            "The CAT is in 42 days. Without another review, 18 concepts you hold now go cold by \
+             then."
+        );
+        assert_eq!(
+            told.lines,
+            vec![
+                "Held on the day: 120",
+                "Cold by then without review: 18",
+                "Cold already: 4",
+                "Not started: 300",
+            ]
+        );
+        let safe =
+            crate::session::Outlook { holding: 40, ..crate::session::Outlook::default() };
+        assert_eq!(
+            exam("", true, Some(0), &safe).said,
+            "Your exam is today. Everything you hold now still holds on the day."
+        );
+        // No percent, no "you will be ready": only what is held already.
+        assert!(!told.said.contains('%') && !told.said.contains("ready"));
+    }
+
+    #[test]
+    fn what_the_reader_waits_on_from_others_is_asked_apart_from_replies() {
+        for question in [
+            "What am I waiting on?",
+            "what am i waiting for",
+            "who owes me",
+            "Who owes me money?",
+            "anything I'm waiting on",
+            "who am I waiting on",
+            "what's owed to me",
+            "waiting on",
+        ] {
+            assert_eq!(topic(question), Some(Topic::Owed), "{question}");
+        }
+        for (question, asked) in [
+            ("who is waiting on me", Some(Topic::Replies)),
+            ("anyone waiting for me", Some(Topic::Replies)),
+            ("who do I owe a reply", Some(Topic::Replies)),
+            ("waiting on Priya for the numbers by Friday", None),
+            ("Arjun will send the deck on Monday", None),
+            ("Arjun owes me the deck by Thursday", None),
+        ] {
+            assert_eq!(topic(question), asked, "{question}");
+        }
+        assert_eq!(Topic::Owed.word(), "owed");
+        assert_eq!(Topic::Owed.door(), "list");
+    }
+
+    #[test]
+    fn what_is_owed_is_said_soonest_first_with_who_owes_it() {
+        let offset = 330;
+        let today = 20_000;
+        let instant = |day: i64, minute: i64| {
+            Timestamp::from_millis((day * 1_440 + minute - i64::from(offset)) * 60_000)
+        };
+        let now = Now::at(instant(today, 10 * 60));
+        let none = owed(&[], now, offset);
+        assert!(none.said.starts_with("You're not waiting on anyone."));
+        let deck = Owed {
+            person: "Arjun".into(),
+            title: "Did Arjun send the deck?".into(),
+            due: Some(instant(today + 1, 1_439)),
+        };
+        let one = owed(std::slice::from_ref(&deck), now, offset);
+        assert_eq!(one.said, "You're waiting on Arjun. Due tomorrow.");
+        assert_eq!(one.lines, vec!["Did Arjun send the deck?"]);
+        let numbers = Owed {
+            person: "Priya".into(),
+            title: "Did Priya send the numbers?".into(),
+            due: Some(instant(today, 17 * 60)),
+        };
+        let fee =
+            Owed { person: "Rahul".into(), title: "Did Rahul pay you back?".into(), due: None };
+        let many = owed(&[numbers, deck, fee], now, offset);
+        assert_eq!(
+            many.said,
+            "You're waiting on 3 things, from Priya, Arjun and Rahul. Priya's is first: due \
+             today, 5:00 pm."
+        );
+        assert_eq!(
+            many.lines,
+            vec![
+                "Did Priya send the numbers? · Due today, 5:00 pm",
+                "Did Arjun send the deck? · Due tomorrow",
+                "Did Rahul pay you back? · No day said",
+            ]
+        );
+        assert_eq!(many.topic, Topic::Owed);
+    }
+
+    #[test]
     fn what_was_kept_and_what_is_to_be_done_are_left_alone() {
         for question in [
             "What did I keep about interviews?",
@@ -1046,6 +1604,12 @@ mod tests {
             "Email my professor that I'll miss class tomorrow",
             "add milk to my list",
             "Explain compound interest",
+            "what is a pointer",
+            "what is a z score",
+            "gmat",
+            "get back to Aman tomorrow",
+            "I need to review the PR tomorrow",
+            "promised to review Kabir's PR tomorrow",
             "help me write a cover letter",
             "ratios",
             "",
@@ -1086,6 +1650,7 @@ mod tests {
             concept: None,
             chosen: false,
             skill: None,
+            course: None,
         }
     }
 
@@ -1103,6 +1668,16 @@ mod tests {
             bed: 23 * 60,
             can_wait: Vec::new(),
             rule_said: None,
+            said_from: Vec::new(),
+            next_from: Vec::new(),
+            free: Vec::new(),
+            earlier: Vec::new(),
+            due_today: Vec::new(),
+            due_soon: Vec::new(),
+            work_hours: Vec::new(),
+            off: false,
+            get_back_to: Vec::new(),
+            sections: Vec::new(),
         }
     }
 
@@ -1201,13 +1776,10 @@ mod tests {
 
     #[test]
     fn the_list_is_counted_and_its_first_thing_named() {
-        assert_eq!(list(&[]).said, "Your list is empty.");
-        assert_eq!(
-            list(&["Pay the fee".to_owned()]).said,
-            "One thing on your list: Pay the fee."
-        );
+        assert_eq!(list(&[]).said, "Nothing in To do.");
+        assert_eq!(list(&["Pay the fee".to_owned()]).said, "One thing in To do: Pay the fee.");
         let told = list(&["Pay the fee".to_owned(), "Lab report".to_owned()]);
-        assert_eq!(told.said, "2 things on your list. First: Pay the fee.");
+        assert_eq!(told.said, "2 things in To do. First: Pay the fee.");
         assert_eq!(told.lines.len(), 2);
     }
 
@@ -1228,5 +1800,33 @@ mod tests {
         let mut with = a_day();
         with.blocks[2].why = "10 cards due".to_owned();
         assert_eq!(review(&with).said, "10 cards due. About 5 min.");
+    }
+
+    #[test]
+    fn asked_if_free_during_work_says_at_work() {
+        let mut day = a_day();
+        day.work_hours = vec![crate::day::WorkStretch {
+            starts: at(9 * 60),
+            ends: at(13 * 60),
+            said: String::new(),
+        }];
+        let now = Now::at(at(8 * 60));
+        // A class inside work is still what is said about its time.
+        let asked = |minute: i64| free(&day, now, 0, Some((minute, true))).said;
+        assert_eq!(asked(10 * 60 + 30), "No. Physics runs until 11:00 am.");
+        assert_eq!(asked(12 * 60), "No, you're at work until 1:00 pm.");
+        assert_eq!(asked(8 * 60 + 30), "Yes, 8:30 am is free. Work starts at 9:00 am.");
+        // No gap is ever offered inside work.
+        let told = free(&day, now, 0, None);
+        assert_eq!(told.said, "You're free now until 9:00 am: 1 h.");
+        assert_eq!(told.lines[0], "1:00 pm to 2:00 pm · 1 h");
+        assert_eq!(
+            next(&day, Now::at(at(12 * 60)), 0).said,
+            "At work until 1:00 pm, then Chemistry at 2:00 pm."
+        );
+        assert_eq!(
+            next(&day, Now::at(at(9 * 60 + 30)), 0).said,
+            "At work until 1:00 pm. Next is Physics at 10:00 am."
+        );
     }
 }

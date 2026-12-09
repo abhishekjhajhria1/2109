@@ -21,22 +21,27 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../core/answers.dart';
+import '../core/beat.dart';
 import '../core/brain.dart';
 import '../core/ears.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
-import '../shell/shell.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import 'note.dart';
 
-/// Opens the recorder.
-void showListen(BuildContext context) {
-  showSheet(context, (BuildContext c) => const ListenSheet());
+/// Opens the recorder, grown out of [origin] - or, with [rise], from the
+/// window's foot, when a shortcut asked for it.
+void showListen(BuildContext origin, {bool rise = false}) {
+  showGrown(
+    origin,
+    title: 'Record the room',
+    rise: rise,
+    body: (BuildContext c) => const ListenSheet(),
+  );
 }
 
 class ListenSheet extends StatefulWidget {
@@ -61,7 +66,7 @@ class _ListenSheetState extends State<ListenSheet> {
 
   /// When this take started, so the sheet can say how long it has been going.
   DateTime? _since;
-  Timer? _tick;
+  Beat? _tick;
 
   @override
   void initState() {
@@ -72,7 +77,7 @@ class _ListenSheetState extends State<ListenSheet> {
 
   @override
   void dispose() {
-    _tick?.cancel();
+    _tick?.dispose();
     _ears.removeListener(_moved);
     _ears.dispose();
     _fixed.dispose();
@@ -108,79 +113,83 @@ class _ListenSheetState extends State<ListenSheet> {
       _fixed.text = brain == null
           ? _ears.said
           : parsePolished(brain.polish(_ears.said));
-      _tick?.cancel();
+      _tick?.dispose();
     }
     setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-
+    final Paper p = Paper.of(context);
+    final String? failure = _ears.failure;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Record the room'),
-        Text(
+        SheetLead(
           _held
               ? 'A lecture, a class, a conversation. It is read on this phone, '
                     'and the recording is deleted as soon as the words exist.'
               : 'This needs a voice model on the phone. It is downloaded once '
                     'and works with no network after that.',
-          style: Typo.body.copyWith(color: p.inkSoft),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: PaperSpace.s4),
         if (!_looked)
-          Text('Looking…', style: Typo.body.copyWith(color: p.inkSoft))
+          Text('Looking…', style: PaperType.body.copyWith(color: p.inkSoft))
         else if (!_held)
           ..._models(p)
         else
           ..._recorder(p),
-        if (_ears.failure != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Text(_ears.failure!, style: Typo.body.copyWith(color: p.ink)),
+        if (failure != null) ...<Widget>[
+          const SizedBox(height: PaperSpace.s3),
+          Text(failure, style: PaperType.body.copyWith(color: p.ink)),
         ],
       ],
     );
   }
 
+  /// Two buttons side by side, wrapping when they do not fit.
+  static Widget _buttons(List<Widget> buttons) => Wrap(
+    spacing: PaperSpace.s2,
+    runSpacing: PaperSpace.s2,
+    children: buttons,
+  );
+
+  /// A faint line under the buttons, saying what they do.
+  static Widget _faint(Paper p, String words) => Padding(
+    padding: const EdgeInsets.only(top: PaperSpace.s2),
+    child: Text(words, style: PaperType.small.copyWith(color: p.inkFaint)),
+  );
+
   /// The sizes, with what each costs said before it is chosen.
-  List<Widget> _models(Palette p) {
+  List<Widget> _models(Paper p) {
     final int? fetching = _ears.fetching;
     if (fetching != null) {
       return <Widget>[
         Text(
           'Downloading… $fetching%',
-          style: Typo.body.copyWith(color: p.ink),
+          style: PaperType.body.copyWith(color: p.ink),
         ),
-        const SizedBox(height: 4),
-        Text(
+        _faint(
+          p,
           'It is checked against a known fingerprint before it is used.',
-          style: Typo.sub.copyWith(color: p.inkFaint),
         ),
       ];
     }
 
     return <Widget>[
-      Ledger(
-        children: <Widget>[
-          for (final VoiceModel model in VoiceModel.offered)
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: '${model.name} · ${model.size}',
-              subtitle: model.note,
-              subtitleLines: 2,
-              onTap: () => _fetch(model),
-            ),
-        ],
-      ),
+      for (final VoiceModel model in VoiceModel.offered)
+        PaperRow(
+          title: '${model.name} · ${model.size}',
+          sub: model.note,
+          subLines: 2,
+          onTap: (BuildContext _) => _fetch(model),
+        ),
     ];
   }
 
   /// The recorder itself: one tap in, one tap out.
-  List<Widget> _recorder(Palette p) {
+  List<Widget> _recorder(Paper p) {
     switch (_ears.state) {
       case Hearing.listening:
         final Duration run = DateTime.now().difference(
@@ -189,12 +198,14 @@ class _ListenSheetState extends State<ListenSheet> {
         return <Widget>[
           Text(
             'Listening · ${_said(run)}',
-            style: Typo.title(context).copyWith(color: p.ink),
+            style: PaperType.focus.copyWith(
+              color: p.ink,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
+          _faint(
+            p,
             'Everyone in the room should know. That part is yours, not ours.',
-            style: Typo.sub.copyWith(color: p.inkFaint),
           ),
           // **Said, rather than quietly true** (ADR-0075). Without the
           // notification permission the recording still runs and the notice is
@@ -203,48 +214,34 @@ class _ListenSheetState extends State<ListenSheet> {
           // indicator is still there, and it is named, because it is the thing
           // the reader can actually look for.
           if (!_noticed) ...<Widget>[
-            const SizedBox(height: 8),
+            const SizedBox(height: PaperSpace.s2),
             Text(
               'This will keep recording if you leave the app, but your phone '
               'will not show a notice for it — you turned those off. The '
               'microphone dot at the top of the screen still appears.',
-              style: Typo.sub.copyWith(color: p.ink),
+              style: PaperType.small.copyWith(color: p.ink),
             ),
           ],
-          const SizedBox(height: 16),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Stop and read it back',
-                subtitle: 'The recording is deleted once the words exist',
-                onTap: _stop,
-              ),
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Throw it away',
-                subtitle: 'Nothing is kept',
-                onTap: () => unawaited(_ears.cancel()),
-              ),
-            ],
-          ),
+          const SizedBox(height: PaperSpace.s4),
+          _buttons(<Widget>[
+            InkButton(label: 'Stop and read it back', onTap: _stop),
+            QuietButton(
+              label: 'Throw it away',
+              onTap: () => unawaited(_ears.cancel()),
+            ),
+          ]),
+          _faint(p, 'The recording is deleted once the words exist.'),
         ];
 
       case Hearing.thinking:
         return <Widget>[
-          Text('Reading it…', style: Typo.body.copyWith(color: p.ink)),
-          const SizedBox(height: 4),
-          Text(
-            'On this phone. A long recording takes a while.',
-            style: Typo.sub.copyWith(color: p.inkFaint),
-          ),
+          Text('Reading it…', style: PaperType.body.copyWith(color: p.ink)),
+          _faint(p, 'On this phone. A long recording takes a while.'),
         ];
 
       case Hearing.heard:
         return <Widget>[
-          Writing(
+          PaperField(
             controller: _fixed,
             hint: 'What was said',
             rows: 6,
@@ -252,44 +249,28 @@ class _ListenSheetState extends State<ListenSheet> {
             onChanged: (String _) => setState(() {}),
           ),
           ..._found(p),
-          const SizedBox(height: 16),
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Keep it as a note',
-                subtitle: 'Yours to edit first',
-                onTap: _keep,
-              ),
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: 'Throw it away',
-                subtitle: 'Nothing is kept',
-                onTap: () => unawaited(_ears.cancel()),
-              ),
-            ],
-          ),
+          const SizedBox(height: PaperSpace.s4),
+          _buttons(<Widget>[
+            InkButton(label: 'Keep it as a note', onTap: _keep),
+            QuietButton(
+              label: 'Throw it away',
+              onTap: () => unawaited(_ears.cancel()),
+            ),
+          ]),
+          _faint(p, 'Yours to edit first. Throw it away and nothing is kept.'),
         ];
 
       case Hearing.idle:
       case Hearing.asking:
       case Hearing.failed:
+        final bool asking = _ears.state == Hearing.asking;
         return <Widget>[
-          Ledger(
-            children: <Widget>[
-              AppRow(
-                flat: true,
-                chevron: false,
-                title: _ears.state == Hearing.asking
-                    ? 'Waiting for the microphone…'
-                    : 'Start recording',
-                subtitle: 'One tap to start, one to stop',
-                onTap: _ears.state == Hearing.asking ? null : _start,
-              ),
-            ],
+          InkButton(
+            label: asking ? 'Waiting for the microphone…' : 'Start recording',
+            onTap: asking ? null : _start,
+            wide: true,
           ),
+          _faint(p, 'One tap to start, one to stop.'),
         ];
     }
   }
@@ -298,7 +279,7 @@ class _ListenSheetState extends State<ListenSheet> {
   /// what is in the field now. **Listed, not yet actionable**: a line to come
   /// back to points at a note, and there is no note until this is kept — the
   /// note it opens into lists the same lines with a time to choose.
-  List<Widget> _found(Palette p) {
+  List<Widget> _found(Paper p) {
     final CoreHostState? core = CoreHost.maybeActOn(context);
     final List<String> words =
         CoreHost.maybeOf(context)?.keywords ?? const <String>[];
@@ -311,25 +292,26 @@ class _ListenSheetState extends State<ListenSheet> {
     );
     if (hits.isEmpty) return const <Widget>[];
     return <Widget>[
-      const SizedBox(height: 18),
-      const SectionLabel('Lines with your words'),
+      const SizedBox(height: PaperSpace.s5),
+      const PaperLabel('Lines with your words', gutter: 0),
+      const SizedBox(height: PaperSpace.s3),
       for (final KeywordHit hit in hits)
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.only(bottom: PaperSpace.s3),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text(hit.text, style: Typo.body.copyWith(color: p.ink)),
+              Text(hit.text, style: PaperType.body.copyWith(color: p.ink)),
               Text(
                 hit.words.join(' · '),
-                style: Typo.caption.copyWith(color: p.inkFaint),
+                style: PaperType.small.copyWith(color: p.inkFaint),
               ),
             ],
           ),
         ),
       Text(
         'Keep it, and any of these can be a line to come back to.',
-        style: Typo.sub.copyWith(color: p.inkFaint),
+        style: PaperType.small.copyWith(color: p.inkFaint),
       ),
     ];
   }
@@ -350,13 +332,19 @@ class _ListenSheetState extends State<ListenSheet> {
     await _ears.start();
     if (!mounted) return;
     _since = DateTime.now();
-    _tick = Timer.periodic(const Duration(seconds: 1), (Timer _) {
-      if (mounted && _ears.state == Hearing.listening) setState(() {});
-    });
+    // On the second while the app is in front; coming back shows the
+    // time at once (ADR-0200).
+    _tick?.dispose();
+    _tick = Beat(
+      every: const Duration(seconds: 1),
+      onBeat: () {
+        if (mounted && _ears.state == Hearing.listening) setState(() {});
+      },
+    );
   }
 
   Future<void> _stop() async {
-    _tick?.cancel();
+    _tick?.dispose();
     await _ears.stop(language: Ears.here);
   }
 
@@ -364,20 +352,18 @@ class _ListenSheetState extends State<ListenSheet> {
   void _keep() {
     final String text = _fixed.text.trim();
     if (text.isEmpty) return;
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
-
     String? made;
-    host.act((Brain brain) {
+    if (!sheetWrite(CoreHost.maybeActOn(context), (Brain brain) {
       final DateTime now = DateTime.now();
       final String note = brain.createNote(now);
       brain.saveNote(noteId: note, text: text, at: now);
       made = note;
-    });
-
-    Feel.captured();
-    ShellScope.of(context).dismissTop();
+    })) {
+      return;
+    }
     final String? id = made;
-    if (id != null) showNote(context, id);
+    if (id == null) return;
+    Feel.done();
+    Grown.handOff(context, (BuildContext from) => showNote(from, id));
   }
 }

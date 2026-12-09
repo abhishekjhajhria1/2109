@@ -200,6 +200,42 @@ pub fn deed_with(
     })
 }
 
+/// Focus time asked for (plan `2026-12-08-goldmine` step 2), as an offer,
+/// or `null`: `{said, go, done, op}` as [`deed_with`] gives them. *"Focus on
+/// the deck for 2 hours"* holds the deck in the longest free stretch left
+/// today inside work hours (before bed on a day without work), around the
+/// meetings in `phone_json`. `task_id` is the new task's id, minted by the
+/// surface (ADR-0005). Nothing is written here.
+pub fn focus_with(
+    session: &Session,
+    op_id: &str,
+    task_id: &str,
+    now_ms: f64,
+    utc_offset_minutes: i16,
+    phone_json: &str,
+    text: &str,
+) -> Result<String, String> {
+    if task_id.trim().is_empty() {
+        return Err("focus time needs a task id".to_owned());
+    }
+    let phone = super::signals::phone_from(phone_json)?;
+    let Some(offer) = session.focus(
+        text,
+        at(now_ms),
+        utc_offset_minutes,
+        &phone,
+        brain_core::ids::TaskId::new(task_id),
+    ) else {
+        return Ok("null".to_owned());
+    };
+    encode(&DeedDto {
+        said: offer.said,
+        go: offer.go,
+        done: offer.done,
+        op: encode_op(op_id, now_ms, offer.kind)?,
+    })
+}
+
 /// What the phone's own model understood of what the reader `said` (ADR-0180),
 /// answered as the rules answer the same thing: `{read_as, deed, told,
 /// intention}`. `read_as` is the
@@ -539,7 +575,7 @@ mod tests {
         let all = ask("how is my attendance");
         assert_eq!(all["lines"].as_array().map(Vec::len), Some(1), "only marked classes");
 
-        assert_eq!(ask("what's on my list?")["said"], "Your list is empty.");
+        assert_eq!(ask("what's on my list?")["said"], "Nothing in To do.");
         assert_eq!(ask("any deadlines?")["said"], "Nothing is due in the next seven days.");
         assert_eq!(ask("what's next?")["topic"], "next");
         assert_eq!(ask("am I free at 9 pm")["topic"], "free");
@@ -665,6 +701,10 @@ mod tests {
             "",
             "",
             "",
+            "",
+            "",
+            -1.0,
+            "",
         )
         .unwrap();
         session.record(serde_json::from_str::<PendingOp>(&set).unwrap()).unwrap();
@@ -726,6 +766,580 @@ mod tests {
     }
 
     #[test]
+    fn work_hours_said_in_ask_are_offered_and_set_only_on_the_tap() {
+        let mut session = Session::new();
+        let before = session.op_count();
+        let offer = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&deed_with(session, "op-w", NOW, 330, text).unwrap()).unwrap()
+        };
+
+        let office = offer(&session, "I work 9 to 6");
+        assert_eq!(office["said"], "Set your work hours to Mon to Fri, 9 to 6?");
+        assert_eq!(office["go"], "Set work hours");
+        let op = office["op"].as_str().unwrap().to_owned();
+        assert!(op.contains("work_hours_set"), "{op}");
+        assert_eq!(op.matches("\"day\"").count(), 5, "{op}");
+
+        assert_eq!(
+            offer(&session, "night shift 10 pm to 6 am")["said"],
+            "Set your work hours to Mon to Fri, 10 pm to 6 am?"
+        );
+        assert_eq!(offer(&session, "no fixed hours")["said"], "No fixed work hours?");
+        // Ask tries a rule and a job before a deed: neither takes these words.
+        for said in ["I work 9 to 6", "night shift 10 pm to 6 am", "no fixed hours"] {
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "r-1", said).unwrap(),
+                "null",
+                "{said}"
+            );
+            assert_eq!(job_with(&session, NOW, 330, "{}", said).unwrap(), "null", "{said}");
+        }
+
+        // Not a working week: nothing is offered as hours.
+        for other in ["I work out at 6", "homework 9 to 6", "what are my work hours?"] {
+            let said = deed_with(&session, "op-w", NOW, 330, other).unwrap();
+            assert!(!said.contains("work_hours_set"), "{other}: {said}");
+        }
+        assert_eq!(session.op_count(), before, "offering writes nothing");
+
+        // The tap writes it, and settings says it back the same way.
+        session.record(serde_json::from_str::<PendingOp>(&op).unwrap()).unwrap();
+        assert_eq!(session.op_count(), before + 1);
+    }
+
+    #[test]
+    fn marks_are_told_with_what_the_rest_needs_and_the_sgpa_once_graded() {
+        let mut session = Session::new();
+        let course = |name: &str, id: &str, credits: u8, extra: &str| {
+            format!(
+                r#"{{"course":"{id}","name":"{name}","credits":{credits},"min_attendance":75,"slots":[{{"day":"wed","start":540,"minutes":60}}]{extra}}}"#
+            )
+        };
+        let day = NOW - 86_400_000.0;
+        record(&mut session, 0, "course", &course("Physics", "phy", 4, r#","target":80"#), day);
+        record(&mut session, 1, "course", &course("Chemistry", "chem", 3, ""), day);
+        let ask = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&about_with(session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+
+        assert_eq!(
+            ask(&session, "how are my marks")["said"],
+            "No marks recorded yet. Add a test's marks to a course and what the rest needs is \
+             worked out."
+        );
+        record(
+            &mut session,
+            2,
+            "mark",
+            r#"{"course":"phy","label":"Midsem","got":30,"out_of":50,"weight":30}"#,
+            day,
+        );
+        record(
+            &mut session,
+            3,
+            "mark",
+            r#"{"course":"chem","label":"Quiz 1","got":9,"out_of":10,"weight":10}"#,
+            day,
+        );
+
+        let all = ask(&session, "how are my marks");
+        assert_eq!(all["topic"], "marks");
+        assert_eq!(all["door"], "courses");
+        assert_eq!(
+            all["said"],
+            "Physics needs the most. 18.0% earned of 30% assessed. 80% needs 89% in the \
+             remaining 70%."
+        );
+        assert_eq!(all["lines"][1], "Chemistry · 9.0% earned of 10% assessed so far.");
+        assert_eq!(
+            ask(&session, "what do I need in the end sem for physics")["said"],
+            "Physics: 18.0% earned of 30% assessed. 80% needs 89% in the remaining 70%."
+        );
+
+        assert_eq!(
+            ask(&session, "whats my sgpa")["said"],
+            "No grade points yet. Add each course's grade point when results are out and the \
+             SGPA is worked out."
+        );
+        record(&mut session, 4, "course", &course("Physics", "phy", 4, r#","points":9"#), NOW);
+        record(
+            &mut session,
+            5,
+            "course",
+            &course("Chemistry", "chem", 3, r#","points":8"#),
+            NOW,
+        );
+        assert_eq!(
+            ask(&session, "what is my cgpa")["said"],
+            "This semester's SGPA is 8.5, from 2 courses with a grade point."
+        );
+        // A grade point set again keeps the marks already recorded.
+        assert!(ask(&session, "physics marks")["said"].as_str().unwrap().contains("18.0%"));
+    }
+
+    #[test]
+    fn the_exam_is_told_in_days_left_and_what_holds_by_then() {
+        let mut session = Session::new();
+        let ask = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&about_with(session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+        let add = |session: &mut Session, json: String| {
+            session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        };
+        let day = 86_400_000.0;
+
+        assert_eq!(
+            ask(&session, "how many days to my exam")["said"],
+            "No exam chosen yet. Choose one on Path and set when you sit it."
+        );
+        add(&mut session, super::super::exam_chosen_op("op-e", NOW - day, "gmat").unwrap());
+        assert_eq!(
+            ask(&session, "when is my gmat")["said"],
+            "No date is set for the GMAT. Set when you sit it on Path and the days left are \
+             counted."
+        );
+
+        add(
+            &mut session,
+            super::super::goal_set_op("op-g", NOW, "gmat", NOW + 42.0 * day).unwrap(),
+        );
+        let told = ask(&session, "how many days to my exam");
+        assert_eq!(told["topic"], "exam");
+        assert_eq!(told["door"], "path");
+        // Nothing learned yet in this session: nothing held, nothing at risk.
+        assert_eq!(
+            told["said"],
+            "The GMAT is in 42 days. Nothing is held yet: what you learn on Path counts toward it."
+        );
+
+        add(&mut session, super::super::goal_set_op("op-h", NOW, "gmat", NOW + day).unwrap());
+        assert!(ask(&session, "exam")["said"]
+            .as_str()
+            .unwrap()
+            .starts_with("The GMAT is tomorrow."));
+        add(
+            &mut session,
+            super::super::goal_set_op("op-i", NOW, "gmat", NOW - 2.0 * day).unwrap(),
+        );
+        assert_eq!(
+            ask(&session, "am I ready for the gmat")["said"],
+            "The date set for the GMAT has passed. Set the next one on Path."
+        );
+    }
+
+    #[test]
+    fn who_is_waiting_on_a_reply_is_told_longest_waiting_first() {
+        let mut session = Session::new();
+        let ask = |session: &Session, text: &str| -> Value {
+            serde_json::from_str(&about_with(session, NOW, 330, "{}", text).unwrap()).unwrap()
+        };
+        let reply = |session: &mut Session, id: &str, person: &str, wrote: f64| {
+            let op = super::super::tasks::task_set_op(
+                &format!("op-{id}"),
+                wrote,
+                id,
+                "",
+                -1.0,
+                -1.0,
+                0,
+                "",
+                "",
+                "",
+                person,
+                "WhatsApp",
+                wrote,
+                "busy",
+            )
+            .unwrap();
+            session.record(serde_json::from_str::<PendingOp>(&op).unwrap()).unwrap();
+        };
+        let hour = 3_600_000.0;
+
+        assert_eq!(
+            ask(&session, "who do I need to get back to")["said"],
+            "Nobody is waiting on a reply from you."
+        );
+        reply(&mut session, "t-riya", "Riya", NOW - hour);
+        let one = ask(&session, "anyone waiting on me");
+        assert_eq!(one["topic"], "replies");
+        assert_eq!(one["door"], "today");
+        let said = one["said"].as_str().unwrap();
+        assert!(
+            said.starts_with("Riya is waiting on a reply. Wrote on WhatsApp at "),
+            "{said}"
+        );
+        assert!(said.ends_with(", while you were busy."), "{said}");
+
+        reply(&mut session, "t-aman", "Aman", NOW - 3.0 * hour);
+        let two = ask(&session, "who do I owe a reply");
+        assert_eq!(two["said"], "2 people are waiting on a reply. Aman has waited longest.");
+        assert!(two["lines"][0].as_str().unwrap().starts_with("Aman · "));
+        assert!(two["lines"][1].as_str().unwrap().starts_with("Riya · "));
+        // Said as something to do, it is not a question about replies.
+        assert_ne!(ask(&session, "get back to Aman tomorrow")["topic"], "replies");
+    }
+
+    #[test]
+    fn what_came_of_a_call_reaches_the_intention_reading_and_nothing_before_it() {
+        let session = Session::new();
+        for (said, title) in [
+            ("just had a call with Priya: deck by Friday", "Deck (Priya)"),
+            (
+                "meeting with the design team - share the mocks by Thursday",
+                "Share the mocks (design team)",
+            ),
+            ("I agreed to send the numbers by Thursday", "Send the numbers"),
+            ("promised to review Kabir's PR tomorrow", "Review Kabir's PR"),
+        ] {
+            // Ask's order: a rule, a job, a deed, the day; then the reading.
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "r-1", said).unwrap(),
+                "null",
+                "{said}"
+            );
+            assert_eq!(job_with(&session, NOW, 330, "{}", said).unwrap(), "null", "{said}");
+            assert_eq!(deed_with(&session, "op-d", NOW, 330, said).unwrap(), "null", "{said}");
+            assert_eq!(about_with(&session, NOW, 330, "{}", said).unwrap(), "null", "{said}");
+            let read: Value = serde_json::from_str(
+                &super::super::intentions::intention_read(said, NOW, 330).unwrap(),
+            )
+            .unwrap();
+            assert_eq!(read["title"], title, "{said}");
+            assert_eq!(read["offered"], true, "{said}");
+            assert_eq!(read["deadline"], said.contains(" by "), "{said}");
+        }
+    }
+
+    #[test]
+    fn focus_time_is_held_in_the_longest_free_stretch_of_work_around_meetings() {
+        let mut session = Session::new();
+        // NOW is Wednesday 12:30 in India. Work 9 to 6, Monday to Friday.
+        let hours = life_op(
+            "op-w",
+            NOW - 86_400_000.0,
+            "work_hours",
+            r#"{"slots":[{"day":"mon","start":540,"end":1080},{"day":"tue","start":540,"end":1080},{"day":"wed","start":540,"end":1080},{"day":"thu","start":540,"end":1080},{"day":"fri","start":540,"end":1080}]}"#,
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&hours).unwrap()).unwrap();
+        // The calendar's busy times count only with the reader's yes (rule 4).
+        session
+            .record(PendingOp::new(
+                brain_core::ids::OpId::new("op-c"),
+                brain_core::time::Timestamp::from_millis(1_000),
+                brain_core::op::OpKind::SignalAllowed {
+                    signal: brain_core::op::Signal::Calendar,
+                    allowed: true,
+                },
+            ))
+            .unwrap();
+        // Local minutes past midnight today, as an instant.
+        let local = |minute: f64| NOW + (minute - 750.0) * 60_000.0;
+        // A meeting 2:00 to 3:00: the free stretches are 12:30-2:00 and 3:00-6:00.
+        let phone =
+            format!(r#"{{"busy":[{{"from_ms":{},"to_ms":{}}}]}}"#, local(840.0), local(900.0));
+        let offer = |text: &str| -> Value {
+            serde_json::from_str(
+                &focus_with(&session, "op-f", "task-f", NOW, 330, &phone, text).unwrap(),
+            )
+            .unwrap()
+        };
+
+        let deck = offer("Focus on the deck for 2 hours");
+        assert_eq!(deck["said"], "Hold 3:00 pm to 5:00 pm for the deck?");
+        assert_eq!(deck["go"], "Hold it");
+        let op: Value = serde_json::from_str(deck["op"].as_str().unwrap()).unwrap();
+        let task = &op["kind"];
+        assert_eq!(task["op"], "task_set");
+        assert_eq!(task["task"], "task-f");
+        assert_eq!(task["title"], "The deck");
+        assert_eq!(task["minutes"], 120);
+        assert_eq!(task["planned"].as_f64(), Some(local(900.0)));
+
+        // No length said: the whole stretch, up to two hours.
+        assert_eq!(
+            offer("deep work: Q3 numbers")["said"],
+            "Hold 3:00 pm to 5:00 pm for Q3 numbers?"
+        );
+        // Longer than any stretch: what fits, said plainly.
+        assert_eq!(
+            offer("block 4 hours for the report")["said"],
+            "The longest free stretch left in your work hours today is 3 hours. Hold 3:00 pm to \
+             6:00 pm for the report?"
+        );
+        // Not focus, or with its own time: left for Ask's other readings.
+        for text in ["block Rahul on WhatsApp", "focus on the deck at 4 pm", "gym done"] {
+            assert_eq!(
+                focus_with(&session, "op-f", "task-f", NOW, 330, &phone, text).unwrap(),
+                "null",
+                "{text}"
+            );
+        }
+        // Nothing read before it in Ask takes these words first.
+        for text in [
+            "Focus on the deck for 2 hours",
+            "deep work: Q3 numbers",
+            "block 4 hours for the report",
+        ] {
+            assert_eq!(job_with(&session, NOW, 330, &phone, text).unwrap(), "null", "{text}");
+            assert_eq!(deed_with(&session, "op-d", NOW, 330, text).unwrap(), "null", "{text}");
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+                "null",
+                "{text}"
+            );
+        }
+        // A task id is the surface's to mint.
+        assert!(focus_with(&session, "op-f", " ", NOW, 330, &phone, "focus on it").is_err());
+        assert_eq!(session.op_count(), 2, "offering writes nothing");
+    }
+
+    #[test]
+    fn a_day_off_said_to_ask_clears_that_days_classes_and_work_hours() {
+        let mut session = Session::new();
+        // Wednesday 4 November, 11:30: Physics at 3, the gym at 7 (a weekly
+        // slot), and work from 12 to 6.
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75,"slots":[{"day":"wed","start":900,"minutes":60}]}"#,
+            NOW - 86_400_000.0,
+        );
+        record(
+            &mut session,
+            1,
+            "work_hours",
+            r#"{"slots":[{"day":"wed","start":720,"end":1080}]}"#,
+            NOW - 86_400_000.0,
+        );
+        let day = |session: &Session| -> Value {
+            serde_json::from_str(
+                &super::super::signals::day_with(session, NOW, 330, "{}").unwrap(),
+            )
+            .unwrap()
+        };
+        let before = day(&session);
+        assert!(before["blocks"].as_array().unwrap().iter().any(|b| b["kind"] == "class"));
+        assert!(!before["work_hours"].as_array().unwrap().is_empty());
+
+        let text = "holiday today";
+        assert_eq!(
+            super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+            "null",
+            "one day, not a weekly rule"
+        );
+        assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        assert_eq!(about_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        let offer: Value =
+            serde_json::from_str(&deed_with(&session, "op-x", NOW, 330, text).unwrap())
+                .unwrap();
+        assert_eq!(offer["said"], "Today off? No work, classes or study planned that day.");
+        assert_eq!(offer["go"], "Take the day off");
+        let monday: Value = serde_json::from_str(
+            &deed_with(&session, "op-y", NOW, 330, "I'm on leave on Monday").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            monday["said"],
+            "Monday 9 November off? No work, classes or study planned that day."
+        );
+        assert_eq!(session.op_count(), 2, "offering writes nothing");
+
+        let op: PendingOp = serde_json::from_str(offer["op"].as_str().unwrap()).unwrap();
+        session.record(op).unwrap();
+        let after = day(&session);
+        assert!(
+            after["blocks"].as_array().unwrap().iter().all(|b| b["kind"] != "class"),
+            "college is not on"
+        );
+        assert!(after["work_hours"].as_array().unwrap().is_empty(), "nor is work");
+        // Said again, it is already off: nothing to offer.
+        assert_eq!(deed_with(&session, "op-z", NOW, 330, text).unwrap(), "null");
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "do I have class today?").unwrap(),
+        )
+        .unwrap();
+        assert!(told["said"].as_str().unwrap().starts_with("No class"), "{told}");
+    }
+
+    #[test]
+    fn what_someone_owes_said_to_ask_is_kept_asked_about_on_its_day_and_listed() {
+        let mut session = Session::new();
+        let text = "Arjun owes me the deck by Friday";
+        // Nothing read before the reminders in Ask takes these words.
+        assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        assert_eq!(
+            focus_with(&session, "op-f", "task-f", NOW, 330, "{}", text).unwrap(),
+            "null"
+        );
+        assert_eq!(deed_with(&session, "op-d", NOW, 330, text).unwrap(), "null");
+        assert_eq!(about_with(&session, NOW, 330, "{}", text).unwrap(), "null");
+        assert_eq!(
+            super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+            "null"
+        );
+        let read: Value = serde_json::from_str(
+            &super::super::intentions::intention_read(text, NOW, 330).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(read["title"], "Did Arjun send the deck?");
+        assert_eq!(read["offered"], true, "a request on its own, with or without a day");
+        assert_eq!(read["when"], "By Friday");
+        let bare: Value = serde_json::from_str(
+            &super::super::intentions::intention_read(
+                "waiting on Priya for the numbers",
+                NOW,
+                330,
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(bare["offered"], true);
+
+        let op = super::super::intentions::intention_task_op("op-1", NOW, "task-1", text, 330)
+            .unwrap();
+        let op: PendingOp = serde_json::from_str(&op).unwrap();
+        session.record(op).unwrap();
+        let tasks: Value =
+            serde_json::from_str(&super::super::tasks::tasks(&session).unwrap()).unwrap();
+        let task = &tasks["open"][0];
+        assert_eq!(task["title"], "Did Arjun send the deck?");
+        assert_eq!(task["reply"]["person"], "Arjun");
+        assert_eq!(task["reply"]["via"], "owed");
+        assert!(task["reply"]["app"].is_null() && task["reply"]["wrote_ms"].is_null());
+
+        // A surface rewriting the task sends its reply back, and the source
+        // stays what it was.
+        let again = super::super::tasks::task_set_op(
+            "op-2",
+            NOW + 1.0,
+            "task-1",
+            "Did Arjun send the deck?",
+            task["due_ms"].as_f64().unwrap(),
+            -1.0,
+            0,
+            "",
+            "",
+            "",
+            "Arjun",
+            "",
+            -1.0,
+            "owed",
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&again).unwrap()).unwrap();
+        let tasks: Value =
+            serde_json::from_str(&super::super::tasks::tasks(&session).unwrap()).unwrap();
+        assert_eq!(tasks["open"][0]["reply"]["via"], "owed");
+        assert!(
+            super::super::tasks::task_set_op(
+                "op-3", NOW, "task-1", "x", -1.0, -1.0, 0, "", "", "", "Arjun", "WhatsApp",
+                -1.0, "owed",
+            )
+            .is_err(),
+            "someone who owes the reader wrote nothing on an app"
+        );
+
+        let day: Value = serde_json::from_str(
+            &super::super::signals::day_with(&session, NOW, 330, "{}").unwrap(),
+        )
+        .unwrap();
+        assert!(
+            day["blocks"].as_array().unwrap().iter().all(|b| b["task"] != "task-1"),
+            "not placed as the reader's work"
+        );
+        let rings: Vec<&Value> = day["nudges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["task"] == "task-1")
+            .collect();
+        assert_eq!(rings.len(), 1, "once, on its day: {rings:?}");
+        assert_eq!(rings[0]["title"], "Did Arjun send the deck?");
+
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "what am I waiting on?").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(told["topic"], "owed");
+        assert_eq!(told["said"], "You're waiting on Arjun. Due Friday 6 November.");
+    }
+
+    #[test]
+    fn a_course_exam_said_to_ask_spreads_revision_back_from_its_date() {
+        let mut session = Session::new();
+        record(
+            &mut session,
+            0,
+            "course",
+            r#"{"course":"phy","name":"Physics","credits":3,"min_attendance":75}"#,
+            NOW - 86_400_000.0,
+        );
+        // Wednesday 4 November. The 20th is 16 days on, past the 14-day
+        // window; the 14th is 10, inside it.
+        let offer = |text: &str| -> Value {
+            serde_json::from_str(&deed_with(&session, "op-x", NOW, 330, text).unwrap()).unwrap()
+        };
+        let later = offer("Physics exam on 20 Nov");
+        assert_eq!(
+            later["said"],
+            "Physics exam on Friday 20 November? Revision starts on Friday 6 November."
+        );
+        assert_eq!(later["go"], "Set the date");
+        let soon = offer("my physics end sem is on 14 nov");
+        assert_eq!(
+            soon["said"],
+            "Physics exam on Saturday 14 November? Revision starts today."
+        );
+        // Nothing read before a deed in Ask takes these words.
+        for text in ["Physics exam on 20 Nov", "my physics end sem is on 14 nov"] {
+            assert_eq!(job_with(&session, NOW, 330, "{}", text).unwrap(), "null", "{text}");
+            assert_eq!(
+                focus_with(&session, "op-f", "task-f", NOW, 330, "{}", text).unwrap(),
+                "null",
+                "{text}"
+            );
+            assert_eq!(
+                super::super::rules::rule_with("op-r", NOW, "rule-r", text).unwrap(),
+                "null",
+                "{text}"
+            );
+        }
+        assert_eq!(session.op_count(), 1, "offering writes nothing");
+
+        let op: PendingOp = serde_json::from_str(soon["op"].as_str().unwrap()).unwrap();
+        session.record(op).unwrap();
+        let day: Value = serde_json::from_str(
+            &super::super::signals::day_with(&session, NOW, 330, "{}").unwrap(),
+        )
+        .unwrap();
+        let revise = day["blocks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|b| b["kind"] == "revise")
+            .expect("revision on today");
+        assert_eq!(revise["title"], "Revise Physics");
+        assert_eq!(
+            revise["why"],
+            "10 days to the Physics exam. A little each day beats cramming."
+        );
+
+        let told: Value = serde_json::from_str(
+            &about_with(&session, NOW, 330, "{}", "how many days to my exam?").unwrap(),
+        )
+        .unwrap();
+        assert_eq!(told["said"], "The Physics exam is in 10 days, on Saturday 14 November.");
+
+        let life: Value = serde_json::from_str(
+            &super::super::life::life_with(&session, NOW, 330, "{}").unwrap(),
+        )
+        .unwrap();
+        assert!(life["courses"][0]["exam_ms"].as_f64().is_some_and(|ms| ms > NOW));
+    }
+
+    #[test]
     fn what_the_phones_model_understood_is_offered_as_the_rules_offer_it() {
         let mut session = Session::new();
         record(
@@ -752,6 +1366,10 @@ mod tests {
             0,
             "",
             "",
+            "",
+            "",
+            "",
+            -1.0,
             "",
         )
         .unwrap();

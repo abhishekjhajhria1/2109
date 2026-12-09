@@ -26,13 +26,11 @@ import '../core/brain.dart';
 import '../core/calendar.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 import 'found_date.dart' show foundDateSaid;
 
@@ -49,41 +47,38 @@ class FactsBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (facts.isEmpty) return const SizedBox.shrink();
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final DateTime now = DateTime.now();
     return Padding(
-      padding: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.only(top: PaperSpace.s5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           if (facts.dates.isNotEmpty || facts.facts.isNotEmpty) ...<Widget>[
-            const Heading('Found in this'),
-            Ledger(
-              children: <Widget>[
-                for (final FoundDate date in facts.dates)
-                  AppRow(
-                    flat: true,
-                    title: date.title,
-                    subtitle: foundDateSaid(date, now),
-                    onTap: () => showSheet(
-                      context,
-                      (BuildContext _) =>
-                          _DateChoices(date: date, onRemind: onRemind),
-                    ),
-                  ),
-                for (final Fact fact in facts.facts) _FactRow(fact: fact),
-              ],
-            ),
+            const PaperLabel('Found in this', gutter: 0),
+            for (final FoundDate date in facts.dates)
+              PaperRow(
+                title: date.title,
+                sub: foundDateSaid(date, now),
+                chevron: true,
+                onTap: (BuildContext row) => showGrown(
+                  row,
+                  title: date.title,
+                  body: (BuildContext _) =>
+                      DateChoicesSheet(date: date, onRemind: onRemind),
+                ),
+              ),
+            for (final Fact fact in facts.facts) _FactRow(fact: fact),
           ],
           if (facts.withheld > 0) ...<Widget>[
-            const SizedBox(height: 10),
+            const SizedBox(height: PaperSpace.s3),
             Text(
               facts.withheld == 1
                   ? 'A one-time code or card number was left out.'
                   : '${facts.withheld} one-time codes or card numbers were '
                         'left out.',
-              style: Typo.caption.copyWith(color: p.inkFaint),
+              style: PaperType.small.copyWith(color: p.inkFaint),
             ),
           ],
         ],
@@ -120,13 +115,11 @@ class _FactRow extends StatelessWidget {
     final bool link = fact.kind == 'link';
     // A link's row leads with what it is and shows where it really goes; the
     // others lead with the fact itself.
-    return AppRow(
-      flat: true,
+    return PaperRow(
       title: link ? kind : fact.said,
-      subtitle: link ? fact.said : kind,
-      subtitleLines: 1,
+      sub: link ? fact.said : kind,
       trailing: _Copy(value: fact.value),
-      onTap: () => _act(context, fact),
+      onTap: (BuildContext row) => _act(row, fact),
     );
   }
 }
@@ -147,7 +140,7 @@ Future<void> _act(BuildContext context, Fact fact) async {
 Future<void> _copy(BuildContext context, String value) async {
   await Clipboard.setData(ClipboardData(text: value));
   if (!context.mounted) return;
-  Feel.captured();
+  Feel.done();
   ShellScope.maybeOf(context)?.say?.call('Copied');
 }
 
@@ -158,127 +151,121 @@ class _Copy extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    void copy() => _copy(context, value);
     // **Its own node**, or a screen reader hears "Copy" as part of the row
     // and a double tap opens the link instead of copying it.
     return Semantics(
       container: true,
       button: true,
       label: 'Copy',
+      onTap: copy,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _copy(context, value),
-        child: Container(
-          constraints: BoxConstraints(
-            minHeight: M.touch * drawScale(context),
-            minWidth: M.touch,
-          ),
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: Text(
-            'Copy',
-            style: weighted(Typo.caption, 600).copyWith(color: p.accent),
-          ),
-        ),
-      ),
+      child: WordButton(label: 'Copy', onTap: copy),
     );
   }
 }
 
-/// A found date's two choices: the calendar, or a reminder.
-class _DateChoices extends StatelessWidget {
-  const _DateChoices({required this.date, this.onRemind});
+/// A found date's two choices: a reminder, or the calendar. Opened from
+/// its row in [FactsBlock], grown out of it.
+class DateChoicesSheet extends StatelessWidget {
+  const DateChoicesSheet({super.key, required this.date, this.onRemind});
 
   final FoundDate date;
   final String? Function(FoundDate date, DateTime? planned)? onRemind;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final DateTime now = DateTime.now();
     // The latest reminder still ahead comes first from the core: an hour
     // before, or that morning.
     final DateReminder? first = date.remind.isEmpty ? null : date.remind.first;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Heading(date.deadline ? 'A deadline' : 'A date'),
-        Text(date.title, style: Typo.title(context).copyWith(color: p.ink)),
-        const SizedBox(height: 4),
-        Text(
-          foundDateSaid(date, now),
-          style: Typo.body.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 18),
-        Ledger(
-          children: <Widget>[
-            AppRow(
-              flat: true,
-              chevron: false,
-              title: first == null ? 'Put it on your list' : 'Remind me',
-              subtitle: first?.label ?? 'With its date',
-              onTap: () => _remind(context, first?.at),
+    return ListSheet(
+      head: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            date.deadline ? 'A deadline' : 'A date',
+            style: PaperType.small.copyWith(color: p.inkSoft),
+          ),
+          Text(
+            foundDateSaid(date, now),
+            style: PaperType.body.copyWith(color: p.ink),
+          ),
+          const SizedBox(height: PaperSpace.s2),
+          Text(
+            '“${date.line}”',
+            style: PaperType.small.copyWith(color: p.inkSoft, height: 1.4),
+          ),
+        ],
+      ),
+      sections: <SheetSection>[
+        SheetSection(
+          rows: <Widget>[
+            PaperRow(
+              title: first == null ? 'Add to To do' : 'Remind me',
+              sub: first?.label ?? 'With its date',
+              subLines: 2,
+              onTap: (BuildContext row) => _remind(row, first?.at),
             ),
-            if (canOpenPage)
-              AppRow(
-                flat: true,
-                chevron: false,
+            if (canAddToCalendar)
+              PaperRow(
                 title: 'Add to calendar',
-                subtitle: 'Your calendar app saves it',
-                onTap: () async {
-                  final ShellScope shell = ShellScope.of(context);
-                  final bool opened = await addToCalendar(date);
-                  if (!opened) {
-                    shell.say?.call('No calendar app took it.');
-                    return;
-                  }
-                  shell.dismissTop();
-                },
+                sub: 'Your calendar opens with it filled in',
+                subLines: 2,
+                onTap: _calendar,
               ),
           ],
         ),
       ],
+      note: 'Nothing is written until you choose.',
     );
   }
 
+  Future<void> _calendar(BuildContext context) async {
+    final ShellScope? shell = ShellScope.maybeOf(context);
+    final bool opened = await addToCalendar(date);
+    if (!context.mounted) return;
+    if (!opened) {
+      shell?.say?.call('No calendar app took it.');
+      return;
+    }
+    Grown.close(context);
+  }
+
   void _remind(BuildContext context, DateTime? planned) {
-    final ShellScope shell = ShellScope.of(context);
     String? made;
     final String? Function(FoundDate, DateTime?)? given = onRemind;
+    final CoreHostState? host = CoreHost.maybeActOn(context);
     if (given != null) {
       made = given(date, planned);
     } else {
-      final CoreHostState? host = CoreHost.maybeActOn(context);
-      if (host == null) return;
-      try {
-        host.act(
-          (Brain brain) => made = brain.setTask(
-            title: date.title,
-            due: date.deadline ? date.start : null,
-            planned: planned,
-            line: date.line,
-            at: DateTime.now(),
-          ),
-        );
-      } on BrainError {
+      if (!sheetWrite(
+        host,
+        (Brain brain) => made = brain.setTask(
+          title: date.title,
+          due: date.deadline ? date.due : null,
+          planned: planned,
+          line: date.line,
+          at: DateTime.now(),
+        ),
+      )) {
         return;
       }
       // **Asked now, at the moment of value**, and never at launch.
-      unawaited(host.nudges.ask());
+      unawaited(host!.nudges.ask());
     }
     final String? task = made;
     if (task == null) return;
-    Feel.captured();
-    shell.dismissTop();
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    shell.say?.call(
-      'On your list',
+    sheetDone(
+      context,
+      'Added to To do',
       action: host == null ? null : 'Undo',
       onAction: host == null
           ? null
-          : () => host.act((Brain b) => b.dropTask(task, DateTime.now())),
+          : () =>
+                sheetWrite(host, (Brain b) => b.dropTask(task, DateTime.now())),
     );
   }
 }

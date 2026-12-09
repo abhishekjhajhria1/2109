@@ -1,4 +1,4 @@
-/// Your week: exercise, classes and marks (ADR-0145).
+/// Timetable: exercise, classes and marks (ADR-0145; the name is ADR-0197).
 ///
 /// The one sentence: **what does my week around studying look like, and
 /// what do I tap?** The exercise plan with this week's sessions placed by the
@@ -7,6 +7,8 @@
 /// the core's; this sheet draws and records taps.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -14,25 +16,34 @@ import '../core/brain.dart';
 import '../core/life.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/metrics.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../shell/grow.dart';
 import '../shell/shell.dart';
 import 'quarterly.dart';
 
-/// Opens Your week.
-void showLife(BuildContext context) {
-  showSheet(context, (BuildContext c) => const LifeSheet());
+/// Opens Timetable, grown out of [origin].
+void showLife(BuildContext origin) {
+  showGrown(
+    origin,
+    title: 'Timetable',
+    body: (BuildContext c) => const LifeSheet(),
+  );
 }
 
-/// Asks what is in the way of a task that keeps moving.
-void showWhatsInTheWay(BuildContext context, AskLine ask) {
-  showSheet(context, (BuildContext c) => _InTheWay(ask: ask));
-}
+/// Words on a pill: the control size at 600, the variable axis too.
+TextStyle _pillWords(Color color) => PaperType.control.copyWith(
+  color: color,
+  fontWeight: FontWeight.w600,
+  fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+);
+
+/// A small label above a row of choices.
+Widget _ask(Paper p, String words) => Padding(
+  padding: const EdgeInsets.only(bottom: PaperSpace.s2),
+  child: Text(words, style: PaperType.small.copyWith(color: p.inkSoft)),
+);
 
 /// Records one of ADR-0145's ops and says so.
 void lifeTap(
@@ -42,25 +53,27 @@ void lifeTap(
   String? said,
 }) {
   CoreHost.actOn(context).act((Brain brain) => brain.lifeOp(kind, fields));
-  Feel.captured();
+  Feel.done();
   if (said != null) ShellScope.of(context).say?.call(said);
 }
 
 class LifeSheet extends StatelessWidget {
-  const LifeSheet({super.key});
+  const LifeSheet({super.key, this.life});
+
+  /// The answers to draw, for the camera; the core's own otherwise.
+  final LifeView? life;
 
   @override
   Widget build(BuildContext context) {
-    final LifeView life = CoreHost.of(context).life;
+    final LifeView life = this.life ?? CoreHost.of(context).life;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const Heading('Your week'),
         _Exercise(week: life.exercise),
-        const SizedBox(height: 28),
+        const SizedBox(height: PaperSpace.s6),
         _Courses(courses: life.courses, sgpa: life.sgpa),
-        const SizedBox(height: 28),
+        const SizedBox(height: PaperSpace.s6),
         _LightDay(day: life.lightDay),
       ],
     );
@@ -70,7 +83,8 @@ class LifeSheet extends StatelessWidget {
 // ---------------------------------------------------------------------------
 // Small parts
 
-/// A choice that is either on or off: a word in a pill.
+/// A choice that is either on or off: a word in a pill, filled in ink when
+/// it is the one chosen.
 class Choice extends StatelessWidget {
   const Choice({
     super.key,
@@ -85,32 +99,31 @@ class Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Semantics(
       button: true,
       selected: on,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Pressable(
+      child: PaperPress(
+        squish: true,
+        button: false,
         onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) => Pressed(
-          down: down,
-          follow: follow,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            decoration: BoxDecoration(
-              color: on ? p.accent : p.surface,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: on ? p.accent : p.rule, width: M.hair),
-            ),
-            child: Text(
-              label,
-              style: weighted(
-                Typo.label,
-                600,
-              ).copyWith(color: on ? p.onAccent : p.ink),
-            ),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+          // A chip, not a button: the label size and a narrower edge than
+          // an action's, so a row of them stays a row as long as it can.
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: on ? p.ink : null,
+            borderRadius: BorderRadius.circular(PaperRadius.action),
+            border: on ? null : Border.all(color: p.rule, width: 1.5),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: PaperType.label.copyWith(color: on ? p.onInk : p.ink),
           ),
         ),
       ),
@@ -118,8 +131,8 @@ class Choice extends StatelessWidget {
   }
 }
 
-/// A button that does one thing: filled for the main action, outlined
-/// otherwise. Always at least 44 points tall.
+/// A button that does one thing: filled in ink for the main action,
+/// outlined otherwise. Always at least 44 points tall.
 class Act extends StatelessWidget {
   const Act({
     super.key,
@@ -133,54 +146,40 @@ class Act extends StatelessWidget {
   final VoidCallback onTap;
   final bool main;
 
-  /// The yes of a card that is not the screen's one action (ADR-0178): the
-  /// accent's word on a wash of it, so it reads as the answer without being
-  /// a second filled button.
+  /// The yes of a card that is not the screen's one action (ADR-0178): ink
+  /// on the sunk paper, so it reads as the answer without being a second
+  /// filled button.
   final bool soft;
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Semantics(
       button: true,
       label: label,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Pressable(
+      child: PaperPress(
+        squish: true,
+        button: false,
         onTap: onTap,
-        builder: (BuildContext context, bool down, Duration follow) => Pressed(
-          down: down,
-          follow: follow,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 44),
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: main
-                  ? p.accent
-                  : soft
-                  ? p.accent.withValues(alpha: p.isDark ? 0.22 : 0.10)
-                  : p.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: main
-                    ? p.accent
-                    : soft
-                    ? const Color(0x00000000)
-                    : p.rule,
-                width: M.hair,
-              ),
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: weighted(Typo.body, 600).copyWith(
-                color: main
-                    ? p.onAccent
-                    : soft
-                    ? (p.isDark ? p.ink : p.accent)
-                    : p.ink,
-              ),
-            ),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          decoration: BoxDecoration(
+            color: main
+                ? p.ink
+                : soft
+                ? p.sunk
+                : null,
+            borderRadius: BorderRadius.circular(PaperRadius.action),
+            border: main || soft ? null : Border.all(color: p.rule, width: 1.5),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: _pillWords(main ? p.onInk : p.ink),
           ),
         ),
       ),
@@ -189,7 +188,7 @@ class Act extends StatelessWidget {
 }
 
 Widget _wrap(List<Widget> children) =>
-    Wrap(spacing: 8, runSpacing: 8, children: children);
+    Wrap(spacing: PaperSpace.s2, runSpacing: PaperSpace.s2, children: children);
 
 String _id() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
@@ -233,24 +232,22 @@ class _ExerciseState extends State<_Exercise> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final ExerciseWeek? week = widget.week;
     final bool form = _editing || week == null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SectionLabel(
-          'Exercise',
-          trailing: week == null
-              ? null
-              : '${week.done} of ${week.target} this week',
-        ),
+        // No count beside the label: the line under the strip says it, and
+        // at 200% the two side by side broke the label mid-word.
+        const PaperLabel('Exercise', gutter: 0),
+        const SizedBox(height: PaperSpace.s3),
         if (week != null && !_editing) ...<Widget>[
           _WeekStrip(days: week.days),
           const SizedBox(height: 12),
           Text(
             week.said,
-            style: Typo.body.copyWith(color: p.ink, height: 1.45),
+            style: PaperType.body.copyWith(color: p.ink, height: 1.45),
           ),
           const SizedBox(height: 14),
           Row(
@@ -292,16 +289,24 @@ class _ExerciseState extends State<_Exercise> {
             ),
           ],
           const SizedBox(height: 10),
-          Pressable(
-            onTap: () => setState(() => _editing = true),
-            builder: (BuildContext context, bool down, Duration follow) =>
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text(
-                    'Change the plan',
-                    style: weighted(Typo.label, 600).copyWith(color: p.accent),
-                  ),
+          Align(
+            alignment: Alignment.centerLeft,
+            // The word's own target overhangs the margin, so the word lines
+            // up with the text above it.
+            child: Transform.translate(
+              offset: const Offset(-12, 0),
+              child: Semantics(
+                container: true,
+                button: true,
+                label: 'Change the plan',
+                onTap: () => setState(() => _editing = true),
+                excludeSemantics: true,
+                child: WordButton(
+                  label: 'Change the plan',
+                  onTap: () => setState(() => _editing = true),
                 ),
+              ),
+            ),
           ),
         ],
         if (form) ...<Widget>[
@@ -312,7 +317,7 @@ class _ExerciseState extends State<_Exercise> {
                 'Say how often you want to move. Saekhi places the sessions '
                 'in your week, and moves a missed one to the next day that '
                 'fits. A weekly target, never a streak.',
-                style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
+                style: PaperType.small.copyWith(color: p.inkSoft, height: 1.45),
               ),
             ),
           _wrap(<Widget>[
@@ -327,8 +332,7 @@ class _ExerciseState extends State<_Exercise> {
               ),
           ]),
           const SizedBox(height: 14),
-          Text('Sessions a week', style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 8),
+          _ask(p, 'Sessions a week'),
           _wrap(<Widget>[
             for (int n = 1; n <= 6; n++)
               Choice(
@@ -338,8 +342,7 @@ class _ExerciseState extends State<_Exercise> {
               ),
           ]),
           const SizedBox(height: 14),
-          Text('Minutes each', style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 8),
+          _ask(p, 'Minutes each'),
           _wrap(<Widget>[
             for (final int m in <int>[20, 30, 45, 60, 90])
               Choice(
@@ -349,8 +352,7 @@ class _ExerciseState extends State<_Exercise> {
               ),
           ]),
           const SizedBox(height: 14),
-          Text('When', style: Typo.sub.copyWith(color: p.inkSoft)),
-          const SizedBox(height: 8),
+          _ask(p, 'When'),
           _wrap(<Widget>[
             for (int i = 0; i < _windows.length; i++)
               Choice(
@@ -373,7 +375,7 @@ class _ExerciseState extends State<_Exercise> {
           Text(
             'Hard sessions keep a rest day between them and end an hour '
             'before sleep.',
-            style: Typo.sub.copyWith(color: p.inkFaint),
+            style: PaperType.small.copyWith(color: p.inkFaint),
           ),
           const SizedBox(height: 14),
           Act(
@@ -425,9 +427,42 @@ class _WeekStrip extends StatelessWidget {
 
   final List<ExerciseDay> days;
 
+  static const double _gap = 4;
+
   @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints box) {
+      // Seven to a row whatever the text size: measure the widest day at
+      // the reader's size, and past what a cell holds, draw all seven a
+      // little smaller together - never one word broken ("M/on" at 200%
+      // on a 360 pt phone), never one cell taller than the rest.
+      final TextScaler reader = MediaQuery.textScalerOf(context);
+      final double cell =
+          (box.maxWidth - _gap * (days.length - 1)) / math.max(1, days.length);
+      double widest = 0;
+      for (final ExerciseDay d in days) {
+        final TextPainter t = TextPainter(
+          text: TextSpan(text: d.day, style: PaperType.label),
+          textScaler: reader,
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+        widest = math.max(widest, t.width);
+        t.dispose();
+      }
+      final double room = cell - 8;
+      final TextScaler fits = widest <= room || widest == 0
+          ? reader
+          : TextScaler.linear(reader.scale(1) * room / widest);
+      return MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: fits),
+        child: _row(context),
+      );
+    },
+  );
+
+  Widget _row(BuildContext context) {
+    final Paper p = Paper.of(context);
     return Row(
       children: <Widget>[
         for (final ExerciseDay d in days) ...<Widget>[
@@ -440,36 +475,36 @@ class _WeekStrip extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 decoration: BoxDecoration(
                   color: switch (d.state) {
-                    'done' => p.accent,
-                    'planned' => p.surface,
-                    _ => p.surfaceSunk,
+                    'done' => p.ink,
+                    'planned' => p.sheet,
+                    _ => p.sunk,
                   },
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(PaperRadius.press),
                   border: Border.all(
                     color: d.today
                         ? p.ink
-                        : (d.state == 'planned' ? p.accent : p.rule),
-                    width: d.today ? 1.6 : M.hair,
+                        : (d.state == 'planned' ? p.inkSoft : p.hairline),
+                    width: d.today ? 1.6 : 1,
                   ),
                 ),
                 child: Column(
                   children: <Widget>[
                     Text(
                       d.day,
-                      style: weighted(Typo.caption, 600).copyWith(
-                        color: d.state == 'done' ? p.onAccent : p.inkSoft,
+                      maxLines: 1,
+                      softWrap: false,
+                      style: PaperType.label.copyWith(
+                        color: d.state == 'done' ? p.onInk : p.inkSoft,
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      switch (d.state) {
-                        'done' => '✓',
-                        'planned' => '●',
-                        'skipped' => '–',
-                        _ => ' ',
-                      },
-                      style: weighted(Typo.label, 700).copyWith(
-                        color: d.state == 'done' ? p.onAccent : p.accent,
+                    const SizedBox(height: 4),
+                    // Drawn, not a character: the face has no dot, and a
+                    // missing one drew as an empty box.
+                    CustomPaint(
+                      size: const Size.square(12),
+                      painter: _DayMark(
+                        state: d.state,
+                        color: d.state == 'done' ? p.onInk : p.ink,
                       ),
                     ),
                   ],
@@ -477,11 +512,52 @@ class _WeekStrip extends StatelessWidget {
               ),
             ),
           ),
-          if (d != days.last) const SizedBox(width: 4),
+          if (d != days.last) const SizedBox(width: _gap),
         ],
       ],
     );
   }
+}
+
+/// A day's mark in the week strip: a tick for done, a dot for planned, a
+/// dash for skipped, nothing for rest.
+class _DayMark extends CustomPainter {
+  _DayMark({required this.state, required this.color});
+
+  final String state;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final Paint pen = Paint()
+      ..color = color
+      ..strokeWidth = w * 0.16
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..style = PaintingStyle.stroke;
+    switch (state) {
+      case 'done':
+        canvas.drawPath(
+          Path()
+            ..moveTo(w * 0.14, w * 0.54)
+            ..lineTo(w * 0.4, w * 0.8)
+            ..lineTo(w * 0.88, w * 0.24),
+          pen,
+        );
+      case 'planned':
+        canvas.drawCircle(
+          Offset(w / 2, w / 2),
+          w * 0.24,
+          pen..style = PaintingStyle.fill,
+        );
+      case 'skipped':
+        canvas.drawLine(Offset(w * 0.25, w / 2), Offset(w * 0.75, w / 2), pen);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DayMark old) => old.state != state || old.color != color;
 }
 
 // ---------------------------------------------------------------------------
@@ -504,14 +580,21 @@ class _CoursesState extends State<_Courses> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        SectionLabel(
-          'Your timetable',
-          trailing: widget.sgpa == null ? null : 'SGPA ${widget.sgpa}',
+        PaperLabel(
+          'Every week',
+          gutter: 0,
+          trailing: widget.sgpa == null
+              ? null
+              : Text(
+                  'SGPA ${widget.sgpa}',
+                  style: PaperType.small.copyWith(color: p.inkSoft),
+                ),
         ),
+        const SizedBox(height: PaperSpace.s3),
         if (widget.courses.isEmpty && !_adding)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -520,7 +603,7 @@ class _CoursesState extends State<_Courses> {
               'practice - and your days are planned around it. For a class, '
               'one tap after it keeps your attendance, and Saekhi tells you '
               'how many you can still miss and what the finals need.',
-              style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
+              style: PaperType.small.copyWith(color: p.inkSoft, height: 1.45),
             ),
           ),
         // The fastest way in (ADR-0146): a photo, a file, a link or a chat.
@@ -574,16 +657,18 @@ class _CourseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CourseLine c = course;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(PaperSpace.tilePad),
+      // At risk is said by the words and a heavier edge in ink, never by a
+      // colour: colour means a temperature (I-35).
       decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: p.sheet,
+        borderRadius: BorderRadius.circular(PaperRadius.tile),
         border: Border.all(
-          color: c.atRisk ? p.cooling : p.rule,
-          width: c.atRisk ? 1.4 : M.hair,
+          color: c.atRisk ? p.ink : p.hairline,
+          width: c.atRisk ? 1.5 : 1,
         ),
       ),
       child: Column(
@@ -594,7 +679,10 @@ class _CourseCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   c.name,
-                  style: weighted(Typo.row, 600).copyWith(color: p.ink),
+                  style: PaperType.body.copyWith(
+                    color: p.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -602,10 +690,12 @@ class _CourseCard extends StatelessWidget {
               if (c.percent != null)
                 Text(
                   '${c.percent}%',
-                  style: weighted(
-                    Typo.numeral,
-                    700,
-                  ).copyWith(color: c.atRisk ? p.cooling : p.ink),
+                  style: PaperType.focus.copyWith(
+                    color: p.ink,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -613,13 +703,13 @@ class _CourseCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               c.slots.map((ClassSlot s) => s.said).join('  ·  '),
-              style: Typo.sub.copyWith(color: p.inkSoft, height: 1.4),
+              style: PaperType.small.copyWith(color: p.inkSoft, height: 1.4),
             ),
           ],
           const SizedBox(height: 6),
           Text(
             c.attendance,
-            style: Typo.sub.copyWith(
+            style: PaperType.small.copyWith(
               color: c.atRisk ? p.ink : p.inkSoft,
               height: 1.4,
             ),
@@ -628,7 +718,7 @@ class _CourseCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               c.marks!,
-              style: Typo.sub.copyWith(color: p.inkSoft, height: 1.4),
+              style: PaperType.small.copyWith(color: p.inkSoft, height: 1.4),
             ),
           ],
           const SizedBox(height: 12),
@@ -752,7 +842,7 @@ class _CourseFormState extends State<_CourseForm> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final CourseLine? editing = widget.course;
     return Padding(
       padding: const EdgeInsets.only(top: 10),
@@ -772,7 +862,7 @@ class _CourseFormState extends State<_CourseForm> {
             ),
           ]),
           const SizedBox(height: 12),
-          Writing(
+          PaperField(
             controller: _name,
             hint: _class
                 ? 'Course name, e.g. Physics'
@@ -780,8 +870,7 @@ class _CourseFormState extends State<_CourseForm> {
           ),
           if (_class) ...<Widget>[
             const SizedBox(height: 12),
-            Text('Credits', style: Typo.sub.copyWith(color: p.inkSoft)),
-            const SizedBox(height: 8),
+            _ask(p, 'Credits'),
             _wrap(<Widget>[
               for (final int n in <int>[1, 2, 3, 4, 5, 6])
                 Choice(
@@ -791,11 +880,7 @@ class _CourseFormState extends State<_CourseForm> {
                 ),
             ]),
             const SizedBox(height: 12),
-            Text(
-              'Attendance needed',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
-            const SizedBox(height: 8),
+            _ask(p, 'Attendance needed'),
             _wrap(<Widget>[
               for (final int n in <int>[0, 65, 75, 80, 85])
                 Choice(
@@ -805,11 +890,7 @@ class _CourseFormState extends State<_CourseForm> {
                 ),
             ]),
             const SizedBox(height: 12),
-            Text(
-              'Final percent you aim for',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
-            const SizedBox(height: 8),
+            _ask(p, 'Final percent you aim for'),
             _wrap(<Widget>[
               Choice(
                 label: 'None',
@@ -825,11 +906,7 @@ class _CourseFormState extends State<_CourseForm> {
             ]),
           ],
           const SizedBox(height: 12),
-          Text(
-            _class ? 'When are its classes?' : 'When is it, each week?',
-            style: Typo.sub.copyWith(color: p.inkSoft),
-          ),
-          const SizedBox(height: 8),
+          _ask(p, _class ? 'When are its classes?' : 'When is it, each week?'),
           if (_slots.isNotEmpty) ...<Widget>[
             _wrap(<Widget>[
               for (final ClassSlot s in _slots)
@@ -845,7 +922,7 @@ class _CourseFormState extends State<_CourseForm> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Writing(
+                child: PaperField(
                   controller: _when,
                   hint: 'Mon Wed 9:00-10:00',
                   capitalization: TextCapitalization.none,
@@ -858,11 +935,7 @@ class _CourseFormState extends State<_CourseForm> {
           ),
           if (editing != null && _class) ...<Widget>[
             const SizedBox(height: 12),
-            Text(
-              'Grade point, once you have it',
-              style: Typo.sub.copyWith(color: p.inkSoft),
-            ),
-            const SizedBox(height: 8),
+            _ask(p, 'Grade point, once you have it'),
             _wrap(<Widget>[
               Choice(
                 label: 'Not yet',
@@ -965,18 +1038,18 @@ class _MarkFormState extends State<_MarkForm> {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Writing(controller: _label, hint: 'What it was, e.g. Mid-sem'),
+          PaperField(controller: _label, hint: 'What it was, e.g. Mid-sem'),
           const SizedBox(height: 8),
           Row(
             children: <Widget>[
               Expanded(
-                child: Writing(
+                child: PaperField(
                   controller: _got,
                   hint: 'Got, e.g. 21',
                   capitalization: TextCapitalization.none,
@@ -984,7 +1057,7 @@ class _MarkFormState extends State<_MarkForm> {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Writing(
+                child: PaperField(
                   controller: _outOf,
                   hint: 'Out of, e.g. 30',
                   capitalization: TextCapitalization.none,
@@ -993,11 +1066,7 @@ class _MarkFormState extends State<_MarkForm> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            'Its weight in the final percent',
-            style: Typo.sub.copyWith(color: p.inkSoft),
-          ),
-          const SizedBox(height: 8),
+          _ask(p, 'Its weight in the final percent'),
           _wrap(<Widget>[
             for (final int n in <int>[5, 10, 20, 25, 30, 40, 50])
               Choice(
@@ -1057,14 +1126,15 @@ class _LightDay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SectionLabel('A light day each week'),
+        const PaperLabel('A light day each week', gutter: 0),
+        const SizedBox(height: PaperSpace.s3),
         Text(
           'Half the usual and nothing new, so the week has room to breathe.',
-          style: Typo.sub.copyWith(color: p.inkSoft, height: 1.45),
+          style: PaperType.small.copyWith(color: p.inkSoft, height: 1.45),
         ),
         const SizedBox(height: 10),
         _wrap(<Widget>[
@@ -1087,53 +1157,6 @@ class _LightDay extends StatelessWidget {
               }, said: '$word is your light day.'),
             ),
         ]),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// What's in the way?
-
-class _InTheWay extends StatelessWidget {
-  const _InTheWay({required this.ask});
-
-  final AskLine ask;
-
-  static const List<(String, String)> answers = <(String, String)>[
-    ('too_big', 'It feels too big'),
-    ('too_tired', "I'm too tired"),
-    ('no_start', "I don't know where to start"),
-    ('other', 'Something else'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const Heading("What's in the way?"),
-        Text(
-          '“${ask.title}” has moved ${ask.laters} times. No judgement: '
-          'the fix depends on why.',
-          style: Typo.body.copyWith(color: p.ink, height: 1.5),
-        ),
-        const SizedBox(height: 16),
-        for (final (String wire, String word) in answers) ...<Widget>[
-          Act(
-            label: word,
-            onTap: () {
-              lifeTap(context, 'obstacle', <String, Object?>{
-                'task': ask.task,
-                'obstacle': wire,
-              }, said: 'Got it. The plan changes to fit.');
-              ShellScope.of(context).dismissTop();
-            },
-          ),
-          const SizedBox(height: 8),
-        ],
       ],
     );
   }

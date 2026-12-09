@@ -23,17 +23,24 @@
 /// turned with a finger. Both read the same layout arrays and both draw the
 /// same temperatures; neither invents a fact.
 ///
-/// The switch between them is a single button naming the lens you are *not*
-/// looking through, rather than a segmented control naming both. One word, no
-/// mystery meat, and it takes the width of the shorter of two labels.
+/// Since ADR-0207 the two lenses are a choice of two pills at the far end of
+/// the room's head, the one in front filled in ink. The owner, 9 Dec 2026:
+/// *"Two control but make atlas more viable ... its not clearly visible and
+/// cool"* - the readout they replace was faint words on the map.
+///
+/// **The arrow is the way back to the list** (ADR-0208). The owner, the same
+/// day: *"Once map is opened a small back arrow next to atlas can to the work
+/// of getting back to list"*. So the map's head holds no List and Map
+/// choice: its arrow, and system back with it, go to the list the Atlas
+/// opens on, and the list's arrow leaves the room.
 ///
 /// ## Where the glass goes
 ///
-/// The blur budget in this app is two layers and it is already spent on the
-/// navbar and on sheets. What this screen adds is not a third: it gives the
-/// navbar something worth half-seeing for the first time, because the thing
-/// underneath it now *moves*. The toolbar over the map is opaque `surface` —
-/// it is content, and content is opaque.
+/// The head is the room's own ([RoomHead]) and it is sharp glass over the
+/// map, always, because the map is always under it (ADR-0206: glass on what
+/// floats). The door at the foot floats too, so it is a glass capsule. The
+/// panel about a concept is read, so it is paper - solid, no blur and no
+/// shadow, under Frosted as well.
 ///
 /// ## Selecting, and what it is for
 ///
@@ -46,7 +53,6 @@ library;
 
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/widgets.dart';
@@ -55,19 +61,22 @@ import '../core/answers.dart';
 import '../core/territory.dart';
 import '../core/view.dart';
 import '../design/cartography.dart';
-import '../design/glyph.dart';
-import '../design/kit.dart';
+import '../design/kit.dart' show Pip, drawScale, heatToken;
 import '../design/lenses.dart';
-import '../design/metrics.dart';
+import '../design/metrics.dart' show starHit;
 import '../design/motion.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
+import '../design/paper/glass.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/pict.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
+import '../design/tokens.dart' show Temperature;
 import '../design/zone.dart';
 import '../sheets/concept.dart';
+import '../shell/room.dart';
 import '../shell/shell.dart';
 import '../shell/target.dart';
-import 'curious.dart' show CuriousDest;
+import 'curious.dart' show CuriousDest, curiousTitle;
 
 /// Which drawing of the world is on screen.
 enum Lens {
@@ -80,22 +89,26 @@ enum Lens {
 
   const Lens(this.label);
 
-  /// The word on the switch.
+  /// The word on its pill.
   final String label;
 
   /// The other one.
   Lens get other => this == Lens.terrain ? Lens.stars : Lens.terrain;
 }
 
-/// The third destination.
+/// The room's name, on the head of the map and of the list.
+const String atlasTitle = 'Atlas';
+
+/// The map, as a room opened from Path.
 class Atlas extends StatefulWidget {
   const Atlas({super.key, required this.view, this.onList});
 
   /// Everything the core currently says.
   final CoreView view;
 
-  /// Back to the list the Atlas opens on (ADR-0140). Null where the map stands
-  /// alone, and then no link is drawn.
+  /// Back to the list the Atlas opens on (ADR-0140): what the head's arrow
+  /// does (ADR-0208). Null where the map stands alone, and then the arrow
+  /// leaves the room.
   final VoidCallback? onList;
 
   @override
@@ -227,8 +240,8 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
 
   /// Frames the whole world in the space actually available.
   ///
-  /// **The canvas is the whole window and the clear space is not.** The title
-  /// strip and the toolbar cover the top and the bottom, so fitting the world
+  /// **The canvas is the whole window and the clear space is not.** The head
+  /// and the foot cover the top and the bottom, so fitting the world
   /// to the window put a third of it under the chrome and left a band of empty
   /// ground above. This fits to what is actually clear and then shifts the
   /// camera so the middle of the world sits in the middle of that band.
@@ -338,8 +351,9 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
   /// How much of the top and the bottom the chrome covers.
   ///
   /// Measured from the same numbers that lay it out rather than guessed, so it
-  /// travels when the reader's text size does — at 200% the title strip is half
-  /// again as tall and a fixed inset would frame the world under it.
+  /// travels when the reader's text size does — at 200% the head's controls
+  /// take a row of their own and a fixed inset would frame the world under
+  /// it.
   double _chromeTop = 0;
   double _chromeBottom = 0;
 
@@ -348,6 +362,9 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
   /// stopped being informative.
   static const double _minZoom = 0.16;
   static const double _maxZoom = 3.4;
+
+  /// The size of the map's lettering, before the reader's text scale.
+  static const double _lettering = 13;
 
   // -------------------------------------------------------------------------
   // Gestures
@@ -815,240 +832,262 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
   // Build
   // -------------------------------------------------------------------------
 
+  /// Puts the other lens in front, keeping whatever is selected in focus.
+  void _setLens(Lens lens) {
+    if (lens == _lens) return;
+    setState(() {
+      _lens = lens;
+      _spin = 0;
+      _drift = Offset.zero;
+      if (_lens == Lens.terrain) {
+        _frame(_canvas);
+        final int? held = _selected;
+        if (held != null) _flyTo(held);
+      } else {
+        _enterStars();
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Territory t = _territory;
     _still = reduced(context);
 
-    final Size size = MediaQuery.sizeOf(context);
+    final double width = MediaQuery.sizeOf(context).width;
     final double top = MediaQuery.paddingOf(context).top;
-    final double k = drawScale(context);
-    final bool stacks = headerStacks(context, size.width);
-    // The strip is a title and a chip - on two lines when they do not fit on
-    // one - and the toolbar is two rows and a rule.
+    final double bottom = MediaQuery.paddingOf(context).bottom;
+    final double gutter = PaperSpace.gutterFor(width);
+    final VoidCallback? onList = widget.onList;
+    final List<String> lenses = <String>[
+      for (final Lens lens in Lens.values) lens.label,
+    ];
+    final double trailing = PaperChoice.rowWidth(context, lenses);
+    // Beside the title the pills stand on one row; where they step under it
+    // at 200% they have the column's width, and may wrap.
+    final double beside = PaperChoice.heightFor(
+      context,
+      lenses,
+      double.infinity,
+    );
+    final double under = PaperChoice.heightFor(
+      context,
+      lenses,
+      width - 2 * gutter,
+    );
+    final double lensRow =
+        RoomHead.fitsBeside(context, title: atlasTitle, trailingWidth: trailing)
+        ? beside
+        : under;
+    // **The head is measured, not guessed** (ADR-0207): the room's own rule
+    // for when the lenses step under the title, at this reader's size, so
+    // the world is framed below the head on the first frame.
     _chromeTop =
         top +
-        12 +
-        26 +
-        Typo.hero(context).fontSize! * 1.3 * k +
-        (stacks ? M.touch * k : 0);
-    // **The navbar is already in `paddingOf(context).bottom`** - the shell
-    // adds it for every destination it draws a bar over. This used to add
-    // `M.navRoom` again, which framed the map and reserved the foot's
-    // lettering band a whole navbar too high.
-    _chromeBottom = MediaQuery.paddingOf(context).bottom + M.rowMin * 2 * k;
+        RoomHead.heightFor(
+          context,
+          title: atlasTitle,
+          trailingWidth: trailing,
+          trailingHeight: lensRow,
+        );
+    // The door at the foot and its margin. **The navbar is already in
+    // `paddingOf(context).bottom`** where a shell draws one.
+    _chromeBottom =
+        bottom + PaperSpace.s3 + _Foot.heightFor(context) + PaperSpace.s3;
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // The canvas is full-bleed and sits under everything, including the
-        // navbar — which is the whole reason the navbar's blur finally has a
-        // job on this screen.
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              final Size size = constraints.biggest;
-              if (size != _canvas) {
-                _canvas = size;
-                // After the frame, never during it: setting the camera inside a
-                // build would mark the painter dirty while the tree is being
-                // laid out.
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) _frame(size);
-                });
-              }
-              if (t.isEmpty) return const SizedBox.expand();
-              // **The canvas says what it is** (ADR-0140): a picture TalkBack
-              // cannot walk, so it names itself and points at the list, which
-              // reads every concept in order.
-              return Semantics(
-                label:
-                    'Map of ${t.places.length} concepts. Choose List to hear '
-                    'them one by one.',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onScaleStart: _onScaleStart,
-                  onScaleUpdate: _onScaleUpdate,
-                  onScaleEnd: _onScaleEnd,
-                  onTapUp: _onTapUp,
-                  child: RepaintBoundary(child: _canvasFor(context)),
-                ),
-              );
-            },
-          ),
-        ),
-
-        // The title strip. A vignette in the ground's own colour, so a bright
-        // place passing under the word does not turn it to mush — and it holds
-        // a button, so it may not ignore pointers wholesale.
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: Container(
-            padding: EdgeInsets.only(
-              left: M.margin,
-              right: M.margin,
-              top: top + 12,
-              bottom: 26,
-            ),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[p.ground, p.ground.withValues(alpha: 0)],
-              ),
-            ),
-            child: _TitleStrip(
-              stacks: stacks,
-              title: Text(
-                'Atlas',
-                style: Typo.hero(context).copyWith(color: p.ink),
-              ),
-              lenses: _Lenses(
-                onList: widget.onList,
-                current: _lens,
-                onTap: () => setState(() {
-                  _lens = _lens.other;
-                  _spin = 0;
-                  _drift = Offset.zero;
-                  if (_lens == Lens.terrain) {
-                    final int? held = _selected;
-                    if (held != null) {
-                      _frame(_canvas);
-                      _flyTo(held);
-                    } else {
-                      _frame(_canvas);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final double height = box.maxHeight;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            // The canvas is full-bleed and runs under the head and the foot,
+            // which is the whole reason they are glass - and it is **clipped
+            // to its box** (ADR-0207): a painter given an infinite size draws
+            // past it, and drew over the clock and through the head.
+            Positioned.fill(
+              child: ClipRect(
+                child: LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints constraints) {
+                    final Size size = constraints.biggest;
+                    if (size != _canvas) {
+                      _canvas = size;
+                      // After the frame, never during it: setting the camera
+                      // inside a build would mark the painter dirty while the
+                      // tree is being laid out.
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) _frame(size);
+                      });
                     }
-                  } else {
-                    _enterStars();
-                  }
-                }),
+                    if (t.isEmpty) return const SizedBox.expand();
+                    // **The canvas says what it is** (ADR-0140): a picture
+                    // TalkBack cannot walk, so it names itself and points at
+                    // the list, which reads every concept in order.
+                    return Semantics(
+                      label:
+                          'Map of ${t.places.length} concepts. Choose List to '
+                          'hear them one by one.',
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onScaleStart: _onScaleStart,
+                        onScaleUpdate: _onScaleUpdate,
+                        onScaleEnd: _onScaleEnd,
+                        onTapUp: _onTapUp,
+                        child: RepaintBoundary(child: _canvasFor(context)),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        ),
 
-        // The panel, under whatever is in focus.
-        //
-        // **Anchored, not docked.** The star being read is always brought to
-        // the same spot, so the panel can hang from a leader line beneath it
-        // rather than sitting in a tray at the bottom of the screen with no
-        // relationship to the thing it is about. That line is the difference
-        // between a caption and a callout, and it is what makes a chain of
-        // steps feel like moving through one place.
-        Positioned(
-          left: 0,
-          right: 0,
-          top: math.max(_chromeTop, size.height / 2 + _drop + 26),
-          // **Just above the bar, the way Today's foot sits** (12pt). This
-          // added `M.navRoom` to a padding the shell had already grown by the
-          // navbar, so the panel floated about seventy points over it with the
-          // map showing through the gap - the owner's "pop-up and gap",
-          // 26 Sep 2026.
-          bottom: MediaQuery.paddingOf(context).bottom + 12,
-          child: Measured(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: M.margin),
-              child: LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints room) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      // **The leader takes what is left, and the panel is not
-                      // flexible.** With both of them flexible they split the
-                      // column evenly, the panel gets half the room it needs, and
-                      // its header — the name, the temperature, the way back —
-                      // is scrolled out of the viewport and stops being tappable.
-                      // Nothing about that is visible in a screenshot; the panel
-                      // simply does not respond, which is the whole class of bug
-                      // the widget tests exist for.
-                      if (_selected != null)
-                        Expanded(
-                          child: Center(
-                            // **Ink, and `height: double.infinity`.** A
-                            // hairline in the divider tone is invisible against
-                            // the ground on this screen; and a `SizedBox` given
-                            // only a width, inside a `Center`, is laid out
-                            // against loose constraints — a `ColoredBox` with
-                            // no child has no intrinsic height, so the line came
-                            // out one point wide and zero tall and drew nothing
-                            // at all. The panel then floated with nothing
-                            // joining it to the star it is about, which is the
-                            // one thing the line is for.
-                            child: SizedBox(
-                              width: M.hair * 2,
-                              height: double.infinity,
-                              child: ColoredBox(
-                                color: p.ink.withValues(alpha: 0.26),
+            // The panel, under whatever is in focus.
+            //
+            // **Anchored, not docked.** The star being read is always brought
+            // to the same spot, so the panel can hang from a leader line
+            // beneath it rather than sitting in a tray at the bottom of the
+            // screen with no relationship to the thing it is about. That line
+            // is the difference between a caption and a callout, and it is
+            // what makes a chain of steps feel like moving through one place.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: math.max(_chromeTop, height / 2 + _drop + 26),
+              // **Just above the bar, the way Today's foot sits** (12pt).
+              bottom: bottom + PaperSpace.s3,
+              child: Measured(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: gutter),
+                  child: LayoutBuilder(
+                    builder: (BuildContext context, BoxConstraints room) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: <Widget>[
+                          // **The leader takes what is left, and the panel is
+                          // not flexible.** With both of them flexible they
+                          // split the column evenly, the panel gets half the
+                          // room it needs, and its header - the name, the
+                          // temperature, the way back - is scrolled out of the
+                          // viewport and stops being tappable.
+                          if (_selected != null)
+                            Expanded(
+                              child: Center(
+                                // **`height: double.infinity`**: a `SizedBox`
+                                // given only a width, inside a `Center`, is
+                                // laid out against loose constraints and drew
+                                // nothing at all.
+                                child: SizedBox(
+                                  width: 1.5,
+                                  height: double.infinity,
+                                  child: ColoredBox(
+                                    color: p.ink.withValues(alpha: 0.26),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            const Expanded(child: SizedBox.shrink()),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: math.max(120, room.maxHeight * 0.88),
+                            ),
+                            child: SingleChildScrollView(
+                              // **Not reversed.** A callout taller than the
+                              // room it has must show its *head* - the
+                              // temperature, the name - and let the steps be
+                              // scrolled to.
+                              physics: const BouncingScrollPhysics(),
+                              child: AnimatedSwitcher(
+                                // A cross-fade, not a slide: one slot saying
+                                // two things, and neither is inside the other.
+                                duration: travel(context, D.destination),
+                                switchInCurve: ease,
+                                switchOutCurve: ease,
+                                child: _selected == null
+                                    ? Align(
+                                        key: const ValueKey<String>('foot'),
+                                        alignment: Alignment.centerLeft,
+                                        child: _Foot(
+                                          onTap: () => ShellScope.of(
+                                            context,
+                                          ).pushSheet(CuriousDest.builder),
+                                        ),
+                                      )
+                                    : _Callout(
+                                        key: ValueKey<int>(_selected!),
+                                        onClose: () => _select(null),
+                                        view: widget.view,
+                                        territory: t,
+                                        place: _selected!,
+                                        heat: _heatOf(t.places[_selected!].id),
+                                        recall: _recallOf(
+                                          t.places[_selected!].id,
+                                        ),
+                                        under: _under,
+                                        over: _over,
+                                        opens: _countOf(Tie.over),
+                                        canGoBack: _trail.isNotEmpty,
+                                        heatOfPlace: (int i) =>
+                                            _heatOf(t.places[i].id),
+                                        onStep: (int i) =>
+                                            _select(i, remember: true),
+                                        onBack: _back,
+                                        onOpen: () => showConcept(
+                                          context,
+                                          t.places[_selected!].id,
+                                        ),
+                                      ),
                               ),
                             ),
                           ),
-                        )
-                      else
-                        const Expanded(child: SizedBox.shrink()),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: math.max(120, room.maxHeight * 0.88),
-                        ),
-                        child: SingleChildScrollView(
-                          // **Not reversed.** A callout taller than the
-                          // room it has must show its *head* — the
-                          // temperature, the name, where the reader stands
-                          // with it — and let the steps be scrolled to.
-                          // `reverse: true` anchors a scroll view at its
-                          // end, so the first version opened every tall
-                          // panel on its footer with the name scrolled off
-                          // the top, and the reader was looking at a list
-                          // of rows belonging to a concept they could not
-                          // see the name of.
-                          physics: const BouncingScrollPhysics(),
-                          child: AnimatedSwitcher(
-                            // A cross-fade, not a slide: one slot saying two
-                            // things, and neither is inside the other.
-                            duration: travel(context, D.destination),
-                            switchInCurve: ease,
-                            switchOutCurve: ease,
-                            child: _selected == null
-                                ? _Ways(
-                                    key: const ValueKey<String>('ways'),
-                                    view: widget.view,
-                                  )
-                                : _Callout(
-                                    key: ValueKey<int>(_selected!),
-                                    onClose: () => _select(null),
-                                    view: widget.view,
-                                    territory: t,
-                                    place: _selected!,
-                                    heat: _heatOf(t.places[_selected!].id),
-                                    recall: _recallOf(t.places[_selected!].id),
-                                    under: _under,
-                                    over: _over,
-                                    opens: _countOf(Tie.over),
-                                    canGoBack: _trail.isNotEmpty,
-                                    heatOfPlace: (int i) =>
-                                        _heatOf(t.places[i].id),
-                                    onStep: (int i) =>
-                                        _select(i, remember: true),
-                                    onBack: _back,
-                                    onOpen: () => showConcept(
-                                      context,
-                                      t.places[_selected!].id,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                        ],
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
-      ],
+
+            // **One head, the room's, on sharp glass** (ADR-0207): the back
+            // arrow - to the list (ADR-0208) - the name, and the two lenses.
+            // Glass always, because the map is always under it. Over the
+            // status bar's inset, solid ground (I-86) - nothing there inside
+            // a room, which has taken the inset already.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ColoredBox(
+                    color: p.ground,
+                    child: SizedBox(height: top),
+                  ),
+                  RoomHead(
+                    title: atlasTitle,
+                    onBack: onList ?? RoomScope.backOf(context),
+                    backLabel: onList == null ? 'Back' : 'Back to the list',
+                    under: true,
+                    trailing: PaperChoice<Lens>(
+                      options: <(Lens, String)>[
+                        for (final Lens lens in Lens.values) (lens, lens.label),
+                      ],
+                      chosen: _lens,
+                      heard: 'Lens',
+                      onChoose: _setLens,
+                    ),
+                    trailingWidth: trailing,
+                    trailingHeight: lensRow,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -1080,21 +1119,27 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
   /// The painter for the lens in front, rebuilt each frame the widget rebuilds
   /// — which is on a selection or a theme change, never on a pan.
   Widget _canvasFor(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Territory t = _territory;
     final double scale = MediaQuery.textScalerOf(context).scale(1);
-    final TextStyle style = Typo.caption.copyWith(color: p.inkSoft);
+    // **The paper's face, set small** (ADR-0207), as a printed map sets its
+    // towns, in place of the instrument caption it was.
+    final TextStyle style = PaperType.small.copyWith(
+      fontSize: _lettering,
+      color: p.inkSoft,
+    );
 
     if (_labels == null || !_labels!.matches(style, scale)) {
       _labels?.dispose();
       _labels = LabelCache(
         style: style,
-        // A region's name on a printed map is quieter and set wider than a
+        // A region's name on a printed map is quieter and heavier than a
         // town's, which is how the eye reads them as two levels rather than as
         // one crowded list.
-        districtStyle: Typo.caption.copyWith(
+        districtStyle: PaperType.label.copyWith(
+          fontSize: _lettering,
           color: p.inkFaint,
-          letterSpacing: 1.4,
+          letterSpacing: 0.4,
         ),
         scale: scale,
         titles: <String>[
@@ -1123,13 +1168,13 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
       if (at != null && e.value.total > 0) mine[at] = 1;
     }
 
-    final LensData data = LensData(
+    final LensData data = LensData.of(
+      context,
       territory: t,
       heat: heat,
       recall: recall,
       tie: _tie.length == t.places.length ? _tie : Uint8List(t.places.length),
       selected: _selected,
-      palette: p,
       labels: _labels!,
       mine: mine,
     );
@@ -1157,377 +1202,71 @@ class _AtlasState extends State<Atlas> with SingleTickerProviderStateMixin {
   }
 }
 
-/// The one glass group on this screen.
+/// The door at the foot, while nothing is in focus: *How things work*, what
+/// no syllabus claims (ADR-0207).
 ///
-/// **Glass earns its place here and nowhere else on the map.** The rule in this
-/// project is that glass belongs to the layer that floats above content and
-/// never to content itself, and that at most two such layers are visible at
-/// once — which on this screen are the navbar and this. Both float over a map
-/// that *moves*: a pan slides terrain under them, and the blur is what says the
-/// world continues underneath rather than stopping at the panel's edge. That is
-/// information, and it is the whole test the skill sets.
+/// **Named as the room it opens is named.** It said *Curious* over *What no
+/// syllabus claims* while the room it opened had been called *How things
+/// work* since M6 - two names for one place.
 ///
-/// Three details do the work, and each is the sort that is invisible until it
-/// is missing:
-///
-/// - **One `BackdropFilter` for the group, never one per row.** On Impeller
-///   every backdrop filter is its own render pass; a list of blurred rows drops
-///   frames on a mid-range Android.
-/// - **The rows inside are transparent.** A row painting `surface` would fill
-///   the glass with an opaque rectangle and quietly turn the blur into a grey
-///   box with a GPU bill.
-/// - **The rim.** A hairline of light along the top edge is the glass catching
-///   the light, and removing it is what makes glass read as a flat grey
-///   rectangle. Nobody can name it; everybody sees it.
-///
-/// Under Increase Contrast it goes solid. Flutter exposes no Reduce
-/// Transparency flag on any platform, so that is the closest honest signal —
-/// both ask for the blur to stop carrying meaning.
-class _Glass extends StatelessWidget {
-  const _Glass({required this.children});
+/// **A glass capsule, because it floats** (ADR-0206): it is not about a
+/// place, so it is not a callout, and it sits over a map that moves. Small,
+/// at the left, so the map stays the thing on the screen.
+class _Foot extends StatelessWidget {
+  const _Foot({required this.onTap});
 
-  final List<Widget> children;
+  final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final bool solid = MediaQuery.highContrastOf(context);
-    return Squircle(
-      radius: R.panel,
-      child: BackdropFilter(
-        filter: solid
-            ? ui.ImageFilter.blur()
-            : ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: solid ? p.surface : p.glass,
-            borderRadius: BorderRadius.circular(R.panel),
-            border: Border(
-              top: BorderSide(
-                color: p.isDark ? p.glassEdge : const Color(0xF2FFFFFF),
-                width: M.hair * 2,
-              ),
-            ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: p.isDark
-                    ? const Color(0x8A000000)
-                    : const Color(0x1F171A22),
-                blurRadius: p.isDark ? 30 : 26,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          // Stretched, so every child is full width and starts at the same
-          // left edge. A `Column`'s default is `center`, which laid the header
-          // out full width and shrank the title and the standing line to their
-          // own width — three different alignments on one small panel, which
-          // reads as carelessness even to somebody who cannot name it.
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: children,
-          ),
-        ),
-      ),
-    );
-  }
-}
+  static TextStyle _style(Paper p) => PaperType.control.copyWith(
+    color: p.ink,
+    fontWeight: FontWeight.w600,
+    fontVariations: const <FontVariation>[FontVariation('wght', 600)],
+  );
 
-/// The two lenses, as a readout on the title strip (ADR-0058).
-///
-/// It was a white filled pill naming the *other* lens — the one filled object on
-/// a screen whose filled objects should be the lit places, and a label that
-/// said where you could go without saying where you were. Now both are named in
-/// the instrument voice, the one in front in ink and the other faint, and the
-/// whole readout is the target: one tap swaps them.
-/// Whether the title and the lens switch need a line each, at this reader's
-/// own text size on a window [width] wide.
-///
-/// **Measured, not guessed from the scale factor.** At 200% on a 360pt phone
-/// *Atlas* in the display face wrapped to three lines - *At / la / s* - and
-/// the switch drew across the second one; it sat in a `Row` with nothing to
-/// say that the two could not share one. That was in the goldens for ten days
-/// (22 Sep 2026) and was left as a design call, which is this: the title keeps
-/// its size and the switch steps down beneath it, the way a book's running
-/// head gives way before its title does. A threshold on the scale alone would
-/// be wrong on a tablet, where 200% fits on one line with room over.
-bool headerStacks(BuildContext context, double width) {
-  final TextScaler scaler = MediaQuery.textScalerOf(context);
-  double wide(String text, TextStyle style) {
-    final TextPainter painter = TextPainter(
-      text: TextSpan(text: text, style: style),
+  /// How tall it stands at the reader's size: 44, or its words and their
+  /// padding.
+  static double heightFor(BuildContext context) {
+    final TextPainter words = TextPainter(
+      text: TextSpan(text: curiousTitle, style: _style(Paper.of(context))),
       textDirection: TextDirection.ltr,
-      textScaler: scaler,
+      textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,
     )..layout();
-    final double w = painter.width;
-    painter.dispose();
-    return w;
+    final double height = math.max(44, words.height + 20);
+    words.dispose();
+    return height;
   }
-
-  final double title = wide('Atlas', Typo.hero(context));
-  final double lenses =
-      wide(Lens.values.map((Lens l) => l.label).join('  ·  '), Typo.section) +
-      8 + // the switch's own horizontal padding
-      // *List* beside it (ADR-0140), measured whether or not it is drawn: a
-      // title that stacks on the list's map and not on a bare one would jump.
-      wide('List', weighted(Typo.section, 600)) +
-      8 +
-      14;
-  const double gap = 16;
-  return title + gap + lenses > width - 2 * M.margin;
-}
-
-/// The title and the lens switch: one line when they fit, two when they do
-/// not ([headerStacks]).
-class _TitleStrip extends StatelessWidget {
-  const _TitleStrip({
-    required this.stacks,
-    required this.title,
-    required this.lenses,
-  });
-
-  final bool stacks;
-  final Widget title;
-  final Widget lenses;
 
   @override
   Widget build(BuildContext context) {
-    if (stacks) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        // In a `Row` so it is only as wide as its words: the switch centres its
-        // text in whatever width it is given, and handed the column's it drew
-        // TERRAIN · STARS in the middle of the screen, under nothing.
-        children: <Widget>[
-          title,
-          Row(children: <Widget>[lenses]),
-        ],
-      );
-    }
-    return Row(
-      children: <Widget>[
-        Expanded(child: title),
-        lenses,
-      ],
-    );
-  }
-}
-
-/// *List*, when there is a list to go back to, then the lens switch.
-class _Lenses extends StatelessWidget {
-  const _Lenses({required this.current, required this.onTap, this.onList});
-
-  final Lens current;
-  final VoidCallback onTap;
-  final VoidCallback? onList;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final VoidCallback? list = onList;
-    final Widget lenses = _LensSwitch(current: current, onTap: onTap);
-    if (list == null) return lenses;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Semantics(
-          button: true,
-          label: 'Show the list',
-          excludeSemantics: true,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: list,
-            child: Container(
-              constraints: BoxConstraints(
-                minHeight: M.touch * drawScale(context),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              alignment: Alignment.center,
-              child: Text(
-                'List',
-                style: weighted(Typo.section, 600).copyWith(color: p.accent),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 14),
-        lenses,
-      ],
-    );
-  }
-}
-
-class _LensSwitch extends StatelessWidget {
-  const _LensSwitch({required this.current, required this.onTap});
-
-  final Lens current;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
+    final Paper p = Paper.of(context);
     return Semantics(
       button: true,
-      label:
-          'Showing ${current.label.toLowerCase()}. '
-          'Switch to ${current.other.label.toLowerCase()}',
+      label: curiousTitle,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: PaperPress(
+        squish: true,
+        button: false,
         onTap: onTap,
-        child: Container(
-          constraints: BoxConstraints(minHeight: M.touch * k),
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          alignment: Alignment.center,
-          child: Text.rich(
-            TextSpan(
-              children: <InlineSpan>[
-                for (final Lens lens in Lens.values) ...<InlineSpan>[
-                  if (lens != Lens.values.first)
-                    TextSpan(
-                      text: '  ·  ',
-                      style: TextStyle(color: p.inkFaint),
-                    ),
-                  TextSpan(
-                    text: lens.label,
-                    style: TextStyle(
-                      color: lens == current ? p.ink : p.inkFaint,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            maxLines: 1,
-            style: Typo.section,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The resting state of the bottom strip: the door to what no syllabus
-/// claims.
-///
-/// **What the reader saved is not here any more** (ADR-0117): it lives on You,
-/// in the Desk, and a concept's sheet still lists what was kept about it. The
-/// map is the thing on screen; this is the one door out of it.
-///
-/// ## Why these are lettering and not a panel
-///
-/// They used to be `_Glass` — the same panel a callout uses. That was wrong in
-/// a way that is obvious the moment it is on a phone, and the reason is
-/// written a hundred lines above this one: the panel is **anchored, not
-/// docked**. It exists to hang from a leader line under the star it is about,
-/// and that relationship is the whole of its design.
-///
-/// With nothing selected there is no star and no leader line, so the panel
-/// became exactly what that comment says it must never be — *a tray at the
-/// bottom of the screen with no relationship to the thing it is about*. A
-/// full-width slab with a 26-point shadow, sitting directly above a navbar
-/// that is also a full-width slab with a shadow. Two stacked trays and a map
-/// behind them.
-///
-/// **On a map, chrome is lettering.** That is what the lens switch in the
-/// header already is — type on the map, no container, no shadow — and this
-/// door is the same kind of thing: not about a place, so not a callout.
-/// The map goes back to being the thing on the screen.
-class _Ways extends StatelessWidget {
-  const _Ways({super.key, required this.view});
-
-  final CoreView view;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        _MapWord(
-          word: 'Curious',
-          // Shorter than it was. Marginalia on a map is read at a glance and
-          // in passing; the full sentence lives on the sheet this opens, where
-          // somebody has decided to read.
-          note: 'What no syllabus claims',
-          onTap: () => ShellScope.of(context).pushSheet(CuriousDest.builder),
-        ),
-      ],
-    );
-  }
-}
-
-/// A word on the map that goes somewhere.
-///
-/// The same voice as the lens switch in the header, and deliberately so: on a
-/// map, chrome is lettering. No container, no shadow, no radius - those say
-/// *object on top of the map*, and these are part of its margin.
-///
-/// The target is still a full touch height, which is the one thing lettering
-/// has to borrow from a button: a word set at fourteen points has a tappable
-/// area of fourteen points, and nobody can hit that.
-class _MapWord extends StatefulWidget {
-  const _MapWord({required this.word, required this.onTap, this.note});
-
-  final String word;
-  final String? note;
-  final VoidCallback onTap;
-
-  @override
-  State<_MapWord> createState() => _MapWordState();
-}
-
-class _MapWordState extends State<_MapWord> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    final String? note = widget.note;
-
-    return Semantics(
-      button: true,
-      label: note == null ? widget.word : '${widget.word}. $note',
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: M.touch * k),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: AnimatedOpacity(
-              // Press feedback with nothing to fill: the word dims rather than
-              // a surface lighting up, because there is no surface.
-              opacity: _down ? 0.5 : 1,
-              // The motion table: 0 in, 120 out. A press lands at once and
-              // lets go over a frame or two, which is what makes a control
-              // feel answered rather than animated.
-              duration: travel(context, _down ? D.pressIn : D.pressOut),
-              curve: ease,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: PaperGlass(
+          radius: PaperRadius.action,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 10, 12, 10),
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
-                    widget.word,
-                    maxLines: 1,
-                    style: Typo.section.copyWith(color: p.ink),
-                  ),
-                  if (note != null)
-                    Text(
-                      note,
+                  Flexible(
+                    child: Text(
+                      curiousTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Typo.sub.copyWith(color: p.inkFaint),
+                      style: _style(p),
                     ),
+                  ),
+                  const SizedBox(width: PaperSpace.s1),
+                  PenView(PenMarks.chevron, size: 18, color: p.inkSoft),
                 ],
               ),
             ),
@@ -1559,6 +1298,13 @@ class _MapWordState extends State<_MapWord> {
 /// somewhere never visited and is drawn as an absence rather than as `0%`,
 /// because a concept never met has nothing to have forgotten. Every temperature
 /// carries its word beside its colour (I-35).
+///
+/// ## A paper card (ADR-0207)
+///
+/// It was glass with a drop shadow and a white rim. It is read, so it is
+/// paper: the sheet's colour, a hairline, the card's radius, no blur and no
+/// shadow - and solid under Frosted too, because a frosted tile is a tile
+/// and this is a page. One ink button opens everything about the concept.
 class _Callout extends StatelessWidget {
   const _Callout({
     super.key,
@@ -1620,10 +1366,9 @@ class _Callout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Temperature t = heatToken(heat);
-    final double k = drawScale(context);
-    final Color clear = const Color(0x00000000);
+    final double pip = 8 * drawScale(context);
 
     // **A downward swipe puts it away**, as a sheet is put away. Flung, not
     // dragged: the panel does not follow the finger, so only a deliberate
@@ -1632,75 +1377,88 @@ class _Callout extends StatelessWidget {
       onVerticalDragEnd: (DragEndDetails d) {
         if ((d.primaryVelocity ?? 0) > 320) onClose();
       },
-      child: _Glass(
-        children: <Widget>[
-          Padding(
-            padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, 10, 0),
-            child: Row(
-              children: <Widget>[
-                Pip(t, size: M.pip * k),
-                SizedBox(width: 8 * k),
-                Expanded(
-                  child: Text(
-                    t.word,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Typo.caption.copyWith(
-                      color: p.inkSoft,
-                      letterSpacing: 1.2,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.sheet,
+          borderRadius: BorderRadius.circular(PaperRadius.card),
+          border: Border.all(color: p.hairline),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            PaperSpace.s4,
+            PaperSpace.s1,
+            PaperSpace.s1,
+            PaperSpace.s4,
+          ),
+          // Stretched, so every child starts at the same left edge.
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Pip(t, size: pip),
+                  const SizedBox(width: PaperSpace.s2),
+                  Expanded(
+                    child: Text(
+                      t.word,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PaperType.label.copyWith(color: p.inkSoft),
                     ),
                   ),
+                  if (canGoBack) WordButton(label: 'Back', onTap: onBack),
+                  WordButton(label: 'Close', onTap: onClose),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.only(right: PaperSpace.s3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        view.nameOf(territory.places[place].id),
+                        style: PaperType.sheet.copyWith(color: p.ink),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _standing(),
+                      style: PaperType.small.copyWith(color: p.inkSoft),
+                    ),
+                    if (under.isNotEmpty)
+                      _Steps(
+                        heading: 'Stands on',
+                        places: under,
+                        view: view,
+                        territory: territory,
+                        heatOfPlace: heatOfPlace,
+                        onStep: onStep,
+                        onMore: onOpen,
+                      ),
+                    if (over.isNotEmpty)
+                      _Steps(
+                        heading: 'Opens up',
+                        places: over,
+                        view: view,
+                        territory: territory,
+                        heatOfPlace: heatOfPlace,
+                        onStep: onStep,
+                        onMore: onOpen,
+                      ),
+                    const SizedBox(height: PaperSpace.s4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkButton(label: 'Open', onTap: onOpen),
+                    ),
+                  ],
                 ),
-                if (canGoBack) _Step(label: 'Back', onTap: onBack),
-                _Step(label: 'Close', onTap: onClose),
-              ],
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(RowRule.padH, 2, RowRule.padH, 2),
-            child: Text(
-              view.nameOf(territory.places[place].id),
-              style: Typo.title(context).copyWith(color: p.ink),
-            ),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(RowRule.padH, 0, RowRule.padH, 12 * k),
-            child: Text(
-              _standing(),
-              style: Typo.caption.copyWith(color: p.inkFaint),
-            ),
-          ),
-          if (under.isNotEmpty || over.isNotEmpty) ...<Widget>[
-            RowRule(inset: 0),
-            if (under.isNotEmpty)
-              _List(
-                heading: 'Stands on',
-                places: under,
-                view: view,
-                territory: territory,
-                heatOfPlace: heatOfPlace,
-                onStep: onStep,
-                onMore: onOpen,
               ),
-            if (over.isNotEmpty)
-              _List(
-                heading: 'Opens up',
-                places: over,
-                view: view,
-                territory: territory,
-                heatOfPlace: heatOfPlace,
-                onStep: onStep,
-                onMore: onOpen,
-              ),
-          ],
-          RowRule(inset: 0),
-          AppRow(
-            title: 'Everything about this',
-            fill: clear,
-            fillDown: p.surfaceHover.withValues(alpha: 0.55),
-            onTap: onOpen,
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -1724,9 +1482,10 @@ class _Callout extends StatelessWidget {
   }
 }
 
-/// One of the two lists of neighbours, capped, with a way to the rest.
-class _List extends StatelessWidget {
-  const _List({
+/// One of the two lists of neighbours, capped, with a way to the rest: a
+/// name over paper rows, each a step.
+class _Steps extends StatelessWidget {
+  const _Steps({
     required this.heading,
     required this.places,
     required this.view,
@@ -1746,137 +1505,41 @@ class _List extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
+    final Paper p = Paper.of(context);
+    final double pip = 6 * drawScale(context);
     final int shown = math.min(places.length, _Callout._steps);
+    final bool more = places.length > shown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Padding(
-          padding: EdgeInsets.fromLTRB(RowRule.padH, 12 * k, RowRule.padH, 2),
-          child: Text(heading, style: Typo.section.copyWith(color: p.inkSoft)),
+          padding: const EdgeInsets.only(top: PaperSpace.s4),
+          child: Semantics(
+            header: true,
+            child: Text(
+              heading,
+              style: PaperType.label.copyWith(color: p.inkSoft),
+            ),
+          ),
         ),
         for (int i = 0; i < shown; i++)
-          _Neighbour(
-            label: view.nameOf(territory.places[places[i]].id),
-            heat: heatOfPlace(places[i]),
-            onTap: () => onStep(places[i]),
+          PaperRow(
+            title: view.nameOf(territory.places[places[i]].id),
+            // The temperature as a dot and its word (I-35).
+            sub: heatToken(heatOfPlace(places[i])).word,
+            mark: Pip(heatToken(heatOfPlace(places[i])), size: pip),
+            chevron: true,
+            rule: i < shown - 1 || more,
+            onTap: (_) => onStep(places[i]),
           ),
-        if (places.length > shown)
-          _Neighbour(
-            label: '${places.length - shown} more',
-            heat: null,
-            onTap: onMore,
+        if (more)
+          PaperRow(
+            title: '${places.length - shown} more',
+            chevron: true,
+            rule: false,
+            onTap: (_) => onMore(),
           ),
       ],
-    );
-  }
-}
-
-/// A neighbour, as a step.
-///
-/// The row is the target and it is at least [M.touch] tall at every text size.
-/// The temperature travels as a pip **and its word**, because colour is never
-/// the only thing carrying a meaning and four points of teal beside four points
-/// of amber is the same dot twice for eight percent of men.
-class _Neighbour extends StatefulWidget {
-  const _Neighbour({
-    required this.label,
-    required this.heat,
-    required this.onTap,
-  });
-
-  final String label;
-
-  /// Null on the row that leads to the rest, which is not about a concept.
-  final Heat? heat;
-
-  final VoidCallback onTap;
-
-  @override
-  State<_Neighbour> createState() => _NeighbourState();
-}
-
-class _NeighbourState extends State<_Neighbour> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    final Heat? heat = widget.heat;
-    final Temperature? t = heat == null ? null : heatToken(heat);
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => setState(() => _down = true),
-      onTapUp: (_) => setState(() => _down = false),
-      onTapCancel: () => setState(() => _down = false),
-      onTap: widget.onTap,
-      child: AnimatedContainer(
-        duration: _down ? D.pressIn : D.pressOut,
-        curve: ease,
-        color: _down
-            ? p.surfaceHover.withValues(alpha: 0.55)
-            : const Color(0x00000000),
-        constraints: BoxConstraints(minHeight: M.touch * k),
-        padding: EdgeInsets.symmetric(
-          horizontal: RowRule.padH,
-          vertical: 6 * k,
-        ),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Typo.row.copyWith(color: p.ink),
-              ),
-            ),
-            if (t != null) ...<Widget>[
-              SizedBox(width: 10 * k),
-              Pip(t, size: M.pip * k),
-              SizedBox(width: 6 * k),
-              Text(
-                t.word,
-                maxLines: 1,
-                style: Typo.caption.copyWith(color: p.inkFaint),
-              ),
-            ],
-            SizedBox(width: 8 * k),
-            Glyph(Glyphs.chevron, size: 13 * k, grid: 13, color: p.inkFaint),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A small text button on the callout's header.
-class _Step extends StatelessWidget {
-  const _Step({required this.label, required this.onTap});
-
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
-    final double k = drawScale(context);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        constraints: BoxConstraints(minHeight: M.touch * k),
-        alignment: Alignment.center,
-        padding: EdgeInsets.symmetric(horizontal: 10 * k),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: Typo.label.copyWith(color: p.inkSoft),
-        ),
-      ),
     );
   }
 }

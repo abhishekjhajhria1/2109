@@ -3,10 +3,11 @@
 //!
 //! Everything a phone reads arrives as one JSON object, `{nights, screen,
 //! apps, steps, busy, workouts}`, and goes into a query as an argument.
-//! Nothing in it is ever written to the log.
+//! Nothing in it is ever written to the log. `busy` is `[{from_ms, to_ms,
+//! title?}]`; a title counts only with meeting names allowed (ADR-0192).
 
 use super::{at, encode, encode_op, nights_from};
-use brain_core::day::AppUse;
+use brain_core::day::{AppUse, BusyTime, LONGEST_TITLE};
 use brain_core::life::Workout;
 use brain_core::op::{ExerciseKind, OpKind, Signal};
 use brain_core::session::{Phone, Session};
@@ -14,8 +15,8 @@ use brain_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
 /// Builds `SignalAllowed` for `apps`, `steps`, `calendar`, `sleep`,
-/// `workouts` (ADR-0174) or `sleep_sensed` (ADR-0181), refusing any other
-/// word.
+/// `workouts` (ADR-0174), `sleep_sensed` (ADR-0181), `messages` (ADR-0182)
+/// or `meeting_titles` (ADR-0192), refusing any other word.
 pub fn signal_allowed_op(
     op_id: &str,
     at_ms: f64,
@@ -27,8 +28,9 @@ pub fn signal_allowed_op(
 
 /// Which signals the reader allowed, and what Saekhi may do for them:
 /// `{apps, steps, calendar, sleep, workouts, sleep_sensed, messages,
-/// busy_replies, send_sms}`. `apps` is only true with the screen's total allowed too,
-/// because it is that total broken down.
+/// busy_replies, send_sms, meeting_titles}`. `apps` is only true with the screen's total allowed too,
+/// because it is that total broken down, and `meeting_titles` only with the
+/// calendar, because a title is read beside its times.
 pub fn signals(session: &Session) -> Result<String, String> {
     let shape = session.shape();
     encode(&SignalsDto {
@@ -45,6 +47,9 @@ pub fn signals(session: &Session) -> Result<String, String> {
         busy_replies: shape.may_read(Signal::Messages)
             && shape.may_act(brain_core::op::Act::BusyReplies),
         send_sms: shape.may_act(brain_core::op::Act::SendSms),
+        // A title is read beside its times: no calendar, no names (ADR-0192).
+        meeting_titles: shape.may_read(Signal::Calendar)
+            && shape.may_read(Signal::MeetingTitles),
     })
 }
 
@@ -78,7 +83,13 @@ pub fn phone_from(json: &str) -> Result<Phone, String> {
             .into_iter()
             .filter(|b| b.to_ms > b.from_ms && b.to_ms - b.from_ms <= LONGEST_BUSY_MS)
             .take(MOST_BUSY)
-            .map(|b| (Timestamp::from_millis(b.from_ms), Timestamp::from_millis(b.to_ms)))
+            .map(|b| BusyTime {
+                from: Timestamp::from_millis(b.from_ms),
+                to: Timestamp::from_millis(b.to_ms),
+                // Bounded here; cleaned, and kept or dropped, by the core
+                // (`Session::meetings`, ADR-0192).
+                title: b.title.map(|t| t.chars().take(4 * LONGEST_TITLE).collect()),
+            })
             .collect(),
         workouts: raw
             .workouts
@@ -136,12 +147,14 @@ pub fn day_with(
 ) -> Result<String, String> {
     let phone = phone_from(phone_json)?;
     let plan = session.day_with(at(now_ms), utc_offset_minutes, &phone);
-    super::tasks::encode_day(&plan)
+    super::tasks::encode_day(&plan, at(now_ms))
 }
 
 /// The week ahead (ADR-0159): today and the six days after it, each planned
 /// by the same planner as Today, with a strip of what each holds, what falls
-/// due, a line a day and a sentence for the week.
+/// due, a line a day and a sentence for the week. Each day also carries its
+/// work hours as `work: [{start, minutes}]` (ADR-0192), and its line starts
+/// *"Work 9 to 6"* on a day work starts.
 pub fn week_ahead(
     session: &Session,
     now_ms: f64,
@@ -171,6 +184,11 @@ pub fn week_ahead(
                         minutes: s.minutes,
                     })
                     .collect(),
+                work: d
+                    .work
+                    .into_iter()
+                    .map(|w| WorkDto { start: w.start, minutes: w.minutes })
+                    .collect(),
             })
             .collect(),
     })
@@ -191,6 +209,15 @@ struct DayAheadDto {
     due: Vec<String>,
     load: u32,
     stretches: Vec<StretchDto>,
+    /// Its work hours, cut to the day (ADR-0192): `[{start, minutes}]` in
+    /// local minutes. Never in `load`.
+    work: Vec<WorkDto>,
+}
+
+#[derive(Serialize)]
+struct WorkDto {
+    start: i64,
+    minutes: u32,
 }
 
 #[derive(Serialize)]
@@ -213,9 +240,10 @@ fn signal_from(word: &str) -> Result<Signal, String> {
         "workouts" => Ok(Signal::Workouts),
         "sleep_sensed" => Ok(Signal::SleepSensed),
         "messages" => Ok(Signal::Messages),
+        "meeting_titles" => Ok(Signal::MeetingTitles),
         other => Err(format!(
-            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts, sleep_sensed or \
-             messages)"
+            "not a signal: {other:?} (apps, steps, calendar, sleep, workouts, sleep_sensed, \
+             messages or meeting_titles)"
         )),
     }
 }
@@ -230,7 +258,8 @@ struct PhoneIn {
     apps: Option<Vec<AppIn>>,
     #[serde(default)]
     steps: Option<u32>,
-    /// Busy times from the calendar: start and end, nothing else (ADR-0146).
+    /// Busy times from the calendar: start and end (ADR-0146), and the
+    /// event's title when the phone read one (ADR-0192).
     #[serde(default)]
     busy: Option<Vec<BusyIn>>,
     /// Workouts from the health store: end, length, kind (ADR-0174).
@@ -250,6 +279,9 @@ struct WorkoutIn {
 struct BusyIn {
     from_ms: i64,
     to_ms: i64,
+    /// Missing on an older phone, or one that read no names.
+    #[serde(default)]
+    title: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -269,4 +301,140 @@ struct SignalsDto {
     messages: bool,
     busy_replies: bool,
     send_sms: bool,
+    meeting_titles: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use brain_core::ids::OpId;
+    use brain_core::op::PendingOp;
+    use serde_json::Value;
+
+    fn allow(session: &mut Session, id: &str, signal: Signal, allowed: bool) {
+        session
+            .record(PendingOp::new(
+                OpId::new(id),
+                Timestamp::from_millis(1_000),
+                OpKind::SignalAllowed { signal, allowed },
+            ))
+            .expect("records");
+    }
+
+    fn names(session: &Session) -> Value {
+        let v: Value = serde_json::from_str(&signals(session).unwrap()).unwrap();
+        v["meeting_titles"].clone()
+    }
+
+    #[test]
+    fn meeting_titles_mean_nothing_without_the_calendar() {
+        let mut session = Session::new();
+        assert_eq!(names(&session), false, "off until turned on");
+        allow(&mut session, "op-1", Signal::MeetingTitles, true);
+        assert_eq!(
+            names(&session),
+            false,
+            "a name is read beside its times, and there are none"
+        );
+        allow(&mut session, "op-2", Signal::Calendar, true);
+        assert_eq!(names(&session), true);
+        // Turning the calendar off takes the names with it, and they stay
+        // gone when the calendar comes back, until a second yes.
+        allow(&mut session, "op-3", Signal::Calendar, false);
+        assert_eq!(names(&session), false);
+        allow(&mut session, "op-4", Signal::Calendar, true);
+        assert_eq!(names(&session), false, "times only, until names are asked for again");
+        allow(&mut session, "op-5", Signal::MeetingTitles, true);
+        assert_eq!(names(&session), true);
+        allow(&mut session, "op-6", Signal::MeetingTitles, false);
+        assert_eq!(names(&session), false);
+        assert!(signal_allowed_op("op-7", 1.0, "meeting_titles", true).is_ok());
+    }
+
+    #[test]
+    fn the_day_and_the_week_carry_work_hours_with_the_cores_words() {
+        let mut session = Session::new();
+        let json = crate::life::life_op(
+            "op-w",
+            1_000.0,
+            "work_hours",
+            r#"{"slots":[{"day":"mon","start":540,"end":1080}]}"#,
+        )
+        .unwrap();
+        session.record(serde_json::from_str::<PendingOp>(&json).unwrap()).unwrap();
+        // Monday 2 November 2026, 10:00 in India.
+        let monday_ten = (20_759.0 * 86_400_000.0) + (10.0 * 60.0 - 330.0) * 60_000.0;
+        let day: Value =
+            serde_json::from_str(&day_with(&session, monday_ten, 330, "{}").unwrap()).unwrap();
+        let work = day["work_hours"].as_array().expect("a list");
+        assert_eq!(work.len(), 1);
+        assert_eq!(work[0]["said"], "At work until 6:00");
+        assert_eq!(
+            work[0]["until_ms"].as_f64().unwrap() - work[0]["from_ms"].as_f64().unwrap(),
+            9.0 * 3_600_000.0
+        );
+        assert_eq!(day["said_from"][0]["said"], "At work until 6:00.");
+        assert_eq!(day["free"], serde_json::json!([]), "never free at work");
+        let week: Value =
+            serde_json::from_str(&week_ahead(&session, monday_ten, 330, "{}").unwrap())
+                .unwrap();
+        assert_eq!(week["days"][0]["line"], "Work 9 to 6");
+        assert_eq!(
+            week["days"][0]["work"],
+            serde_json::json!([{"start": 540, "minutes": 540}])
+        );
+        assert_eq!(week["days"][1]["work"], serde_json::json!([]), "Tuesday has none");
+    }
+
+    #[test]
+    fn a_meeting_is_drawn_by_name_and_an_older_phone_without_names_still_plans() {
+        let mut session = Session::new();
+        allow(&mut session, "op-1", Signal::Calendar, true);
+        allow(&mut session, "op-2", Signal::MeetingTitles, true);
+        // Monday 2 November 2026 in India, at a local minute.
+        let local = |minute: f64| (20_759.0 * 86_400_000.0) + (minute - 330.0) * 60_000.0;
+        let busy_of = |phone: &str| -> Vec<(String, String)> {
+            let day: Value =
+                serde_json::from_str(&day_with(&session, local(540.0), 330, phone).unwrap())
+                    .unwrap();
+            day["blocks"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|b| b["kind"] == "busy")
+                .map(|b| {
+                    (
+                        b["title"].as_str().unwrap().to_owned(),
+                        b["why"].as_str().unwrap().to_owned(),
+                    )
+                })
+                .collect()
+        };
+        let named = format!(
+            r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":"Design review"}}]}}"#,
+            local(660.0),
+            local(690.0)
+        );
+        assert_eq!(
+            busy_of(&named),
+            vec![("Design review".to_owned(), "In your calendar".to_owned())]
+        );
+        let older =
+            format!(r#"{{"busy":[{{"from_ms":{},"to_ms":{}}}]}}"#, local(660.0), local(690.0));
+        assert_eq!(busy_of(&older), vec![("Busy".to_owned(), "In your calendar".to_owned())]);
+        let unnamed = format!(
+            r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":null}}]}}"#,
+            local(660.0),
+            local(690.0)
+        );
+        assert_eq!(busy_of(&unnamed), busy_of(&older));
+        // However long the phone sends it, a name is one short line.
+        let long = format!(
+            r#"{{"busy":[{{"from_ms":{},"to_ms":{},"title":"{}"}}]}}"#,
+            local(660.0),
+            local(690.0),
+            "x".repeat(5_000)
+        );
+        assert_eq!(busy_of(&long)[0].0.chars().count(), brain_core::day::LONGEST_TITLE);
+    }
 }

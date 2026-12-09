@@ -46,14 +46,14 @@ void main() {
     await _pump(
       tester,
       Room(
-        title: 'Your data',
-        child: SettingsGroupBody(group: SettingsGroup.data, view: _view()),
+        title: 'Look and data',
+        child: SettingsGroupBody(group: SettingsGroup.look, view: _view()),
       ),
       onDismiss: () => dismissed++,
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Your data'), findsOneWidget);
+    expect(find.text('Look and data'), findsOneWidget);
     expect(find.text('Save a backup'), findsOneWidget);
     expect(find.text('Restore a backup'), findsOneWidget);
     expect(

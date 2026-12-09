@@ -1,7 +1,10 @@
 # ADR-0146: The week built around the timetable and the calendar
 
 - **Status:** Accepted - 2 Nov 2026. Built the same day as iteration 2 of the
-  plan's Part 6 (M35, M38, M46, M47 in part), with the tests iteration 1 owed.
+  plan's Part 6 (M35, M38, M46, M47 in part), with the tests iteration 1 owed. **Superseded in part by
+  [ADR-0192](0192-a-working-day-work-hours-and-meeting-names-behind-their-own-switch.md)**
+  (6 Dec 2026): decision 2's *no title is ever read* - a title may now be
+  read behind its own switch, off until turned on.
 - **Date:** 2026-11-02
 - **Deciders:** the owner (*"create an plan and start building so most of the
   features can be quickly build ... on next iterations we can do test"*;

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The test APK, handed over by hand (tools/build-apk.cjs with its
+  no-message-watch flag): the same app without the notification listener.
+  No double hyphen anywhere in this comment: XML refuses one, and the
+  manifest merger then fails the build.
+
+  Play Protect in India refuses an app installed from a browser, a chat app
+  or a file manager when its manifest declares notification access - one of
+  four permissions Google names (RECEIVE_SMS, READ_SMS, notification access,
+  Accessibility) - with no button to install anyway. It reads the manifest
+  at install, before the app can ask for anything, so no runtime prompt gets
+  round it; an app from the Play Store is not refused. Found 7 Dec 2026, when
+  the owner could not install the APK (docs/known-traps.md).
+
+  SEND_SMS goes too (8 Dec 2026). The 7 Dec test APK, with no listener and
+  none of the other three, was refused on the owner's phone with the same
+  words. SEND_SMS was the one SMS permission left in it, and a developer
+  whose app had only that one reports the same block gone once it went.
+  Google's page does not name it, so this is the likeliest cause, not a
+  proven one.
+
+  Merged over the main manifest only when the build sets
+  SAEKHI_NO_MESSAGE_WATCH=1 (app/build.gradle.kts). Busy replies and a text
+  Saekhi sends itself (ADR-0182) are then not in that build, and Settings
+  says so; a text the reader asks for opens written in their own app.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission
+        android:name="android.permission.SEND_SMS"
+        tools:node="remove" />
+    <application>
+        <service
+            android:name="com.constellation.constellation.MessageWatch"
+            tools:node="remove" />
+    </application>
+</manifest>

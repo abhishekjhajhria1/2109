@@ -16,45 +16,43 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../core/brain.dart';
 import '../core/view.dart';
-import '../design/atmosphere.dart';
 import '../design/feel.dart';
-import '../design/glyph.dart';
-import '../design/hue.dart';
-import '../design/instrument.dart';
-import '../design/kit.dart';
-import '../design/skin.dart';
-import '../design/tokens.dart';
-import '../design/type.dart';
-import '../shell/sheet.dart';
+import '../design/paper/kit.dart';
+import '../design/paper/sheets.dart';
+import '../design/paper/tokens.dart';
+import '../design/paper/type.dart';
 import '../shell/shell.dart';
-import 'life.dart' show Act, Choice;
 import 'practice.dart' show Record;
 
-/// Opens food and water.
-void showHealth(BuildContext context) {
-  showSheet(context, (BuildContext c) => const HealthSheet());
+/// Opens food and water, grown out of [origin].
+void showHealth(BuildContext origin) {
+  showFormSheet(
+    origin,
+    title: 'Food and water',
+    form: (BuildContext c) => const HealthSheet(),
+  );
 }
 
 /// The row on You.
 class HealthRow extends StatelessWidget {
-  const HealthRow({super.key, required this.health});
+  const HealthRow({super.key, required this.health, this.rule = true});
 
   final Health health;
 
+  /// The hairline under the row; off for the last row of a block.
+  final bool rule;
+
   @override
-  Widget build(BuildContext context) => Frost(
-    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-    child: AppRow(
-      flat: true,
-      leading: HueTile(hue: Hue.cyan, glyph: Glyphs.drop),
-      title: 'Food and water',
-      subtitle:
-          health.said.isEmpty || health.said == 'Nothing logged yet today.'
-          ? 'A glass of water, a meal - one tap each'
-          : health.said,
-      subtitleLines: 2,
-      onTap: () => showHealth(context),
-    ),
+  Widget build(BuildContext context) => PaperRow(
+    title: 'Food and water',
+    titleLines: 2,
+    sub: health.said.isEmpty || health.said == 'Nothing logged yet today.'
+        ? 'A glass of water, a meal - one tap each'
+        : health.said,
+    subLines: 2,
+    chevron: true,
+    rule: rule,
+    onTap: (BuildContext row) => showHealth(row),
   );
 }
 
@@ -64,7 +62,8 @@ const List<(String, String)> _meals = <(String, String)>[
   ('dinner', 'Dinner'),
 ];
 
-/// Today's food and water, and the week.
+/// Today's food and water, and the week. A form with no *Save*: each tap
+/// writes at once and the sheet stays, reading the core again.
 class HealthSheet extends StatelessWidget {
   const HealthSheet({super.key, this.health, this.record});
 
@@ -74,142 +73,123 @@ class HealthSheet extends StatelessWidget {
   /// Writes an op; the core by default. A test records the call instead.
   final Record? record;
 
-  void _write(BuildContext context, String kind, Map<String, Object?> f) {
+  bool _write(BuildContext context, String kind, Map<String, Object?> f) {
     final Record? given = record;
     if (given != null) {
       given(kind, f, DateTime.now());
-    } else {
-      CoreHost.actOn(context).act((Brain brain) => brain.lifeOp(kind, f));
+      return true;
     }
+    return sheetWrite(
+      CoreHost.maybeActOn(context),
+      (Brain brain) => brain.lifeOp(kind, f),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final Palette p = Skin.of(context);
+    final Paper p = Paper.of(context);
     final Health h = health ?? CoreHost.maybeOf(context)?.health ?? Health.none;
     final ShellScope? shell = ShellScope.maybeOf(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
+    return FormSheet(
       children: <Widget>[
-        const Heading('Food and water'),
-        Text(
-          h.goal > 0 ? '${h.glasses} of ${h.goal}' : '${h.glasses}',
-          style: Typo.hero(context).copyWith(color: p.ink),
-        ),
-        Text(
-          h.glasses == 1 ? 'glass of water today' : 'glasses of water today',
-          style: Typo.sub.copyWith(color: p.inkSoft),
-        ),
-        const SizedBox(height: 14),
-        Row(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Expanded(
-              child: Act(
-                label: '+ A glass',
-                main: true,
-                onTap: () {
-                  _write(context, 'water', <String, Object?>{'glasses': 1});
-                  Feel.captured();
-                  shell?.say?.call('A glass of water logged');
-                },
-              ),
+            PaperBox(
+              label: h.glasses == 1
+                  ? 'Glass of water today'
+                  : 'Glasses of water today',
+              value: h.goal > 0 ? '${h.glasses} of ${h.goal}' : '${h.glasses}',
             ),
-            if (h.glasses > 0) ...<Widget>[
-              const SizedBox(width: 8),
-              Expanded(
-                child: Act(
-                  label: 'Take one back',
-                  onTap: () {
-                    _write(context, 'water', <String, Object?>{'glasses': -1});
-                    shell?.say?.call('Taken back');
-                  },
+            const SizedBox(height: PaperSpace.s3),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: InkButton(
+                    label: '+ A glass',
+                    wide: true,
+                    onTap: () {
+                      if (!_write(context, 'water', <String, Object?>{
+                        'glasses': 1,
+                      })) {
+                        return;
+                      }
+                      Feel.done();
+                      shell?.say?.call('A glass of water logged');
+                    },
+                  ),
                 ),
-              ),
-            ],
+                if (h.glasses > 0) ...<Widget>[
+                  const SizedBox(width: PaperSpace.s3),
+                  QuietButton(
+                    label: 'Take one back',
+                    onTap: () {
+                      if (_write(context, 'water', <String, Object?>{
+                        'glasses': -1,
+                      })) {
+                        shell?.say?.call('Taken back');
+                      }
+                    },
+                  ),
+                ],
+              ],
+            ),
           ],
         ),
-        const SizedBox(height: 22),
-        const SectionLabel('Meals today'),
-        Frost(
-          padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-          child: Ledger(
-            top: false,
+        for (final (String word, String shown) in _meals)
+          PaperChoice<bool>(
+            label: shown,
+            options: const <(bool, String)>[(true, 'Ate'), (false, 'Skipped')],
+            chosen: h.meals[word],
+            // Each choice writes, so it is felt once the core has said yes
+            // (ADR-0197): a refusal is then felt as one, not a step first.
+            feels: false,
+            onChoose: (bool ate) {
+              if (_write(context, 'meal', <String, Object?>{
+                'meal': word,
+                'ate': ate,
+              })) {
+                Feel.step();
+              }
+            },
+          ),
+        PaperChoice<int>(
+          label: 'Glasses a day, if you want a goal',
+          options: <(int, String)>[
+            for (final int n in const <int>[0, 6, 8, 10])
+              (n, n == 0 ? 'No goal' : '$n'),
+          ],
+          chosen: h.goal,
+          feels: false,
+          onChoose: (int n) {
+            if (_write(context, 'water_goal', <String, Object?>{
+              'glasses': n,
+            })) {
+              Feel.step();
+              shell?.say?.call(n == 0 ? 'No goal' : '$n glasses a day');
+            }
+          },
+        ),
+        if (h.weekLines.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final (String word, String shown) in _meals)
+              const PaperLabel('This week', gutter: 0),
+              for (final String line in h.weekLines)
                 Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          shown,
-                          style: Typo.row.copyWith(color: p.ink),
-                        ),
-                      ),
-                      Choice(
-                        label: 'Ate',
-                        on: h.meals[word] == true,
-                        onTap: () {
-                          _write(context, 'meal', <String, Object?>{
-                            'meal': word,
-                            'ate': true,
-                          });
-                          Feel.captured();
-                        },
-                      ),
-                      const SizedBox(width: 8),
-                      Choice(
-                        label: 'Skipped',
-                        on: h.meals[word] == false,
-                        onTap: () {
-                          _write(context, 'meal', <String, Object?>{
-                            'meal': word,
-                            'ate': false,
-                          });
-                          Feel.captured();
-                        },
-                      ),
-                    ],
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    line,
+                    style: PaperType.body.copyWith(color: p.ink),
                   ),
                 ),
             ],
           ),
-        ),
-        const SizedBox(height: 22),
-        const SectionLabel('Glasses a day, if you want a goal'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final int n in const <int>[0, 6, 8, 10])
-              Choice(
-                label: n == 0 ? 'No goal' : '$n',
-                on: h.goal == n,
-                onTap: () {
-                  _write(context, 'water_goal', <String, Object?>{
-                    'glasses': n,
-                  });
-                  shell?.say?.call(n == 0 ? 'No goal' : '$n glasses a day');
-                },
-              ),
-          ],
-        ),
-        if (h.weekLines.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 22),
-          const SectionLabel('This week'),
-          for (final String line in h.weekLines)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(line, style: Typo.body.copyWith(color: p.ink)),
-            ),
-        ],
-        const SizedBox(height: 14),
         Text(
           'Only what you log is kept, on this phone. Saekhi sets no goal of '
           'its own. You can also say it in Ask: "had 2 glasses of water", '
           '"skipped breakfast".',
-          style: Typo.sub.copyWith(color: p.inkSoft),
+          style: PaperType.small.copyWith(color: p.inkFaint),
         ),
       ],
     );

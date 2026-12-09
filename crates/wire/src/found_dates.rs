@@ -48,6 +48,7 @@ pub fn found_dates(
                             TaskSource::Note { note, line } => {
                                 *note == page.note && *line == found.line
                             }
+                            TaskSource::Reply { .. } | TaskSource::Owed { .. } => false,
                         })
                     })
                     .find_map(|task| task.planned)
@@ -86,6 +87,7 @@ pub(crate) fn date_dto(
         title: found.title.clone(),
         line: found.line.clone(),
         start_ms: found.start().as_millis(),
+        due_ms: found.due().as_millis(),
         end_ms: ends.as_millis(),
         begins_ms: begins.as_millis(),
         days: u32::try_from(found.last_day - found.day + 1).unwrap_or(1),
@@ -237,6 +239,10 @@ pub fn date_task_op(
         "",
         note_id,
         &found.line,
+        "",
+        "",
+        -1.0,
+        "",
     )
 }
 
@@ -257,6 +263,10 @@ pub(crate) struct FoundDateDto {
     line: String,
     /// When it begins: the time said, or local midnight of its first day.
     start_ms: i64,
+    /// What a task made from it is due by: the time said, or the last
+    /// minute of its last day. A deadline's due, never `start_ms`, which is
+    /// midnight at the start of the day for a date with no time.
+    due_ms: i64,
     /// Where a calendar entry begins and ends.
     begins_ms: i64,
     end_ms: i64,

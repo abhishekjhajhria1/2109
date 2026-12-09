@@ -148,7 +148,7 @@ pub fn read(output: &str, said: &str) -> Option<Understood> {
         }
         "task_drop" => {
             let (task, words) = named("task")?;
-            deed(format!("take {task} off the list"), Heard::Drop(words))
+            deed(format!("take {task} off To do"), Heard::Drop(words))
         }
         "task_move" => {
             let (task, words) = named("task")?;

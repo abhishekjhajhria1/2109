@@ -7,6 +7,7 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/territory.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
+import 'package:constellation/design/paper/kit.dart' show InkButton, PaperField;
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/screens/atlas_list.dart';
 import 'package:constellation/shell/navbar.dart';
@@ -97,7 +98,10 @@ void main() {
     await tester.pump();
     expect(find.text('The Ganga'), findsOneWidget);
 
-    await tester.tap(find.bySemanticsLabel('Show the map'));
+    // The head's one ink button (ADR-0208): the map is a tap away, and the
+    // map's own arrow is the way back, so there is no List to choose here.
+    expect(find.text('List'), findsNothing);
+    await tester.tap(find.text('Map'));
     expect(mapped, isTrue);
   });
 
@@ -145,16 +149,49 @@ void main() {
     await tester.pump();
     expect(find.text('No topic is called that.'), findsOneWidget);
   });
+
+  testWidgets('at 200% on the narrow phone nothing starts under the head', (
+    WidgetTester tester,
+  ) async {
+    // ADR-0207: the head measured a pill as 44 high, and at 200% a pill is
+    // taller, so the search field began under List and Map. The same holds
+    // for the one Map button that replaced them (ADR-0208).
+    await _pump(
+      tester,
+      AtlasList(view: _view(), onMap: () {}),
+      size: const Size(360, 800),
+      scale: 2,
+    );
+    // The pill, not its word: the word sits a dozen points inside it.
+    final Rect map = tester.getRect(
+      find.ancestor(of: find.text('Map'), matching: find.byType(InkButton)),
+    );
+    final Rect title = tester.getRect(find.text('Atlas'));
+    final Rect field = tester.getRect(find.byType(PaperField));
+    expect(title.overlaps(map), isFalse, reason: '$title vs $map');
+    expect(map.right, lessThanOrEqualTo(360), reason: 'cut at the edge');
+    expect(
+      field.top,
+      greaterThanOrEqualTo(map.bottom),
+      reason: 'the search begins under the head: $field vs $map',
+    );
+    expect(tester.takeException(), isNull);
+  });
 }
 
-Future<void> _pump(WidgetTester tester, Widget child) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  Size size = const Size(412, 915),
+  double scale = 1,
+}) async {
   tester.view
-    ..physicalSize = const Size(412, 915)
+    ..physicalSize = size
     ..devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MediaQuery(
-      data: const MediaQueryData(size: Size(412, 915)),
+      data: MediaQueryData(size: size, textScaler: TextScaler.linear(scale)),
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: SettingsHost(

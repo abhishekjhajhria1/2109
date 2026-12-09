@@ -39,28 +39,58 @@ import 'package:constellation/main.dart' show barFor;
 import 'package:constellation/core/view.dart';
 import 'package:constellation/screens/begin.dart';
 import 'package:constellation/screens/atlas.dart';
+import 'package:constellation/screens/atlas_list.dart';
+import 'package:constellation/core/asking.dart' show Reading;
 import 'package:constellation/screens/chat.dart';
+import 'package:constellation/screens/curious.dart' show CuriousDest;
+import 'package:constellation/sheets/plus.dart';
 import 'package:constellation/screens/path.dart';
 import 'package:constellation/screens/review.dart';
-import 'package:constellation/screens/today.dart';
+import 'package:constellation/screens/your_day.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/sheets/settings.dart'
-    show SettingsGroup, SettingsGroupBody;
+    show SettingsGroup, SettingsGroupBody, SettingsIndex;
+import 'package:constellation/sheets/sleep_times.dart' show showSleepTimes;
+import 'package:constellation/sheets/caught.dart';
 import 'package:constellation/sheets/concept.dart';
+import 'package:constellation/sheets/document.dart';
+import 'package:constellation/sheets/facts.dart';
+import 'package:constellation/sheets/focus.dart' show FocusConsent;
+import 'package:constellation/sheets/life.dart' show LifeSheet;
+import 'package:constellation/sheets/practice.dart' show SkillSheet;
+import 'package:constellation/sheets/kept.dart';
+import 'package:constellation/sheets/letter.dart';
+import 'package:constellation/sheets/look_back.dart';
+import 'package:constellation/sheets/quarterly.dart';
 import 'package:constellation/sheets/connect.dart';
 import 'package:constellation/sheets/doors.dart';
+import 'package:constellation/sheets/edit_today.dart' show EditTodaySheet;
 import 'package:constellation/sheets/note.dart';
 import 'package:constellation/sheets/partner.dart';
 import 'package:constellation/sheets/party.dart';
 import 'package:constellation/sheets/roadmaps.dart';
 import 'package:constellation/sheets/tasks.dart';
+import 'package:constellation/sheets/week.dart';
+import 'package:constellation/sheets/goals.dart' show GoalForm;
+import 'package:constellation/sheets/in_the_way.dart' show showWhatsInTheWay;
+import 'package:constellation/sheets/money.dart' show MoneySheet;
+import 'package:constellation/screens/needs_you.dart' show NeedsYouSheet;
+import 'package:constellation/design/paper/sheets.dart' show showFormSheet;
+import 'package:constellation/sheets/work_hours.dart' show showWorkHours;
+import 'package:constellation/core/life.dart'
+    show AskLine, LifeView, WorkHours, WorkSlot;
+import 'package:constellation/design/paper/tile.dart' show PaperBlock;
+import 'package:constellation/design/paper/tokens.dart';
+import 'package:constellation/shell/bar.dart' show AskFace;
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/navbar.dart';
 import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/shell/room.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../day_answer.dart';
 import '../fakes/party.dart';
 import '../fonts.dart';
 
@@ -138,238 +168,462 @@ void main() {
     }
   });
 
-  testWidgets('today', (WidgetTester tester) async {
-    // A real reader a week in: GMAT chosen, seven cards reviewed, three
-    // concepts lit. Every number on the screen was computed by the core.
-    final CoreView view = CoreView(
-      today: TodayView.parse(jsonEncode(weekIn['today'])),
-      scene: SceneView.parse(jsonEncode(weekIn['scene'])),
-      exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
-      nodes: MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
-      roadmap: RoadmapView.parse(jsonEncode(weekIn['roadmap'])),
-      ladder: LadderRung.parseAll(jsonEncode(weekIn['ladder'])),
-      titles: parseTitles(jsonEncode(weekIn['titles'])),
-      // Nothing set, which is what the core answers for a reader who has not
-      // chosen one - and the state worth photographing, since it is the one
-      // every reader starts in.
-      routine: RoutineView.parse('{}'),
-      kept: null,
-      // **The state worth photographing**: the companion with one thing to say
-      // and a plan sized to twenty minutes. Both come from the core in the app;
-      // here they stand in for it, in exactly the shape it answers.
-      checkIn: CheckIn.parse(
-        '{"tone":"plain",'
-        '"said":"Fractions keeps coming back right, and slowly. '
-        'That is the one these exams punish hardest.",'
-        '"notice":"known_but_slow",'
-        '"plan":[{"kind":"review","said":"Review 10 cards — about 5 minutes.",'
-        '"minutes":5,"capture":null,"url":null,"concept":null},'
-        '{"kind":"wander","said":"Or just look at how ratio and proportion '
-        'works. No reason needed.","minutes":4,"capture":null,"url":null,'
-        '"concept":"quant/arithmetic/ratio-proportion"}]}',
+  testWidgets('your day', (WidgetTester tester) async {
+    // **The new Today** (ADR-0191), from the literal answer its tests read:
+    // Calm and Pastel, light and dark, at both widths, and at 200%; the
+    // week by its word; and the item sheet grown out of the Maths row - a
+    // class that ended unmarked, so the sheet has both its buttons (Physics,
+    // not yet begun, has none: a class is marked once it has begun).
+    final CoreView view = dayView(dayAnswer());
+    Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
+      initial: Settings(rows: rows),
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: view, clock: () => dayNow)
+            : const SizedBox.shrink(),
       ),
-      outlook: Outlook.parse(
-        '{"has_date":true,"day_ms":1793491200000,"days_left":38.0,'
-        '"holding":14,"at_risk":12,"cold":6,"untouched":17,"covered":0.42,'
-        '"at_risk_weight":0.19,"curve":[{"days":0.0,"holding":26},'
-        '{"days":6.3,"holding":24},{"days":12.7,"holding":21},'
-        '{"days":19.0,"holding":19},{"days":25.3,"holding":17},'
-        '{"days":31.7,"holding":15},{"days":38.0,"holding":14}]}',
-      ),
-      // **The sentence this product exists to say**, in the shape
-      // `brain_diagnose` answers. Photographed because it is the highest-stakes
-      // block on any screen: it names a specific thing about a specific person
-      // and offers to send them somewhere, and it had no camera at all until
-      // 6 Sep 2026 because it had no boundary call.
-      diagnoses: Diagnosis.parseAll(
-        '[{"card":"gq-fac-01","concept":"quant/arithmetic/factors-multiples",'
-        '"lapses":4,"missing":["quant/arithmetic/integers"],'
-        '"verdict":"missing_foundation"}]',
-      ),
-      opCount: 12,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-      // **A student's day** (ADR-0158): a class on now, then study, the
-      // review, a task from a note and the gym - so the Now card, the review
-      // riding in it and the timeline under it are all photographed.
-      day: DayView(
-        said: null,
-        quiet: false,
-        minutes: 90,
-        nudges: const <Nudge>[],
-        blocks: <DayBlock>[
-          DayBlock(
-            kind: 'class',
-            starts: DateTime(2026, 9, 2, 10),
-            ends: DateTime(2026, 9, 2, 11),
-            minutes: 60,
-            title: 'Physics',
-            why: 'Room 204, with Dr Rao',
-            chosen: false,
-            from: 'Your timetable',
-          ),
-          DayBlock(
-            kind: 'learn',
-            starts: DateTime(2026, 9, 2, 11, 30),
-            ends: DateTime(2026, 9, 2, 12, 15),
-            minutes: 45,
-            title: 'Integers',
-            why: '38 other topics build on it',
-            chosen: false,
-            concept: 'quant/arithmetic/integers',
-            from: 'Your path',
-          ),
-          DayBlock(
-            kind: 'review',
-            starts: DateTime(2026, 9, 2, 14),
-            ends: DateTime(2026, 9, 2, 14, 5),
-            minutes: 5,
-            title: 'Review 10 cards',
-            why: 'Before they fade',
-            chosen: false,
-            from: 'Cards due',
-          ),
-          DayBlock(
-            kind: 'task',
-            starts: DateTime(2026, 9, 2, 16),
-            ends: DateTime(2026, 9, 2, 16, 30),
-            minutes: 30,
-            title: 'Send Riya the lab notes',
-            why: 'Due today',
-            chosen: false,
-            task: 'task-notes',
-            from: 'From a note',
-          ),
-          DayBlock(
-            kind: 'exercise',
-            starts: DateTime(2026, 9, 2, 18),
-            ends: DateTime(2026, 9, 2, 19),
-            minutes: 60,
-            title: 'Gym',
-            why: 'Third of four this week',
-            chosen: false,
-            from: 'Your gym plan',
-          ),
-        ],
-      ),
-      // **Ready for your go-ahead** (ADR-0157): a class to mark and a note's
-      // line, in the shape `brain_ready_with` answers - the two answers and
-      // *Not now* are what grow tallest at 200%.
-      ready: Offer.parseAll(
-        '[{"key":"class:chem:20396","helper":"Planner","title":"Chemistry",'
-        '"said":"Ended at 9 am. Did you make it?","go":"I was there",'
-        '"other":"Missed it","kind":"class","task":null,"course":"chem"},'
-        '{"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",'
-        '"said":"From your note Lab partners","go":"Add to my list",'
-        '"other":null,"kind":"note","task":null,"course":null}]',
-      ),
-      // The shipped content, so the hero draws the reader's whole path as it
-      // does on a phone (ADR-0058) rather than only the three stars touched.
-      territory: _shippedWorld(),
     );
+    Future<void> week(WidgetTester t) async {
+      await t.tap(find.text('Week'));
+      await t.pump(const Duration(milliseconds: 800));
+    }
+
+    Future<void> maths(WidgetTester t) async {
+      await t.tap(find.text('Maths').first);
+      await t.pump(const Duration(milliseconds: 1200));
+    }
 
     for (final Phone phone in phones) {
-      for (final bool dark in [false, true]) {
-        for (final double scale in scales) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
           await _shoot(
             tester,
             phone: phone,
             dark: dark,
-            scale: scale,
-            name: 'today',
-            child: Shell(
-              // **The bar the app ships**, from the app's own rule. This said
-              // `[today, path, you]` until 23 Sep 2026 - a bar the app never
-              // draws - so four labels on a 360pt phone at 200% had never been
-              // photographed.
-              destinations: barFor(chosen: true, arriving: false),
-              build: (BuildContext context, Dest dest) => Today(
-                view: view,
-                onOpenMap: () {},
-                onReview: () {},
-                // The Ask box at the foot, as the app draws it (ADR-0156).
-                onAsk: () {},
-                // Fixed, or the eyebrow's date makes a golden that fails
-                // every morning - and **the fixture's own day**, 2 Sep 2026:
-                // the season beside the date is the core's answer for that
-                // instant, and any other day would photograph a label that was
-                // never true (ADR-0092). At 10:20, so the class is on now.
-                now: DateTime(2026, 9, 2, 10, 20),
-              ),
-            ),
+            scale: 1.0,
+            name: 'day-${rows.name}',
+            child: day(rows: rows),
           );
         }
-      }
-    }
-    // **The whole page** (ADR-0158): a phone as tall as Today, so what is
-    // below the first screen - the go-ahead list, the timeline - is
-    // photographed too. Until now the camera had only ever seen the top.
-    const Phone whole = Phone('whole', Size(412, 2200), top: 48, bottom: 24);
-    for (final bool dark in [false, true]) {
-      await _shoot(
-        tester,
-        phone: whole,
-        dark: dark,
-        scale: 1.0,
-        name: 'today-whole',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => Today(
-            view: view,
-            onOpenMap: () {},
-            onReview: () {},
-            onAsk: () {},
-            now: DateTime(2026, 9, 2, 10, 20),
-          ),
-        ),
-      );
-    }
-  });
-
-  testWidgets('landscape', (WidgetTester tester) async {
-    // **The scene with everything in it** (ADR-0094): two paths, eight held,
-    // eleven learned, three slipping under a little mist, three only saved
-    // about, and this morning's four lanterns - a real core's answer for a
-    // scripted reader (`cargo run -p brain-wire --example landscape`).
-    final Map<String, dynamic> land = _fixture('landscape.json');
-    final CoreView view = CoreView(
-      today: TodayView.parse(jsonEncode(land['today'])),
-      scene: SceneView.parse(jsonEncode(land['scene'])),
-      exams: ExamStanding.parseAll(jsonEncode(land['exams'])),
-      nodes: MapNode.parseAll(jsonEncode(land['mapNodes'])),
-      roadmap: RoadmapView.parse('{}'),
-      ladder: const <LadderRung>[],
-      titles: const <String, String>{},
-      routine: RoutineView.parse('{}'),
-      kept: null,
-      checkIn: null,
-      outlook: null,
-      opCount: 40,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-    );
-    for (final Phone phone in phones) {
-      for (final bool dark in [false, true]) {
         await _shoot(
           tester,
           phone: phone,
           dark: dark,
           scale: 1.0,
-          name: 'landscape',
-          child: Shell(
-            destinations: barFor(chosen: true, arriving: false),
-            build: (BuildContext context, Dest dest) => Today(
-              view: view,
-              onOpenMap: () {},
-              onReview: () {},
-              // The fixture's own day: Sat 26 Sep 2026, Autumn Equinox.
-              now: DateTime(2026, 9, 26),
-            ),
-          ),
+          name: 'week',
+          child: day(),
+          drive: week,
         );
       }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      for (final RowColour rows in RowColour.values) {
+        await _shoot(
+          tester,
+          phone: phones.first,
+          dark: dark,
+          scale: 1.0,
+          name: 'block-${rows.name}',
+          child: day(rows: rows),
+          drive: maths,
+        );
+      }
+    }
+    // The big type, on the narrow phone.
+    for (final RowColour rows in RowColour.values) {
+      await _shoot(
+        tester,
+        phone: phones.last,
+        dark: false,
+        scale: 2.0,
+        name: 'day-${rows.name}',
+        child: day(rows: rows),
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'week',
+      child: day(),
+      drive: week,
+    );
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'block-calm',
+      child: day(),
+      drive: maths,
+    );
+
+    // **Due soon** at the foot of the day (feat-deadlines), scrolled to: a
+    // late lab report first, the essay, the exam with no tick, the fee with
+    // its time; and the essay's sheet - when, where from, when it rings.
+    Future<void> due(WidgetTester t) async {
+      await t.scrollUntilVisible(
+        find.text('Pay the hostel fee'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+    }
+
+    Future<void> essay(WidgetTester t) async {
+      await due(t);
+      await t.tap(find.text('Essay draft').first);
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'due-${rows.name}',
+            child: day(rows: rows),
+            drive: due,
+          );
+        }
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'due-sheet',
+        child: day(rows: RowColour.pastel),
+        drive: essay,
+      );
+    }
+    for (final RowColour rows in RowColour.values) {
+      await _shoot(
+        tester,
+        phone: phones.last,
+        dark: false,
+        scale: 2.0,
+        name: 'due-${rows.name}',
+        child: day(rows: rows),
+        drive: due,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'due-sheet',
+      child: day(),
+      drive: essay,
+    );
+  });
+
+  testWidgets('get back to', (WidgetTester tester) async {
+    // **Get back to** (ADR-0194), under the day and above Due soon, from the
+    // literal answer its tests read: Riya's shared message from last night,
+    // Aman from a busy stretch, Mom who was told the reader would reply
+    // later; and Mom's sheet - when she wrote, when it rings, Replied and
+    // Later.
+    final CoreView view = dayView(dayAnswer(getBackTo: getBackAnswer()));
+    Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
+      initial: Settings(rows: rows),
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: view, clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> group(WidgetTester t) async {
+      await t.scrollUntilVisible(
+        find.text('Mom'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+    }
+
+    Future<void> mom(WidgetTester t) async {
+      await group(t);
+      await t.tap(find.text('Mom').first);
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'get-back-${rows.name}',
+            child: day(rows: rows),
+            drive: group,
+          );
+        }
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'get-back-sheet',
+        child: day(rows: RowColour.pastel),
+        drive: mom,
+      );
+    }
+    for (final RowColour rows in RowColour.values) {
+      await _shoot(
+        tester,
+        phone: phones.last,
+        dark: false,
+        scale: 2.0,
+        name: 'get-back-${rows.name}',
+        child: day(rows: rows),
+        drive: group,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'get-back-sheet',
+      child: day(),
+      drive: mom,
+    );
+  });
+
+  testWidgets('setups and tiles', (WidgetTester tester) async {
+    // **Edit Today's setups, with their tiles** (ADR-0195 §6): a number or
+    // one thing to do as a tile, two in a row side by side, a list to tick
+    // as rows - Student in both row colours, both themes and both widths,
+    // and at 200% where a pair stacks; Work and Learner; and the sheet,
+    // with Tile or Row beside each section on Today. *Just the day* is the
+    // `day-` shots above, unchanged.
+    // Under an Overlay and the widgets' localizations, as WidgetsApp and
+    // main.dart put the app: the sheet's list lifts a section into one and
+    // reads its screen-reader words from the other.
+    Widget today(String setup, {RowColour rows = RowColour.calm}) =>
+        Localizations(
+          locale: const Locale('en'),
+          delegates: const <LocalizationsDelegate<Object?>>[
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          child: Overlay(
+            initialEntries: <OverlayEntry>[
+              OverlayEntry(builder: (BuildContext _) => _today(setup, rows)),
+            ],
+          ),
+        );
+    // The first section a little under the top, as a reader scrolls to it.
+    Future<void> Function(WidgetTester) toSections(String first) =>
+        (WidgetTester t) async {
+          await Scrollable.ensureVisible(
+            t.element(find.text(first).last),
+            alignment: 0.08,
+          );
+          await t.pumpAndSettle();
+        };
+    Future<void> edit(WidgetTester t) async {
+      showGrown(
+        t.element(find.text('Edit Today')),
+        title: 'Edit Today',
+        body: (BuildContext _) => EditTodaySheet(
+          composition: CompositionView.parse(
+            compositionAnswer(setup: 'student', chosen: true),
+          ),
+          write: (String _, List<String> _, List<String> _) {},
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 1200));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        for (final RowColour rows in RowColour.values) {
+          await _shoot(
+            tester,
+            phone: phone,
+            dark: dark,
+            scale: 1.0,
+            name: 'today-student-${rows.name}',
+            child: today('student', rows: rows),
+            drive: toSections('Timetable'),
+          );
+        }
+      }
+      for (final String setup in <String>['work', 'learner']) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: false,
+          scale: 1.0,
+          name: 'today-$setup-pastel',
+          child: today(setup, rows: RowColour.pastel),
+          drive: toSections(setup == 'work' ? 'Due soon' : 'Review'),
+        );
+      }
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'today-student-calm',
+      child: today('student'),
+      drive: toSections('Timetable'),
+    );
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'edit-today',
+        child: today('student'),
+        drive: edit,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'edit-today',
+      child: today('student'),
+      drive: edit,
+    );
+  });
+
+  testWidgets('work day', (WidgetTester tester) async {
+    // **A working day** (ADR-0192), from the literal answer its tests read:
+    // work hours 9 to 6 as a faint line, *Design review* by its name (the
+    // reader showed meeting names) and a time with no name as Busy; the
+    // week, each line counting meetings and never naming one; and the
+    // work-hours sheet on its first opening, a weekday nine to six, and
+    // read back as a split day.
+    Widget day({RowColour rows = RowColour.calm}) => SettingsHost(
+      initial: Settings(rows: rows),
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(
+                view: dayView(workDayAnswer(), ahead: workWeek),
+                clock: () => dayNow,
+              )
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> week(WidgetTester t) async {
+      await t.tap(find.text('Week'));
+      await t.pump(const Duration(milliseconds: 800));
+    }
+
+    for (final Phone phone in phones) {
+      for (final bool dark in <bool>[false, true]) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: 1.0,
+          name: 'work-day-calm',
+          child: day(),
+        );
+      }
+    }
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'work-day-pastel',
+        child: day(rows: RowColour.pastel),
+      );
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'work-week',
+        child: day(),
+        drive: week,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'work-day-calm',
+      child: day(),
+    );
+
+    final WorkHours split = WorkHours(
+      slots: <WorkSlot>[
+        for (final String d in <String>[
+          'mon',
+          'tue',
+          'wed',
+          'thu',
+          'fri',
+        ]) ...<WorkSlot>[
+          WorkSlot(day: d, start: 540, end: 780),
+          WorkSlot(day: d, start: 840, end: 1080),
+        ],
+      ],
+      said: 'Mon to Fri, 9 to 1 and 2 to 6',
+    );
+    for (final (
+          String name,
+          WorkHours? current,
+          Phone phone,
+          bool dark,
+          double scale,
+        )
+        in <(String, WorkHours?, Phone, bool, double)>[
+          ('work-hours', null, phones.first, false, 1.0),
+          ('work-hours', null, phones.first, true, 1.0),
+          ('work-hours', null, phones.last, false, 2.0),
+          ('work-hours-split', split, phones.first, false, 1.0),
+        ]) {
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: name,
+        child: Shell(
+          destinations: const <Dest>[Dest.today],
+          build: (BuildContext context, Dest _) {
+            inner = context;
+            return const SizedBox.expand();
+          },
+        ),
+        drive: (WidgetTester tester) async {
+          showWorkHours(inner, current);
+          await tester.pumpAndSettle();
+        },
+      );
     }
   });
 
@@ -481,13 +735,10 @@ void main() {
         name: 'today-day-one',
         child: Shell(
           destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => Today(
-            view: view,
-            onOpenMap: () {},
-            onReview: () {},
-            // Day one's own instant, 4 Sep 2025, for the season (ADR-0092).
-            now: DateTime(2025, 9, 4),
-          ),
+          // The new Today on day one (ADR-0191, ADR-0195): the first steps,
+          // and Edit Today at the foot.
+          build: (BuildContext context, Dest dest) =>
+              YourDay(view: view, clock: () => DateTime(2025, 9, 4, 10)),
         ),
       );
       await _shoot(
@@ -522,7 +773,7 @@ void main() {
     );
 
     final Map<String, Widget> screens = <String, Widget>{
-      'atlas': Atlas(view: view),
+      'atlas': _atlasRoom(Atlas(view: view, onList: () {})),
       'you': You(view: view),
     };
 
@@ -553,10 +804,10 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'stars',
-        child: SettingsHost(child: Atlas(view: view)),
+        child: _atlasRoom(Atlas(view: view, onList: () {})),
         drive: (WidgetTester t) async {
-          // The switch names both lenses now (ADR-0058); tap the one behind.
-          await t.tap(find.textContaining('Stars'));
+          // The lenses are a choice of two pills (ADR-0207); tap the other.
+          await t.tap(find.text('Stars'));
           await t.pump(const Duration(milliseconds: 120));
         },
       );
@@ -572,9 +823,11 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'callout',
-        child: SettingsHost(child: Atlas(view: view)),
+        child: _atlasRoom(Atlas(view: view, onList: () {})),
         drive: (WidgetTester t) async {
-          for (double y = 150; y < 620; y += 16) {
+          // Below the head (ADR-0207): a tap on its lenses would turn the
+          // map to the stars mid-hunt.
+          for (double y = 240; y < 620; y += 16) {
             for (double x = 40; x < 380; x += 16) {
               await t.tapAt(Offset(x, y));
               await t.pump(const Duration(milliseconds: 500));
@@ -600,8 +853,43 @@ void main() {
       dark: true,
       scale: 2.0,
       name: 'atlas',
-      child: SettingsHost(child: Atlas(view: view)),
+      child: _atlasRoom(Atlas(view: view, onList: () {})),
     );
+
+    // **The list the Atlas opens on** (ADR-0140), in its room (ADR-0207):
+    // the head with List chosen, the search, and each district a block.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'atlas-list',
+        child: _atlasRoom(AtlasList(view: view, onMap: () {})),
+      );
+    }
+    // **Scrolled, with a district open**: the head turns to sharp glass
+    // once the list is under it (ADR-0206), and the block shows its rows.
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'atlas-list-scrolled',
+        child: _atlasRoom(AtlasList(view: view, onMap: () {})),
+        drive: (WidgetTester t) async {
+          await t.tap(find.byType(PaperBlock).first);
+          await t.pumpAndSettle();
+          await t.drag(find.byType(CustomScrollView), const Offset(0, -260));
+        },
+      );
+    }
 
     // **You, on the small phone at 200%.** Every one of the six design faults
     // found on 31 Aug 2026 was invisible at 100% on a 412pt frame and obvious
@@ -635,26 +923,20 @@ void main() {
       },
     );
 
-    // **You as the app draws it, in each of the four backgrounds**
-    // (ADR-0161): inside the shell, with the bar. Calm is the default; Soft
-    // light and Moving light put colour behind the frost (the camera holds
-    // it still, so they photograph alike and one frame stands for both);
-    // Paper is the earlier look's solid cards. The owner chose between them
-    // from these frames.
-    for (final Backdrop backdrop in <Backdrop>[
-      Backdrop.calm,
-      Backdrop.soft,
-      Backdrop.paper,
-    ]) {
+    // **You as the app draws it** inside the shell, with the bar. It was
+    // shot in each of the backgrounds the owner chose between (ADR-0161);
+    // since ADR-0205 there is one look, the paper, and since M5 no
+    // background to choose.
+    {
       for (final bool dark in [false, true]) {
         await _shoot(
           tester,
           phone: phones.first,
           dark: dark,
           scale: 1.0,
-          name: 'you-${backdrop.name}',
+          name: 'you-paper',
           child: SettingsHost(
-            initial: Settings(backdrop: backdrop),
+            initial: const Settings(),
             child: Shell(
               destinations: barFor(chosen: true, arriving: false),
               build: (BuildContext context, Dest dest) =>
@@ -776,6 +1058,7 @@ void main() {
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
         for (final double scale in scales) {
+          late BuildContext inner;
           await _shoot(
             tester,
             phone: phone,
@@ -783,14 +1066,23 @@ void main() {
             scale: scale,
             name: 'note',
             child: SettingsHost(
-              child: Padding(
-                padding: EdgeInsets.only(top: phone.top + 20),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: NoteSheet(noteId: 'note-1', view: view),
-                ),
+              child: Shell(
+                destinations: const <Dest>[Dest.today],
+                build: (BuildContext context, Dest _) {
+                  inner = context;
+                  return const SizedBox.expand();
+                },
               ),
             ),
+            drive: (WidgetTester tester) async {
+              showFormSheet(
+                inner,
+                title: noteTitle,
+                form: (BuildContext _) =>
+                    NoteSheet(noteId: 'note-1', view: view),
+              );
+              await tester.pumpAndSettle();
+            },
           );
         }
       }
@@ -832,8 +1124,10 @@ void main() {
               },
             ),
             drive: (WidgetTester tester) async {
-              ShellScope.of(inner).pushSheet(
-                (BuildContext _) => ConceptTrail(
+              showGrown(
+                inner,
+                title: view.nameOf('quant/arithmetic/integers'),
+                page: (BuildContext _) => ConceptTrail(
                   start: 'quant/arithmetic/integers',
                   view: view,
                   read: read,
@@ -868,7 +1162,7 @@ void main() {
       return (concept: c == null ? null : jsonEncode(c), workings: null);
     }
 
-    final CoreView view = _weekView(weekIn);
+    final CoreView view = _weekView(weekIn, titles: _lessonTitles(lesson));
     for (final (String name, String id) in <(String, String)>[
       ('lesson-flow', 'lesson/polity/bill-to-act'),
       ('lesson-cycle', 'lesson/physiology/cardiac-cycle'),
@@ -892,8 +1186,10 @@ void main() {
                 },
               ),
               drive: (WidgetTester tester) async {
-                ShellScope.of(inner).pushSheet(
-                  (BuildContext _) =>
+                showGrown(
+                  inner,
+                  title: view.nameOf(id),
+                  page: (BuildContext _) =>
                       ConceptTrail(start: id, view: view, read: read),
                 );
                 await tester.pumpAndSettle();
@@ -933,9 +1229,10 @@ void main() {
               },
             ),
             drive: (WidgetTester tester) async {
-              showSheet(
+              showGrown(
                 inner,
-                (BuildContext _) => const ConnectorSheet(
+                title: connectorTitle('studied'),
+                body: (BuildContext _) => const ConnectorSheet(
                   connector: 'studied',
                   open: true,
                   address: address,
@@ -1013,7 +1310,11 @@ void main() {
                 },
               ),
               drive: (WidgetTester tester) async {
-                showSheet(inner, (BuildContext _) => sheet);
+                showGrown(
+                  inner,
+                  title: partyTitle,
+                  body: (BuildContext _) => sheet,
+                );
                 await tester.pumpAndSettle();
               },
             );
@@ -1049,9 +1350,10 @@ void main() {
             },
           ),
           drive: (WidgetTester tester) async {
-            showSheet(
+            showGrown(
               inner,
-              (BuildContext _) => PartnerSheet(
+              title: 'Asha',
+              body: (BuildContext _) => PartnerSheet(
                 partner: 'asha',
                 name: 'Asha',
                 person: Person.parse(ashaAnswer(seen: '2026-09-26')),
@@ -1069,13 +1371,179 @@ void main() {
     }
   });
 
+  testWidgets('frosted', (WidgetTester tester) async {
+    // **Both drawings, as a choice** (ADR-0206): the owner, 9 Dec 2026,
+    // *"Both in customisation options"*. Sharp keeps the whole matrix above;
+    // Frosted is a subset - each screen on the 390 phone in both themes, Today
+    // at 200% on the narrow one, once under Calm, and once with high contrast,
+    // where it must draw as Sharp.
+    Widget today({
+      RowColour rows = RowColour.pastel,
+      Surfaces surfaces = Surfaces.frosted,
+    }) => Localizations(
+      locale: const Locale('en'),
+      delegates: const <LocalizationsDelegate<Object?>>[
+        DefaultWidgetsLocalizations.delegate,
+      ],
+      child: Overlay(
+        initialEntries: <OverlayEntry>[
+          OverlayEntry(
+            builder: (BuildContext _) =>
+                _today('student', rows, surfaces: surfaces),
+          ),
+        ],
+      ),
+    );
+    Future<void> toTiles(WidgetTester t) async {
+      await Scrollable.ensureVisible(
+        t.element(find.text('Timetable').last),
+        alignment: 0.08,
+      );
+      await t.pumpAndSettle();
+    }
+
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-today',
+        child: today(),
+        drive: toTiles,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'frosted-today',
+      child: today(),
+      drive: toTiles,
+    );
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: false,
+      scale: 1.0,
+      name: 'frosted-today-calm',
+      child: today(rows: RowColour.calm),
+      drive: toTiles,
+    );
+    // Path, You, Settings' first page and the review card, Frosted and
+    // Pastel, in both themes on the 390 phone.
+    final CoreView view = _weekView(weekIn, nodes: _fullSky(_weekView(weekIn)));
+    final List<DueCard> queue = DueCard.parseAll(
+      jsonEncode(weekIn['dueCards']),
+    );
+    const Settings frosted = Settings(
+      rows: RowColour.pastel,
+      surfaces: Surfaces.frosted,
+    );
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-path',
+        child: SettingsHost(
+          initial: frosted,
+          child: PathScreen(
+            view: _weekView(
+              weekIn,
+              nodes: view.nodes,
+              territory: _shippedWorld(),
+            ),
+            onOpenAtlas: () {},
+            onReview: () {},
+          ),
+        ),
+      );
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-you',
+        child: SettingsHost(
+          initial: frosted,
+          child: You(view: view),
+        ),
+      );
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-settings',
+        child: SettingsHost(
+          initial: frosted,
+          child: Shell(
+            destinations: const <Dest>[Dest.today],
+            build: (BuildContext context, Dest _) {
+              inner = context;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+        drive: (WidgetTester t) async {
+          ShellScope.of(inner).pushSheet(
+            (BuildContext c) => Room(
+              title: 'Settings',
+              child: SettingsIndex(view: view),
+            ),
+          );
+          await t.pumpAndSettle();
+        },
+      );
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-review',
+        child: SettingsHost(
+          initial: frosted,
+          child: Review(
+            previewCards: queue,
+            previewTitles: parseTitles(jsonEncode(weekIn['titles'])),
+            previewNodes: _fullSky(_weekView(weekIn)),
+            previewWorld: _shippedWorld(),
+          ),
+        ),
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: false,
+      scale: 1.0,
+      name: 'frosted-today-contrast',
+      child: Builder(
+        builder: (BuildContext c) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(highContrast: true),
+          child: today(),
+        ),
+      ),
+      drive: toTiles,
+    );
+  });
+
   testWidgets('path', (WidgetTester tester) async {
     // **The full matrix, because Path is laid out rather than listed.** Nodes
     // are placed on a curve and their labels take whatever is left; at 200% on
     // a 360pt phone a two-line title has to fit a box that the swing already
     // narrowed. That is exactly the interaction a single shot at one size
-    // cannot see.
-    final CoreView view = _weekView(weekIn, nodes: _fullSky(_weekView(weekIn)));
+    // cannot see. With the shipped world, so the Atlas's door draws the
+    // reader's own map (ADR-0207).
+    final CoreView view = _weekView(
+      weekIn,
+      nodes: _fullSky(_weekView(weekIn)),
+      territory: _shippedWorld(),
+    );
 
     for (final Phone phone in phones) {
       for (final bool dark in [false, true]) {
@@ -1113,6 +1581,68 @@ void main() {
             find.text('Waiting on something · 26'),
             300,
           );
+        },
+      );
+    }
+  });
+
+  testWidgets('path with cards due and a goal', (WidgetTester tester) async {
+    // **The two parts of the paper Path no other shot reaches** (M5): the
+    // review row with its one ink button, which needs cards due and a way to
+    // begin, and a goal's card, with its bar, its sentence and the check-in's
+    // suggested size as a quiet pill. Words are the core's shape: a goal row
+    // as `brain_goals` answers it.
+    final CoreView view = _weekView(
+      weekIn,
+      nodes: _fullSky(_weekView(weekIn)),
+      goals: const <GoalRow>[
+        GoalRow(
+          goal: 'g1',
+          title: 'Guitar',
+          unit: 'minutes',
+          toward: 'skill',
+          skill: 'guitar',
+          own: false,
+          perWeek: 90,
+          done: 55,
+          said: '55 of 90 minutes this week',
+          weeks: <int>[60, 90, 75, 40],
+          suggested: 60,
+          checkIn: 'Four weeks in, 60 a week fits your weeks better.',
+        ),
+      ],
+    );
+    // The top, where the review row stands first.
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'path-due',
+        child: PathScreen(view: view, onOpenAtlas: () {}, onReview: () {}),
+      );
+    }
+    // The goal, its label near the top of the window.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'path-goal',
+        child: PathScreen(view: view, onOpenAtlas: () {}, onReview: () {}),
+        drive: (WidgetTester t) async {
+          await Scrollable.ensureVisible(
+            t.element(find.text('Your goals')),
+            alignment: 0.08,
+          );
+          await t.pump();
         },
       );
     }
@@ -1176,8 +1706,9 @@ void main() {
     }
 
     for (final bool dark in [false, true]) {
-      // The end of a session, driven for real: reveal, grade, and the sky
-      // rises. A one-card queue so it takes one grade rather than ten.
+      // The end of a session, driven for real: reveal, grade, and the pen
+      // ticks the drawn deck. A one-card queue so it takes one grade rather
+      // than ten.
       await _shoot(
         tester,
         phone: phones.first,
@@ -1191,9 +1722,9 @@ void main() {
           await t.tap(find.text('Good'));
         },
       );
-      // Nothing due. A different sentence and no sky — there is nothing to
-      // celebrate about an empty queue, and this is the one screen that says
-      // closing the app is the right move.
+      // Nothing due. A different sentence and no deck — there is nothing to
+      // tick in an empty queue, and this is the one screen that says closing
+      // the app is the right move.
       await _shoot(
         tester,
         phone: phones.first,
@@ -1205,49 +1736,10 @@ void main() {
     }
   });
 
-  testWidgets('dusk', (WidgetTester tester) async {
-    // **The in-between theme** (ADR-0098), which no reader reaches by accident:
-    // `Automatic` only ever lands on light or dark, so every one of these is a
-    // screen somebody chose. One of each kind of surface - the landscape, the
-    // map, a settings page, a lesson - rather than the whole camera a third
-    // time; the palette is one set of tokens and these are the places it meets
-    // something other than a panel of text.
-    final Map<String, dynamic> land = _fixture('landscape.json');
-    final CoreView scenic = CoreView(
-      today: TodayView.parse(jsonEncode(land['today'])),
-      scene: SceneView.parse(jsonEncode(land['scene'])),
-      exams: ExamStanding.parseAll(jsonEncode(land['exams'])),
-      nodes: MapNode.parseAll(jsonEncode(land['mapNodes'])),
-      roadmap: RoadmapView.parse('{}'),
-      ladder: const <LadderRung>[],
-      titles: const <String, String>{},
-      routine: RoutineView.parse('{}'),
-      kept: null,
-      checkIn: null,
-      outlook: null,
-      opCount: 40,
-      library: LibraryView.parse('{}'),
-      examNames: _examNames,
-      examGroups: _examGroups,
-    );
-    await _shoot(
-      tester,
-      phone: phones.first,
-      dark: true,
-      scale: 1.0,
-      name: 'landscape',
-      palette: Palette.dusk,
-      child: Shell(
-        destinations: barFor(chosen: true, arriving: false),
-        build: (BuildContext context, Dest dest) => Today(
-          view: scenic,
-          onOpenMap: () {},
-          onReview: () {},
-          now: DateTime(2026, 9, 26),
-        ),
-      ),
-    );
-
+  testWidgets('the look room', (WidgetTester tester) async {
+    // Dusk went with ADR-0205 (one look, light and dark): the map and the
+    // lesson it shot are shot in dark with everything else. What stays is
+    // the Look room's picker at 200% on the narrow phone, in dark.
     final Territory world = _shippedWorld();
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView view = _weekView(
@@ -1255,18 +1747,8 @@ void main() {
       nodes: _fullSky(base),
       territory: world,
     );
-    await _shoot(
-      tester,
-      phone: phones.first,
-      dark: true,
-      scale: 1.0,
-      name: 'atlas',
-      palette: Palette.dusk,
-      child: SettingsHost(child: Atlas(view: view)),
-    );
-
-    // **The picker that offers it, at 200% on the narrow phone**: four words
-    // that no longer fit one row, so they stack - scrolled to, because at this
+    // **The picker, at 200% on the narrow phone**: three words that no longer
+    // fit one row, so they go two to a row - scrolled to, because at this
     // size it is well below the fold.
     await _shoot(
       tester,
@@ -1274,7 +1756,7 @@ void main() {
       dark: true,
       scale: 2.0,
       name: 'theme',
-      palette: Palette.dusk,
+      palette: Palette.dark,
       // In Settings, *Look and voice*, where the picker has lived since
       // ADR-0139 - not on You, where this shot still looked for it.
       child: SettingsHost(
@@ -1290,41 +1772,123 @@ void main() {
         await t.pumpAndSettle();
       },
     );
+  });
 
-    final Map<String, dynamic> lesson = _fixture('lesson.json');
-    ({String? concept, String? workings}) read(String id) {
-      final Object? c = (lesson['concept'] as Map<String, dynamic>)[id];
-      return (concept: c == null ? null : jsonEncode(c), workings: null);
-    }
-
-    late BuildContext inner;
-    await _shoot(
-      tester,
-      phone: phones.first,
-      dark: true,
-      scale: 1.0,
-      name: 'lesson-flow',
-      palette: Palette.dusk,
-      child: Shell(
-        destinations: const <Dest>[Dest.today],
-        build: (BuildContext context, Dest _) {
-          inner = context;
-          return const SizedBox.expand();
-        },
-      ),
-      drive: (WidgetTester tester) async {
-        ShellScope.of(inner).pushSheet(
-          (BuildContext _) => ConceptTrail(
-            start: 'lesson/polity/bill-to-act',
-            view: _weekView(weekIn),
-            read: read,
+  testWidgets('settings in five rooms', (WidgetTester tester) async {
+    // **Settings as the owner-approved drawing has it** (M6): the index of
+    // five rooms, and each room from its top, as a reader in their first
+    // week sees them - the fixture's routine, nothing linked, no hosts. Each
+    // is pushed through a real shell, so the room's frame - the back arrow,
+    // the title that may take two lines - is in the picture.
+    final Territory world = _shippedWorld();
+    final CoreView view = _weekView(weekIn, territory: world);
+    for (final (String name, SettingsGroup? group)
+        in <(String, SettingsGroup?)>[
+          ('settings', null),
+          ('settings-days', SettingsGroup.days),
+          ('settings-assistant', SettingsGroup.assistant),
+          ('settings-privacy', SettingsGroup.privacy),
+          ('settings-connections', SettingsGroup.connections),
+          ('settings-look', SettingsGroup.look),
+        ]) {
+      for (final (Phone phone, bool dark, double scale)
+          in <(Phone, bool, double)>[
+            (phones.first, false, 1.0),
+            (phones.first, true, 1.0),
+            (phones.last, false, 2.0),
+          ]) {
+        late BuildContext inner;
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: scale,
+          name: name,
+          child: SettingsHost(
+            child: Shell(
+              destinations: const <Dest>[Dest.today],
+              build: (BuildContext context, Dest _) {
+                inner = context;
+                return const SizedBox.expand();
+              },
+            ),
           ),
+          drive: (WidgetTester t) async {
+            ShellScope.of(inner).pushSheet(
+              (BuildContext c) => Room(
+                title: group?.heading ?? 'Settings',
+                child: group == null
+                    ? SettingsIndex(view: view)
+                    : SettingsGroupBody(group: group, view: view),
+              ),
+            );
+            await t.pumpAndSettle();
+          },
         );
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byType(DrawingView));
-        await tester.pumpAndSettle();
-      },
+      }
+    }
+    // **Sleep times** (ADR-0156): the sheet the ready card promised, opened
+    // on a reader who said 23:30 to 7:00 on day one.
+    final StartView start = StartView.parse(
+      '{"started":true,"sleep":"fixed","bed":1410,"wake":420,'
+      '"hours_from":"said"}',
     );
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'sleep-times',
+        child: Shell(
+          destinations: const <Dest>[Dest.today],
+          build: (BuildContext context, Dest _) {
+            inner = context;
+            return const SizedBox.expand();
+          },
+        ),
+        drive: (WidgetTester t) async {
+          showSleepTimes(inner, start);
+          await t.pumpAndSettle();
+        },
+      );
+    }
+    // **Curious** (M6): a room since then, opened from the Atlas, with
+    // nothing yet read - every row without a temperature.
+    for (final (Phone phone, bool dark, double scale)
+        in <(Phone, bool, double)>[
+          (phones.first, false, 1.0),
+          (phones.first, true, 1.0),
+          (phones.last, false, 2.0),
+        ]) {
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'curious',
+        child: Shell(
+          destinations: const <Dest>[Dest.today],
+          build: (BuildContext context, Dest _) {
+            inner = context;
+            return const SizedBox.expand();
+          },
+        ),
+        drive: (WidgetTester t) async {
+          ShellScope.of(
+            inner,
+          ).pushSheet((BuildContext _) => CuriousDest.room(view));
+          await t.pumpAndSettle();
+        },
+      );
+    }
   });
 
   testWidgets('panes', (WidgetTester tester) async {
@@ -1338,7 +1902,11 @@ void main() {
       return (concept: c == null ? null : jsonEncode(c), workings: null);
     }
 
-    final CoreView view = _weekView(weekIn, territory: _shippedWorld());
+    final CoreView view = _weekView(
+      weekIn,
+      territory: _shippedWorld(),
+      titles: _lessonTitles(lesson),
+    );
     const Phone tablet = Phone('tablet', Size(1194, 834), top: 24, bottom: 16);
     const Phone fold = Phone('fold', Size(717, 840), top: 24, bottom: 16);
     const Rect hinge = Rect.fromLTRB(350, 0, 367, 840);
@@ -1360,18 +1928,18 @@ void main() {
               destinations: barFor(chosen: true, arriving: false),
               build: (BuildContext context, Dest dest) {
                 inner = context;
-                return Today(
+                return YourDay(
                   view: view,
-                  onOpenMap: () {},
-                  onReview: () {},
-                  now: DateTime(2026, 9, 2),
+                  clock: () => DateTime(2026, 9, 2, 10),
                 );
               },
             ),
           ),
           drive: (WidgetTester tester) async {
-            ShellScope.of(inner).pushSheet(
-              (BuildContext _) => ConceptTrail(
+            showGrown(
+              inner,
+              title: view.nameOf('lesson/polity/bill-to-act'),
+              page: (BuildContext _) => ConceptTrail(
                 start: 'lesson/polity/bill-to-act',
                 view: view,
                 read: read,
@@ -1379,6 +1947,255 @@ void main() {
             );
             await tester.pumpAndSettle();
           },
+        );
+      }
+    }
+  });
+
+  testWidgets('sheet templates', (WidgetTester tester) async {
+    // **The three templates** (ADR-0198), each grown out of a row on the
+    // new Today, so the page shows round the sheet as a reader sees it: a
+    // list (money, and Needs you with an entry of every kind), a form (a
+    // goal, Save faint until it has a name) and a picker (what's in the
+    // way - its choices are fixed words; the come-back picker's are the
+    // clock's, and would move with the hour). Then money as the pane two
+    // panes wide (I-76).
+    final CoreView view = dayView(
+      _canWaitDay(),
+      ready: Offer.parseAll(_offersJson),
+      life: LifeView.parse(
+        '{"ask":[{"task":"t-essay","title":"Essay draft","laters":3}]}',
+      ),
+      resurfaced: const Resurfaced(
+        kind: 'note',
+        id: 'n1',
+        title: 'Lab partners',
+        concept: '',
+        why: 'Your physics lab is tomorrow',
+      ),
+    );
+    Widget day() => SettingsHost(
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: dayView(dayAnswer()), clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> Function(WidgetTester) grow(
+      void Function(BuildContext row) open,
+    ) => (WidgetTester t) async {
+      open(t.element(find.text('Maths').first));
+      await t.pump(const Duration(milliseconds: 1200));
+    };
+    final Map<String, Future<void> Function(WidgetTester)> sheets =
+        <String, Future<void> Function(WidgetTester)>{
+          'sheet-list': grow(
+            (BuildContext row) => showGrown(
+              row,
+              title: 'Money',
+              body: (BuildContext _) =>
+                  MoneySheet(spending: Spending.parse(_moneyJson)),
+            ),
+          ),
+          'sheet-needs-you': grow(
+            (BuildContext row) => showGrown(
+              row,
+              title: 'Needs you',
+              body: (BuildContext _) => NeedsYouSheet(view: view),
+            ),
+          ),
+          'sheet-form': grow(
+            (BuildContext row) => showFormSheet(
+              row,
+              title: 'Set a goal',
+              form: (BuildContext _) => const GoalForm(),
+            ),
+          ),
+          'sheet-picker': grow(
+            (BuildContext row) => showWhatsInTheWay(
+              row,
+              const AskLine(task: 't-essay', title: 'Essay draft', laters: 3),
+            ),
+          ),
+        };
+    for (final MapEntry<String, Future<void> Function(WidgetTester)> sheet
+        in sheets.entries) {
+      for (final Phone phone in phones) {
+        for (final bool dark in <bool>[false, true]) {
+          for (final double scale in scales) {
+            await _shoot(
+              tester,
+              phone: phone,
+              dark: dark,
+              scale: scale,
+              name: sheet.key,
+              child: day(),
+              drive: sheet.value,
+            );
+          }
+        }
+      }
+    }
+
+    const Phone tablet = Phone('tablet', Size(1194, 834), top: 24, bottom: 16);
+    const Phone fold = Phone('fold', Size(717, 840), top: 24, bottom: 16);
+    const Rect hinge = Rect.fromLTRB(350, 0, 367, 840);
+    for (final (Phone device, Rect? seam) in <(Phone, Rect?)>[
+      (tablet, null),
+      (fold, hinge),
+    ]) {
+      for (final bool dark in <bool>[false, true]) {
+        await _shoot(
+          tester,
+          phone: device,
+          dark: dark,
+          scale: 1.0,
+          seam: seam,
+          name: 'sheet-pane',
+          child: day(),
+          drive: sheets['sheet-list'],
+        );
+      }
+    }
+  });
+
+  testWidgets('reviews and looking back', (WidgetTester tester) async {
+    // **The capture reviews in the paper sheet** (M4, ADR-0205): a PDF with
+    // a fee and a last date in it, a message shared in with replies, a link
+    // kept from a share, the three months' first page, and a found date's
+    // two choices - each grown out of a row on Today, as a reader sees it.
+    final Facts fee = Facts.parse(_feeFactsJson);
+    Widget day() => SettingsHost(
+      child: Shell(
+        destinations: barFor(chosen: true, arriving: false),
+        onAsk: (BuildContext _, {bool rise = false}) {},
+        paper: const <Dest>{Dest.today},
+        build: (BuildContext context, Dest dest) => dest == Dest.today
+            ? YourDay(view: dayView(dayAnswer()), clock: () => dayNow)
+            : const SizedBox.shrink(),
+      ),
+    );
+    Future<void> Function(WidgetTester) grow(String title, Widget body) =>
+        (WidgetTester t) async {
+          showGrown(
+            t.element(find.text('Maths').first),
+            title: title,
+            body: (BuildContext _) => body,
+          );
+          await t.pump(const Duration(milliseconds: 1200));
+        };
+    final Map<String, Future<void> Function(WidgetTester)> sheets =
+        <String, Future<void> Function(WidgetTester)>{
+          'review-document': grow(
+            'A PDF',
+            DocumentSheet(
+              uri: 'content://hostel',
+              reading: const DocumentReading(
+                name: 'Hostel notice.pdf',
+                pages: 2,
+                pictures: false,
+                read: 2,
+                note:
+                    '> Hostel fee for the spring term is Rs. 12,500, payable '
+                    'by 30 Nov through the form linked below.\n\n> Late '
+                    'payment carries a fine of Rs. 500 a week.',
+                words: 236,
+                cut: false,
+              ),
+              facts: fee,
+            ),
+          ),
+          'review-shared': grow(
+            'Keep what you shared?',
+            const CaughtSheet(
+              text:
+                  'Can you send me the lab report by Friday? Need it before '
+                  'the viva.',
+              shared: true,
+              replies: ReplyChoices(
+                kind: 'request',
+                choices: <String>['On it.', "I'll have it done by Friday."],
+                toDo: true,
+                when: 'Friday',
+                task: 'Send the lab report',
+              ),
+            ),
+          ),
+          'review-kept': grow(
+            keptTitle(KeptAs.saved),
+            const KeptSheet(
+              capture: 'c-compound',
+              title: 'Compound interest, explained with one table',
+              as: KeptAs.saved,
+              filed: 2,
+            ),
+          ),
+          'review-quarterly': grow(
+            'Your next three months',
+            const QuarterlySheet(),
+          ),
+          'review-date': grow(
+            fee.dates.single.title,
+            DateChoicesSheet(date: fee.dates.single),
+          ),
+          // The evening look-back and the week (ADR-0138, ADR-0131), and the
+          // month's letter (ADR-0170), in the core's own sentences.
+          'look-back': grow(
+            'Good evening',
+            LookBackSheet(view: WardView.parse(_eveningJson)),
+          ),
+          'look-back-week': grow(
+            WeekSheet.title,
+            WeekSheet(
+              view: WeekView.parse(_weekJson),
+              goals: const <GoalRow>[],
+              spending: Spending.none,
+            ),
+          ),
+          // Study mode's consent (ADR-0128), in our words before Android's.
+          'study-mode-consent': grow('Study mode', const FocusConsent()),
+          // The Timetable (ADR-0145, ADR-0146): the gym week, two courses,
+          // one of them at risk and drawn with an ink edge, not a colour.
+          'timetable': grow(
+            'Timetable',
+            LifeSheet(life: LifeView.parse(_lifeJson)),
+          ),
+          // A skill's own sheet (ADR-0153): its heat and its calendar in
+          // ink at four depths, what it earned, its journal.
+          'skill': grow(
+            'Guitar',
+            SkillSheet(
+              skill: 'guitar',
+              practice: PracticeView.parse(_skillJson),
+            ),
+          ),
+          'letter': grow(
+            'Your letter',
+            LetterSheet(
+              last: Letter.parse(_letterJson('October', soFar: false)),
+              soFar: Letter.parse(_letterJson('November', soFar: true)),
+            ),
+          ),
+        };
+    for (final MapEntry<String, Future<void> Function(WidgetTester)> sheet
+        in sheets.entries) {
+      for (final (Phone phone, bool dark, double scale)
+          in <(Phone, bool, double)>[
+            (phones.first, false, 1.0),
+            (phones.first, true, 1.0),
+            (phones.last, false, 2.0),
+          ]) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: scale,
+          name: sheet.key,
+          child: day(),
+          drive: sheet.value,
         );
       }
     }
@@ -1393,32 +2210,53 @@ void main() {
     final CoreView base = _weekView(weekIn, territory: world);
     final CoreView two = _twoPaths(base, world, weekIn);
 
-    // **Ask, in the Atlas's place in the bar** (ADR-0150): a first visit with
-    // its three tries, and a conversation the core answered - something for
-    // the list, an answer from what was kept, a concept, and a line the phone
-    // has nothing for. The answers are literal core answers, as in
-    // `chat_test.dart`.
+    // **+ Ask** (ADR-0191): the sheet grown out of the key - at rest with
+    // its example and the ways in; a reading as the words pause; the thread
+    // after Go; questions about the day; a place the words name. The
+    // answers are literal core answers, as in `chat_test.dart`.
     for (final (Phone phone, bool dark, double scale)
         in <(Phone, bool, double)>[
           (phones.first, false, 1.0),
           (phones.first, true, 1.0),
           (phones.last, true, 2.0),
         ]) {
+      Future<void> openAsk(WidgetTester t) async {
+        await t.tap(find.bySemanticsLabel('Ask, or add anything'));
+        await t.pump(const Duration(milliseconds: 1200));
+      }
+
+      Future<void> goWith(WidgetTester t, List<String> said) async {
+        await openAsk(t);
+        for (final String words in said) {
+          await t.enterText(find.byType(EditableText), words);
+          await t.testTextInput.receiveAction(TextInputAction.go);
+          await t.pump(const Duration(milliseconds: 400));
+        }
+      }
+
       await _shoot(
         tester,
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(view: base, answer: _chatAnswers)
-              : const SizedBox.shrink(),
-        ),
-        // Reached as a thumb reaches it: the bar's first tab.
+        name: 'plus',
+        child: _plusShell(base),
+        drive: openAsk,
+      );
+      await _shoot(
+        tester,
+        phone: phone,
+        dark: dark,
+        scale: scale,
+        name: 'plus-reading',
+        child: _plusShell(base),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
+          await openAsk(t);
+          await t.enterText(
+            find.byType(EditableText),
+            'Remind me to call Asha at 6',
+          );
+          await t.pump(const Duration(milliseconds: 200));
           await t.pump(const Duration(milliseconds: 400));
         },
       );
@@ -1427,77 +2265,39 @@ void main() {
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat-asked',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(view: base, answer: _chatAnswers)
-              : const SizedBox.shrink(),
-        ),
-        drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
-          await t.pump(const Duration(milliseconds: 400));
-          for (final String said in <String>[
-            'Remind me to call Asha at 6 pm',
-            'What did I keep about interviews?',
-            'Explain ratios',
-          ]) {
-            await t.enterText(find.byType(EditableText), said);
-            await t.testTextInput.receiveAction(TextInputAction.send);
-            await t.pump(const Duration(milliseconds: 400));
-          }
-        },
+        name: 'plus-asked',
+        child: _plusShell(base),
+        drive: (WidgetTester t) => goWith(t, <String>[
+          'Explain ratios',
+          'What did I keep about interviews?',
+        ]),
       );
-      // **About the day** (ADR-0163): three questions about the reader's
-      // own day, each answered in the core's sentence.
+      // **About the day** (ADR-0163), answered in the core's sentence.
       await _shoot(
         tester,
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat-day',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(view: base, answer: _chatAnswers)
-              : const SizedBox.shrink(),
-        ),
-        drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
-          await t.pump(const Duration(milliseconds: 400));
-          for (final String said in <String>[
-            "What's next?",
-            'Can I miss Physics?',
-            'Gym done',
-          ]) {
-            await t.enterText(find.byType(EditableText), said);
-            await t.testTextInput.receiveAction(TextInputAction.send);
-            await t.pump(const Duration(milliseconds: 400));
-          }
-        },
+        name: 'plus-day',
+        child: _plusShell(base),
+        drive: (WidgetTester t) =>
+            goWith(t, <String>['Can I miss Physics?', "What's next?"]),
       );
-      // **Go to** (ADR-0155): a place named in Ask, offered above the box.
+      // **Go to** (ADR-0155): a place the words name, under the reading.
       await _shoot(
         tester,
         phone: phone,
         dark: dark,
         scale: scale,
-        name: 'chat-go-to',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => dest == Dest.ask
-              ? AskScreen(
-                  view: base,
-                  answer: _chatAnswers,
-                  doors: RootDoors(atlas: (_) {}, review: (_) {}),
-                )
-              : const SizedBox.shrink(),
+        name: 'plus-go-to',
+        child: _plusShell(
+          base,
+          doors: RootDoors(atlas: (_) {}, review: (_) {}),
         ),
         drive: (WidgetTester t) async {
-          await t.tap(find.text('Ask'));
-          await t.pump(const Duration(milliseconds: 400));
+          await openAsk(t);
           await t.enterText(find.byType(EditableText), 'week');
-          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
         },
       );
     }
@@ -1511,27 +2311,6 @@ void main() {
         scale: 1.0,
         name: 'path-two',
         child: PathScreen(view: two, onOpenAtlas: () {}),
-      );
-      // Today for the same reader: the lead path in the core's sentence, the
-      // tag on each Next row, and a review offered as a run.
-      await _shoot(
-        tester,
-        phone: phones.first,
-        dark: dark,
-        scale: 1.0,
-        name: 'today-two',
-        child: Shell(
-          destinations: barFor(chosen: true, arriving: false),
-          build: (BuildContext context, Dest dest) => Today(
-            view: two,
-            onOpenMap: () {},
-            onReview: () {},
-            // The week-in fixture's own day, for the season (ADR-0092).
-            now: DateTime(2026, 9, 2),
-          ),
-        ),
-        // No scroll: which path leads is said under the lead since
-        // ADR-0158, in the first screen; Next is off the default Today.
       );
       // The pause at the end of a run of three, reached by grading three.
       await _shoot(
@@ -1563,13 +2342,13 @@ void main() {
         dark: dark,
         scale: 1.0,
         name: 'you-learning',
-        // **How it learns lives in Settings** since ADR-0139, not on You,
-        // where this shot still scrolled for it.
+        // **What it noticed lives in Settings, Privacy**, beside the switch
+        // that stops it (ADR-0057; the room since M6).
         child: SettingsHost(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 48, 20, 40),
             child: SettingsGroupBody(
-              group: SettingsGroup.learns,
+              group: SettingsGroup.privacy,
               view: _weekView(
                 weekIn,
                 territory: world,
@@ -1591,6 +2370,15 @@ void main() {
             ),
           ),
         ),
+        drive: (WidgetTester t) async {
+          await t.scrollUntilVisible(find.text('Notice how I study'), 300);
+          await t.pumpAndSettle();
+          Scrollable.ensureVisible(
+            t.element(find.text('How you study')),
+            alignment: 0.05,
+          );
+          await t.pumpAndSettle();
+        },
       );
       // The roadmap sheet: sigils lit where the reader already holds concepts,
       // a ring on the one followed, overlaps as readouts.
@@ -1749,6 +2537,17 @@ List<ExamStanding> _shippedStandings() => _content.standings;
 /// the core answers every one of them; here the bundle is the same source.
 Map<String, String> _shippedTitles() => _content.titles;
 
+/// The lesson fixture's own names, from its bundle: its ids are made up for
+/// the fixture, so the shipped content does not name them, and a grown
+/// sheet's title is the concept's name.
+Map<String, String> _lessonTitles(Map<String, dynamic> lesson) =>
+    <String, String>{
+      for (final Object? c
+          in (lesson['bundle'] as Map<String, dynamic>)['concepts']
+              as List<Object?>)
+        (c as Map<String, dynamic>)['id'] as String: c['title'] as String,
+    };
+
 /// `../content`, read once for the whole run: the picker asks for a name per
 /// row, and reading twenty bundles per row is minutes of camera for nothing.
 final ({
@@ -1855,8 +2654,11 @@ CoreView _weekView(
   List<NoteRow> notes = const <NoteRow>[],
   List<String> wanted = const <String>[],
   UsageView usage = UsageView.none,
+  List<GoalRow> goals = const <GoalRow>[],
+  Map<String, String> titles = const <String, String>{},
 }) => CoreView(
   usage: usage,
+  goals: goals,
   today: TodayView.parse(jsonEncode(weekIn['today'])),
   exams: ExamStanding.parseAll(jsonEncode(weekIn['exams'])),
   nodes: nodes ?? MapNode.parseAll(jsonEncode(weekIn['mapNodes'])),
@@ -1865,6 +2667,7 @@ CoreView _weekView(
   titles: <String, String>{
     ..._shippedTitles(),
     ...parseTitles(jsonEncode(weekIn['titles'])),
+    ...titles,
   },
   // **A promise with four weeks behind it**, one weekday of which has
   // never once been managed. This is what the You camera shoots, and it is
@@ -1921,6 +2724,28 @@ List<MapNode> _fullSky(CoreView base) {
   return nodes;
 }
 
+/// Today in [setup] with [rows], for the camera's setups and tiles.
+Widget _today(
+  String setup,
+  RowColour rows, {
+  Surfaces surfaces = Surfaces.sharp,
+}) => SettingsHost(
+  initial: Settings(rows: rows, surfaces: surfaces),
+  child: Shell(
+    destinations: barFor(chosen: true, arriving: false),
+    onAsk: (BuildContext _, {bool rise = false}) {},
+    paper: const <Dest>{Dest.today},
+    build: (BuildContext context, Dest dest) => dest == Dest.today
+        ? YourDay(
+            view: dayView(
+              dayAnswer(getBackTo: getBackAnswer(), sections: setupDay(setup)),
+            ),
+            clock: () => dayNow,
+          )
+        : const SizedBox.shrink(),
+  ),
+);
+
 Future<void> _shoot(
   WidgetTester tester, {
   required Phone phone,
@@ -1970,7 +2795,12 @@ Future<void> _shoot(
           // shot was still revealed in the 100% one, and the shot after that
           // could not find the button it had already pressed. A camera
           // photographs a screen as a reader first meets it.
-          child: KeyedSubtree(key: UniqueKey(), child: child),
+          // The new look's paper (ADR-0191), as the app picks it: light on
+          // light, dark on dusk and dark.
+          child: PaperScope(
+            paper: identical(paint, Palette.light) ? Paper.light : Paper.dark,
+            child: KeyedSubtree(key: UniqueKey(), child: child),
+          ),
         ),
       ),
     ),
@@ -1985,15 +2815,28 @@ Future<void> _shoot(
     await tester.pumpAndSettle();
   }
 
-  final String tint = identical(paint, Palette.dusk)
-      ? 'dusk'
-      : (dark ? 'dark' : 'light');
+  final String tint = dark ? 'dark' : 'light';
   final String pct = (scale * 100).round().toString();
   await expectLater(
     find.byType(Chrome),
     matchesGoldenFile('golden/$name-${phone.name}-$tint-$pct.png'),
   );
 }
+
+/// The Atlas as the app draws it since ADR-0207: in its room, under the
+/// room's solid status inset, with the room's head. Never standing on its
+/// own - that is how a second head over the map went unseen by the camera
+/// until the owner sent a picture of it.
+Widget _atlasRoom(Widget body) => SettingsHost(
+  child: ShellScope(
+    go: (Dest _) {},
+    pushSheet: (WidgetBuilder _) {},
+    dismissTop: () => false,
+    claimBack: (bool Function() _) {},
+    releaseBack: (bool Function() _) {},
+    child: Room(title: 'Atlas', fill: true, child: body),
+  ),
+);
 
 Map<String, dynamic> _fixture(String file) =>
     jsonDecode(File('test/fixtures/$file').readAsStringSync())
@@ -2073,3 +2916,297 @@ Exchange _chatAnswers(String said, DateTime at) => switch (said) {
   ),
   _ => Exchange(said: said, at: at),
 };
+
+/// A shell whose + Ask key opens the sheet on literal answers, over an empty
+/// Today: the camera's way into + Ask.
+Widget _plusShell(CoreView base, {RootDoors? doors}) => Shell(
+  destinations: barFor(chosen: true, arriving: false),
+  paper: const <Dest>{Dest.today},
+  onAsk: (BuildContext key, {bool rise = false}) => showGrown(
+    key,
+    title: 'Ask',
+    inked: true,
+    radius: PaperRadius.action,
+    face: AskFace(color: Paper.of(key).onInk),
+    body: (BuildContext _) => PlusSheet(
+      origin: key,
+      doors: doors,
+      answer: _chatAnswers,
+      read: _plusReading,
+      autofocus: false,
+    ),
+  ),
+  // Today's ground, as the new Today paints it, so the sheet stands over
+  // the same page the reader would see.
+  build: (BuildContext context, Dest dest) =>
+      ColoredBox(color: Paper.of(context).ground),
+);
+
+/// What the core reads the camera's words as, while they are typed.
+Reading? _plusReading(String said, DateTime at) => switch (said) {
+  'Remind me to call Asha at 6' => const Reading(
+    title: 'Call Asha',
+    line: 'Today, 6:00 pm',
+    go: 'Add to To do',
+  ),
+  'week' => null,
+  _ => null,
+};
+
+/// Two offers, as `brain_ready_with` sends them (ADR-0157).
+/// The evening look-back, in `brain_ward`'s shape (`ward_test.dart`).
+const String _eveningJson =
+    '{"name":"Saekhi","setting":{"speaks":true,"morning":450,"evening":1260},'
+    '"part":"evening","hello":"Good evening","date":"Monday 19 October",'
+    '"you":"","morning":{"said":null,"lines":[],"body":null},'
+    '"look_back":{"said":"Here is today, and what moves to tomorrow.",'
+    '"done":["Submit the form"],"reviewed":["Ratios","Bayes","Fractions"],'
+    '"reviewed_more":true,"moves":[{"task":"t-2","title":"Call Mum"}],'
+    '"ask_mood":true},"paused":["morning"],"helpful":1}';
+
+/// The week, in `brain_week`'s shape (`ward_test.dart`).
+const String _weekJson =
+    '{"on":true,"day":"Sunday","today":true,'
+    '"said":"Here is your week, and what is still open.",'
+    '"kept":["Ratios, explained","Mock plan"],"kept_more":false,'
+    '"done":["Pay the fee"],"done_more":true,'
+    '"open":[{"task":"t-2","title":"Call the centre"}],"open_more":false,'
+    '"practised":["Ratios","Bayes"],"practised_more":false}';
+
+/// A month's letter, in `brain_letter`'s shape (`letter_test.dart`).
+String _letterJson(String month, {required bool soFar}) =>
+    jsonEncode(<String, Object?>{
+      'month': month,
+      'so_far': soFar,
+      'opening': soFar
+          ? 'Here is $month so far, from your own record.'
+          : 'Here is $month, from your own record.',
+      'lines': <String>[
+        'You practised for 4 h 15 min: Guitar 3 h 30 min, Sketching 45 min.',
+        'You worked out 2 times, 1 h 45 min in all.',
+      ],
+      'closing': soFar
+          ? 'The rest of the month is still to come.'
+          : 'November starts fresh.',
+      'signed': 'Saekhi',
+      'empty': false,
+    });
+
+/// `brain_facts` for a hostel fee notice: a deadline, a form, an amount, and
+/// a one-time code left out - in the core's own shape (`facts_test.dart`).
+final String _feeFactsJson = jsonEncode(<String, Object?>{
+  'title': 'Hostel notice',
+  'dates': <Object?>[
+    <String, Object?>{
+      'note': '',
+      'note_title': null,
+      'block': 'line-0',
+      'said': 'by 30 Nov',
+      'title': 'Hostel fee',
+      'line': 'Hostel fee Rs. 12,500 by 30 Nov',
+      'start_ms': DateTime(2026, 11, 30).millisecondsSinceEpoch,
+      'due_ms': DateTime(2026, 11, 30, 23, 59).millisecondsSinceEpoch,
+      'end_ms': DateTime(2026, 11, 30).millisecondsSinceEpoch,
+      'begins_ms': DateTime(2026, 11, 30).millisecondsSinceEpoch,
+      'days': 1,
+      'all_day': true,
+      'deadline': true,
+      'place': null,
+      'about': 'From what you shared: Hostel fee Rs. 12,500 by 30 Nov',
+      'remind': <Object?>[
+        <String, Object?>{
+          'label': 'The evening before',
+          'at_ms': DateTime(2026, 11, 29, 20).millisecondsSinceEpoch,
+        },
+      ],
+      'reminded_ms': null,
+    },
+  ],
+  'facts': <Object?>[
+    <String, Object?>{
+      'kind': 'link',
+      'said': 'forms.gle',
+      'value': 'https://forms.gle/AbC123',
+      'label': 'form',
+      'minor': null,
+      'currency': null,
+    },
+    <String, Object?>{
+      'kind': 'amount',
+      'said': 'Rs. 12,500',
+      'value': 'Rs. 12,500',
+      'label': null,
+      'minor': 1250000,
+      'currency': 'INR',
+    },
+  ],
+  'withheld': 1,
+});
+
+const String _offersJson = '''[
+  {"key":"class:phy:20396","helper":"Planner","title":"Physics",
+   "said":"Ended at 10 am. Did you make it?","go":"I was there",
+   "other":"Missed it","kind":"class","task":null,"course":"phy"},
+  {"key":"note:n1:3","helper":"Keeper","title":"Send Riya the notes",
+   "said":"From a note: Lab partners","go":"Add to To do",
+   "other":null,"kind":"note","task":null,"course":null}
+]''';
+
+/// The day of `dayAnswer()` with one task that can wait (ADR-0169).
+String _canWaitDay() => jsonEncode(<String, Object?>{
+  ...(jsonDecode(dayAnswer()) as Map<String, dynamic>),
+  'can_wait': <Object?>[
+    <String, Object?>{
+      'task': 'call',
+      'title': 'Call home',
+      'why': 'No date on it, and today is full',
+      'back_ms': null,
+    },
+  ],
+  'can_wait_said': '1 thing can wait, so today fits.',
+});
+
+/// A week of spending, as `brain_spending` sends it (ADR-0168).
+final String _moneyJson = jsonEncode(<String, Object?>{
+  'currency': 'INR',
+  'total': 25000,
+  'total_said': '₹250',
+  'last_week': 30000,
+  'by_kind': <Object?>[
+    <String, Object?>{'kind': 'food', 'minor': 20000, 'said': '₹200'},
+    <String, Object?>{'kind': 'travel', 'minor': 5000, 'said': '₹50'},
+  ],
+  'days': <int>[12000, 5000, 8000, 0, 0, 0, 0],
+  'budget': 200000,
+  'budget_said': '₹2,000',
+  'left': 175000,
+  'said': '₹250 of ₹2,000 this week. ₹1,750 left.',
+  'lines': <String>[
+    'Most on food: ₹200.',
+    'About ₹350 a day keeps you inside it.',
+    'Last week: ₹300.',
+  ],
+  'recent': <Object?>[
+    <String, Object?>{
+      'id': 'op-4',
+      'at_ms': 1762862400000,
+      'minor': 8000,
+      'currency': 'INR',
+      'amount': '₹80',
+      'on': 'dinner',
+      'kind': 'food',
+    },
+    <String, Object?>{
+      'id': 'op-3',
+      'at_ms': 1762776000000,
+      'minor': 5000,
+      'currency': 'INR',
+      'amount': '₹50',
+      'on': 'auto',
+      'kind': 'travel',
+    },
+  ],
+});
+
+/// A guitar practised most weeks since May: quiet days, short sessions and a
+/// few long ones, so the calendar shows every depth (ADR-0153).
+String get _skillJson {
+  final List<int> days = <int>[
+    for (int i = 0; i < 182; i++)
+      i < 40
+          ? 0
+          : switch ((i * 7 + i ~/ 9) % 11) {
+              0 || 1 || 2 || 3 => 0,
+              4 || 5 => 10,
+              6 || 7 => 30,
+              8 || 9 => 60,
+              _ => 120,
+            },
+  ];
+  return jsonEncode(<String, Object?>{
+    'skills': <Object?>[
+      <String, Object?>{
+        'skill': 'guitar',
+        'name': 'Guitar',
+        'minutes': 4080,
+        'target_hours': 1000,
+        'level': 'Apprentice',
+        'next_level': <String, Object?>{'level': 'Player', 'minutes': 1920},
+        'heat': 'hot',
+        'week_minutes': 165,
+        'week_days': 4,
+        'per_week': 4,
+        'session_minutes': 45,
+        'last_ms': 1793935800000,
+        'next': 'F major, clean',
+        'pace': 'At 2.8 hours a week, 1,000 hours in June 2033.',
+        'achievements': <Object?>[
+          <String, Object?>{'name': 'First session', 'at_ms': 1782000000000},
+          <String, Object?>{'name': 'First hour', 'at_ms': 1782600000000},
+          <String, Object?>{'name': 'Ten hours', 'at_ms': 1786000000000},
+          <String, Object?>{
+            'name': 'Two hours in one go',
+            'at_ms': 1793935800000,
+          },
+        ],
+        'journal': <Object?>[
+          <String, Object?>{
+            'at_ms': 1793935800000,
+            'minutes': 45,
+            'focus': 'Barre chords',
+            'next': 'F major, clean',
+          },
+          <String, Object?>{
+            'at_ms': 1793763000000,
+            'minutes': 30,
+            'focus': 'Strumming in 6/8',
+          },
+        ],
+        'calendar': days,
+      },
+    ],
+    'first_day': 20584,
+    'calendar': days,
+    'week_minutes': 165,
+  });
+}
+
+/// A student's week: the gym three days out of four, done twice; physics
+/// comfortably attended, maths under its 75% and drawn at risk; Sunday the
+/// light day. Every sentence is the core's own wording (life.rs).
+const String _lifeJson = """{
+  "exercise": {
+    "kind": "gym", "target": 4, "done": 2, "minutes": 95,
+    "said": "2 of 4 this week.",
+    "days": [
+      {"day": "Mon", "state": "done"},
+      {"day": "Tue", "state": "rest"},
+      {"day": "Wed", "state": "done"},
+      {"day": "Thu", "state": "planned", "start": "7:00 am", "today": true},
+      {"day": "Fri", "state": "rest"},
+      {"day": "Sat", "state": "planned", "start": "9:00 am"},
+      {"day": "Sun", "state": "rest"}
+    ]
+  },
+  "courses": [
+    {
+      "id": "c-phys", "name": "Physics", "credits": 4, "attended": 18,
+      "held": 20, "percent": 90, "min_attendance": 75, "safe_misses": 4,
+      "attendance": "18 of 20 attended. You can miss 4 more classes.",
+      "slots": [
+        {"day": "mon", "start": 600, "minutes": 60, "said": "Mon 10:00"},
+        {"day": "thu", "start": 600, "minutes": 60, "said": "Thu 10:00"}
+      ]
+    },
+    {
+      "id": "c-maths", "name": "Maths", "credits": 4, "attended": 13,
+      "held": 19, "percent": 68, "min_attendance": 75, "at_risk": true,
+      "attendance": "13 of 19 attended, under 75%. Attend the next 6 to get back over the line.",
+      "slots": [
+        {"day": "tue", "start": 540, "minutes": 60, "said": "Tue 9:00"},
+        {"day": "fri", "start": 540, "minutes": 60, "said": "Fri 9:00"}
+      ]
+    }
+  ],
+  "light_day": "sun"
+}""";

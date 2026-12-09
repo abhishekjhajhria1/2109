@@ -22,9 +22,11 @@
 ///   the number the four buttons name, never an index. An off-by-one corrupts
 ///   every future interval without failing anything.
 ///
-/// Threading: a handle is not thread-safe and the library does no locking. One
-/// handle, used from the platform thread, which is where every call here is
-/// made.
+/// Threading (ADR-0199): a handle may be used from any isolate, one call at a
+/// time - the library's gate makes a call wait for one in flight on another
+/// thread. The UI isolate opens and frees the handle and makes every write;
+/// the refresh reads it from the core's own isolate through [Brain.borrow]
+/// (`core/worker.dart`), so the screen keeps drawing while the core answers.
 library;
 
 import 'dart:convert';
@@ -34,13 +36,15 @@ import 'dart:math' show Random;
 
 import 'package:ffi/ffi.dart';
 
+import 'answers.dart' show TaskReply;
+
 /// The schema this surface was written against.
 ///
 /// Checked at open against `brain_schema_version()`. Two build systems that know
 /// nothing about each other mean this is the only thing standing between a
 /// forgotten core rebuild and a subtly wrong schedule — which is invisible for
 /// weeks and then irreversible.
-const int expectedSchema = 36;
+const int expectedSchema = 42;
 
 // ---- the C signatures, in the order brain.h declares them ----
 
@@ -210,6 +214,27 @@ typedef _ThreeTextAtD =
       double,
     );
 
+/// `(handle, op_id, at_ms, a, b, c)` — an op built from three texts: Edit
+/// Today's setup, sections and tiles. ADR-0195.
+typedef _ThreeTextOpC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _ThreeTextOpD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      double,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+
 /// `(handle, op_id, at_ms, card, concept, prompt, answer)` — a card.
 typedef _CardOpC =
     Pointer<Utf8> Function(
@@ -309,6 +334,42 @@ typedef _AnswerD =
       Pointer<Utf8>,
       Pointer<Utf8>,
       Pointer<Utf8>,
+      int,
+    );
+
+/// `(handle, a, b, c, d, e)` — the caller's checked digits: a commitment,
+/// two keys and two nonces, all hex (link v2).
+typedef _FiveTextC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _FiveTextD = _FiveTextC;
+
+/// `(handle, secret, listener, nonce, mine_after, theirs_after, limit)` — a
+/// call to a paired listener. The two cursors are `uint64_t`.
+typedef _CallC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Uint64,
+      Uint64,
+      Uint32,
+    );
+typedef _CallD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      int,
+      int,
       int,
     );
 
@@ -485,7 +546,8 @@ typedef _AskD = bool Function(Pointer<Void>);
 
 /// `brain_task_set_op`: the whole task (ADR-0103). Optional numbers cross as
 /// C does them - a negative instant or zero minutes is none - and an optional
-/// string as a null pointer.
+/// string as a null pointer. The last four are someone to get back to
+/// (ADR-0194): person, app, when they wrote, and where it was added from.
 typedef _TaskSetC =
     Pointer<Utf8> Function(
       Pointer<Void>,
@@ -498,6 +560,10 @@ typedef _TaskSetC =
       Uint32,
       Pointer<Utf8>,
       Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
       Pointer<Utf8>,
     );
 typedef _TaskSetD =
@@ -512,6 +578,10 @@ typedef _TaskSetD =
       int,
       Pointer<Utf8>,
       Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
       Pointer<Utf8>,
     );
 
@@ -688,6 +758,29 @@ typedef _DeedD =
       Pointer<Utf8>,
       double,
       int,
+      Pointer<Utf8>,
+    );
+
+/// `brain_focus_with`: an op id, a task id, a moment, an offset, the
+/// phone and the words said.
+typedef _FocusC =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      Double,
+      Int16,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+    );
+typedef _FocusD =
+    Pointer<Utf8> Function(
+      Pointer<Void>,
+      Pointer<Utf8>,
+      Pointer<Utf8>,
+      double,
+      int,
+      Pointer<Utf8>,
       Pointer<Utf8>,
     );
 
@@ -934,15 +1027,30 @@ class BrainError implements Exception {
   String toString() => 'BrainError($call): $message';
 }
 
-/// The core caught a panic, and this handle will answer nothing again
-/// (ADR-0084).
+/// The core caught a panic, or could not write to the log file, and this
+/// handle will answer nothing again (ADR-0084).
 ///
 /// **Not a refusal — a stop.** A panic can halt half way through folding an op,
-/// so what the handle holds in memory cannot be trusted afterwards; the log on
-/// disk can. The only repair is to close this [Brain] and open a new one over
-/// the same file, which `CoreHost` does when it sees this.
+/// and a failed write leaves memory holding ops the file does not, so what the
+/// handle holds cannot be trusted afterwards; the log on disk can. The only
+/// repair is to close this [Brain] and open a new one over the same file,
+/// which `CoreHost` does when it sees this.
 class BrainPoisoned extends BrainError {
-  const BrainPoisoned(super.call, super.message);
+  const BrainPoisoned(super.call, super.message, {this.unwritten});
+
+  /// The core's words for the write to the log file that stopped this handle
+  /// - a full disk, most often - or null when a panic stopped it.
+  ///
+  /// Kept by the [Brain] from the one call that failed, because every call
+  /// after it says only that the handle is stopped, in words that fit a panic
+  /// as well. The two are told apart because they are not the same trouble:
+  /// a panic that comes back is a log that leads the core into it on every
+  /// replay, and a write that fails again is a disk that is still full.
+  final String? unwritten;
+
+  /// Whether that write failed for want of space. ENOSPC, which the core's
+  /// file error words as `os error 28` on Android, iOS and Linux alike.
+  bool get outOfSpace => unwritten?.contains('os error 28') ?? false;
 
   @override
   String toString() => 'BrainPoisoned($call): $message';
@@ -950,10 +1058,23 @@ class BrainPoisoned extends BrainError {
 
 /// The core, open on a file.
 class Brain {
-  Brain._(this._lib, this._handle);
+  Brain._(this._lib, this._handle, {this.borrowed = false});
 
   final DynamicLibrary _lib;
   Pointer<Void> _handle;
+
+  /// Whether this is another isolate's handle, used here (ADR-0199). A
+  /// borrowed handle is never closed by the borrower: only the isolate that
+  /// opened it frees it, and only once no read is in flight.
+  final bool borrowed;
+
+  /// The handle's address, for another isolate to [borrow]. An address is
+  /// all that crosses: a `Pointer` cannot be sent between isolates.
+  int get address => _handle.address;
+
+  /// The handle at [address], opened by another isolate in this process.
+  static Brain borrow(int address) =>
+      Brain._(_load(), Pointer<Void>.fromAddress(address), borrowed: true);
 
   /// Opens a brain backed by [path], replaying whatever is already in it.
   ///
@@ -1725,12 +1846,14 @@ class Brain {
     }
   }
 
-  /// What Today draws and what the composer offers (ADR-0081), as JSON:
-  /// `{bands, is_default, offerable}`.
+  /// What Edit Today shows (ADR-0195), as JSON: `{setup, said, chosen,
+  /// changed, setups: [{key, name, sections, tiles}], sections: [{key, name,
+  /// about, on, tile}]}`. `tile` is whether the section is drawn as a tile,
+  /// or would be once switched on; Edit Today sends these flags back.
   ///
-  /// **Both lists are already filtered by what has arrived**, so a screen
-  /// iterates them and asks no questions. There is no list of what you cannot
-  /// have, so the surface cannot draw one by mistake.
+  /// Every section is listed, the ones on first in the reader's order, so a
+  /// screen iterates and asks no questions. What Today *draws* is the day's
+  /// own `sections`, never this.
   String composition() => _plain('brain_composition');
 
   /// Which connectors are open (ADR-0089), as JSON: `{studied, notes}`.
@@ -1792,13 +1915,32 @@ class Brain {
   String lendSeal(String secretHex, String nonceHex, String copy) =>
       _threeText('brain_lend_seal', secretHex, nonceHex, copy);
 
-  /// Records the bands the reader wants on Today, in draw order.
+  /// Records the shape of Today (ADR-0195): a setup, and the sections the
+  /// reader wants after the timeline, in order.
   ///
-  /// The whole composition every time — a later op supersedes entirely, the
-  /// way a routine does. An empty list is legal and means the lead and the
-  /// capture key and nothing else; it is not the same as never having chosen.
-  void composeToday(List<String> bands, DateTime at) {
-    append(_buildOp('brain_today_composed_op', bands.join(','), at));
+  /// The whole list every time - a later op supersedes entirely. A tap on a
+  /// setup sends that setup's own sections; a switch or a drag sends the
+  /// list again with the same setup. An empty list is legal: the timeline
+  /// and nothing after it, which is not the same as never having chosen.
+  ///
+  /// [tiles] are the sections drawn as tiles (ADR-0195 §6), each also in
+  /// [sections]: the core's own looks, handed back, so this side decides
+  /// none of them.
+  void setToday(
+    String setup,
+    List<String> sections,
+    List<String> tiles,
+    DateTime at,
+  ) {
+    append(
+      _threeTextOp(
+        'brain_today_set_op',
+        setup,
+        sections.join(','),
+        tiles.join(','),
+        at,
+      ),
+    );
   }
 
   /// Chooses an exam, and appends it.
@@ -2345,6 +2487,36 @@ class Brain {
     }
   }
 
+  /// Focus time asked for - *"focus on the deck for 2 hours"* - as an offer
+  /// in the longest free stretch of today's work hours, or `null`:
+  /// `{said, go, done, op}`. **Writes nothing** - [append] the `op` only
+  /// when the reader taps. The task id is minted here (ADR-0005).
+  String focusWith(String text, DateTime now, String phoneJson) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> task = 'task-${mintOpId()}'.toNativeUtf8();
+    final Pointer<Utf8> phone = phoneJson.toNativeUtf8();
+    final Pointer<Utf8> words = text.toNativeUtf8();
+    try {
+      return _take(
+        'brain_focus_with',
+        _lib.lookupFunction<_FocusC, _FocusD>('brain_focus_with')(
+          _handle,
+          opId,
+          task,
+          now.millisecondsSinceEpoch.toDouble(),
+          now.timeZoneOffset.inMinutes,
+          phone,
+          words,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(task);
+      calloc.free(phone);
+      calloc.free(words);
+    }
+  }
+
   /// What the phone's own model wrote for what the reader [said], answered as
   /// the rules answer it, or `null` (ADR-0180): `{read_as, deed, told,
   /// intention}`, one of the last three set. A name in it the reader did not
@@ -2591,8 +2763,11 @@ class Brain {
   /// Writes a task, whole — a new one, or an edit superseding the last.
   ///
   /// [task] is null for a new one, and an id is minted here. An empty [title]
-  /// with a [line] from [note] is a line to come back to, and the core words
-  /// the title. Returns the task's id.
+  /// with a [line] from [note] is a line to come back to, and with a [reply]
+  /// someone to get back to (ADR-0194); the core words both titles. **A
+  /// rewrite passes the task's own [reply] back**, as it does its note and
+  /// line, or a *Later* turns *Get back to Aman* into homework. Returns the
+  /// task's id.
   String setTask({
     String? task,
     String title = '',
@@ -2602,6 +2777,7 @@ class Brain {
     String? concept,
     String? note,
     String? line,
+    TaskReply? reply,
     required DateTime at,
   }) {
     final String id = task ?? 'task-${mintOpId()}';
@@ -2613,6 +2789,14 @@ class Brain {
         : concept.toNativeUtf8();
     final Pointer<Utf8> cNote = note == null ? nullptr : note.toNativeUtf8();
     final Pointer<Utf8> cLine = line == null ? nullptr : line.toNativeUtf8();
+    final Pointer<Utf8> cPerson = reply == null
+        ? nullptr
+        : reply.person.toNativeUtf8();
+    final String? app = reply?.app;
+    final Pointer<Utf8> cApp = app == null ? nullptr : app.toNativeUtf8();
+    final Pointer<Utf8> cVia = reply == null
+        ? nullptr
+        : reply.via.toNativeUtf8();
     try {
       append(
         _take(
@@ -2629,6 +2813,10 @@ class Brain {
             cConcept,
             cNote,
             cLine,
+            cPerson,
+            cApp,
+            reply?.wrote?.millisecondsSinceEpoch.toDouble() ?? -1,
+            cVia,
           ),
         ),
       );
@@ -2640,6 +2828,9 @@ class Brain {
       if (cConcept != nullptr) calloc.free(cConcept);
       if (cNote != nullptr) calloc.free(cNote);
       if (cLine != nullptr) calloc.free(cLine);
+      if (cPerson != nullptr) calloc.free(cPerson);
+      if (cApp != nullptr) calloc.free(cApp);
+      if (cVia != nullptr) calloc.free(cVia);
     }
   }
 
@@ -2833,17 +3024,19 @@ class Brain {
   void triage(String capture, String state, DateTime at) =>
       append(_twoTextOp('brain_capture_triaged_op', capture, state, at));
 
-  // ---- the browser on the same network (ADR-0069) ----
+  // ---- another of the reader's devices on the same network (ADR-0069, v2) ----
   //
-  // The phone listens and the browser calls. Keys and nonces cross as hex and
-  // sealed bodies as base64, and every one of these answers is the core's.
+  // One device listens and shows a code; the other types it and calls. A
+  // browser only calls; a phone listens, and since v2 calls another phone too.
+  // Keys and nonces cross as hex and sealed bodies as base64, and every one of
+  // these answers is the core's.
 
-  /// This phone's public key, from the secret it keeps. `{"public": hex}`.
+  /// This device's public key, from the secret it keeps. `{"public": hex}`.
   String linkPublic(String secretHex) =>
       _withText('brain_link_public', secretHex);
 
-  /// This phone's commitment to a pairing nonce, made before it has seen the
-  /// browser's. `{"public": hex, "commit": hex}`.
+  /// The listener's commitment to a pairing nonce, made before it has seen the
+  /// caller's. `{"public": hex, "commit": hex}`.
   String linkCommit(
     String secretHex,
     String callerPublicHex,
@@ -2864,7 +3057,7 @@ class Brain {
     listenerNonceHex,
   );
 
-  /// The code to show for where this phone is listening. `{"code": "ABCD-EFGH"}`.
+  /// The code to show for where this device is listening. `{"code": "ABCD-EFGH"}`.
   String linkWhere(String host, int slot) {
     final Pointer<Utf8> cHost = host.toNativeUtf8();
     try {
@@ -2881,12 +3074,117 @@ class Brain {
     }
   }
 
-  /// Answers a pinned browser's sealed call: merges its ops, writes them
-  /// through, and seals a page of this phone's own.
+  /// Which address the code should carry, from every interface this device
+  /// found: `[{"name": "wlan0", "address": "192.168.1.20"}, ...]`.
+  /// `{"address": "192.168.43.1"}`, or `{"address": null}` when none can be
+  /// reached from another device. The ranking is the core's: never a carrier,
+  /// VPN or loopback address, and the hotspot first.
+  String linkPick(String candidatesJson) =>
+      _withText('brain_link_pick', candidatesJson);
+
+  /// Where a typed code points. `{"host": "192.168.1.20", "port": 47312}`.
+  /// Throws a [BrainError] that says so when the code has a typo in it.
+  String linkFind(String code) => _withText('brain_link_find', code);
+
+  /// The six digits as the caller works them out, only after checking that
+  /// the listener revealed the nonce it committed to. `{"digits": "042 917"}`.
+  /// A broken promise throws: nothing may be pinned.
+  String linkCheckedDigits(
+    String commitHex,
+    String callerPublicHex,
+    String listenerPublicHex,
+    String callerNonceHex,
+    String listenerNonceHex,
+  ) {
+    final List<Pointer<Utf8>> args = <Pointer<Utf8>>[
+      for (final String s in <String>[
+        commitHex,
+        callerPublicHex,
+        listenerPublicHex,
+        callerNonceHex,
+        listenerNonceHex,
+      ])
+        s.toNativeUtf8(),
+    ];
+    try {
+      return _take(
+        'brain_link_checked_digits',
+        _lib.lookupFunction<_FiveTextC, _FiveTextD>(
+          'brain_link_checked_digits',
+        )(_handle, args[0], args[1], args[2], args[3], args[4]),
+      );
+    } finally {
+      args.forEach(calloc.free);
+    }
+  }
+
+  /// A sealed call to a paired listener: a page of this log after
+  /// [mineAfter], asking for the listener's ops after [theirsAfter].
+  /// [nonceHex] is 24 fresh random bytes; [limit] 0 means 500.
   ///
-  /// Throws when the call does not open — a browser that is not paired, or a
-  /// message changed on the way. Refusing the whole call is the only safe
-  /// answer where an op log is concerned.
+  /// `{"body": base64, "ticket": {..}, "sending": N}`. Send `body`; keep
+  /// `ticket` until the answer arrives and hand it, re-encoded as JSON, to
+  /// [linkTake]. The ticket holds no secret.
+  String linkCall(
+    String secretHex,
+    String listenerPublicHex,
+    String nonceHex,
+    int mineAfter,
+    int theirsAfter,
+    int limit,
+  ) {
+    final Pointer<Utf8> cSecret = secretHex.toNativeUtf8();
+    final Pointer<Utf8> cListener = listenerPublicHex.toNativeUtf8();
+    final Pointer<Utf8> cNonce = nonceHex.toNativeUtf8();
+    try {
+      return _take(
+        'brain_link_call',
+        _lib.lookupFunction<_CallC, _CallD>('brain_link_call')(
+          _handle,
+          cSecret,
+          cListener,
+          cNonce,
+          mineAfter,
+          theirsAfter,
+          limit,
+        ),
+      );
+    } finally {
+      calloc.free(cSecret);
+      calloc.free(cListener);
+      calloc.free(cNonce);
+    }
+  }
+
+  /// Takes the listener's answer to the call [ticketJson] came from, and
+  /// **writes what it took through before returning**, so the cursors it
+  /// hands back never run ahead of what is on disk.
+  ///
+  /// `{"taken": [...], "merged": N, "mine_after": N, "theirs_after": N,
+  /// "more": bool, "held": null|"theirs"|"mine", "say": "..."}`. Keep both
+  /// cursors and call again while `more`. Throws when the answer does not
+  /// open — a replay, an answer to another call, an unpaired device — and then
+  /// nothing was merged and the old cursors are the ones to keep.
+  String linkTake(
+    String secretHex,
+    String listenerPublicHex,
+    String ticketJson,
+    String body,
+  ) => _fourText(
+    'brain_link_take',
+    secretHex,
+    listenerPublicHex,
+    ticketJson,
+    body,
+  );
+
+  /// Answers a paired caller's sealed call: merges its ops as far as the two
+  /// schemas allow, writes them through, and seals a page of this device's
+  /// own, bound to that one call.
+  ///
+  /// Throws when the call does not open — a device that is not paired, a
+  /// message changed on the way, or a v1 call. Refusing the whole call is the
+  /// only safe answer where an op log is concerned.
   String linkAnswer(
     String secretHex,
     String callerPublicHex,
@@ -3605,7 +3903,8 @@ class Brain {
   String scene(DateTime now) => _atLocal('brain_scene', now);
 
   /// Releases the handle. After this the object is unusable.
-  /// Whether a caught panic has stopped this handle (ADR-0084).
+  /// Whether a caught panic, or a write to the log file that failed, has
+  /// stopped this handle (ADR-0084).
   ///
   /// True means every further call fails and the handle must be replaced —
   /// see [BrainPoisoned]. A closed handle reads as not poisoned, because it is
@@ -3626,7 +3925,7 @@ class Brain {
   }
 
   void close() {
-    if (_handle == nullptr) return;
+    if (_handle == nullptr || borrowed) return;
     _lib.lookupFunction<_FreeC, _FreeD>('brain_free')(_handle);
     _handle = nullptr;
   }
@@ -3770,6 +4069,31 @@ class Brain {
     }
   }
 
+  String _threeTextOp(String name, String a, String b, String c, DateTime at) {
+    final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
+    final Pointer<Utf8> first = a.toNativeUtf8();
+    final Pointer<Utf8> second = b.toNativeUtf8();
+    final Pointer<Utf8> third = c.toNativeUtf8();
+    try {
+      return _take(
+        name,
+        _lib.lookupFunction<_ThreeTextOpC, _ThreeTextOpD>(name)(
+          _handle,
+          opId,
+          at.millisecondsSinceEpoch.toDouble(),
+          first,
+          second,
+          third,
+        ),
+      );
+    } finally {
+      calloc.free(opId);
+      calloc.free(first);
+      calloc.free(second);
+      calloc.free(third);
+    }
+  }
+
   String _buildOp(String name, String value, DateTime at) {
     final Pointer<Utf8> opId = mintOpId().toNativeUtf8();
     final Pointer<Utf8> arg = value.toNativeUtf8();
@@ -3799,7 +4123,15 @@ class Brain {
       // Asked only on failure, so a healthy call costs nothing extra. A
       // poisoned handle is a different kind of null from a refused op: one is
       // "not that", the other is "not anything, ever again".
-      if (poisoned) throw BrainPoisoned(call, _lastError());
+      if (poisoned) {
+        final String why = _lastError();
+        // Only the call that stopped the handle can carry the write's own
+        // words: nothing runs on a stopped handle after it.
+        if (_unwritten == null && why.contains(_unwrittenMark)) {
+          _unwritten = why;
+        }
+        throw BrainPoisoned(call, why, unwritten: _unwritten);
+      }
       throw BrainError(call, _lastError());
     }
     try {
@@ -3810,6 +4142,18 @@ class Brain {
       );
     }
   }
+
+  /// The core's words for the write that stopped this handle, once one has.
+  /// See [BrainPoisoned.unwritten].
+  String? _unwritten;
+
+  /// What only a failed write to the log file ends with: `Brain::persist` in
+  /// `crates/ffi`, *"...open a new one, which replays what reached the
+  /// file"*. A panic says something else, and so does a call that failed for
+  /// another reason after taking ops, which replays "the log"; both count as
+  /// the stop they are. The sentence every later call gets is no use here: it
+  /// names a panic and a failed write in one breath.
+  static const String _unwrittenMark = 'replays what reached the file';
 
   String _lastError() {
     final Pointer<Utf8> err = _lib

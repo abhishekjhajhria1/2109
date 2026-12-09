@@ -18,10 +18,8 @@ import 'package:constellation/core/answers.dart';
 import 'package:constellation/core/view.dart';
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/tokens.dart';
-import 'package:constellation/screens/today.dart';
 import 'package:constellation/screens/you.dart';
 import 'package:constellation/shell/prefs.dart';
-import 'package:constellation/shell/target.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -418,36 +416,6 @@ void main() {
     expect(find.text('Add'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Add something')), findsOneWidget);
   });
-
-  testWidgets('Today carries notes, once its band is on, through one door', (
-    WidgetTester tester,
-  ) async {
-    // ADR-0110 put writing back on Today (superseding ADR-0054 §6), and
-    // answered that ADR's reason: one door, not three. The notes and the row
-    // to the rest - never *Say it instead* or a second way to write.
-    await _pump(
-      tester,
-      _TodayUnder(view: _view(noteShelf: NoteShelf.parse(_onTheShelf))),
-    );
-    await tester.scrollUntilVisible(find.text('All notes'), 300);
-    expect(find.text('Notes'), findsOneWidget);
-    expect(find.text('Packing'), findsOneWidget);
-    expect(find.text('All notes'), findsOneWidget);
-    expect(
-      find.text('2 notes · pinned, labelled and put away'),
-      findsOneWidget,
-    );
-    expect(find.text('Say it instead'), findsNothing);
-  });
-
-  testWidgets('a reader who has written nothing sees no notes band', (
-    WidgetTester tester,
-  ) async {
-    // Absent beats empty: the capture key is how the first note is written.
-    await _pump(tester, _TodayUnder(view: _view()));
-    expect(find.text('Notes'), findsNothing);
-    expect(find.text('All notes'), findsNothing);
-  });
 }
 
 /// A reader with the two notes above, and one name they linked to and never
@@ -477,13 +445,6 @@ CoreView _view({
   library: LibraryView.parse('{}'),
   examNames: const <String, String>{},
   examGroups: const <String, String>{},
-  // The notes band is off the default Today (ADR-0117, and Dart's own
-  // default agrees since ADR-0158): on here, as a reader turns it on.
-  composition: const CompositionView(
-    bands: <String>['noticed', 'missing', 'day', 'asked', 'notes'],
-    isDefault: false,
-    offerable: <BandChoice>[],
-  ),
   notes: notes ?? NoteRow.parseAll(_notes),
   noteShelf: noteShelf,
   wanted: wanted ?? parseWanted(_wanted),
@@ -520,18 +481,5 @@ class _NotesSheetUnder extends StatelessWidget {
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
     child: Desk(view: view, shelf: shelf),
-  );
-}
-
-/// Today, with the map target channel it expects above it.
-class _TodayUnder extends StatelessWidget {
-  const _TodayUnder({required this.view});
-
-  final CoreView view;
-
-  @override
-  Widget build(BuildContext context) => MapTarget(
-    target: ValueNotifier<String?>(null),
-    child: Today(view: view, onReview: () {}, onOpenMap: () {}),
   );
 }

@@ -250,6 +250,77 @@ of it will get**:
 
    is empty. A file there means a frame outlived its reading (ADR-0112 §6).
 
+### Handing an APK to a phone in India (7 Dec 2026)
+
+Play Protect in India refuses to install an APK from a browser, a chat app
+or a file manager when its manifest declares notification access, and the
+whole app does (busy replies, ADR-0182). It refused the 7 Dec test APK too,
+which still declared SEND_SMS, so since 8 Dec the test APK leaves that out
+as well (texts Saekhi sends itself; a text you ask for opens written in
+your own app). Build the test APK instead:
+
+```bash
+node tools/build-apk.cjs --no-message-watch
+```
+
+It lands as `app/build/app/outputs/flutter-apk/app-arm64-v8a-release-sideload.apk`:
+everything but busy replies and texts Saekhi sends itself, checked with
+`aapt2` to carry no listener and no SMS or accessibility permission.
+Play Protect still warns about an app from an unknown developer; on the
+warning, *More details* then *Install anyway*. If a phone still refuses,
+Play Store › your picture › Play Protect › the gear › turn off *Scan apps
+with Play Protect*, install, and turn it back on. The whole app reaches a
+phone through Play internal testing (`docs/runbooks/ship-it.md`), or
+`adb install` from a computer, which is not one of the sources Google's
+announcement names (not tried here).
+
+**If the test APK is still refused** (8 Dec 2026), the next suspect is
+Saekhi as the phone's assistant - the voice interaction service behind a
+long press of the power button (ADR-0114). Google does not name it, so it
+is a guess; this build leaves it out alone, so the refusal that goes away
+says which it was:
+
+```bash
+node tools/build-apk.cjs --no-assistant
+```
+
+It lands beside the first as `app-arm64-v8a-release-sideload-no-assistant.apk`,
+checked with `aapt2` to carry no assistant as well. Settings then leaves
+out *Make Saekhi your assistant*; voice typing elsewhere is untouched. Both
+test APKs are signed with the environment's debug key (its keystore is
+dated 12 Nov 2026, so very likely the same key every time), so each
+installs over the last; a Play build cannot install over either
+(`q-upload-key`).
+
+**By USB, with no Play Protect in the way.** On the phone: Settings ›
+About phone › tap *Build number* seven times; then Settings › System ›
+Developer options › turn on *USB debugging*. On the computer, install
+Google's *SDK Platform-Tools* (one zip, for Windows, macOS or Linux), plug
+the phone in, allow the computer on the phone's prompt, and from the
+folder the zip made:
+
+```bash
+adb devices
+```
+
+```bash
+adb install -r app-arm64-v8a-release.apk
+```
+
+`adb devices` must list the phone as `device`, not `unauthorized` (then
+answer the prompt on the phone). `-r` installs over the copy already
+there and keeps its data. This route takes the **whole** APK, busy
+replies included. Reported working; **not yet tried on the owner's
+phone**.
+
+**From 2027 every sideload asks more** (Google's developer verification,
+announced 19 Nov 2026; enforced since 30 Sep 2026 in Brazil, Indonesia,
+Singapore and Thailand, everywhere over 2027): an app from an unregistered
+developer still installs by `adb`, or by an advanced flow with a one-day
+wait. A Play Console account is registered automatically, which makes Play
+internal testing the lasting route (`q-play-account`). See
+`docs/memory/research/2026-12-08-power-chat-and-fixes.md` §4.
+
 ### Before the first Play upload (plan M04 and M07)
 
 Each of these has passed every test in the repository and **none has run on

@@ -4,14 +4,14 @@
 /// finger in it - and every one is a thing a reader feels within three
 /// seconds: a row that lights only as the finger leaves, a sheet that snaps to
 /// nearest instead of going where it was thrown, a body that will not let the
-/// sheet go, a page that does not recede, an action with no way back.
+/// sheet go, a page torn down under a sheet, an action with no way back.
 library;
 
 import 'package:constellation/design/chrome.dart';
 import 'package:constellation/design/kit.dart';
 import 'package:constellation/design/tokens.dart';
 import 'package:constellation/shell/navbar.dart';
-import 'package:constellation/shell/sheet.dart';
+import 'package:constellation/shell/grow.dart';
 import 'package:constellation/shell/shell.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,22 +48,27 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('the page recedes under a sheet and comes back when it goes', (
+  // ADR-0205: the page holds still under a sheet and dims under the scrim,
+  // as it does under a grown paper sheet. It shrank to 0.92 over black until
+  // then; kept, not rebuilt, is what still matters.
+  testWidgets('the page holds still under a sheet and is kept when it goes', (
     WidgetTester tester,
   ) async {
     late BuildContext inner;
-    await _shell(
-      tester,
-      (BuildContext c) {
-        inner = c;
-        return const Center(child: Text('the page'));
-      },
-    );
+    await _shell(tester, (BuildContext c) {
+      inner = c;
+      return const Center(child: Text('the page'));
+    });
     expect(_pageScale(tester), 1);
 
-    showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+    showGrown(
+      inner,
+      title: 'A sheet',
+      body: (BuildContext _) => const Text('in the sheet'),
+    );
     await tester.pumpAndSettle();
-    expect(_pageScale(tester), closeTo(0.92, 0.001), reason: 'the table: 0.92');
+    expect(find.text('in the sheet'), findsOneWidget);
+    expect(_pageScale(tester), 1, reason: 'dimmed, not shrunk (ADR-0205)');
 
     ShellScope.of(inner).dismissTop();
     await tester.pumpAndSettle();
@@ -91,11 +96,13 @@ void main() {
     WidgetTester tester,
   ) async {
     await _withSheet(tester);
-    await _stroke(tester, find.bySemanticsLabel('Close').first, <double>[
-      10,
-      10,
-      10,
-    ], gap: 8, hold: true);
+    await _stroke(
+      tester,
+      find.bySemanticsLabel('Close').first,
+      <double>[10, 10, 10],
+      gap: 8,
+      hold: true,
+    );
     await tester.pumpAndSettle();
     expect(find.text('in the sheet'), findsOneWidget, reason: 'not thrown');
   });
@@ -105,12 +112,13 @@ void main() {
   ) async {
     await _withSheet(tester);
     // Down most of the sheet, slowly, then a quick flick upward.
-    await _stroke(tester, find.bySemanticsLabel('Close').first, <double>[
-      for (int i = 0; i < 9; i++) 20,
-      -15,
-      -15,
-      -15,
-    ], gap: 8, slowFirst: 9);
+    await _stroke(
+      tester,
+      find.bySemanticsLabel('Close').first,
+      <double>[for (int i = 0; i < 9; i++) 20, -15, -15, -15],
+      gap: 8,
+      slowFirst: 9,
+    );
     await tester.pumpAndSettle();
     expect(find.text('in the sheet'), findsOneWidget, reason: 'went home');
   });
@@ -163,11 +171,9 @@ void main() {
       return const Center(child: Text('the page'));
     });
     int undone = 0;
-    ShellScope.of(inner).say?.call(
-      'Done',
-      action: 'Undo',
-      onAction: () => undone++,
-    );
+    ShellScope.of(
+      inner,
+    ).say?.call('Done', action: 'Undo', onAction: () => undone++);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Done'), findsOneWidget);
@@ -175,7 +181,11 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(undone, 1, reason: 'the way back was taken');
-    expect(find.text('Done'), findsNothing, reason: 'and the word goes with it');
+    expect(
+      find.text('Done'),
+      findsNothing,
+      reason: 'and the word goes with it',
+    );
 
     // Left alone, it holds and then leaves.
     ShellScope.of(inner).say?.call('Back today at 5:50 pm');
@@ -190,10 +200,12 @@ void main() {
 
 Color _fill(WidgetTester tester) {
   final AnimatedContainer box = tester.widget<AnimatedContainer>(
-    find.ancestor(
-      of: find.text('A row'),
-      matching: find.byType(AnimatedContainer),
-    ).first,
+    find
+        .ancestor(
+          of: find.text('A row'),
+          matching: find.byType(AnimatedContainer),
+        )
+        .first,
   );
   return (box.decoration as BoxDecoration?)?.color ?? const Color(0x00000000);
 }
@@ -214,7 +226,11 @@ Future<BuildContext> _withSheet(WidgetTester tester) async {
     inner = c;
     return const Center(child: Text('the page'));
   });
-  showSheet(inner, (BuildContext _) => const Text('in the sheet'));
+  showGrown(
+    inner,
+    title: 'A sheet',
+    body: (BuildContext _) => const Text('in the sheet'),
+  );
   await tester.pumpAndSettle();
   expect(find.text('in the sheet'), findsOneWidget);
   return inner;
