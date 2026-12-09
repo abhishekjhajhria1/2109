@@ -288,6 +288,18 @@ pub fn in_force(chosen: Option<&Composed>, days: Option<Days>) -> InForce {
     }
 }
 
+/// The line under a setup on day one's last page (ADR-0209): its first three
+/// sections, by name, as Today draws them first - *"Due soon, Timetable, Get
+/// back to"*.
+pub fn setup_said(setup: Setup) -> String {
+    crate::projection::preset(setup)
+        .iter()
+        .filter_map(|band| named(*band).map(|(name, _)| name))
+        .take(3)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 /// A setup's name.
 pub fn setup_name(setup: Setup) -> &'static str {
     match setup {
@@ -758,6 +770,18 @@ mod tests {
         assert_eq!(setup_for(Some(Days::Working)), Setup::Work);
         assert_eq!(setup_for(Some(Days::Other)), Setup::JustTheDay);
         assert_eq!(setup_for(None), Setup::JustTheDay, "no answer is the Today of 7 Dec");
+    }
+
+    #[test]
+    fn each_setup_is_said_by_its_first_three_sections() {
+        assert_eq!(setup_said(Setup::Student), "Due soon, Timetable, Get back to");
+        assert_eq!(setup_said(Setup::Work), "Get back to, Due soon, Goals");
+        assert_eq!(setup_said(Setup::Learner), "Review, Next, Practice");
+        assert_eq!(
+            setup_said(Setup::JustTheDay),
+            "Get back to, Due soon",
+            "two sections, two names"
+        );
     }
 
     #[test]

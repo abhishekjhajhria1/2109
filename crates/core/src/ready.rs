@@ -258,7 +258,8 @@ fn weekday_index(day: Weekday) -> usize {
     }
 }
 
-fn clock(minutes: i64) -> String {
+/// A local minute on a 24-hour clock: `23:00`, `07:30`.
+pub(crate) fn clock(minutes: i64) -> String {
     let m = minutes.rem_euclid(24 * 60);
     format!("{:02}:{:02}", m / 60, m % 60)
 }

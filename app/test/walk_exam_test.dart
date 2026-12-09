@@ -25,14 +25,17 @@ void main() {
     // added - and the next tap cannot choose a second exam.
     await walk.tap('An exam or roadmap');
     await walk.tap('GMAT Focus');
-    expect(find.text('Added'), findsOneWidget);
     expect(find.text('Roadmaps'), findsNothing, reason: 'the sheet closed');
+    expect(
+      find.text('Roadmap'),
+      findsOneWidget,
+      reason: 'the page behind says what was added (ADR-0209)',
+    );
     await walk.tap('Continue');
-    await walk.tap('Continue');
-    await walk.tap('Skip this question');
-    await walk.tap('Skip this question');
-    // Whether the phone may fill in the rest is asked only sometimes.
-    await walk.tapIfAsked('Not now');
+    await walk.tap('Skip');
+    // Their roadmap is what each day is planned around.
+    await walk.waitFor('Plan each day around your roadmap.');
+    await walk.tap('Open Today');
 
     // Today says the day in the core's sentence (ADR-0191) and offers a
     // start: the review or the first topic, whichever the planner put

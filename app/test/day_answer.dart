@@ -601,6 +601,13 @@ String compositionAnswer({
         <String, Object?>{
           'key': s.key,
           'name': s.value.$1,
+          // Its first three sections by name (ADR-0209).
+          'said': <String>[
+            for (final String k in s.value.$2.take(3))
+              sectionNames
+                  .firstWhere(((String, String, String) n) => n.$1 == k)
+                  .$2,
+          ].join(', '),
           'sections': s.value.$2,
           'tiles': <String>[
             for (final String k in s.value.$2)

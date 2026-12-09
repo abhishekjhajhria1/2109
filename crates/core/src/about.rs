@@ -1383,7 +1383,7 @@ pub(crate) fn named(name: &str, words: &[String]) -> bool {
 }
 
 /// Names in a row, as they are said: `A`, `A and B`, `A, B and C`.
-fn listed(names: &[String]) -> String {
+pub(crate) fn listed(names: &[String]) -> String {
     match names {
         [] => String::new(),
         [one] => one.clone(),

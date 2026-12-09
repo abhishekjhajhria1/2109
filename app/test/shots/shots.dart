@@ -128,9 +128,9 @@ void main() {
   final Map<String, dynamic> weekIn = _fixture('week-in.json');
 
   testWidgets('begin', (WidgetTester tester) async {
-    // **Day one** (ADR-0156, ADR-0185): the first question - what fills your
-    // days - as a new reader meets it, nothing chosen yet, so the foot says
-    // to pick one rather than offering Continue.
+    // **Day one** (ADR-0209): the first page - what fills your days - as a
+    // new reader meets it, nothing chosen yet, so the foot says to pick one
+    // and Continue waits. On the paper band, as the app draws it.
     final CoreView fresh = CoreView(
       today: TodayView.parse('{}'),
       exams: const <ExamStanding>[],
@@ -159,11 +159,97 @@ void main() {
             child: Shell(
               // Day one has one destination and therefore no bar.
               destinations: const [Dest.today],
+              paper: const <Dest>{Dest.today},
               build: (BuildContext context, Dest dest) =>
                   Begin(view: fresh, arrive: (_) {}),
             ),
           );
         }
+      }
+    }
+
+    // **Pages 2 to 4**, as the drawing showed them: a student with a course,
+    // an exam and a skill added; the third page as it opens, sleep not yet
+    // answered, so the phone may learn it; and their Today, the Student
+    // setup picked from the first answer, with the core's three lines.
+    final CoreView answered = CoreView(
+      today: TodayView.parse('{"exams":["gmat"]}'),
+      exams: const <ExamStanding>[],
+      nodes: const <MapNode>[],
+      roadmap: RoadmapView.parse('{}'),
+      ladder: const <LadderRung>[],
+      titles: const <String, String>{},
+      routine: RoutineView.parse('{}'),
+      kept: null,
+      checkIn: null,
+      outlook: null,
+      opCount: 0,
+      library: LibraryView.parse('{}'),
+      examNames: _examNames,
+      examGroups: _examGroups,
+      start: StartView.parse(
+        jsonEncode(<String, Object?>{
+          'started': true,
+          'days': 'studying',
+          'lines': <String>[
+            'Plan each day around Calculus II and your roadmap, and keep '
+                '23:00 to 07:00 quiet.',
+            'Remind you at the right moment, and move a gym evening you '
+                'miss.',
+            'Keep your study and Guitar going, a little at a time.',
+          ],
+        }),
+      ),
+      composition: CompositionView.parse(compositionAnswer(setup: 'student')),
+      life: LifeView.parse(
+        jsonEncode(<String, Object?>{
+          'courses': <Object?>[
+            <String, Object?>{
+              'id': 'c1',
+              'name': 'Calculus II',
+              'credits': 4,
+              'min_attendance': 75,
+            },
+          ],
+        }),
+      ),
+      practice: PracticeView.parse(
+        jsonEncode(<String, Object?>{
+          'skills': <Object?>[
+            <String, Object?>{
+              'skill': 's1',
+              'name': 'Guitar',
+              'per_week': 3,
+              'session_minutes': 30,
+            },
+          ],
+        }),
+      ),
+    );
+    for (final (BeginStep step, String name) in <(BeginStep, String)>[
+      (BeginStep.things, 'begin-things'),
+      (BeginStep.rhythm, 'begin-rhythm'),
+      (BeginStep.today, 'begin-today'),
+    ]) {
+      for (final (Phone phone, bool dark, double scale)
+          in <(Phone, bool, double)>[
+            (phones[0], false, 1.0),
+            (phones[0], true, 1.0),
+            (phones[1], false, 2.0),
+          ]) {
+        await _shoot(
+          tester,
+          phone: phone,
+          dark: dark,
+          scale: scale,
+          name: name,
+          child: Shell(
+            destinations: const [Dest.today],
+            paper: const <Dest>{Dest.today},
+            build: (BuildContext context, Dest dest) =>
+                Begin(view: answered, arrive: (_) {}, at: step),
+          ),
+        );
       }
     }
   });

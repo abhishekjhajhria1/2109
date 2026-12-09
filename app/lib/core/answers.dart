@@ -561,6 +561,7 @@ class SetupChoice {
   const SetupChoice({
     required this.key,
     required this.name,
+    this.said = '',
     this.sections = const <String>[],
     this.tiles = const <String>[],
   });
@@ -570,6 +571,10 @@ class SetupChoice {
 
   /// *Student*, *Just the day* - the core's words.
   final String name;
+
+  /// Its first three sections by name - *Due soon, Timetable, Get back to* -
+  /// the line under it on day one's last page (ADR-0209).
+  final String said;
 
   /// The setup's own sections, in order: what a tap on it sends back. The
   /// core's list, so the phone keeps no copy of a preset.
@@ -647,6 +652,7 @@ class CompositionView {
             SetupChoice(
               key: _str(row, 'key'),
               name: _str(row, 'name'),
+              said: _str(row, 'said'),
               sections: _strings(row, 'sections'),
               tiles: _strings(row, 'tiles'),
             ),
@@ -5429,6 +5435,7 @@ class StartView {
     required this.bed,
     required this.wake,
     required this.hoursFrom,
+    this.lines = const <String>[],
   });
 
   /// Nothing said yet, as on an empty log - and the honest default before
@@ -5465,6 +5472,10 @@ class StartView {
       bed: _int(m, 'bed'),
       wake: _int(m, 'wake'),
       hoursFrom: (m['hours_from'] as String?) ?? 'usual',
+      lines: <String>[
+        for (final Object? line in (m['lines'] as List?) ?? const <Object?>[])
+          if (line is String && line.isNotEmpty) line,
+      ],
     );
   }
 
@@ -5495,6 +5506,10 @@ class StartView {
 
   /// Where the hours came from: `said`, `nights` or `usual`.
   final String hoursFrom;
+
+  /// What Saekhi will do with the answers, in three lines, for day one's
+  /// last page (ADR-0209). The core's words: empty only before it answers.
+  final List<String> lines;
 }
 
 /// One thing ready for the reader's go-ahead (ADR-0157). From

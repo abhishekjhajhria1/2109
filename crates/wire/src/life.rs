@@ -1227,8 +1227,10 @@ mod tests {
 /// What day one has been told, and when the reader sleeps, from the nights in
 /// `phone_json` (the same shape the day reads; `{}` will do): `{started,
 /// days: "studying" | "working" | "both" | "other" | null, exams, courses, skills, topics, gym, sleep: "fixed" | "not_fixed" | null,
-/// bed, wake, hours_from: "said" | "nights" | "usual"}`. `bed` and `wake` are
+/// bed, wake, hours_from: "said" | "nights" | "usual", lines}`. `bed` and `wake` are
 /// local minutes past midnight; `bed` may be past 1440 (after midnight).
+/// `lines` is three sentences on what Saekhi will do with the answers, for
+/// day one's last page (ADR-0209).
 pub fn start_with(
     session: &Session,
     utc_offset_minutes: i16,
@@ -1252,6 +1254,7 @@ pub fn start_with(
             brain_core::rest::HoursFrom::Nights => "nights",
             brain_core::rest::HoursFrom::Usual => "usual",
         },
+        lines: session.start_lines(),
     })
 }
 
@@ -1268,4 +1271,5 @@ struct StartDto {
     bed: i64,
     wake: i64,
     hours_from: &'static str,
+    lines: Vec<String>,
 }

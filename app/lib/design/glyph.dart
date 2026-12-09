@@ -565,6 +565,35 @@ abstract final class Glyphs {
       ..lineTo(15.5, 14),
   );
 
+  /// A reminder: a bell, its clapper under it. Day one's *Remind you at the
+  /// right moment* (ADR-0209).
+  static final GlyphSpec bell = GlyphSpec(
+    build: () => Path()
+      ..moveTo(12, 4)
+      ..arcToPoint(
+        const Offset(7, 9),
+        radius: const Radius.circular(5),
+        clockwise: false,
+      )
+      ..lineTo(7, 13)
+      ..lineTo(5, 16)
+      ..lineTo(19, 16)
+      ..lineTo(17, 13)
+      ..lineTo(17, 9)
+      ..arcToPoint(
+        const Offset(12, 4),
+        radius: const Radius.circular(5),
+        clockwise: false,
+      )
+      ..close()
+      ..moveTo(10, 19)
+      ..arcToPoint(
+        const Offset(14, 19),
+        radius: const Radius.circular(2),
+        clockwise: false,
+      ),
+  );
+
   /// Practice: a flame, the heat a skill keeps (ADR-0153).
   static final GlyphSpec flame = GlyphSpec(
     build: () => Path()
