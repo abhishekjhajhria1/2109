@@ -142,12 +142,25 @@ if (sideload) env.SAEKHI_NO_MESSAGE_WATCH = "1";
 else delete env.SAEKHI_NO_MESSAGE_WATCH;
 if (quiet) env.SAEKHI_NO_ASSISTANT = "1";
 else delete env.SAEKHI_NO_ASSISTANT;
+// **A build that never started leaves the last APK in place** (9 Dec 2026):
+// with `flutter` missing from PATH, spawnSync failed at once, the exit code
+// was lost in a `| tail`, and an APK from before the change was sent as the
+// new one. Say why it did not start, and refuse an output older than now.
+const started = Date.now();
 const built = spawnSync("flutter", args, { cwd: app, stdio: "inherit", env });
+if (built.error) {
+  console.error(`flutter did not start: ${built.error.message}. Is it on PATH?`);
+  process.exit(1);
+}
 if (built.status !== 0) process.exit(built.status ?? 1);
 const abi = emulator ? "x86_64" : "arm64-v8a";
 const out = bundle
   ? path.join(app, "build/app/outputs/bundle/release/app-release.aab")
   : path.join(app, `build/app/outputs/flutter-apk/app-${abi}-release.apk`);
+if (!require("node:fs").existsSync(out) || require("node:fs").statSync(out).mtimeMs < started - 2000) {
+  console.error(`${out} is older than this build: it is not what was just built.`);
+  process.exit(1);
+}
 const aligned = spawnSync("node", [path.join(root, "tools", "check-16kb.cjs"), out], {
   stdio: "inherit",
 });

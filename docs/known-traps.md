@@ -3303,6 +3303,19 @@ if `Messaging.listener` or `Messaging.texts` stops reading the phone's
 answer. Adding any of those to the main manifest brings the block back for
 every test APK - add it to the sideload manifest's removals too, or the
 owner cannot install.
+
+### `build-apk.cjs` can fail before it builds, and the last APK is still there
+**Looks like:** the build finished - it printed the `flutter build apk`
+line, the shell said exit 0, and an APK sat at the path it names.
+**Actually:** on 9 Dec 2026 `flutter` was not on PATH in the shell that ran
+it, so `spawnSync` failed at once; the script's own exit code was lost in a
+`| tail`, and the APK at that path was the one from two hours before. It was
+sent to the owner as the new build, without the change it was meant to
+carry. The script now says *flutter did not start* and refuses an output
+older than the build. Run it with flutter on PATH
+(`export PATH=/root/sdk/flutter/bin:$PATH`) and never through a pipe that
+hides its exit code; check the APK's time against the commit before sending.
+**See:** `tools/build-apk.cjs` (`started`).
 **See:** `feat-sideload-apk` in `docs/memory/graph.json`, ADR-0182,
 `app/android/app/build.gradle.kts`, `Messages.kt` (`listener`, `texts`).
 
