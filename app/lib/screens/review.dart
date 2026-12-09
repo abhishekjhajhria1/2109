@@ -39,6 +39,7 @@ import '../design/feel.dart';
 import '../design/instrument.dart' show Neighbourhood;
 import '../design/kit.dart' show bottomRoom, drawScale;
 import '../design/motion.dart';
+import '../design/paper/glass.dart' show paperPastel;
 import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
@@ -708,12 +709,17 @@ class _Side extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
+    // **The study fill under Pastel** (ADR-0206), as a study row on Today;
+    // white with a hairline under Calm. **Never frosted**: the card is the
+    // thing being read, and text on glass is the one place legibility must
+    // not depend on what is behind it.
+    final bool pastel = paperPastel(context);
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: p.sheet,
+        color: pastel ? p.fillStudy : p.sheet,
         borderRadius: BorderRadius.circular(_radius),
-        border: Border.all(color: p.hairline),
+        border: pastel ? null : Border.all(color: p.hairline),
       ),
       clipBehavior: Clip.antiAlias,
       child: SingleChildScrollView(

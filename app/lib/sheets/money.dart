@@ -21,6 +21,7 @@ import '../core/brain.dart';
 import '../core/view.dart';
 import '../design/feel.dart';
 import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
 import '../design/paper/sheets.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
@@ -129,8 +130,13 @@ class MoneySheet extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          if (week.totalSaid.isNotEmpty && week.total > 0)
-            Text(week.totalSaid, style: PaperType.focus.copyWith(color: p.ink)),
+          // **The week's figure, large** (ADR-0206): the core's own total in
+          // the sentence face, and its sentence under it - no sentence is
+          // written here (`slice_words_test`).
+          if (week.totalSaid.isNotEmpty && week.total > 0) ...<Widget>[
+            SheetFigure(week.totalSaid),
+            const SizedBox(height: PaperSpace.s2),
+          ],
           Text(
             week.said.isEmpty ? 'Nothing logged yet.' : week.said,
             style: PaperType.body.copyWith(color: p.ink),
@@ -173,9 +179,21 @@ class MoneySheet extends StatelessWidget {
       sections: <SheetSection>[
         SheetSection(
           label: 'Where it went',
+          // Each kind as a tile with its figure (ADR-0206).
           rows: <Widget>[
-            for (final SpendKindRow k in week.byKind)
-              PaperRow(title: _kindLabel(k.kind), value: k.said),
+            if (week.byKind.isNotEmpty) ...<Widget>[
+              const SizedBox(height: PaperSpace.s3),
+              PaperTiles(
+                tiles: <Widget>[
+                  for (final SpendKindRow k in week.byKind)
+                    PaperTile(
+                      name: _kindLabel(k.kind),
+                      figure: k.said,
+                      kind: p.fillPersonal,
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
         SheetSection(

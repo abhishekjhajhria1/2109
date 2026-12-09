@@ -19,11 +19,14 @@
 /// and a back gesture there would take the map away mid-drag.
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/widgets.dart';
 
 import '../design/glyph.dart';
 import '../design/motion.dart';
+import '../design/paper/glass.dart';
 import '../design/paper/kit.dart' show PaperGround;
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
@@ -77,6 +80,10 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
   bool _leaving = false;
 
   bool _held = false;
+
+  /// Whether the page has scrolled under the head, which is glass while it
+  /// has.
+  bool _under = false;
 
   @override
   void didChangeDependencies() {
@@ -135,6 +142,20 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
     _in.forward();
   }
 
+  /// The head's height without the status bar: 56, or the title's two
+  /// lines and their padding at the reader's size, whichever is taller.
+  double _headHeight(BuildContext context, double width, double gutter) {
+    final TextPainter title = TextPainter(
+      text: TextSpan(text: widget.title, style: PaperType.sheet),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 2,
+    )..layout(maxWidth: math.max(0, width - (gutter - 12) - 44 - 4 - gutter));
+    final double height = math.max(56, math.max(44, title.height + 16));
+    title.dispose();
+    return height;
+  }
+
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
@@ -144,59 +165,63 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
     // The paper's gutter, as Today and Path have it: one margin everywhere.
     final double gutter = PaperSpace.gutterFor(width);
 
-    final Widget page = PaperGround(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    // The back arrow and the title. **At least 56, never exactly 56** (one
+    // look, M6): a long title at 200% takes a second line rather than being
+    // cut by the bar.
+    final Widget headRow = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Row(
         children: <Widget>[
-          SizedBox(height: top),
-          // **At least 56, never exactly 56** (one look, M6): a long title
-          // at 200% takes a second line rather than being cut by the bar.
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Row(
-              children: <Widget>[
-                SizedBox(width: gutter - 12),
-                Semantics(
-                  container: true,
-                  button: true,
-                  label: 'Back',
-                  excludeSemantics: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _back,
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Center(
-                        child: Transform.flip(
-                          flipX: true,
-                          child: Glyph(Glyphs.arrow, size: 20, color: p.ink),
-                        ),
-                      ),
-                    ),
+          SizedBox(width: gutter - 12),
+          Semantics(
+            container: true,
+            button: true,
+            label: 'Back',
+            excludeSemantics: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _back,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Transform.flip(
+                    flipX: true,
+                    child: Glyph(Glyphs.arrow, size: 20, color: p.ink),
                   ),
                 ),
-                const SizedBox(width: 4),
-                if (!widget.fill)
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          widget.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: PaperType.sheet.copyWith(color: p.ink),
-                        ),
-                      ),
-                    ),
-                  ),
-                SizedBox(width: gutter),
-              ],
+              ),
             ),
           ),
-          if (widget.fill)
+          const SizedBox(width: 4),
+          if (!widget.fill)
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text(
+                    widget.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: PaperType.sheet.copyWith(color: p.ink),
+                  ),
+                ),
+              ),
+            ),
+          SizedBox(width: gutter),
+        ],
+      ),
+    );
+
+    final Widget page;
+    if (widget.fill) {
+      page = PaperGround(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(height: top),
+            headRow,
             // The screen pads for the status bar itself; the arrow's row has
             // taken that already.
             Expanded(
@@ -205,31 +230,78 @@ class _RoomState extends State<Room> with SingleTickerProviderStateMixin {
                 removeTop: true,
                 child: widget.child,
               ),
-            )
-          else
-            Expanded(
-              child: CustomScrollView(
-                physics: const BouncingScrollPhysics(),
-                slivers: <Widget>[
-                  SliverToBoxAdapter(
-                    child: Measured(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: gutter,
-                          right: gutter,
-                          top: 8,
-                          bottom: MediaQuery.paddingOf(context).bottom + 32,
+            ),
+          ],
+        ),
+      );
+    } else {
+      // **The page scrolls under the head, and the head turns to glass**
+      // (ADR-0206): clear at rest, so a room opens as plain paper, and sharp
+      // glass once something is under it. The status bar's inset stays
+      // solid ground, scrolled or not (I-86). The head's height is measured
+      // from the title at the reader's size, so the page starts below it on
+      // the first frame rather than jumping on the second.
+      final double head = _headHeight(context, width, gutter);
+      page = PaperGround(
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: NotificationListener<ScrollUpdateNotification>(
+                onNotification: (ScrollUpdateNotification n) {
+                  final bool under = n.metrics.pixels > 0.5;
+                  if (under != _under) setState(() => _under = under);
+                  return false;
+                },
+                child: CustomScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  slivers: <Widget>[
+                    SliverToBoxAdapter(
+                      child: Measured(
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            left: gutter,
+                            right: gutter,
+                            top: top + head + 8,
+                            bottom: MediaQuery.paddingOf(context).bottom + 32,
+                          ),
+                          child: widget.child,
                         ),
-                        child: widget.child,
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  ColoredBox(
+                    color: p.ground,
+                    child: SizedBox(height: top),
+                  ),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: _under ? 1 : 0),
+                    duration: calm ? D.toast : D.reveal,
+                    curve: ease,
+                    builder: (BuildContext context, double t, Widget? row) =>
+                        PaperGlass(
+                          edge: GlassEdge.bottom,
+                          shown: t,
+                          child: row!,
+                        ),
+                    child: headRow,
                   ),
                 ],
               ),
             ),
-        ],
-      ),
-    );
+          ],
+        ),
+      );
+    }
 
     // **A swipe from the leading edge goes back** - iOS has no back button,
     // and a room with only a drawn arrow is the Curious trap. It tracks the

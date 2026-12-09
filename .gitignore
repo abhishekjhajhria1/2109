@@ -38,7 +38,7 @@ app/test/shots/failures/
 #   app/android/app/src/main/jniLibs/**/libbrain.so — the prebuilt core. It is
 #   the only reason a fresh clone can run on Android without a Rust toolchain,
 #   and nothing in `app/` knows how to rebuild it. ~3.7MB for three ABIs.
-#   app/test/shots/golden/*.png — the camera's 398 photographs. They are the
+#   app/test/shots/golden/*.png — the camera's 411 photographs. They are the
 #   record of what the app looked like; a golden you cannot diff is not a golden.
 #   Cargo.lock — this ships a binary, so the lock file is part of the build.
 

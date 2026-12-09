@@ -7,8 +7,11 @@
 /// that is always there, and what Ask makes lands on the screen you were
 /// looking at.
 ///
-/// **Solid ground and a hairline, no glass**: the bar is the only floating
-/// thing on the page, and in the new look nothing is translucent. At a very
+/// **Sharp glass** (ADR-0206, superseding "no glass" here): the paper at 72%
+/// over a blur of what scrolls under it, a hairline rim and a line of light,
+/// no shadow - the owner's *"frost and glass morphism but more shrp and
+/// minimal"*. It is the navigation layer, where glass belongs; with high
+/// contrast on it is solid ground with a rule. At a very
 /// large text size the key keeps its + and drops the word, never running off
 /// the edge; a screen reader still hears "Ask, or add anything".
 ///
@@ -20,6 +23,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
+import '../design/paper/glass.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/pict.dart';
 import '../design/paper/tokens.dart';
@@ -58,7 +62,6 @@ class PaperBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Paper p = Paper.of(context);
     final double width = MediaQuery.sizeOf(context).width;
     final double gutter = PaperSpace.gutterFor(width);
     final double bottom = MediaQuery.paddingOf(context).bottom;
@@ -77,11 +80,7 @@ class PaperBar extends StatelessWidget {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.ground,
-          border: Border(top: BorderSide(color: p.hairline)),
-        ),
+      child: PaperGlass(
         child: Padding(
           padding: EdgeInsets.only(
             left: gutter - 14,

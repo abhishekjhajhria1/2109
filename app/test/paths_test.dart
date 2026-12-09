@@ -117,8 +117,10 @@ void main() {
 
     // Each name three times: its chip, its path's track, and the tag on the
     // step only that path wants - one case since ADR-0118, so all three match.
+    // GRE Quant has an exam date, so the exam tile under the sentence names
+    // it a fourth time (ADR-0206).
     expect(find.text('GMAT Focus'), findsNWidgets(3));
-    expect(find.text('GRE Quant'), findsNWidgets(3));
+    expect(find.text('GRE Quant'), findsNWidgets(4));
     // The step both paths want says so, after what it opens.
     expect(find.text('Unlocks 8 · Both'), findsOneWidget);
     expect(find.text('Gamma'), findsOneWidget);
@@ -130,16 +132,25 @@ void main() {
     await _pump(tester, PathScreen(view: _view()));
 
     // The chip, in the row of chips: the track and the tag say the same name.
-    await tester.tap(
-      find.descendant(of: find.byType(Wrap), matching: find.text('GRE Quant')),
+    // Below the tiles since ADR-0206, so scrolled to first.
+    final Finder chip = find.descendant(
+      of: find.byType(Wrap),
+      matching: find.text('GRE Quant'),
     );
+    await tester.ensureVisible(chip);
+    await tester.pump();
+    await tester.tap(chip);
     await tester.pump();
 
-    expect(find.text('Alpha'), findsOneWidget);
+    // Alpha twice: the step, and the Next tile, which names the first ready
+    // step of the whole plan and is not narrowed by a chip.
+    expect(find.text('Alpha'), findsNWidgets(2));
     expect(find.text('Beta'), findsOneWidget);
     expect(find.text('Gamma'), findsNothing, reason: 'GMAT only');
     expect(find.text('Ready now · 2'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Both'));
+    await tester.pump();
     await tester.tap(find.text('Both'));
     await tester.pump();
     expect(find.text('Gamma'), findsOneWidget);

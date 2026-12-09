@@ -106,6 +106,30 @@ enum RowSpacing {
   String get wire => name;
 }
 
+/// How a tile is drawn (ADR-0206): plain paper, or on soft glass over
+/// coloured bars. The owner, 9 Dec 2026, on the two drawings: *"Both in
+/// customisation options"* - a fact about this phone, like [RowColour], so a
+/// setting and not an op. Sharp by default.
+enum Surfaces {
+  /// Paper: white tiles under Calm, a kind's fill under Pastel. Glass only on
+  /// the bar and a scrolled room's head.
+  sharp('Sharp'),
+
+  /// The tiles on frosted glass over a band of soft bars. Plain paper again
+  /// with high contrast on, where legibility beats material.
+  frosted('Frosted');
+
+  const Surfaces(this.label);
+
+  /// What the control calls it.
+  final String label;
+
+  static Surfaces parse(String? wire) =>
+      wire == 'frosted' ? Surfaces.frosted : Surfaces.sharp;
+
+  String get wire => name;
+}
+
 /// Every surface preference, as one immutable value.
 @immutable
 class Settings {
@@ -114,6 +138,7 @@ class Settings {
     this.skyStyle = SkyStyle.constellation,
     this.rows = RowColour.calm,
     this.spacing = RowSpacing.roomy,
+    this.surfaces = Surfaces.sharp,
     this.drawnOn = '',
     this.feel = true,
   });
@@ -130,6 +155,8 @@ class Settings {
       // light and dark (ADR-0205), so a stored value opens to it.
       rows: RowColour.parse(parsed['rows'] as String?),
       spacing: RowSpacing.parse(parsed['spacing'] as String?),
+      // Absent in every file written before ADR-0206: Sharp.
+      surfaces: Surfaces.parse(parsed['surfaces'] as String?),
       drawnOn: parsed['drawn'] is String ? parsed['drawn'] as String : '',
       // Absent in every file written before ADR-0197: on.
       feel: parsed['feel'] != false,
@@ -146,6 +173,9 @@ class Settings {
   /// Today's rows, Roomy or Compact (ADR-0195 §5).
   final RowSpacing spacing;
 
+  /// Tiles on paper or on frosted glass (ADR-0206).
+  final Surfaces surfaces;
+
   /// The local day Today last drew itself down to now (`2026-12-06`), so it
   /// does so once a day; empty before the first time.
   final String drawnOn;
@@ -161,6 +191,7 @@ class Settings {
     SkyStyle? skyStyle,
     RowColour? rows,
     RowSpacing? spacing,
+    Surfaces? surfaces,
     String? drawnOn,
     bool? feel,
   }) => Settings(
@@ -168,6 +199,7 @@ class Settings {
     skyStyle: skyStyle ?? this.skyStyle,
     rows: rows ?? this.rows,
     spacing: spacing ?? this.spacing,
+    surfaces: surfaces ?? this.surfaces,
     drawnOn: drawnOn ?? this.drawnOn,
     feel: feel ?? this.feel,
   );
@@ -177,6 +209,7 @@ class Settings {
     'sky': skyStyle == SkyStyle.stream ? 'stream' : 'constellation',
     'rows': rows.wire,
     'spacing': spacing.wire,
+    'surfaces': surfaces.wire,
     'drawn': drawnOn,
     'feel': feel,
   });
@@ -205,12 +238,13 @@ class Settings {
       other.skyStyle == skyStyle &&
       other.rows == rows &&
       other.spacing == spacing &&
+      other.surfaces == surfaces &&
       other.drawnOn == drawnOn &&
       other.feel == feel;
 
   @override
   int get hashCode =>
-      Object.hash(theme, skyStyle, rows, spacing, drawnOn, feel);
+      Object.hash(theme, skyStyle, rows, spacing, surfaces, drawnOn, feel);
 }
 
 /// Where settings are kept between launches.
@@ -369,6 +403,24 @@ class SkyStylePicker extends StatelessWidget {
       chosen: settings.skyStyle,
       onChoose: (SkyStyle s) =>
           SettingsHost.set(context, settings.copyWith(skyStyle: s)),
+    );
+  }
+}
+
+/// Tiles, Sharp or Frosted (ADR-0206): one switch, Sharp by default.
+class SurfacesPicker extends StatelessWidget {
+  const SurfacesPicker({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Settings settings = SettingsHost.of(context);
+    return PaperChoice<Surfaces>(
+      options: <(Surfaces, String)>[
+        for (final Surfaces s in Surfaces.values) (s, s.label),
+      ],
+      chosen: settings.surfaces,
+      onChoose: (Surfaces s) =>
+          SettingsHost.set(context, settings.copyWith(surfaces: s)),
     );
   }
 }

@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import '../core/answers.dart';
 import '../design/feel.dart';
 import '../design/motion.dart' show reduced;
+import '../design/paper/glass.dart';
 import '../design/paper/kit.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
@@ -54,32 +55,36 @@ class DayTiles extends StatelessWidget {
       onButton: onButton,
       onHold: onHold,
     );
-    if (sections.length == 1) return card(sections.single, tall: false);
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints box) {
-        final double scale = MediaQuery.textScalerOf(context).scale(1);
-        final double half = (box.maxWidth - PaperSpace.tileGap) / 2;
-        if (half < PaperSpace.tileMin * scale) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              card(sections[0], tall: false),
-              const SizedBox(height: PaperSpace.tileGap),
-              card(sections[1], tall: false),
-            ],
+    if (sections.length == 1) {
+      return TileBand(child: card(sections.single, tall: false));
+    }
+    return TileBand(
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          final double scale = MediaQuery.textScalerOf(context).scale(1);
+          final double half = (box.maxWidth - PaperSpace.tileGap) / 2;
+          if (half < PaperSpace.tileMin * scale) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                card(sections[0], tall: false),
+                const SizedBox(height: PaperSpace.tileGap),
+                card(sections[1], tall: false),
+              ],
+            );
+          }
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(child: card(sections[0], tall: true)),
+                const SizedBox(width: PaperSpace.tileGap),
+                Expanded(child: card(sections[1], tall: true)),
+              ],
+            ),
           );
-        }
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(child: card(sections[0], tall: true)),
-              const SizedBox(width: PaperSpace.tileGap),
-              Expanded(child: card(sections[1], tall: true)),
-            ],
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }
@@ -114,7 +119,11 @@ class DayTileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
-    final Color? fill = pastel ? p.fill(tile.fill) : null;
+    // Frosted (ADR-0206): the tile is glass over a band, which carries the
+    // colour, so the words read as they do on a fill.
+    final bool frosted = paperFrosted(context);
+    final Color? fill = pastel && !frosted ? p.fill(tile.fill) : null;
+    final bool onColour = fill != null || frosted;
     final String? line = tile.line;
     final DayButton? button = tile.button;
     final int? progress = tile.progress;
@@ -122,7 +131,7 @@ class DayTileCard extends StatelessWidget {
         progress != null || tile.days.isNotEmpty || button != null;
     // The track under a bar or a dot: the sunk paper on white, a little ink
     // on a fill, so it shows on both.
-    final Color track = fill == null ? p.sunk : p.ink.withValues(alpha: 0.13);
+    final Color track = onColour ? p.ink.withValues(alpha: 0.13) : p.sunk;
 
     final Widget words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +143,7 @@ class DayTileCard extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: PaperType.small.copyWith(
-              color: fill == null ? p.inkFaint : p.inkSoft,
+              color: onColour ? p.inkSoft : p.inkFaint,
               fontWeight: FontWeight.w600,
               fontVariations: const <FontVariation>[FontVariation('wght', 600)],
             ),
@@ -209,12 +218,8 @@ class DayTileCard extends StatelessWidget {
               constraints: BoxConstraints(
                 minHeight: tall ? PaperSpace.tileHeight : 0,
               ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: fill ?? p.sheet,
-                  borderRadius: BorderRadius.circular(PaperRadius.tile),
-                  border: fill == null ? Border.all(color: p.hairline) : null,
-                ),
+              child: TileFace(
+                fill: fill,
                 child: Padding(
                   padding: const EdgeInsets.all(PaperSpace.tilePad),
                   child: words,

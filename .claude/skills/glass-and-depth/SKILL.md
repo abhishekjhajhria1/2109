@@ -25,6 +25,19 @@ question with one rule, and it is the rule this project already half-had:
 > every pane solid under high contrast. Blurred glass over moving content is
 > still only the bar and the sheets.
 
+> **Amended 9 Dec 2026 (ADR-0206, the owner: "Both in customisation
+> options").** Glass is back on what floats, as **sharp glass**
+> (`PaperGlass`, `design/paper/glass.dart`): the paper at 72% over a blur
+> of 20, a hairline rim, a line of light, no shadow. It sits on the bar
+> and on a room's head once the body has scrolled, under both settings.
+> **The one bend in this skill's rule is the reader's own choice**: under
+> *Tiles: Frosted* (Settings > Look and data, Sharp by default) the tiles
+> are glass over a painted band of the day's colours (`TileFace`,
+> `TileBand`), one `BackdropGroup` per group of tiles. Content that is
+> *read* (sheets, rows, the review card) is never glass. Under high
+> contrast every pane is solid. Do not add glass anywhere else without a
+> new ADR, and do not make Frosted the default.
+
 > **Amended 9 Nov 2026 (ADR-0156): glass is the bar's alone again.** No
 > first light, no frost, sheets are paper. The note below describes the bar.
 >

@@ -58,7 +58,9 @@ import '../design/instrument.dart';
 import '../design/kit.dart'
     show bottomRoom, drawScale, heatToken, temperatureColour;
 import '../design/metrics.dart';
+import '../design/paper/glass.dart' show paperFrosted;
 import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../design/tokens.dart' show Temperature;
@@ -140,15 +142,22 @@ class _PathScreenState extends State<PathScreen> {
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 20),
             child: Text(
-              roadmap.exams.isEmpty ? '' : _toward(roadmap),
+              roadmap.exams.isEmpty
+                  ? ''
+                  : roadmap.total > 0
+                  ? '${_toward(roadmap)} · ${roadmap.total} concepts'
+                  : _toward(roadmap),
               style: PaperType.small.copyWith(color: p.inkFaint),
             ),
           ),
           const SizedBox(height: 6),
+          // **Today's sentence, on Path** (ADR-0206): where the route stands
+          // in one line - the next step and what stands on it - and just
+          // "Path" when there is nothing to say yet.
           Semantics(
             header: true,
             child: Text(
-              'Path',
+              _sentence(view),
               style: PaperType.say(context).copyWith(color: p.ink),
             ),
           ),
@@ -161,14 +170,10 @@ class _PathScreenState extends State<PathScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // **What is due, one tap from here** (ADR-0159), first: the one
-          // thing on Path a reader comes to do.
-          if (view.today.dueCards > 0 && widget.onReview != null)
-            _ReviewRow(
-              cards: view.today.dueCards,
-              minutes: view.today.dueMinutes,
-              onBegin: widget.onReview!,
-            ),
+          // **The next step, what is due and the exam, as tiles** (ADR-0206,
+          // after ADR-0159): the one thing on Path a reader comes to do,
+          // first, in Today's language.
+          _Tiles(view: view, onReview: widget.onReview),
           // **From where you are to where you're going** (ADR-0159): a line
           // from what is held to the whole path, what is held, ready and
           // ahead, and the next thing to learn - and the Atlas under it,
@@ -1096,17 +1101,17 @@ class _Horizon extends StatelessWidget {
     final int held = (roadmap.mastery * total).round().clamp(0, total);
     final int ready = roadmap.ready.length;
     final int ahead = math.max(0, total - held - ready);
-    final String? next = roadmap.ready.isEmpty
-        ? null
-        : view.nameOf(roadmap.ready.first.concept);
     final TextStyle figureStyle = PaperType.sheet.copyWith(
       color: p.ink,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
     final TextStyle wordStyle = PaperType.small.copyWith(color: p.inkSoft);
     // A figure on the sunk paper, as a sheet's boxes are (ADR-0198).
+    // On frosted glass a faint ink, not the sunk paper, which reads as a
+    // hole in the glass in dark (ADR-0206).
+    final bool frosted = paperFrosted(context);
     BoxDecoration sunk() => BoxDecoration(
-      color: p.sunk,
+      color: frosted ? p.ink.withValues(alpha: 0.06) : p.sunk,
       borderRadius: BorderRadius.circular(PaperRadius.field),
     );
     Widget figure(int n, String word) => Expanded(
@@ -1122,12 +1127,11 @@ class _Horizon extends StatelessWidget {
         ),
       ),
     );
-    return Column(
+    // **In one block** (ADR-0206): the line and its three figures on a
+    // tile's face, as Today groups what belongs together.
+    final Widget inside = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const SizedBox(height: PaperSpace.s5),
-        const PaperLabel("From where you are to where you're going", gutter: 0),
-        const SizedBox(height: PaperSpace.s3),
         Semantics(
           label: '$held of $total learned',
           excludeSemantics: true,
@@ -1228,23 +1232,20 @@ class _Horizon extends StatelessWidget {
             );
           },
         ),
-        if (next != null) ...<Widget>[
-          const SizedBox(height: PaperSpace.s3),
-          Text.rich(
-            TextSpan(
-              children: <InlineSpan>[
-                TextSpan(
-                  text: 'Next to learn: ',
-                  style: PaperType.body.copyWith(color: p.inkSoft),
-                ),
-                TextSpan(
-                  text: next,
-                  style: _title.copyWith(color: p.ink),
-                ),
-              ],
-            ),
-          ),
-        ],
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        const SizedBox(height: PaperSpace.s5),
+        const PaperLabel("From where you are to where you're going", gutter: 0),
+        const SizedBox(height: PaperSpace.s3),
+        // The next step is the first tile under the sentence now, so the
+        // block does not say it twice.
+        PaperBlock(
+          pad: const EdgeInsets.all(PaperSpace.tilePad),
+          child: inside,
+        ),
       ],
     );
   }
@@ -1306,46 +1307,116 @@ class _HorizonLine extends CustomPainter {
       old.track != track;
 }
 
-/// What is due, with the one filled button on Path (ADR-0159): first under
-/// the head, as the redo drawing put it.
-class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({
-    required this.cards,
-    required this.minutes,
-    required this.onBegin,
-  });
+/// Path's one sentence (ADR-0206): the next step and how much stands on
+/// it, the cards due when nothing is ready, or the screen's name.
+String _sentence(CoreView view) {
+  final RoadmapView roadmap = view.roadmap;
+  if (roadmap.ready.isNotEmpty) {
+    final RoadmapEntry next = roadmap.ready.first;
+    final String name = view.nameOf(next.concept);
+    // Five, as a stop's line has it: below that "stand on it" is noise.
+    return next.unlocks >= 5
+        ? '$name next: ${next.unlocks} concepts stand on it.'
+        : '$name is next.';
+  }
+  final int due = view.today.dueCards;
+  if (due > 0) return '$due ${due == 1 ? 'card' : 'cards'} to review.';
+  return 'Path';
+}
 
-  final int cards;
-  final int minutes;
-  final VoidCallback onBegin;
+/// The tiles under Path's sentence (ADR-0206): the next step on its own,
+/// then what is due and the exam side by side where both fit. **The exam's
+/// figure is its date, never a count of days** - a countdown grows more
+/// frightening every morning whatever the reader does, and a date can be
+/// checked (ADR-0029).
+class _Tiles extends StatelessWidget {
+  const _Tiles({required this.view, required this.onReview});
+
+  final CoreView view;
+  final VoidCallback? onReview;
 
   @override
   Widget build(BuildContext context) {
     final Paper p = Paper.of(context);
+    final RoadmapView roadmap = view.roadmap;
+    final RoadmapEntry? next = roadmap.ready.isEmpty
+        ? null
+        : roadmap.ready.first;
+    final int due = view.today.dueCards;
+    final List<PathStanding> dated = <PathStanding>[
+      for (final PathStanding s in roadmap.paths)
+        if (s.goal != null) s,
+    ]..sort((PathStanding a, PathStanding b) => a.goal!.compareTo(b.goal!));
+    final PathStanding? exam = dated.isEmpty ? null : dated.first;
+
+    final List<Widget> pair = <Widget>[
+      if (due > 0 && onReview != null)
+        PaperTile(
+          name: 'Review',
+          figure: '$due ${due == 1 ? 'card' : 'cards'}',
+          line: 'About ${view.today.dueMinutes} min',
+          kind: p.fillStudy,
+          action: TileAction(label: 'Start', onTap: (_) => onReview!()),
+          onTap: (_) => onReview!(),
+        ),
+      if (exam != null)
+        PaperTile(
+          name: 'The exam',
+          figure: _day(exam.goal!),
+          line: view.examName(exam.exam),
+          kind: p.fillDeadline,
+        ),
+    ];
+    if (next == null && pair.isEmpty) return const SizedBox.shrink();
+    final String why = next == null
+        ? ''
+        : _need(next, waiting: false, view: view);
     return Padding(
       padding: const EdgeInsets.only(top: PaperSpace.s5),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '$cards ${cards == 1 ? 'card' : 'cards'} ready',
-                  style: PaperType.focus.copyWith(color: p.ink),
-                ),
-                Text(
-                  'About $minutes min',
-                  style: PaperType.small.copyWith(color: p.inkFaint),
+          if (next != null)
+            PaperTiles(
+              tiles: <Widget>[
+                PaperTile(
+                  name: 'Next',
+                  figure: view.nameOf(next.concept),
+                  words: true,
+                  line: why.isEmpty ? 'Ready to learn' : why,
+                  kind: p.fillStudy,
+                  action: TileAction(
+                    label: 'Open',
+                    onTap: (BuildContext c) => showConcept(c, next.concept),
+                  ),
+                  onTap: (BuildContext c) => showConcept(c, next.concept),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: PaperSpace.s3),
-          InkButton(label: 'Start', onTap: onBegin),
+          if (next != null && pair.isNotEmpty)
+            const SizedBox(height: PaperSpace.tileGap),
+          PaperTiles(tiles: pair),
         ],
       ),
     );
+  }
+
+  /// A date as a reader writes it: *24 Jan*.
+  static String _day(DateTime d) {
+    const List<String> months = <String>[
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${d.day} ${months[d.month - 1]}';
   }
 }

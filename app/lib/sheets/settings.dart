@@ -52,6 +52,7 @@ import '../core/sleep_sensing.dart';
 import '../core/understanding.dart';
 import '../core/view.dart';
 import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import 'connect.dart';
@@ -370,16 +371,86 @@ class _SettingsIndexState extends State<SettingsIndex> {
               chevron: true,
               onTap: (BuildContext row) => _open(row, group),
             )
-        else
-          for (final SettingsGroup group in SettingsGroup.values)
-            PaperRow(
-              title: group.heading,
-              sub: group.summary(view),
-              subLines: 2,
-              chevron: true,
-              onTap: (BuildContext row) => _open(row, group),
-            ),
+        else ...<Widget>[
+          const SizedBox(height: PaperSpace.s2),
+          // **The five rooms as tiles** (ADR-0206): each with the one
+          // figure a reader comes to check - when they sleep, how many
+          // signals are on, how the app looks - and a tap into the room.
+          PaperTiles(
+            tiles: <Widget>[
+              for (final SettingsGroup group in SettingsGroup.values)
+                _RoomTile(group: group, view: view, onOpen: _open),
+            ],
+          ),
+        ],
       ],
+    );
+  }
+}
+
+/// One room on Settings' first page, as a tile (ADR-0206).
+class _RoomTile extends StatelessWidget {
+  const _RoomTile({
+    required this.group,
+    required this.view,
+    required this.onOpen,
+  });
+
+  final SettingsGroup group;
+  final CoreView view;
+  final void Function(BuildContext tile, SettingsGroup group) onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final Settings? look = SettingsHost.maybeOf(context);
+    final int on = view.signals.values.where((bool v) => v).length;
+    final (
+      String figure,
+      bool words,
+      String line,
+      Color kind,
+    ) = switch (group) {
+      SettingsGroup.days => (
+        sleepClock(view.start.bed),
+        false,
+        'to bed, up at ${sleepClock(view.start.wake)}',
+        p.fillClass,
+      ),
+      SettingsGroup.assistant => (
+        view.ward.name,
+        true,
+        'The brief, how it speaks, your own AI',
+        p.fillStudy,
+      ),
+      SettingsGroup.privacy => (
+        on == 0 ? 'All off' : '$on on',
+        on == 0,
+        'Every signal, next to its switch',
+        p.fillDeadline,
+      ),
+      SettingsGroup.connections => (
+        'Devices and apps',
+        true,
+        'The widget, people, ways in',
+        p.fillExercise,
+      ),
+      SettingsGroup.look => (
+        look?.theme.label ?? 'Automatic',
+        true,
+        look == null
+            ? 'Theme, rows, backup'
+            : '${look.rows.label} rows · ${look.surfaces.label} tiles',
+        p.fillPersonal,
+      ),
+    };
+    return PaperTile(
+      name: group.heading,
+      figure: figure,
+      words: words,
+      line: line,
+      kind: kind,
+      onTap: (BuildContext tile) => onOpen(tile, group),
     );
   }
 }
@@ -664,6 +735,16 @@ class SettingsGroupBody extends StatelessWidget {
         SettingsGroup.look => <Widget>[
           const SizedBox(height: PaperSpace.s3),
           const _Field(label: 'Theme', child: ThemePicker()),
+          const SizedBox(height: PaperSpace.s5),
+          // **Sharp or Frosted** (ADR-0206): the owner wanted both drawings
+          // as a choice. How the phone draws a tile, so a setting.
+          const _Field(
+            label: 'Tiles',
+            note:
+                'Frosted puts the tiles on soft glass over colour. Sharp is '
+                'plain paper.',
+            child: SurfacesPicker(),
+          ),
           const SizedBox(height: PaperSpace.s5),
           // **Calm or Pastel** (ADR-0191): how the phone shows the day, so
           // a setting and not an op.

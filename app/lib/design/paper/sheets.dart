@@ -90,6 +90,28 @@ class SheetLead extends StatelessWidget {
   );
 }
 
+/// A sheet's figure in the sentence face (ADR-0206): *₹250*. Today's
+/// language inside a sheet - the number a reader opened it for, large, at
+/// the sentence face's smaller size so it never outshouts the screen
+/// behind. The words are the core's; the core's sentence goes under it.
+class SheetFigure extends StatelessWidget {
+  const SheetFigure(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: PaperType.say(
+        context,
+        width: 360,
+      ).copyWith(color: Paper.of(context).ink),
+    ),
+  );
+}
+
 /// One section of a [ListSheet]: its label and its rows.
 class SheetSection {
   const SheetSection({

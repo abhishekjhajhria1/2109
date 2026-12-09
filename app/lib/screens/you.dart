@@ -40,6 +40,7 @@ import '../design/glyph.dart';
 import '../design/instrument.dart' show Capsule, CapsuleFoot;
 import '../design/kit.dart' show bottomRoom, drawScale;
 import '../design/paper/kit.dart';
+import '../design/paper/tile.dart';
 import '../design/paper/tokens.dart';
 import '../design/paper/type.dart';
 import '../design/zone.dart';
@@ -144,13 +145,10 @@ class You extends StatelessWidget {
           ],
           // **What is logged, first** (the redo drawing): money and food and
           // water, one tap each.
+          // As two tiles, Today's language (ADR-0206): the figure, a line,
+          // and a plus that opens the sheet to log.
           const SizedBox(height: PaperSpace.s5),
-          const PaperLabel('Log', gutter: 0),
-          // **Money** (ADR-0168): the week's spending, logged by tap or by
-          // saying it.
-          MoneyRow(spending: view.spending),
-          // **Food and water** (ADR-0171): today, one tap each.
-          HealthRow(health: view.health, rule: false),
+          _LogTiles(spending: view.spending, health: view.health),
           // **Your things** (ADR-0159): what was kept, by kind, and the
           // dates found in it that are still ahead - then the Desk itself,
           // where each opens.
@@ -262,8 +260,64 @@ class You extends StatelessWidget {
   }
 }
 
-/// What was kept, counted by kind (ADR-0159): four cards, each opening its
-/// part of the Desk below. The counts are the core's.
+/// Money and food and water as tiles (ADR-0206, after ADR-0168 and
+/// ADR-0171): the week's spending and today's glasses, each with a plus that
+/// opens its sheet. The figures are the core's; with nothing logged, what
+/// the tile is for.
+class _LogTiles extends StatelessWidget {
+  const _LogTiles({required this.spending, required this.health});
+
+  final Spending spending;
+  final Health health;
+
+  @override
+  Widget build(BuildContext context) {
+    final Paper p = Paper.of(context);
+    final bool spent = spending.total > 0 || spending.budget != null;
+    final int eaten = health.meals.values.where((bool? a) => a == true).length;
+    final bool drank = health.glasses > 0 || eaten > 0;
+    return PaperTiles(
+      tiles: <Widget>[
+        PaperTile(
+          name: 'Money',
+          figure: spent ? spending.totalSaid : 'Nothing yet',
+          words: !spent,
+          // The core's sentence for the week, as the sheet has it.
+          line: !spent ? 'Log what you spend' : spending.said,
+          kind: p.fillPersonal,
+          action: TileAction(
+            label: 'Log spending',
+            plus: true,
+            onTap: (BuildContext c) => showMoney(c),
+          ),
+          onTap: (BuildContext c) => showMoney(c),
+        ),
+        PaperTile(
+          name: 'Food and water',
+          figure: drank
+              ? '${health.glasses} ${health.glasses == 1 ? 'glass' : 'glasses'}'
+              : 'Nothing yet',
+          words: !drank,
+          // The core's sentence for today.
+          line: !drank ? 'A glass, a meal' : health.said,
+          kind: p.fillExercise,
+          action: TileAction(
+            label: 'Log food or water',
+            plus: true,
+            onTap: (BuildContext c) => showHealth(c),
+          ),
+          onTap: (BuildContext c) => showHealth(c),
+        ),
+      ],
+    );
+  }
+}
+
+/// What was kept, counted by kind (ADR-0159), as tiles (ADR-0206): the
+/// count is the figure, each opening its part of the Desk below. **Unknown
+/// is not zero, and absent beats empty** (ADR-0164): a kind with nothing
+/// kept says its own name where the figure goes, never a 0 - four tiles
+/// each reading 0 said the app was empty four times over.
 class _Counts extends StatelessWidget {
   const _Counts({required this.things});
 
@@ -271,83 +325,18 @@ class _Counts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Paper p = Paper.of(context);
-    final double k = drawScale(context);
-    Widget tile(GlyphSpec glyph, String label, int count, DeskPart part) =>
-        Expanded(
-          child: PaperPress(
-            squish: true,
-            label: count == 0 ? '$label, none yet' : '$label, $count',
-            onTap: () => openDesk(context, part),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.sheet,
-                borderRadius: BorderRadius.circular(PaperRadius.tile),
-                border: Border.all(color: p.hairline),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(PaperSpace.tilePad),
-                child: ExcludeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Glyph(glyph, size: 22 * k, color: p.ink),
-                      SizedBox(height: PaperSpace.s3 * k),
-                      Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: PaperType.body.copyWith(
-                                color: p.ink,
-                                fontWeight: FontWeight.w500,
-                                fontVariations: const <FontVariation>[
-                                  FontVariation('wght', 500),
-                                ],
-                              ),
-                            ),
-                          ),
-                          // **Unknown is not zero, and absent beats empty**
-                          // (ADR-0164): four tiles each reading 0 said the
-                          // app was empty four times over.
-                          if (count > 0)
-                            Text(
-                              '$count',
-                              style: PaperType.time.copyWith(color: p.inkFaint),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-    return Column(
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            tile(Glyphs.note, 'Notes', things.notes, DeskPart.notes),
-            const SizedBox(width: PaperSpace.tileGap),
-            tile(Glyphs.window, 'Screenshots', things.pictures, DeskPart.saved),
-          ],
-        ),
-        const SizedBox(height: PaperSpace.tileGap),
-        Row(
-          children: <Widget>[
-            tile(
-              Glyphs.thread,
-              'Links and pages',
-              things.links,
-              DeskPart.saved,
-            ),
-            const SizedBox(width: PaperSpace.tileGap),
-            tile(Glyphs.page, 'PDFs', things.documents, DeskPart.saved),
-          ],
-        ),
+    Widget tile(String label, int count, DeskPart part) => PaperTile(
+      name: count > 0 ? label : '',
+      figure: count > 0 ? '$count' : label,
+      words: count == 0,
+      onTap: (_) => openDesk(context, part),
+    );
+    return PaperTiles(
+      tiles: <Widget>[
+        tile('Notes', things.notes, DeskPart.notes),
+        tile('Screenshots', things.pictures, DeskPart.saved),
+        tile('Links and pages', things.links, DeskPart.saved),
+        tile('PDFs', things.documents, DeskPart.saved),
       ],
     );
   }

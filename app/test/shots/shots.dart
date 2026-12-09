@@ -1332,6 +1332,154 @@ void main() {
     }
   });
 
+  testWidgets('frosted', (WidgetTester tester) async {
+    // **Both drawings, as a choice** (ADR-0206): the owner, 9 Dec 2026,
+    // *"Both in customisation options"*. Sharp keeps the whole matrix above;
+    // Frosted is a subset - each screen on the 390 phone in both themes, Today
+    // at 200% on the narrow one, once under Calm, and once with high contrast,
+    // where it must draw as Sharp.
+    Widget today({
+      RowColour rows = RowColour.pastel,
+      Surfaces surfaces = Surfaces.frosted,
+    }) => Localizations(
+      locale: const Locale('en'),
+      delegates: const <LocalizationsDelegate<Object?>>[
+        DefaultWidgetsLocalizations.delegate,
+      ],
+      child: Overlay(
+        initialEntries: <OverlayEntry>[
+          OverlayEntry(
+            builder: (BuildContext _) =>
+                _today('student', rows, surfaces: surfaces),
+          ),
+        ],
+      ),
+    );
+    Future<void> toTiles(WidgetTester t) async {
+      await Scrollable.ensureVisible(
+        t.element(find.text('Timetable').last),
+        alignment: 0.08,
+      );
+      await t.pumpAndSettle();
+    }
+
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-today',
+        child: today(),
+        drive: toTiles,
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.last,
+      dark: false,
+      scale: 2.0,
+      name: 'frosted-today',
+      child: today(),
+      drive: toTiles,
+    );
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: false,
+      scale: 1.0,
+      name: 'frosted-today-calm',
+      child: today(rows: RowColour.calm),
+      drive: toTiles,
+    );
+    // Path, You, Settings' first page and the review card, Frosted and
+    // Pastel, in both themes on the 390 phone.
+    final CoreView view = _weekView(weekIn, nodes: _fullSky(_weekView(weekIn)));
+    final List<DueCard> queue = DueCard.parseAll(
+      jsonEncode(weekIn['dueCards']),
+    );
+    const Settings frosted = Settings(
+      rows: RowColour.pastel,
+      surfaces: Surfaces.frosted,
+    );
+    for (final bool dark in <bool>[false, true]) {
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-path',
+        child: SettingsHost(
+          initial: frosted,
+          child: PathScreen(view: view, onOpenAtlas: () {}, onReview: () {}),
+        ),
+      );
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-you',
+        child: SettingsHost(initial: frosted, child: You(view: view)),
+      );
+      late BuildContext inner;
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-settings',
+        child: SettingsHost(
+          initial: frosted,
+          child: Shell(
+            destinations: const <Dest>[Dest.today],
+            build: (BuildContext context, Dest _) {
+              inner = context;
+              return const SizedBox.expand();
+            },
+          ),
+        ),
+        drive: (WidgetTester t) async {
+          ShellScope.of(inner).pushSheet(
+            (BuildContext c) =>
+                Room(title: 'Settings', child: SettingsIndex(view: view)),
+          );
+          await t.pumpAndSettle();
+        },
+      );
+      await _shoot(
+        tester,
+        phone: phones.first,
+        dark: dark,
+        scale: 1.0,
+        name: 'frosted-review',
+        child: SettingsHost(
+          initial: frosted,
+          child: Review(
+            previewCards: queue,
+            previewTitles: parseTitles(jsonEncode(weekIn['titles'])),
+            previewNodes: _fullSky(_weekView(weekIn)),
+            previewWorld: _shippedWorld(),
+          ),
+        ),
+      );
+    }
+    await _shoot(
+      tester,
+      phone: phones.first,
+      dark: false,
+      scale: 1.0,
+      name: 'frosted-today-contrast',
+      child: Builder(
+        builder: (BuildContext c) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(highContrast: true),
+          child: today(),
+        ),
+      ),
+      drive: toTiles,
+    );
+  });
+
   testWidgets('path', (WidgetTester tester) async {
     // **The full matrix, because Path is laid out rather than listed.** Nodes
     // are placed on a curve and their labels take whatever is left; at 200% on
@@ -2520,8 +2668,12 @@ List<MapNode> _fullSky(CoreView base) {
 }
 
 /// Today in [setup] with [rows], for the camera's setups and tiles.
-Widget _today(String setup, RowColour rows) => SettingsHost(
-  initial: Settings(rows: rows),
+Widget _today(
+  String setup,
+  RowColour rows, {
+  Surfaces surfaces = Surfaces.sharp,
+}) => SettingsHost(
+  initial: Settings(rows: rows, surfaces: surfaces),
   child: Shell(
     destinations: barFor(chosen: true, arriving: false),
     onAsk: (BuildContext _, {bool rise = false}) {},
