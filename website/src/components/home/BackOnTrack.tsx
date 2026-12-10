@@ -1,24 +1,23 @@
 import { useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { ChevronRight } from "lucide-react";
-import { Phone, StatusBar } from "@/components/site/Phone";
+import { Choice } from "@/components/site/Choice";
+import { Plate } from "@/components/site/Plate";
 import { Notice } from "@/components/site/Screens";
-import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
-import { cn } from "@/lib/utils";
 
 /*
  * Goals left behind, and getting back to them (the owner, 30 Oct 2026: "complete
  * the goals that are left behind ... how we make user do whatever they want to
- * do"). The phone is the routine's record as Settings shows it (ADR-0035,
+ * do"). The sheet is the routine's record as Settings shows it (ADR-0035,
  * sheets/settings.dart _Kept), word for word; the three voices are the core's
  * own lines (crates/core/src/butler.rs). A day never managed is not shouted
  * at in a colour: as in the app, it is only quieter.
  *
- * Since 4 Dec 2026 the words around the phone are the film's page (film.css):
- * the promise as a line of Newsreader under a hairline, the ways as the home
- * page's promises, and the voices as a 2px frame with the chosen one in
- * ivory. The notifications are the app's own, on the black page.
+ * Since 10 Dec 2026 in Plates (dec-site-plates): the record is a sheet hung
+ * on butter (keeping up's fill on the home page), the ways are the home
+ * page's questions and answers (.qa), the voices a Choice, and each
+ * notification a sheet with a hairline.
  */
 
 const WAYS = [
@@ -29,29 +28,26 @@ const WAYS = [
   { title: "Away for a week? Nothing is lost", body: "Everything you kept and learned is still there when you come back." },
 ];
 
-/** A smaller headline, as the home page's promises set theirs (film.css .promises b): Newsreader 400 at its text size. */
-const HEAD = "font-display font-normal tracking-normal [font-variation-settings:'opsz'_24]";
-
 const VOICES = [
   {
-    id: "plain",
+    value: "plain",
     label: "Plain",
     nudge: "Closest to gone. A few minutes now keeps it.",
     evening: "Nothing was done today. It moves to tomorrow.",
   },
   {
-    id: "warm",
+    value: "warm",
     label: "Warm",
     nudge: "This one is slipping. A few minutes now, and it stays.",
     evening: "Today got away from you. It happens - tomorrow has room.",
   },
   {
-    id: "roast",
+    value: "roast",
     label: "Roast",
     nudge: "About to forget this. Five minutes, then back to your scrolling.",
     evening: "Today was a write-off. Tomorrow isn't yet.",
   },
-];
+] as const;
 
 const WEEK: [string, string][] = [
   ["Monday", "4/4"],
@@ -60,128 +56,95 @@ const WEEK: [string, string][] = [
   ["Thursday", "2/3"],
 ];
 
+/** The routine's record, as the app's Settings draws it: the figure, each day's count, and the one offer of help. */
 function Kept() {
   return (
-    <div className="flex h-full flex-col bg-paper">
-      <StatusBar />
-      <div className="px-5 pt-6">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-soft">Your routine</p>
-        <p className="mt-1 font-serif text-[24px] leading-none tracking-tight">Mon to Thu, evening</p>
-      </div>
-      <div className="mt-6 px-5">
-        <p className="font-serif text-[44px] leading-none tracking-tight tabular-nums">9 of 15</p>
-        <p className="mt-1 text-[12px] text-ink-soft">kept, over the last four weeks</p>
-      </div>
-      <ul className="mt-4 flex flex-wrap gap-x-3.5 gap-y-1.5 px-5">
+    <div className="card p-5 sm:p-6">
+      <p className="text-[13px] font-medium text-muted-foreground">Your routine</p>
+      <p className="mt-1 font-display text-[24px] leading-none">Mon to Thu, evening</p>
+      <p className="mt-6 font-display text-[52px] leading-none tabular-nums">9 of 15</p>
+      <p className="mt-1.5 text-[13px] text-muted-foreground">kept, over the last four weeks</p>
+      <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1">
         {WEEK.map(([d, k]) => (
-          <li key={d} className={cn("text-[11.5px] tabular-nums", k.startsWith("0/") ? "text-faint" : "text-muted-foreground")}>
+          <li key={d} className={`text-[13px] tabular-nums ${k.startsWith("0/") ? "text-faint" : "text-muted-foreground"}`}>
             {d} {k}
           </li>
         ))}
       </ul>
-      <div className="mx-4 mt-5 flex items-center gap-3 rounded-xl bg-white px-3 py-3 shadow-[0_6px_18px_-12px_rgb(0_0_0/0.4)]">
+      <div className="mt-5 flex items-center gap-3 rounded-[14px] bg-surface-2 px-3.5 py-3">
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-semibold">Drop Wednesday</span>
-          <span className="block text-[11px] text-ink-soft">Never once managed, in four weeks</span>
+          <span className="block text-[14.5px] font-medium">Drop Wednesday</span>
+          <span className="block text-[12.5px] text-muted-foreground">Never once managed, in four weeks</span>
         </span>
-        <ChevronRight className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+        <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       </div>
     </div>
   );
 }
 
 export function BackOnTrack() {
-  const [voice, setVoice] = useState(VOICES[0].id);
-  const v = VOICES.find((x) => x.id === voice) ?? VOICES[0];
+  const [voice, setVoice] = useState<(typeof VOICES)[number]["value"]>(VOICES[0].value);
+  const v = VOICES.find((x) => x.value === voice) ?? VOICES[0];
 
   return (
     <section id="back" className="lazy-section after" aria-labelledby="back-title">
       <div className="container">
         <SectionHead
-          eyebrow="Back on track"
-          title={
-            <span id="back-title">
-              Fell behind? Saekhi gets you back, <em className="text-gold-hot">without the guilt.</em>
-            </span>
-          }
+          id="back-title"
+          title="Fell behind? Saekhi gets you back, without the guilt."
           lede="Most apps punish a missed day. Saekhi shows you what your promise came to, asks whether the promise was wrong, and helps you make one you'll keep."
         />
 
-        <div className="mt-[clamp(48px,7vw,88px)] grid items-start gap-14 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-24">
-          <Reveal className="mx-auto w-[270px] sm:w-[290px]">
-            <Phone>
-              <Kept />
-            </Phone>
-          </Reveal>
+        <div className="mt-[clamp(40px,6vw,72px)] grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-[clamp(48px,6vw,96px)]">
+          <Plate on="butter" className="drawn" drawn={<Kept />} />
           <div>
-            <Reveal className="border-t pt-6">
-              <p className="sub-kick">You said when. It holds you to it.</p>
-              <p className="mt-5 font-display text-[clamp(28px,3vw,42px)] leading-[1.1]">
-                “9 of 15, and never once on a Wednesday.”
-              </p>
-              <p className="mt-5 max-w-[36rem] leading-relaxed text-muted-foreground">
-                Deciding when and where you'll do something makes doing it far more likely
-                <Ref n={8} />. So your routine is a promise, and Saekhi shows you, kindly and exactly, where it holds and where it
-                doesn't, then offers to make it smaller.
-              </p>
-            </Reveal>
-            <ul className="mt-[clamp(40px,5vw,64px)] grid gap-x-[clamp(28px,4vw,56px)] sm:grid-cols-2">
-              {WAYS.map((w, i) => (
-                <Reveal as="li" key={w.title} delay={(i % 2) * 70} className="border-t pb-7 pt-[22px]">
-                  <span className={`${HEAD} block text-[21px] leading-[1.2]`}>{w.title}</span>
-                  <span className="mt-2 block text-[15px] leading-relaxed text-muted-foreground">{w.body}</span>
-                </Reveal>
-              ))}
-            </ul>
+            <h3 className="text-[clamp(28px,3vw,38px)]">You said when. It holds you to it.</h3>
+            <p className="mt-5 text-[clamp(20px,1.8vw,24px)] font-medium leading-snug">“9 of 15, and never once on a Wednesday.”</p>
+            <p className="mt-4 max-w-[36rem] text-muted-foreground">
+              Deciding when and where you'll do something makes doing it far more likely
+              <Ref n={8} />. So your routine is a promise, and Saekhi shows you, kindly and exactly, where it holds and where it
+              doesn't, then offers to make it smaller.
+            </p>
           </div>
         </div>
 
-        <Reveal className="mt-[clamp(72px,10vw,128px)] border-t pt-[clamp(40px,6vw,72px)]">
-          <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-24">
-            <div>
-              <p className="sub-kick">Your voice</p>
-              <h3 className="mt-5 text-[clamp(28px,3.2vw,44px)] leading-[1.06]">Plain by default. Tough love, if you ask for it.</h3>
-              <p className="mt-5 max-w-[34rem] leading-relaxed text-muted-foreground">
-                Pick how Saekhi talks to you, in a calm moment, and change it whenever you like. Roast is never switched on for
-                you: it is a deal you make with yourself.
-              </p>
-              <div role="tablist" aria-label="How Saekhi speaks" className="mt-7 inline-flex rounded-[2px] p-[3px] shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.13)]">
-                {VOICES.map((x) => (
-                  <button
-                    key={x.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={x.id === voice}
-                    aria-controls="back-voice"
-                    onClick={() => setVoice(x.id)}
-                    className={cn(
-                      "min-h-[40px] rounded-[1px] px-4 text-sm font-medium transition-colors duration-200",
-                      x.id === voice ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {x.label}
-                  </button>
-                ))}
-              </div>
+        <dl className="qa">
+          {WAYS.map((w) => (
+            <div key={w.title}>
+              <dt>{w.title}</dt>
+              <dd>{w.body}</dd>
             </div>
-            <div id="back-voice" role="tabpanel" aria-label={v.label} className="w-full max-w-[420px] lg:justify-self-end">
+          ))}
+        </dl>
+
+        <div className="mt-[clamp(72px,10vw,128px)] grid items-center gap-10 border-t pt-[clamp(40px,6vw,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-[clamp(48px,6vw,96px)]">
+          <div>
+            <h3 className="text-[clamp(28px,3.2vw,44px)] leading-[1.02]">Plain by default. Tough love, if you ask for it.</h3>
+            <p className="mt-5 max-w-[34rem] text-muted-foreground">
+              Pick how Saekhi talks to you, in a calm moment, and change it whenever you like. Roast is never switched on for
+              you: it is a deal you make with yourself.
+            </p>
+            <Choice label="How Saekhi speaks" options={VOICES} value={voice} onChange={setVoice} className="mt-7" />
+          </div>
+          <div className="w-full max-w-[420px] lg:justify-self-end">
+            <div aria-live="polite">
               <AnimatePresence mode="wait" initial={false}>
                 <m.div
-                  key={v.id}
+                  key={v.value}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                  className="space-y-2.5 text-ink"
+                  className="space-y-2.5"
                 >
                   <Notice title="Bayes' rule" body={v.nudge} time="16:10" />
                   <Notice title="This evening" body={v.evening} time="22:30" />
                 </m.div>
               </AnimatePresence>
-              <p className="mt-4 text-xs text-faint">Real lines Saekhi writes, in each voice.</p>
             </div>
+            <p className="mt-4 text-[13px] text-faint">Real lines Saekhi writes, in each voice.</p>
           </div>
-        </Reveal>
+        </div>
       </div>
     </section>
   );
