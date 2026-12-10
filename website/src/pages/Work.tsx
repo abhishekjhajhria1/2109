@@ -106,7 +106,7 @@ function Week() {
           ? "One this week. Saekhi already handles it."
           : `${n} this week, and Saekhi already handles every one of them.`
         : handled === 0
-          ? `${n === 1 ? "One" : n} this week. Saekhi doesn't handle ${n === 1 ? "it" : "them"} yet: that part is Building now.`
+          ? "One this week, and Saekhi doesn't handle it yet: it is Building now."
           : `${n} this week. Saekhi already handles ${handled} of them; the other ${waiting === 1 ? "is" : `${waiting} are`} Building now.`;
 
   return (
@@ -143,7 +143,7 @@ function Week() {
                   <span className="src">
                     {s.feature}
                     <span className="mark" aria-hidden="true">
-                      <span className="tag">{live ? "Saekhi does this" : "Not in the beta yet"}</span>
+                      <span className="tag">{live ? "Saekhi does this" : "Not yet"}</span>
                       <span className="box" />
                     </span>
                   </span>
