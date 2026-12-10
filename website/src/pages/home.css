@@ -253,7 +253,6 @@
   background: hsl(var(--surface));
   border: 1.5px solid hsl(var(--rule));
   border-radius: 999px;
-  transition: border-color 0.2s var(--ease-out);
 }
 .field input:focus {
   border-color: hsl(var(--foreground));

@@ -44,6 +44,11 @@ import "./work.css";
  * mint, and the mint close (.join), which sends the reader to the waitlist on
  * the home page. Its few page-only rules are in work.css. Everything is in the
  * prerendered HTML; ticking a slip is the only thing a script adds.
+ *
+ * No section here is a lazy-section. Laid out as they came near, the long
+ * list of everything and the roadmap index cost one 50-80 ms frame mid-scroll
+ * at 4x CPU throttle, every run; laid out with the page (about 1,100
+ * elements), the scroll has none and the load costs the same (10 Dec 2026).
  */
 
 export default function Work() {
@@ -110,7 +115,7 @@ function Week() {
           : `${n} this week. Saekhi already handles ${handled} of them; the other ${waiting === 1 ? "is" : `${waiting} are`} Building now.`;
 
   return (
-    <section aria-labelledby="week" className="after wk lazy-section" style={{ containIntrinsicSize: "auto 1500px" }}>
+    <section aria-labelledby="week" className="after wk">
       <div className="container wk-grid">
         <div>
           <SectionHead
@@ -165,7 +170,7 @@ function Week() {
 
 function Cost() {
   return (
-    <section aria-labelledby="cost" className="after wk-cost lazy-section" style={{ containIntrinsicSize: "auto 1200px" }}>
+    <section aria-labelledby="cost" className="after wk-cost">
       <div className="container">
         <SectionHead
           id="cost"
@@ -199,7 +204,7 @@ function Cost() {
 
 function All() {
   return (
-    <section aria-labelledby="all" className="after lazy-section" style={{ containIntrinsicSize: "auto 4200px" }}>
+    <section aria-labelledby="all" className="after">
       <div className="container">
         <SectionHead id="all" title="What Saekhi does, all of it." lede={`${EVERYTHING_COUNT} things, every one of them in the beta today.`} />
         <div className="wk-groups">
@@ -285,7 +290,7 @@ function Field() {
   const r = PLATES.roadmaps;
 
   return (
-    <section aria-labelledby="field" className="after lazy-section" style={{ containIntrinsicSize: "auto 3200px" }}>
+    <section aria-labelledby="field" className="after">
       <div className="container wk-field">
         <SectionHead
           id="field"
@@ -341,7 +346,7 @@ function Field() {
 
 function Built() {
   return (
-    <section aria-labelledby="built" className="after lazy-section" style={{ containIntrinsicSize: "auto 1400px" }}>
+    <section aria-labelledby="built" className="after">
       <div className="container">
         <SectionHead
           id="built"

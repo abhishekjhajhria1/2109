@@ -62,6 +62,9 @@ function Tonight({ d }: { d: DayInputs }) {
         {head.map((r) => (
           <div key={r}>{r}</div>
         ))}
+        {/* A row can come or go while the line above stays the same, so a
+            screen reader hears the plan itself change too. */}
+        <span className="sr-only">Tonight: {plan.blocks.map((b) => b.title).join(", ")}.</span>
       </div>
       <ol className="rows" aria-label="Tonight's plan">
         <AnimatePresence initial={false} mode="popLayout">

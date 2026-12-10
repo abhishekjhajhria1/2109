@@ -16,6 +16,12 @@
 .note-figures dd {
   font-size: 15.5px;
 }
+/* With the waitlist's figure, three across rather than two and one alone. */
+@media (min-width: 820px) {
+  .note-figures:has(> :nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 
 /* A label right over a ledger (the hires) sits close to it. */
 .note .kick + .ledger {

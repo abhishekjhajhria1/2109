@@ -48,6 +48,7 @@ const RULES = [
   ["nothing waits for a script to be shown: no Reveal", /<Reveal\b|import \{ Reveal \}/, /\.tsx?$/],
   ["no counting up: the number is just there", /\bCountUp\b/, /\.tsx?$/],
   ["the wheel's glide is gone (it asked for a frame sixty times a second)", /from "lenis"|lenis\/dist/, /./],
+  ["only transform and opacity animate: a colour changes at once", /transition-colors|transition:[^;]*\b(color|background|border|text-decoration|fill|stroke|box-shadow|width|height|top|left)\b/, /./],
   ["the old theme colour", /#FFF7EC/i, /./],
   ["the film's words: Newsreader and ivory belong to the film", /\bNewsreader\b|\bivory\b/i, /./],
   ["no purple, violet, indigo, lavender or magenta (rule-no-purple)", /\b(?:purple|violet|indigo|lavender|magenta)\b/i, /./],

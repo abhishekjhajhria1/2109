@@ -196,3 +196,11 @@
   z-index: -1;
   border: 0;
 }
+
+/* Without a script the evening's questions and the voices cannot answer, so
+   they are not shown; the plan and the note stand as drawn (as the home
+   hides its own). */
+html:not(.js) #rhythm .questions,
+html:not(.js) #back .choice {
+  display: none;
+}

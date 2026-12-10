@@ -107,13 +107,15 @@
 .wk .raw .src .tag::before {
   display: none;
 }
-/* The box to tick: empty, then ink with a white tick. */
+/* The box to tick: empty, then ink with a white tick. Its edge is --faint,
+   so the box reads as one to tick (3:1 or better on the slip). Ticked shows
+   from the input itself, so a tick shows without a script too. */
 .wk .box {
   position: relative;
   flex: none;
   width: 18px;
   height: 18px;
-  border: 1.5px solid hsl(var(--rule));
+  border: 1.5px solid hsl(var(--faint));
   border-radius: 5px;
 }
 .wk .box::before {
@@ -138,10 +140,12 @@
   transform: rotate(45deg) scale(0.6);
   transition: opacity 0.25s var(--ease-out), transform 0.3s var(--ease-out);
 }
-.wk .raw.caught .box::before {
+.wk .raw.caught .box::before,
+.wk .raw:has(input:checked) .box::before {
   opacity: 1;
 }
-.wk .raw.caught .box::after {
+.wk .raw.caught .box::after,
+.wk .raw:has(input:checked) .box::after {
   opacity: 1;
   transform: rotate(45deg) scale(1);
 }
@@ -434,4 +438,9 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* Without a script nothing counts the ticks, so the tally is not shown. */
+html:not(.js) .wk-tally {
+  display: none;
 }

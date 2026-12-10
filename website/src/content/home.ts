@@ -377,12 +377,11 @@ export const BUILDING = [
   "A small model on the phone that understands what the rules miss, in English and Hinglish, offline",
   "Messages while you're busy: the people you pick hear when you're free, once each, and afterwards you see who wrote and can reply in a tap",
   "Sleep sensed by the phone, for nights without a watch",
-  "Meeting names in your day, with a second yes",
+  "Your work hours in your day, and meeting names with a second yes",
 ];
 
 export const COMING = [
   "Re-planning the whole day when one thing moves",
-  "Work hours and meetings as their own blocks in your day",
   "Reminders by place: reach the market, and see what you said you'd get there (only if you turn location on)",
   "Google Classroom",
   "Many more kinds of home-screen widget",
@@ -452,6 +451,16 @@ export const FAQ = [
  * Saekhi, Done or Later from the notification, what can wait when the day
  * won't fit (EVERYTHING, "plan"), and a card back before you'd forget it.
  */
+/**
+ * The privacy plate's words, shared by the home's On your phone section and
+ * the privacy policy. On its own so the privacy page's script takes these two
+ * lines and not the whole of HOME.
+ */
+export const PRIVACY_PLATE = {
+  alt: "The app's Privacy settings: Each of these was off until you turned it on. Turn one off and it stops at once. Sleep, Steps and Workouts from your watch, each set to Off, each with a line on what it reads and what it changes.",
+  label: "Settings, Privacy. Each switch says what it reads and what it changes, and each starts at Off.",
+};
+
 export const HOME = {
   hero: {
     title: ["From where you are to ", "where you're going."],
@@ -570,8 +579,8 @@ export const HOME = {
     ],
     notRead: "Not read at all: your heart rate, and where you are.",
     fine: "Each signal is read on your phone only after you turn it on, and Saekhi's own rules decide there what it changes. None of it is sent to Saekhi, and Saekhi's own AI never sees it. Turn one off and it stops. Building now: Your day, which would let an AI app you connect see what was decided, such as a lighter day.",
-    plateAlt: "The app's Privacy settings: Each of these was off until you turned it on. Turn one off and it stops at once. Sleep, Steps and Workouts from your watch, each set to Off, each with a line on what it reads and what it changes.",
-    plateLabel: "Settings, Privacy. Each switch says what it reads and what it changes, and each starts at Off.",
+    plateAlt: PRIVACY_PLATE.alt,
+    plateLabel: PRIVACY_PLATE.label,
   },
   tomorrow: {
     kick: "Your turn",

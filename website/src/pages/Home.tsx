@@ -245,8 +245,11 @@ function Night({ which }: { which: "full" | "short" }) {
 function OnYourPhone() {
   const p = HOME.phone;
   const y = HOME.yours;
+  // Not a lazy-section: laid out as it came near, it and "Small things,
+  // decided" landed in one 50-80 ms frame mid-scroll at 4x CPU throttle
+  // (10 Dec 2026). Laid out with the page, the scroll has none.
   return (
-    <section id="phone" className="after phone-sec lazy-section" style={{ containIntrinsicSize: "auto 2800px" }} aria-labelledby="phone-title">
+    <section id="phone" className="after phone-sec" aria-labelledby="phone-title">
       <div className="container">
         <header className="sec-head">
           <h2 id="phone-title" className="h-section">

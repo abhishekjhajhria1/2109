@@ -135,7 +135,11 @@ previews, slow phones) and React takes over the same markup.
   and paints it only as it comes near. Without it on the React home page's
   newer sections the first load spent a second laying out the whole page:
   Lighthouse mobile (measured) went from 71-77 to 94-95 when it was added.
-  Add it to any new long section below a page's header.
+  Add it to any new long section below a page's header - then scroll the
+  page at 4x CPU throttle and watch for a long animation frame: two heavy
+  sections laid out in the same frame cost 50-80 ms mid-scroll on the home
+  and on For work (10 Dec 2026), so the home's *The thinking happens on your
+  phone* and every section of For work are laid out with the page instead.
 - **A trap, measured:** an animation on a shape *inside* an SVG runs on the
   main thread and redraws its whole layer every frame. The glass student the
   React home page had (deleted 4 Dec 2026) kept a 4x-slowed phone's main
@@ -290,11 +294,12 @@ D1**, written by `waitlist.js` through the `WAITLIST` binding in
 - **Tested:** `npm run test:worker` runs the routes against `node:sqlite`
   standing in for D1 (51 checks with the host routing, /api/story and the rebuild of an old table).
 
-## Whose day the home page shows
+## Whose day the film shows
 
 `GET /api/story` (`story.js`) answers `{ who, why }`: `student` (`campus`),
-`work` (`office`) or `student` (`default`). The home page film tells that
-visitor's day with the words in `src/content/film.ts`. Since 4 Dec 2026 the
+`work` (`office`) or `student` (`default`). The film at /film tells that
+visitor's day with the words in `src/content/film.ts`; since 10 Dec 2026 the
+home page no longer asks, and only `src/entries/film.js` calls it. Since 4 Dec 2026 the
 site picks and leans to students (dec-site-no-chooser): there is no chooser
 on the page.
 
@@ -323,12 +328,14 @@ on the page.
   screen that moves or shows a notification (`Screens.tsx`, and the guide's
   evening and widgets) is drawn in code in the app's own type and colours
   instead.
-- **The plates** (today, found, ask, evening, path and privacy on the home
-  page; workday and roadmaps on For work; todo and review on the investor
-  note; privacy again on the privacy policy) are crops of the app's committed goldens
+- **The plates** (found, ask, evening, path and privacy on the home page;
+  workday and roadmaps on For work; todo and review on the investor note;
+  privacy again on the privacy policy; today is cut too, but nothing hangs it
+  yet) are crops of the app's committed goldens
   (`app/test/shots/golden/*-pixel-{light,dark}-100.png`), cut by
   `python3 website/scripts/plates.py` into `public/assets/plates/` as WebP,
-  light and dark, 27-65 KB each, loaded lazily. Run it again when the goldens
+  light and dark, 15-66 KB each, loaded lazily except the first-screen plate
+  on For work and on the privacy policy. Run it again when the goldens
   change and look at every plate: a crop right for one golden can cut a row
   in the next.
 - **The fonts** are Bricolage and IBM Plex Sans on the pages (the film at

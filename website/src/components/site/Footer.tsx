@@ -57,7 +57,7 @@ export function Footer({ sources, base = "" }: { sources?: Source[]; base?: stri
 
           {sources && sources.length > 0 && (
             <details className="mt-14 border-t border-border pt-6">
-              <summary className="cursor-pointer text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">Sources</summary>
+              <summary className="cursor-pointer text-sm font-semibold text-muted-foreground hover:text-foreground">Sources</summary>
               <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
                 {sources.map((s) => (
                   // Numbered by its id, so a page that lists only Source 8 shows it as 8, as its link says.
@@ -65,7 +65,7 @@ export function Footer({ sources, base = "" }: { sources?: Source[]; base?: stri
                     {s.text}{" "}
                     <a
                       href={s.href}
-                      className="font-medium text-foreground underline decoration-foreground/35 decoration-1 underline-offset-4 transition-colors hover:decoration-foreground"
+                      className="font-medium text-foreground underline decoration-foreground/35 decoration-1 underline-offset-4 hover:decoration-foreground"
                       rel="noopener"
                     >
                       {s.site}

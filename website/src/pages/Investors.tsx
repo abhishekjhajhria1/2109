@@ -93,12 +93,13 @@ const count = (n: number) => n.toLocaleString("en-US");
 function Opening() {
   const waiting = useShownCount();
   // The waitlist's figure arrives after the page has loaded, when the count
-  // is read; the others are in the prerendered HTML. Each keeps its own key,
-  // so the figures already shown stay as they are when it joins them.
+  // is read; the others are in the prerendered HTML. It joins at the end, so
+  // the figures already shown keep their place, and from 820px the three
+  // stand in one row (investors.css).
   const figures = [
-    ...(waiting !== null ? [{ key: "waitlist", value: count(waiting), text: <>people have joined the waitlist</> }] : []),
     { key: "students", value: "43.3M", text: <>students in Indian higher education<Ref n={8} /></> },
     { key: "cost", value: "33¢", text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
+    ...(waiting !== null ? [{ key: "waitlist", value: count(waiting), text: <>people have joined the waitlist</> }] : []),
   ];
   return (
     <section className="page-head note-head" aria-labelledby="note-title">
