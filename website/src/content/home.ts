@@ -442,115 +442,229 @@ export const FAQ = [
 ];
 
 /**
- * Every word on the home page (src/pages/Home.tsx), in one place, since 10 Dec
- * 2026: the Pastel planner home that took the film's place (the film is on
- * hold at /film). The hero's headline is the third of the three the owner was
- * shown ("Pastel planner +3"); the four verbs, the promises, the questions and
- * the waitlist are the film page's words as they stood, checked against the
- * code. Each small thing to tap shows a thing the beta does today: sharing to
- * Saekhi, Done or Later from the notification, what can wait when the day
- * won't fit (EVERYTHING, "plan"), and a card back before you'd forget it.
+ * Every word on the home page (src/pages/Home.tsx), in one place. Since 10 Dec
+ * 2026 the home is the "praised mix" the owner approved (dec-site-mix): one
+ * day as the menu, five chapters of it in tiles, a few tiles that are windows
+ * onto a painted lake at that hour, the part about your phone at night, then
+ * a wall of everything it does. Each line is a thing the beta does today,
+ * taken from EVERYTHING, BEATS, the plates' own labels or the app's code; a
+ * line that is being built says Building now.
  */
 /**
- * The privacy plate's words, shared by the home's On your phone section and
- * the privacy policy. On its own so the privacy page's script takes these two
- * lines and not the whole of HOME.
+ * The privacy plate's words, shared by the home's night band and the privacy
+ * policy. On its own so the privacy page's script takes these two lines and
+ * not the whole of HOME.
  */
 export const PRIVACY_PLATE = {
   alt: "The app's Privacy settings: Each of these was off until you turned it on. Turn one off and it stops at once. Sleep, Steps and Workouts from your watch, each set to Off, each with a line on what it reads and what it changes.",
   label: "Settings, Privacy. Each switch says what it reads and what it changes, and each starts at Off.",
 };
 
+/** A painted hour of the lake (scripts/scenery.mjs, public/assets/scenery/). */
+export type Hour = "dawn" | "morning" | "day" | "dusk" | "night";
+
+/** A row of a day, as the app draws one. */
+type DayRow = { when: string; title: string; sub: string };
+
+/** One of a chapter's small tiles. */
+export type Tile =
+  | { kind: "list"; head: string; items: string[] }
+  | { kind: "became"; head: string; slip: { src: string; body: string }; became: string; row: DayRow }
+  | { kind: "swap"; head: string; was: DayRow; now: DayRow }
+  | { kind: "ask"; q: string; a: string }
+  | { kind: "text"; head: string; body: string };
+
+export type Chapter = {
+  id: string;
+  /** The time on the strip and in the margin. */
+  t: string;
+  ap: string;
+  /** Its word on the strip. */
+  word: string;
+  title: string;
+  sub: string;
+  fill: string;
+  /** The window's hour, and which of the BEATS its label says. */
+  hour: Hour;
+  beat: Screen;
+  /** "" puts the big tile on the left, "flip" on the right, "wide" across. */
+  layout: "" | "flip" | "wide";
+  big: { img: string; alt: string; label: string } | { notes: true; label: string };
+  tiles: [Tile, Tile];
+};
+
+/** The five chapters of one day, in order. The big tiles are real screens (scripts/plates.py), and each label is the plate's own. */
+export const CHAPTERS: Chapter[] = [
+  {
+    id: "catches",
+    t: "8:12",
+    ap: "am",
+    word: "Catches",
+    title: "Catches it.",
+    sub: "From any app, in one tap. A message, a screenshot, a PDF, something you said.",
+    fill: "rose",
+    hour: "dawn",
+    beat: "catch",
+    layout: "",
+    big: {
+      img: "found",
+      alt: "The app's sheet for a shared PDF, a hostel notice. Under Found in this: Hostel fee, by Mon 30 Nov; a form, forms.gle, with Copy; Rs. 12,500, with Copy. A line says a one-time code or card number was left out. Buttons: Keep the words as a note, and Not this one.",
+      label: "A hostel notice, shared as a PDF. Saekhi found the fee, the last date and the form, each a tap or two from use, and leaves out one-time codes and card numbers.",
+    },
+    tiles: [
+      {
+        kind: "list",
+        head: "Ways in",
+        items: [
+          "Share from any app",
+          "Select words in any app and keep them",
+          "Hold the power button on any screen",
+          "Scan a page with the camera",
+          "Say it, and it is written down",
+        ],
+      },
+      {
+        kind: "became",
+        head: "A screenshot becomes a reminder",
+        slip: { src: "Screenshot, hostel notice", body: "Hostel fee: last date Friday" },
+        became: "became",
+        row: { when: "Due Fri", title: "Pay the hostel fee", sub: "Deadline" },
+      },
+    ],
+  },
+  {
+    id: "plans",
+    t: "9:00",
+    ap: "am",
+    word: "Plans",
+    title: "Plans it.",
+    sub: "Around what's due and how you are.",
+    fill: "sky",
+    hour: "morning",
+    beat: "today",
+    layout: "flip",
+    big: {
+      img: "ask",
+      alt: "The app's Ask sheet. What's next? Physics until 11:00 am, then Review at 11:15 am, followed by Review, Chemistry and the gym with their times. Can I miss Physics? Physics: 9 of 11 attended. You can miss 1 more class.",
+      label: "Ask what's next, or whether you can miss a class. Saekhi answers from your own plan and timetable, on the phone, with no AI model.",
+    },
+    tiles: [
+      {
+        kind: "swap",
+        head: "A short night makes the next day lighter",
+        // The walk's title and reason are the core's own (life.rs), as in HOME.phone.nights.
+        was: { when: "7:00 am", title: "Gym", sub: "A hard session" },
+        now: { when: "7:00 am", title: "A walk", sub: "Instead of gym, after a short night" },
+      },
+      {
+        kind: "ask",
+        q: "What if I take the internship, weekdays 10 to 6?",
+        a: "Your week, planned twice, and what would change, before you say yes.",
+      },
+    ],
+  },
+  {
+    id: "reminds",
+    t: "2:00",
+    ap: "pm",
+    word: "Reminds",
+    title: "Reminds you.",
+    sub: "A few notifications, each one useful.",
+    fill: "peach",
+    hour: "day",
+    beat: "ring",
+    layout: "wide",
+    big: {
+      notes: true,
+      label: "Done or Later, right from the notification. A nudge when your study block starts, and before something you learned slips away. Drawn here in the app's words.",
+    },
+    tiles: [
+      { kind: "text", head: "Nudges that learn", body: "Ignore a kind and it stops." },
+      { kind: "text", head: "Four home-screen widgets", body: "Today, the days ahead, your landscape, and one key to speak." },
+    ],
+  },
+  {
+    id: "helps",
+    t: "7:30",
+    ap: "pm",
+    word: "Helps",
+    title: "Helps you do your best.",
+    sub: "With the room it makes.",
+    fill: "mint",
+    hour: "dusk",
+    beat: "recall",
+    layout: "",
+    big: {
+      img: "path",
+      alt: "The app's Path screen toward GMAT Focus: Integers next: 38 concepts stand on it. Next, Integers, unlocks 38, with Open. Review, 10 cards, about 5 minutes, with Start. From where you are to where you're going: 1 learned, 15 ready to learn, 25 ahead.",
+      label: "What you learn comes back just before you'd forget it, and Path says what to learn next and why.",
+    },
+    tiles: [
+      { kind: "text", head: "Roadmaps for exams, careers and interview roles", body: "Follow several at once; what they share, you learn once." },
+      { kind: "text", head: "A heat, not a streak", body: "Practice towards a skill, timed. Goals sized to your real weeks, with a weekly check-in." },
+    ],
+  },
+  {
+    id: "keeps",
+    t: "9:30",
+    ap: "pm",
+    word: "Keeps up",
+    title: "Keeps up.",
+    sub: "When the day goes sideways.",
+    fill: "butter",
+    hour: "night",
+    beat: "lookback",
+    layout: "flip",
+    big: {
+      img: "evening",
+      alt: "The app's evening sheet: Good evening. Here is today, and what moves to tomorrow. Done today: Submit the form; Reviewed Ratios, Bayes, Fractions and others. Moves to tomorrow: Call Mum, with a Tomorrow button. How did today feel? Low, Okay, Good.",
+      label: "In the evening: what got done, and what moves to tomorrow, one tap each. Tap how the day felt, and a low day makes tomorrow lighter.",
+    },
+    tiles: [
+      { kind: "text", head: "Say it, then one tap", body: "“gym done”, “move the report to tomorrow at 6”." },
+      { kind: "text", head: "Miss a week and nothing is lost", body: "What didn't get done moves to tomorrow. What you kept comes back when you study it." },
+    ],
+  },
+];
+
+/** Two notifications, drawn with the page's own type in the Reminds chapter: the words of a study block starting and of a topic about to slip (GOALS). */
+export const NOTES = [
+  { when: "now", title: "Time for GCD and LCM", body: "About 25 minutes, then six cards.", acts: ["Done", "Later"] },
+  { when: "9:30 pm", title: "SQL is fading", body: "Two minutes now keeps it.", acts: [] as string[] },
+];
+
 export const HOME = {
   hero: {
-    title: ["From where you are to ", "where you're going."],
+    title: "From where you are to where you're going.",
     lede: "Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, reminds you at the right moment and keeps up when things change.",
     /** True today, and what people check first (positioning: "no analytics, no ads"; HOME.join.sub, HOME.yours). */
     proof: ["Free in the beta", "No account", "No ads", "Works offline", "Android 13 or newer"],
     join: "Join the waitlist",
-    tryIt: "Try it on tomorrow",
-    replay: "Play the day again",
-    /** What came in, from four places, in the order it fell. */
-    pile: [
-      { src: "WhatsApp · CN class group", who: "Riya:", body: "CN quiz is at 9 on Thursday, not 10", kind: "chat", rot: -3 },
-      { src: "Shared from YouTube", body: "DBMS normalisation in 20 minutes", kind: "video", rot: 2.5 },
-      { src: "Said to Saekhi", body: "“Remind me to call Mum at 6”", kind: "voice", rot: -1.5 },
-      { src: "Screenshot · hostel notice", body: "Hostel fee: last date Friday", kind: "shot", rot: 3 },
-    ],
-    caught: "In today",
-    day: "Thursday",
-    chip: "Today",
-    by: "Planned by Saekhi",
-    /** The day it became. `from` is the pile card it came from; Gym came from nowhere: Saekhi found the hour. */
-    rows: [
-      { t: "9:00", a: "am", title: "CN quiz", sub: "From the class group", k: "class", from: 0 },
-      { t: "2:00", a: "pm", title: "Study DBMS", sub: "With the video you kept", k: "study", from: 1 },
-      { t: "6:00", a: "pm", title: "Call Mum", sub: "You said it", k: "personal", from: 2 },
-      { t: "7:30", a: "pm", title: "Gym", sub: "Saekhi found the hour", k: "exercise", from: null },
-      { t: "Fri", a: "", title: "Pay the hostel fee", sub: "Due Friday, from a screenshot", k: "deadline", from: 3 },
-    ],
+    see: "See one day",
   },
-  /** Four real screens of the app, hung as prints (scripts/plates.py cuts them from the app's own camera). */
-  plates: {
-    title: ["It takes care of the day, ", "and helps you do your best."],
-    sub: "Every picture here is a real screen of the app, drawn by its own code with a sample day, in the new look we're testing now.",
-    items: [
-      {
-        verb: "Catches it.",
-        img: "found",
-        w: 760,
-        h: 1269,
-        fill: "rose",
-        alt: "The app's sheet for a shared PDF, a hostel notice. Under Found in this: Hostel fee, by Mon 30 Nov; a form, forms.gle, with Copy; Rs. 12,500, with Copy. A line says a one-time code or card number was left out. Buttons: Keep the words as a note, and Not this one.",
-        label: "A hostel notice, shared as a PDF. Saekhi found the fee, the last date and the form, each a tap or two from use, and leaves out one-time codes and card numbers.",
-        status: "Works now",
-      },
-      {
-        verb: "Plans it.",
-        img: "ask",
-        w: 760,
-        h: 1055,
-        fill: "sky",
-        alt: "The app's Ask sheet. What's next? Physics until 11:00 am, then Review at 11:15 am, followed by Review, Chemistry and the gym with their times. Can I miss Physics? Physics: 9 of 11 attended. You can miss 1 more class.",
-        label: "Ask what's next, or whether you can miss a class. Saekhi answers from your own plan and timetable, on the phone, with no AI model.",
-        status: "Works now",
-      },
-      {
-        verb: "Keeps up.",
-        img: "evening",
-        w: 760,
-        h: 1099,
-        fill: "butter",
-        alt: "The app's evening sheet: Good evening. Here is today, and what moves to tomorrow. Done today: Submit the form; Reviewed Ratios, Bayes, Fractions and others. Moves to tomorrow: Call Mum, with a Tomorrow button. How did today feel? Low, Okay, Good.",
-        label: "In the evening: what got done, and what moves to tomorrow, one tap each. Tap how the day felt, and a low day makes tomorrow lighter.",
-        status: "Works now",
-      },
-      {
-        verb: "Helps you do your best.",
-        img: "path",
-        w: 760,
-        h: 1129,
-        fill: "mint",
-        alt: "The app's Path screen toward GMAT Focus: Integers next: 38 concepts stand on it. Next, Integers, unlocks 38, with Open. Review, 10 cards, about 5 minutes, with Start. From where you are to where you're going: 1 learned, 15 ready to learn, 25 ahead.",
-        label: "What you learn comes back just before you'd forget it, and Path says what to learn next and why.",
-        status: "Works now",
-      },
+  /** The strip's name for screen readers: the day is the menu. */
+  strip: "Saekhi through one day",
+  /** The hero's sheet: tomorrow, read by the real reader (src/film/tomorrow.js). */
+  tomorrow: {
+    head: "Tomorrow",
+    by: "As Saekhi read it",
+    label: "One thing on your mind tomorrow",
+    placeholder: "Call home at 9 pm",
+    add: "Add",
+    or: "Or try",
+    tries: ["Pay the hostel fee by Friday", "Lab viva tomorrow at 11"],
+    listLabel: "Your tomorrow, as Saekhi read it",
+    /**
+     * Three lines already read, so the sheet is never empty. Each is what the
+     * reader made of `said`, checked by running public/brain/ on it (10 Dec
+     * 2026); `at` is the hour it found, so typed lines sort in among them.
+     */
+    examples: [
+      { said: "CN quiz at 9 am tomorrow", at: "09:00", when: "Tomorrow · 9:00 am", title: "CN quiz" },
+      { said: "Study DBMS tomorrow at 2 pm", at: "14:00", when: "Tomorrow · 2:00 pm", title: "Study DBMS" },
+      { said: "Call Mum at 6 pm tomorrow", at: "18:00", when: "Tomorrow · 6:00 pm", title: "Call Mum" },
     ],
-  },
-  /** The small questions a day asks, and what Saekhi answers. Each line is the app's own behaviour (positioning, Works now / Building now). */
-  small: {
-    title: ["Small things, ", "decided."],
-    sub: "Your day keeps asking small questions. Saekhi answers them from your own day, on your phone, so your head is free for the work. You keep the last word.",
-    items: [
-      { q: "What now?", a: "One thing next, and the reason why. The rest of the day gets a time around your classes and what's due.", status: "Works now" },
-      { q: "Can I miss Physics?", a: "“Physics: 9 of 11 attended. You can miss 1 more class.” Once you've set the attendance your college needs.", status: "Works now" },
-      { q: "When do I revise this?", a: "Just before you'd forget it, and further apart each time you remember it.", status: "Works now" },
-      { q: "Didn't get to it?", a: "Later is one tap from the reminder, and in the evening what's left moves to tomorrow, a tap each. A quiet week loses nothing.", status: "Works now" },
-      { q: "Remind me to call Mum at 6.", a: "A task at 6 pm, one tap to add. When it rings, answer Done or Later right from the notification.", status: "Works now" },
-      { q: "I need an hour to focus.", a: "Tap Start on a study block and the phone goes quiet until it ends. Alarms, calls from starred contacts and a second call from the same person still get through.", status: "Works now" },
-      { q: "What if I take the internship, weekdays 10 to 6?", a: "Your week, planned twice, and what would change, before you say yes.", status: "Works now" },
-      { q: "When do I remind myself about the essay?", a: "You don't. A deadline usually rings twice: at 8 the evening before, and at 9 on the day.", status: "Building now" },
-    ],
+    small: "This is Saekhi's own reader, the one in the app, running in your browser. Nothing you type is sent anywhere or kept.",
   },
   /** What the phone's own signals change in a day, all decided on the phone. Each row checked against the core and the Android code. */
   phone: {
@@ -582,25 +696,70 @@ export const HOME = {
     plateAlt: PRIVACY_PLATE.alt,
     plateLabel: PRIVACY_PLATE.label,
   },
-  tomorrow: {
-    kick: "Your turn",
-    title: ["What's on your mind ", "tomorrow?"],
-    sub: "Type one thing at a time. The reader inside the Saekhi app finds the time in it and lays it on the line.",
-    label: "One thing on your mind tomorrow",
-    placeholder: "Call home at 9 pm",
-    or: "Or try",
-    tries: ["Pay the hostel fee by Friday", "Lab viva tomorrow at 11"],
-    listLabel: "Your tomorrow, as Saekhi read it",
-    head: "Tomorrow",
-    empty: "Nothing yet. What you type lands here.",
-    small: "This runs in your browser. Nothing you type is sent anywhere or kept.",
+  /** Everything it does, as a wall of tiles (Wall.tsx): EVERYTHING's groups, sized by how much each does. */
+  wall: {
+    title: "things it does, in the beta today.",
+    sub: "Every one works now, grouped as the app groups them. What we're building, and what comes next, is in the last one.",
+    /** Two small groups are windows onto the lake at midday, their list on a paper label. */
+    windows: ["life", "yours"],
+    building: "Building now",
+    next: "Next",
   },
+  /** Whose day: three tabs, each a real screen and three true lines. */
   who: {
-    kick: "Who it's for",
-    title: ["Made for students. ", "Useful to anyone with a full day."],
-    body: "Students first: it started with college students. It is useful to anyone with a full day, and on the first day it asks whether you study, work or both, and plans around the answer.",
-    guide: { label: "Everything it does", count: "things in the beta today" },
-    work: { label: "For engineers and managers", count: "roadmaps for your field" },
+    title: "Made for students. Useful to anyone with a full day.",
+    body: "It started with college students. On the first day it asks whether you study, work or both, and plans around the answer.",
+    tabs: [
+      {
+        id: "college",
+        tab: "In college",
+        fill: "sky",
+        img: "today",
+        alt: "The app's Today for Thursday 10 December: Ratios review now, then Physics at 11. Gym and Call the bank ticked, Maths asking Did you go?, Ratios review now, 5 cards, about 8 minutes, with Start, and Physics at 11 later today.",
+        label: "Today: the gym and a call done, Maths asking whether you went, and the review planned for now, five cards in about eight minutes.",
+        status: "Works now",
+        head: "Classes, study and the rest, on one line.",
+        lines: [
+          { text: "Your week from a timetable photo, an iCal link or a WhatsApp group export", status: "Works now" },
+          { text: "Study mode: a quiet phone for a block you planned", status: "Works now" },
+          { text: "What can wait, when the day won't fit, and never what's due today", status: "Works now" },
+        ],
+        link: { href: "/guide#today", label: "How Today works" },
+      },
+      {
+        id: "exam",
+        tab: "For an exam",
+        fill: "mint",
+        img: "roadmaps",
+        alt: "The app's Roadmaps sheet: Adding one is an overlay, not a restart. Anything the two share is already done. Yours: GMAT Focus, Following. Exams: CAT Quant, 40 shared; GRE Quant, 40 shared.",
+        label: "Following GMAT Focus, CAT Quant shares 40 concepts with it. Add a second roadmap and what the two share, you learn once.",
+        status: "Works now",
+        head: "From where you are to the exam.",
+        lines: [
+          { text: "Roadmaps for exams, careers and interview roles", status: "Works now" },
+          { text: "Lessons with an everyday example, a diagram and a test", status: "Works now" },
+          { text: "The Atlas: a map of what you know", status: "Works now" },
+        ],
+        link: { href: "/guide#review", label: "How review works" },
+      },
+      {
+        id: "work",
+        tab: "At work",
+        fill: "butter",
+        img: "workday",
+        alt: "The app's Today for Thursday 10 December, headed Design review at 2., with Day and Week tabs. 9:00, At work until 6:00. 2:00, Design review, In your calendar, on a butter row. Needs you: From Saekhi, 1. Later today: 4:00, Busy, on a butter row. Then Edit Today.",
+        label: "Thursday, planned around your calendar: nothing lands on a busy hour.",
+        status: "Works now",
+        head: "A full day at work, kept in hand.",
+        lines: [
+          { text: "Plans around your calendar's busy hours, with your yes", status: "Works now" },
+          { text: "A morning brief at the time you choose", status: "Works now" },
+          { text: "“Schedule coffee at 4” comes back as an event", status: "Works now" },
+          { text: "Your hours at work, and each meeting by its name once you give a second yes", status: "Building now" },
+        ],
+        link: { href: "/work", label: "For engineers and managers" },
+      },
+    ],
   },
   yours: {
     kick: "Yours",
@@ -630,6 +789,9 @@ export const HOME = {
   join: {
     title: ["Less on your mind. ", "More in it."],
     sub: "Free in the beta. Android 13 or newer. No account needed.",
+    /** The sheet beside the form: one row of today, ticked only when the list says yes. */
+    head: "Today",
+    row: { when: "Now", title: "Join Saekhi's waitlist", sub: "One email. We write once." },
     label: "Your email",
     placeholder: "you@example.com",
     button: "Join the waitlist",

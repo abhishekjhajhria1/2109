@@ -1,130 +1,575 @@
-/* The home page's own styles (src/pages/Home.tsx), on top of index.css: the
-   hero's pile and day on the painted day, the two nights, the tomorrow
-   field, the cards and the questions' grid. The parts every page shares - a
-   section's head, the status, a slip, a day's rows, the plates, the ledger,
-   the questions and the waitlist - moved to index.css on 10 Dec 2026, as
-   they were. Every colour is a token from index.css. Only transform and
-   opacity ever move. */
+/* The home page's own styles (src/pages/Home.tsx), on top of index.css,
+   since 10 Dec 2026: the praised mix (dec-site-mix). The day strip, the
+   hero and its tomorrow, the five chapters and their bentos, the night band,
+   the wall of everything, the tabs and the waitlist's row of today. The
+   parts every page shares - a day's rows, the status, a slip, the ledger,
+   the questions, the waitlist and the window onto the lake - are in
+   index.css. Every colour is a token. Only transform and opacity ever move. */
 
-/* ---- The hero ---- */
-.hero {
+/* ---- The day, as the menu ----
+   Five times that stay at the top of the screen while the home is read
+   (the bar above scrolls away). Inside <main>, so it leaves with the page
+   and never covers the painting in the foot. */
+.strip {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: hsl(var(--background));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.strip ol {
   position: relative;
-  padding-block: clamp(36px, 6vw, 88px) clamp(64px, 9vw, 120px);
-  overflow-x: clip;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-block: 0;
+  list-style: none;
+}
+.strip a {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 2px 12px;
+  text-decoration: none;
+  color: hsl(var(--muted-foreground));
+}
+.strip .t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: hsl(var(--faint));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.strip .t::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: hsl(var(--f));
+  box-shadow: inset 0 0 0 1px hsl(var(--fi));
+}
+.strip .v {
+  font: 700 14.5px/1.15 theme("fontFamily.display");
+  letter-spacing: -0.01em;
+}
+.strip a:hover,
+.strip a[aria-current] {
+  color: hsl(var(--foreground));
+}
+.strip a[aria-current] .t::before {
+  background: hsl(var(--fi));
+}
+/* The line under the chapter being read: a fifth of the strip, moved by a transform (home.ts). */
+.strip .now {
+  position: absolute;
+  left: var(--gut);
+  bottom: -1px;
+  width: calc((100% - 2 * var(--gut)) / 5);
+  height: 2px;
+  background: hsl(var(--foreground));
+  opacity: 0;
+  transition:
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.2s var(--ease-out);
+}
+.strip.on .now {
+  opacity: 1;
+}
+@media (max-width: 520px) {
+  .strip .ap {
+    display: none;
+  }
+}
+@media (min-width: 720px) {
+  .strip a {
+    padding: 12px 4px 14px;
+  }
+  .strip .t {
+    font-size: 13px;
+  }
+  .strip .v {
+    font-size: 17px;
+  }
+}
+
+/* ---- The hero: the sentence, very large, then tomorrow ---- */
+.hero {
+  padding-block: clamp(36px, 6vw, 88px) 0;
+}
+.hero h1 {
+  font-size: clamp(48px, 0.9rem + 8.6vw, 138px);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  max-width: 11.5em;
 }
 .hero-grid {
   display: grid;
-  gap: clamp(40px, 6vw, 80px);
-  align-items: center;
+  gap: 36px;
+  margin-top: clamp(28px, 4vw, 56px);
 }
-@media (min-width: 1000px) {
+@media (min-width: 900px) {
   .hero-grid {
-    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(40px, 5vw, 72px);
+    align-items: start;
   }
-}
-.hero h1 {
-  font-size: clamp(46px, 12vw, 84px);
-  line-height: 0.92;
-  letter-spacing: -0.024em;
-  max-width: 9.5em;
-}
-@media (min-width: 1000px) {
-  .hero h1 {
-    font-size: clamp(64px, 6.1vw, 92px);
+  .hero .copy {
+    padding-top: 8px;
   }
 }
 .hero .lede {
-  margin-top: 26px;
-  max-width: 31em;
+  max-width: 32em;
+  font-size: clamp(18px, 1.2vw + 13px, 21px);
 }
 .hero .acts {
-  margin-top: 32px;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 14px;
+  gap: 10px 12px;
+  margin-top: 28px;
 }
-/* The stage: what came in and the day it became, hung on the day itself -
-   a sample day painted as bands of the five fills (.dayfield). On a phone the
-   field runs edge to edge. */
-.stage {
-  position: relative;
+.hero .proof {
+  gap: 10px 28px;
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: 18px;
+  border-top: 1px solid hsl(var(--border));
+  font-size: 15px;
+}
+.hero .proof li::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: hsl(var(--fi));
+}
+
+/* A sheet laid on the page, as the app's Today is. */
+.sheet {
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: 26px;
+  padding: 16px 12px 12px;
+}
+.sheet .th {
+  justify-content: space-between;
+}
+/* Tomorrow, on the real reader (src/film/tomorrow.js). */
+.ask {
+  display: flex;
+  gap: 8px;
+}
+.ask input {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 18px;
+  font: 400 16px/1.2 theme("fontFamily.sans");
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  border: 1.5px solid hsl(var(--rule));
+  border-radius: 999px;
+}
+.ask input:focus {
+  border-color: hsl(var(--foreground));
+}
+.ask input::placeholder {
+  color: hsl(var(--faint));
+}
+.ask .btn {
+  flex: none;
+  padding: 0 20px;
+}
+.tries {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 4px 14px;
+  font-size: 14px;
+  color: hsl(var(--faint));
+}
+.tries button {
+  min-height: 36px;
+  padding: 0 14px;
+  font: 500 14px/1 theme("fontFamily.sans");
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  border: 1px solid hsl(var(--border));
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-out);
+}
+.tries button:hover {
+  border-color: hsl(var(--rule));
+}
+.tries button:active {
+  transform: scale(0.96);
+}
+.day {
   display: grid;
-  gap: 16px;
-  padding: 22px 16px;
-  margin-inline: calc(var(--gut) * -1);
-}
-@media (min-width: 640px) {
-  .stage {
-    grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 18px;
-    padding: 36px 30px;
-    margin-inline: 0;
-  }
-}
-/* What came in: slips of paper, each a little askew, as a pile is. */
-.pile {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 6px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-@media (min-width: 640px) {
-  .pile {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-}
-/* While the day is being measured, nothing moves. */
-.stage.pre .row {
-  transition: none;
-}
-.replay {
-  display: inline-flex;
+.day li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "dot when" "dot what";
+  column-gap: 12px;
   align-items: center;
-  gap: 6px;
-  margin: 10px 8px 2px;
-  padding: 4px 0;
-  font-size: 14px;
+  padding: 11px 14px;
+  border-radius: 18px;
+  background: hsl(var(--mint));
+}
+.day li.open {
+  background: hsl(var(--surface-2));
+}
+.day li i {
+  grid-area: dot;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid hsl(var(--foreground));
+  border-radius: 50%;
+}
+.day li .when {
+  grid-area: when;
+  font-size: 13px;
   font-weight: 500;
   color: hsl(var(--muted-foreground));
-  background: none;
-  border: 0;
-  cursor: pointer;
 }
-.replay:hover {
-  color: hsl(var(--foreground));
+.day li b {
+  grid-area: what;
+  font-weight: 500;
+  line-height: 1.3;
 }
-.replay svg {
-  width: 16px;
-  height: 16px;
+.tm .status {
+  min-height: 1.5em;
+  margin: 10px 6px 0;
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
 }
-.replay[hidden] {
+.tm .small {
+  margin: 2px 6px 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: hsl(var(--faint));
+}
+/* The box needs the page's script; without it the sheet is the three lines
+   already read, and shows no box that cannot answer. */
+html:not(.js) .tm .ask,
+html:not(.js) .tm .tries,
+html:not(.js) .tm .status,
+html:not(.js) .tm .small {
   display: none;
 }
+html:not(.js) .tm .day {
+  margin-top: 4px;
+}
 
-/* Before the day plays (the head script sets .hero-pre for a visitor who
-   has not asked for less motion): the pile is not caught yet and the day is
-   empty. home.ts takes the class away as it starts; the head script takes it
-   away after three seconds whatever happens, so a script that fails to load
-   still leaves the finished day. */
-.hero-pre .raw.caught {
-  transform: rotate(var(--rot));
+/* ---- Five chapters of one day ----
+   On a wide screen the time hangs in a timetable's margin, on a line with a
+   square of the chapter's colour. */
+.chapters {
+  position: relative;
+  padding-bottom: clamp(80px, 11vw, 150px);
+}
+.ch {
+  padding-top: clamp(72px, 10vw, 136px);
+}
+.ch .clock {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: hsl(var(--faint));
+  font-variant-numeric: tabular-nums;
+}
+.ch-head {
+  margin-bottom: 28px;
+}
+.ch h2 {
+  font-size: clamp(42px, 0.7rem + 5.4vw, 88px);
+  line-height: 0.94;
+  letter-spacing: -0.03em;
+}
+.ch-sub {
+  max-width: 40ch;
+  margin-top: 14px;
+  font-size: clamp(18px, 1vw + 14px, 21px);
+  color: hsl(var(--muted-foreground));
+}
+@media (min-width: 1100px) {
+  .ch {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+  .ch > * {
+    grid-column: 2;
+  }
+  .ch .clock {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+    padding-top: 0.55em;
+  }
+  .ch .clock::after {
+    content: "";
+    position: absolute;
+    left: 82px;
+    top: calc(0.55em + 5px);
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    background: hsl(var(--fi));
+  }
+  .chapters::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--gut) + 86px);
+    top: clamp(72px, 10vw, 136px);
+    bottom: 0;
+    width: 1px;
+    background: hsl(var(--border));
+  }
+}
+
+/* A bento: one big tile on the chapter's fill holding a real screen, two
+   small tiles, and a window onto the lake at that hour. Mirrored chapter to
+   chapter; one is wide, to break the rhythm. */
+.bento {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tile {
+  position: relative;
+  margin: 0;
+  padding: 22px;
   background: hsl(var(--surface));
-  border-color: hsl(var(--border));
+  border: 1px solid hsl(var(--border));
+  border-radius: 22px;
 }
-.hero-pre .raw.caught .tag {
-  opacity: 0;
+.tile h3 {
+  margin-bottom: 10px;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
 }
-.hero-pre .row {
-  opacity: 0;
+.tile p {
+  font-size: 16px;
+  color: hsl(var(--muted-foreground));
+}
+.tile.big {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  overflow: hidden;
+  padding: 26px 22px 0;
+  background: hsl(var(--f));
+  border: 0;
+  border-radius: 30px;
+}
+.tile.big figcaption {
+  max-width: 46ch;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+/* A real screen rising from the foot of its tile, cut by the tile's edge. */
+.tile.big .screen {
+  align-self: center;
+  width: min(84%, 330px);
+  height: min(420px, 100vw);
+  margin-top: auto;
+  overflow: hidden;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 0 0 1px hsl(var(--foreground) / 0.08);
+}
+.tile.big .screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tile.notes-tile {
+  justify-content: center;
+  padding-bottom: 26px;
+}
+.ways {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ways li {
+  padding: 9px 0;
+  border-top: 1px solid hsl(var(--border));
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+.ways li:first-child {
+  border-top: 0;
+}
+.tile .raw {
+  margin: 6px 0 10px;
+}
+.tile .became {
+  margin: 0 0 8px 2px;
+  font-size: 13px;
+  color: hsl(var(--faint));
+}
+.swap .row + .row {
+  margin-top: 8px;
+}
+.row.was b {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: hsl(var(--muted-foreground));
+}
+.ask-tile h3 {
+  font-size: 24px;
+  line-height: 1.12;
+}
+/* The window: the lake at the chapter's hour, the matching line of the day on a paper label. */
+.tile.win {
+  display: flex;
+  align-items: flex-end;
+  min-height: 240px;
+  padding: 14px;
+  border: 0;
+}
+.tile.win .label {
+  max-width: 24ch;
+  padding: 12px 16px 13px;
+  font: 700 19px/1.18 theme("fontFamily.display");
+  letter-spacing: -0.015em;
+  color: hsl(var(--foreground));
+}
+@media (min-width: 820px) {
+  .bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-auto-flow: dense;
+  }
+  .bento > .tile {
+    grid-column: 8 / span 5;
+  }
+  .bento > .big {
+    grid-column: 1 / span 7;
+    grid-row: span 3;
+    padding: 32px 32px 0;
+  }
+  .bento.flip > .tile {
+    grid-column: 1 / span 5;
+  }
+  .bento.flip > .big {
+    grid-column: 6 / span 7;
+  }
+  .bento.wide > .big {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 40px;
+    padding: 36px;
+  }
+  .bento.wide > .win {
+    grid-column: 1 / span 7;
+    grid-row: span 2;
+  }
+  .bento.wide > .tile:not(.big):not(.win) {
+    grid-column: 8 / span 5;
+  }
+  .tile.big .screen {
+    height: 440px;
+  }
+  .tile.win {
+    min-height: 220px;
+    padding: 16px;
+  }
 }
 
-/* ---- The thinking happens on your phone ---- */
+/* A notification, drawn with the page's own type. */
+.notes {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+.notif {
+  padding: 16px 18px;
+  background: hsl(var(--surface));
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px hsl(var(--foreground) / 0.06);
+}
+.notif .app {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: hsl(var(--faint));
+}
+.notif .app svg {
+  width: 18px;
+  height: 18px;
+  color: hsl(var(--foreground));
+}
+.notif .app span:last-child {
+  margin-left: auto;
+}
+.notif b {
+  display: block;
+  margin-top: 10px;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.notif p {
+  margin-top: 2px;
+  font-size: 15px;
+  color: hsl(var(--muted-foreground));
+}
+.notif .acts {
+  display: flex;
+  gap: 22px;
+  margin-top: 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: hsl(var(--peach-ink));
+}
+
+/* ---- After the day: your phone, at night ----
+   Paper.dark whatever the phone is set to: the same values as index.css's
+   dark tokens, so every part inside (rows, ledger, status) turns with it. */
+.night-band {
+  --background: 40 6.1% 9.6%;
+  --foreground: 40 20.9% 91.6%;
+  --surface: 40 8.8% 13.3%;
+  --surface-2: 40 8.6% 6.9%;
+  --border: 40 6.7% 17.6%;
+  --rule: 36 7.2% 27.1%;
+  --muted-foreground: 38.6 10% 72.5%;
+  --faint: 38.6 7% 60.8%;
+  --on-ink: 40 6.4% 9.2%;
+  --sky: 205.5 30.3% 21.4%;
+  --sky-ink: 207.6 57.8% 78.6%;
+  --mint: 151.8 17.2% 19.4%;
+  --mint-ink: 144 39.1% 74.9%;
+  --peach: 19.3 24.6% 22.4%;
+  --peach-ink: 23.5 71.2% 79.6%;
+  --butter: 34.3 13% 21.2%;
+  --butter-ink: 44.6 54.7% 74.9%;
+  --rose: 2.9 17.9% 22.9%;
+  --rose-ink: 7.5 68.1% 81.6%;
+  color-scheme: dark;
+  padding-block: clamp(80px, 12vw, 144px);
+  /* The sunk paper of the night, a step below the dark page, so on a phone set to dark it is still a band. */
+  background: hsl(var(--surface-2));
+  color: hsl(var(--foreground));
+}
 .night ol {
   display: grid;
   gap: 6px;
@@ -176,7 +621,6 @@
     grid-column: 1 / -1;
   }
 }
-
 .not-read {
   margin-top: 28px;
   font-size: 17px;
@@ -220,206 +664,196 @@
   color: hsl(var(--muted-foreground));
 }
 
-/* ---- Your turn: tomorrow, on the real core ---- */
-.try-grid {
-  display: grid;
-  gap: 40px;
-  align-items: start;
-}
-@media (min-width: 900px) {
-  .try-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(48px, 6vw, 96px);
-  }
-}
-.tomorrow h2,
-.who h2,
-.faq h2 {
-  margin-top: 16px;
-}
-.tomorrow .lede {
-  margin-top: 18px;
-  max-width: 32em;
-}
-.field {
-  margin-top: 28px;
-}
-.field input {
-  width: 100%;
-  min-height: 54px;
-  padding: 0 22px;
-  font: 400 17px/1.2 theme("fontFamily.sans");
-  color: hsl(var(--foreground));
-  background: hsl(var(--surface));
-  border: 1.5px solid hsl(var(--rule));
-  border-radius: 999px;
-}
-.field input:focus {
-  border-color: hsl(var(--foreground));
-}
-.field input::placeholder {
-  color: hsl(var(--faint));
-}
-.field input:focus-visible {
-  outline-offset: 4px;
-}
-.hint {
-  margin-top: 16px;
-  font-size: 15px;
-  color: hsl(var(--muted-foreground));
-}
-.hint button {
-  padding: 0;
-  font: inherit;
-  font-weight: 500;
-  color: hsl(var(--foreground));
-  background: none;
-  border: 0;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-decoration-color: hsl(var(--foreground) / 0.4);
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-.hint button:hover {
-  text-decoration-color: hsl(var(--foreground));
-}
-.tomorrow .small {
-  margin-top: 14px;
-  font-size: 14px;
-  color: hsl(var(--muted-foreground));
-}
-/* The field needs the page's script; without it the section says what it
-   would do and shows no field that cannot answer. */
-html:not(.js) .tomorrow .field,
-html:not(.js) .tomorrow .hint,
-html:not(.js) .tm-day {
-  display: none;
-}
-.tm-day {
-  padding: 16px 10px 10px;
-  background: hsl(var(--surface));
-  border: 1px solid hsl(var(--border));
-  border-radius: 24px;
-}
-.tm-day .th {
-  justify-content: space-between;
-}
-.day {
-  display: grid;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.day li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "dot when" "dot what";
-  column-gap: 12px;
-  align-items: center;
-  padding: 11px 14px;
-  border-radius: 18px;
-  background: hsl(var(--mint));
-}
-.day li.open {
-  background: hsl(var(--surface-2));
-}
-.day li i {
-  grid-area: dot;
-  width: 12px;
-  height: 12px;
-  border: 1.5px solid hsl(var(--foreground));
-  border-radius: 50%;
-}
-.day li .when {
-  grid-area: when;
-  font-size: 13px;
-  font-weight: 500;
-  color: hsl(var(--muted-foreground));
-}
-.day li b {
-  grid-area: what;
-  font-weight: 500;
-  line-height: 1.3;
-}
-.tm-day .empty {
-  padding: 22px 14px;
-  border-radius: 18px;
-  background: hsl(var(--surface-2));
-  font-size: 15px;
-  color: hsl(var(--muted-foreground));
-  text-align: center;
-}
-.day:not(:empty) + .empty {
-  display: none;
-}
-.tm-day .status {
-  min-height: 1.5em;
-  margin: 10px 8px 0;
-  font-size: 14px;
-  color: hsl(var(--muted-foreground));
-}
-
-/* ---- Who it's for ---- */
-.who-grid {
-  display: grid;
-  gap: 40px;
-  align-items: center;
-}
-@media (min-width: 900px) {
-  .who-grid {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(48px, 6vw, 96px);
-  }
-}
-.who .lede {
-  margin-top: 18px;
-  max-width: 32em;
-}
-.who-cards {
+/* ---- Everything it does, as a wall of tiles (Wall.tsx) ----
+   One column on a phone, two on a tablet; on a wide screen rows of tiles,
+   each as wide as its words, so the groups that do most take most room. */
+.tiles {
   display: grid;
   gap: 14px;
+  margin-top: clamp(40px, 6vw, 72px);
+  grid-template-columns: minmax(0, 1fr);
 }
-@media (min-width: 560px) {
-  .who-cards {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.go {
+.wt {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-height: 220px;
-  padding: 24px 22px 22px;
-  border-radius: 24px;
+  overflow: hidden;
+  padding: 22px 22px 0;
   background: hsl(var(--f));
-  color: hsl(var(--foreground));
-  text-decoration: none;
+  border-radius: 24px;
 }
-.go .num {
-  font: 700 72px/0.9 theme("fontFamily.display");
+.wt-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wt h3 {
+  font-size: clamp(24px, 1.2vw + 16px, 30px);
+  line-height: 1.02;
+}
+.wt .n {
+  font: 700 clamp(40px, 3vw + 20px, 60px) / 0.85 theme("fontFamily.display");
   letter-spacing: -0.03em;
+  color: hsl(var(--fi));
   font-variant-numeric: tabular-nums;
 }
-.go > span:not(.to) {
-  font-size: 15.5px;
-  color: hsl(var(--muted-foreground));
-}
-.go .to {
-  margin-top: auto;
-  padding-top: 18px;
+.wt .what {
+  margin-top: 8px;
+  font-size: 15px;
   font-weight: 500;
+  color: hsl(var(--fi));
 }
-.go .to span {
+.wt ul {
+  margin: 14px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.wt li {
+  padding: 8px 0 9px;
+  border-top: 1px solid hsl(var(--fi) / 0.16);
+  font-size: 15px;
+  line-height: 1.4;
+}
+/* The horizon at the foot: three ridges in the tile's own deep tone. */
+.wt .hz {
+  display: block;
+  flex: none;
+  width: calc(100% + 44px);
+  height: 72px;
+  margin: auto -22px 0;
+}
+.wt .hz path:nth-child(1) {
+  fill: hsl(var(--fi) / 0.1);
+}
+.wt .hz path:nth-child(2) {
+  fill: hsl(var(--fi) / 0.17);
+}
+.wt .hz path:nth-child(3) {
+  fill: hsl(var(--fi) / 0.26);
+}
+/* Two small groups are windows onto the lake at midday, their list on paper. */
+.wt.win {
+  --win-r: 24px;
+  justify-content: flex-end;
+  min-height: 340px;
+  padding: 0;
+}
+.wt.win .label {
+  margin: 140px 12px 12px;
+  padding: 18px 18px 2px;
+  border-radius: 16px;
+}
+.wt.win ul {
+  margin-bottom: 8px;
+}
+.wt.later {
+  padding: 22px 22px 8px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+}
+.later h3 {
+  font: 600 17px/1.3 theme("fontFamily.sans");
+  letter-spacing: 0;
+}
+.later h3 + ul {
+  margin-top: 10px;
+}
+.later ul + h3 {
+  margin-top: 8px;
+}
+.later li {
+  border-top-color: hsl(var(--border));
+}
+@media (min-width: 640px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* A wide screen: rows of tiles, each as wide as its words (--g, Wall.tsx). */
+@media (min-width: 1000px) {
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .tiles > * {
+    flex: var(--g) 1 calc(var(--g) * 1%);
+    min-width: 0;
+  }
+}
+
+/* ---- Whose day, as tabs ---- */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 32px 0 22px;
+  padding: 5px;
+  background: hsl(var(--surface-2));
+  border-radius: 999px;
+}
+.tabs button {
+  min-height: 44px;
+  padding: 0 18px;
+  font: 500 15.5px/1 theme("fontFamily.sans");
+  color: hsl(var(--muted-foreground));
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.tabs button:hover,
+.tabs button[aria-selected="true"] {
+  color: hsl(var(--foreground));
+}
+.tabs button[aria-selected="true"] {
+  background: hsl(var(--surface));
+  box-shadow: 0 0 0 1px hsl(var(--border));
+}
+html:not(.js) .tabs {
+  display: none;
+}
+.panel {
+  display: grid;
+  gap: 28px;
+}
+.js .panel:not([data-on]) {
+  display: none;
+}
+.js .panel[data-on] {
+  animation: fade-in 0.22s var(--ease-out);
+}
+html:not(.js) .panel + .panel {
+  margin-top: 56px;
+}
+html:not(.js) .who .sec-head {
+  margin-bottom: 40px;
+}
+.panel h3 {
+  margin-bottom: 8px;
+  font-size: clamp(28px, 2vw + 18px, 40px);
+  line-height: 1.04;
+}
+.panel .ways li {
+  padding: 12px 0;
+  font-size: 16.5px;
+}
+.panel .more {
   display: inline-block;
-  transition: transform 0.2s var(--ease-out);
+  margin-top: 20px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
 }
-.go:hover .to span {
-  transform: translateX(4px);
-}
-.go:active {
-  transform: scale(0.99);
+@media (min-width: 860px) {
+  .panel {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    align-items: center;
+    gap: clamp(40px, 5vw, 72px);
+  }
 }
 
 /* ---- Fair questions ---- */
@@ -434,3 +868,57 @@ html:not(.js) .tm-day {
   }
 }
 
+/* ---- Join: a row of today, ticked when the list says yes ---- */
+@media (min-width: 900px) {
+  #join .join-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: clamp(48px, 6vw, 96px);
+  }
+}
+#join .sheet {
+  padding: 16px 14px 18px;
+}
+.todo {
+  margin-bottom: 16px;
+}
+.todo .tx {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.box {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1.5px hsl(var(--fi));
+}
+.box i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: hsl(var(--fi));
+  color: hsl(var(--f));
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 0.14s var(--ease-out);
+}
+.box svg {
+  width: 14px;
+  height: 14px;
+}
+.wl[data-done] .box i {
+  opacity: 1;
+  transform: none;
+}
+.wl[data-done] .todo b {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}

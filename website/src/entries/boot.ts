@@ -1,6 +1,7 @@
 import { createElement, type ComponentType } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import "../index.css";
+import { startScenery } from "../lib/scenery";
 
 /**
  * Mount a page: take over the prerendered HTML, or draw it in development.
@@ -15,6 +16,7 @@ export function boot(Page: ComponentType) {
     if (root.firstElementChild) hydrateRoot(root, createElement(Page));
     else createRoot(root).render(createElement(Page));
     linksIntoDetails();
+    startScenery();
   };
   // A page the browser readied in the background (speculation rules) waits
   // until it is actually shown, so nothing plays to an empty room.

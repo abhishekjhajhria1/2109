@@ -37,16 +37,16 @@ export const PLATE_SIZE: Record<string, [number, number]> = {
   review: [720, 1235],
 };
 
-/** One of the app's screens, light or dark as the reader's phone is. */
-export function Shot({ name, w, h, alt, eager }: { name: string; w?: number; h?: number; alt: string; eager?: boolean }) {
+/** One of the app's screens, light or dark as the reader's phone is, or always dark where the page is night (`dark`). */
+export function Shot({ name, w, h, alt, eager, dark }: { name: string; w?: number; h?: number; alt: string; eager?: boolean; dark?: boolean }) {
   const src = `/assets/plates/${name}`;
   const [pw, ph] = PLATE_SIZE[name] ?? [w, h];
   // Its height for its width, so the print is narrowed rather than outgrow its 4:5 mat (.plate picture).
   const ar = (h ?? ph ?? 1) / (w ?? pw ?? 1);
   return (
     <picture style={{ ["--ar" as string]: ar.toFixed(3) } as CSSProperties}>
-      <source media="(prefers-color-scheme: dark)" srcSet={`${src}-dark.webp`} />
-      <img src={`${src}-light.webp`} alt={alt} width={w ?? pw} height={h ?? ph} decoding="async" loading={eager ? "eager" : "lazy"} />
+      {!dark && <source media="(prefers-color-scheme: dark)" srcSet={`${src}-dark.webp`} />}
+      <img src={`${src}-${dark ? "dark" : "light"}.webp`} alt={alt} width={w ?? pw} height={h ?? ph} decoding="async" loading={eager ? "eager" : "lazy"} />
     </picture>
   );
 }

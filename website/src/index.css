@@ -152,8 +152,11 @@
     flex-direction: column;
     min-height: 100svh;
   }
+  /* A short page still fills its first screen, so the foot's painting
+     (Footer.tsx) never begins on it. */
   #root > main {
     flex: 1 0 auto;
+    min-height: calc(100svh - 64px);
   }
   body {
     @apply relative font-sans text-foreground antialiased;
@@ -264,6 +267,10 @@
     padding: env(safe-area-inset-top) var(--gut) 0;
     background: hsl(var(--background));
     border-bottom: 1px solid hsl(var(--border));
+  }
+  /* On the home page the bar scrolls away and the day strip sticks instead (Nav stick={false}). */
+  .bar.flow {
+    position: relative;
   }
   .wordmark {
     display: inline-flex;
@@ -445,11 +452,46 @@
     padding-block: clamp(80px, 12vw, 144px);
     border-top: 1px solid hsl(var(--border));
   }
-  /* ---- The foot: the sunk paper under a hairline ---- */
-  .foot {
+  /* ---- The foot: the sunk paper under a hairline, then the painting ----
+     The painting (Footer.tsx) is a screen tall and sticks to the bottom of
+     the screen inside the foot, under the paper, so the paper slides up off
+     it and the page ends on the whole picture. Sticky inside the foot, it is
+     on screen only at the very end. Until it loads, the sky's fill. */
+  .foot .paper {
+    position: relative;
+    z-index: 1;
     background: hsl(var(--surface-2));
     border-top: 1px solid hsl(var(--border));
-    padding-block: 56px calc(40px + env(safe-area-inset-bottom));
+    padding-block: 56px 52px;
+  }
+  .foot .scene {
+    position: sticky;
+    bottom: 0;
+    z-index: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: hsl(var(--sky));
+  }
+  .foot .scene img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 70%;
+  }
+  /* The line, on a paper label in the sky, so it reads on any crop. */
+  .foot .caption {
+    position: absolute;
+    left: var(--gut);
+    top: clamp(20px, 6svh, 64px);
+    max-width: calc(100% - 2 * var(--gut));
+    padding: 12px 18px 13px;
+    border-radius: 16px;
+    background: hsl(var(--surface));
+    font: 700 clamp(22px, 2.6vw, 34px) / 1.08 theme("fontFamily.display");
+    letter-spacing: -0.02em;
+    color: hsl(var(--foreground));
   }
   .foot .cols {
     display: grid;
@@ -991,6 +1033,38 @@
 }
 .plate figcaption h3 + p {
   margin-top: 12px;
+}
+
+/* ---- A window onto the painted lake (Window.tsx) ----
+   The tile cuts its picture with its own clip-path. As it stands the picture
+   is a still crop of the tile; .live (src/lib/scenery.ts) pins it to the
+   screen, and the clip-path still cuts it to the tile, so the scene holds
+   still while the tile moves. clip-path, unlike overflow, cuts a fixed child
+   and does not catch it; a transform, a filter, contain or content-visibility
+   on any ancestor would catch it (website/README.md). Only the words' label
+   sits on top, on paper. */
+.win {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--win-r, 22px);
+  clip-path: inset(0 round var(--win-r, 22px));
+  background: hsl(var(--f, var(--sky)));
+}
+.win .view img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.win.live .view img {
+  position: fixed;
+}
+.win .label {
+  position: relative;
+  z-index: 1;
+  background: hsl(var(--surface));
+  border-radius: 14px;
 }
 
 /* ---- Questions and answers, two columns of hairlined pairs ---- */
