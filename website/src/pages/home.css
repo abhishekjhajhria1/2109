@@ -682,6 +682,15 @@ html:not(.js) .tm .day {
   background: hsl(var(--f));
   border-radius: 24px;
 }
+/* A plain tile is laid out only as it nears the screen: with every tile laid
+   out with the page, the home's load cost a third more blocking time at 4x
+   throttle (median of 9, 85 -> 57 ms with this; no long frame and no layout
+   shift scrolling past it, by wheel at 1440 or by touch at 390). A window
+   tile is not: content-visibility would trap its fixed picture (README). */
+.wt:not(.win) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 520px;
+}
 .wt-head {
   display: flex;
   align-items: baseline;

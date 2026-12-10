@@ -401,7 +401,7 @@ function Everything() {
 function Who() {
   const w = HOME.who;
   return (
-    <section id="who" className="after who lazy-section" style={{ containIntrinsicSize: "auto 980px" }} aria-labelledby="who-title">
+    <section id="who" className="after who lazy-section" style={{ containIntrinsicSize: "auto 1200px" }} aria-labelledby="who-title">
       <div className="container">
         <header className="sec-head">
           <h2 id="who-title" className="h-section">
@@ -471,7 +471,7 @@ function Who() {
 function Faq() {
   const f = HOME.faq;
   return (
-    <section id="faq" className="after faq lazy-section" style={{ containIntrinsicSize: "auto 720px" }} aria-labelledby="faq-title">
+    <section id="faq" className="after faq lazy-section" style={{ containIntrinsicSize: "auto 620px" }} aria-labelledby="faq-title">
       <div className="container faq-grid">
         <div>
           <h2 id="faq-title" className="h-section">

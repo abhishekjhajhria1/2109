@@ -480,11 +480,12 @@
     object-fit: cover;
     object-position: 50% 70%;
   }
-  /* The line, on a paper label in the sky, so it reads on any crop. */
+  /* The line, on a paper label in the sky, so it reads on any crop; below
+     the bar, which stays on top on every page but the home. */
   .foot .caption {
     position: absolute;
     left: var(--gut);
-    top: clamp(20px, 6svh, 64px);
+    top: calc(64px + env(safe-area-inset-top) + clamp(16px, 4svh, 40px));
     max-width: calc(100% - 2 * var(--gut));
     padding: 12px 18px 13px;
     border-radius: 16px;

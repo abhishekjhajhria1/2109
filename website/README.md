@@ -31,6 +31,19 @@ move, and no page but the film requests a frame while idle. Before: the Pastel
 planner (10 Dec), the film's black, ivory and gold (4-9 Dec), a bright
 sarvam.ai-like page with liquid glass (1 Nov-3 Dec).
 
+Later on 10 Dec 2026 the home was rebuilt as **the praised mix**
+(dec-site-mix): a mix of the most praised site designs of 2026, drawn first as
+an artifact the owner approved, then asked to be "more creative" - features in
+tiles, some tiles see-through onto a picture behind them, and "a piece of art,
+a scenery" once the visitor reaches the bottom. So the site has one kind of
+picture besides the plates: **painted scenery**, made for it (below). One lake
+between hills at five hours - dawn, morning, day, dusk, night - shows through
+the *windows*, and every page ends on the same lake on a cheerful morning
+where people read, paint, run and talk while a butler crosses the lawn with
+the day on a tray (the owner: "people with Buttler taking care of everything
+so they can focus on greater things"). Whether the owner likes the art is
+open (q-site-scenery-art).
+
 The home page is prerendered by React and then left alone: its script is plain
 (below). The other pages are built the way
 Lovable builds a site, which the owner asked for on 29 Oct 2026:
@@ -42,7 +55,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx`, `src/pages/home.css`, `src/entries/home.ts`, the words in `HOME` in `src/content/home.ts` | **The home page since 10 Dec 2026** (dec-site-film-on-hold, dec-site-plates). Prerendered by React and **not hydrated**: `src/entries/home.ts` is plain and only in development draws the page with React first. The hero: four things that came in - a class-group message, a kept video, a voice line, a screenshot - fall into one planned Thursday once, over a field of the five fills (a FLIP from each card to its row, transform and opacity only; `.hero-pre`, set in the head, starts the day empty and comes off after three seconds if the script never runs); under reduced motion or without scripts the day is already planned. Then *What's on your mind tomorrow?* on the real core (`src/film/tomorrow.js`, unchanged); four plates of real app screens (Catches it, Plans it, Keeps up, Helps you do your best); *Small things, decided.* (eight everyday questions and what Saekhi answers); *The thinking happens on your phone.* (one day after a full and a short night, then what each signal reads and does, with heart rate and location named as not read - every line checked against the code, dec-site-show-signals); who it's for (counts from `EVERYTHING` and the roadmaps); fair questions; and the waitlist on a mint band |
+| `index.html` | `src/pages/Home.tsx`, `src/pages/home.css`, `src/entries/home.ts`, the words in `HOME`, `CHAPTERS` and `NOTES` in `src/content/home.ts` | **The home page since 10 Dec 2026** (dec-site-film-on-hold, dec-site-plates, dec-site-mix). Prerendered by React and **not hydrated**: `src/entries/home.ts` is plain and only in development draws the page with React first. The bar scrolls away (`Nav stick={false}`) and **the day strip** sticks instead: five times of one day (8:12 am Catches it to 9:30 pm Keeps up), each a link to its chapter, the one in view marked (`aria-current`, an underline moved by transform). **The hero**: the headline very large, and the *Tomorrow* sheet on the real core (`src/film/tomorrow.js`): three example rows are in the HTML, typed rows join them and the examples go first at five. **Five chapters**, one per time of the strip, each a bento: one big tile with a real screen (or two drawn notifications), two small tiles, and one *window* onto the lake at that hour with the chapter's line from `BEATS` on a paper label. **The night band**, *The thinking happens on your phone.* (one day after a full and a short night, then what each signal reads and does, with heart rate and location named as not read - every line checked against the code, dec-site-show-signals; the privacy plate and the promises). **Everything, as a wall** (`Wall.tsx`): one tile per group of `EVERYTHING`, every item listed, each tile as wide as its words, a painted horizon at its foot in its own fill, two of them windows; the last tile is Building now and Next. **Whose day**, as three tabs (In college, For an exam, At work; arrow keys; all three panels show without a script). Fair questions. **Join**: a *Today* sheet whose row ticks only when the waitlist answers yes |
 | `film.html` | itself, with `src/entries/film.js`, `src/film/*` and `src/content/film.ts` | **On hold at /film since 10 Dec 2026** (dec-site-film-on-hold), untouched except `noindex` and a canonical to `/film`, and the waitlist code, which moved to `src/lib/waitlist-form.js` so both pages use one. The scroll film in black, ivory and gold that was the home page from 4 to 9 Dec (dec-site-model-film): seven pre-rendered shots (`public/assets/film-2/`, about 19 MB) drawn on a canvas as the visitor scrolls, which lagged on ordinary phones. Not in the sitemap |
 | `investors/index.html` | `src/pages/Investors.tsx`, `src/pages/investors.css` | The note for investors, served at the root of **investors.saekhi.com**, in Plates since 10 Dec 2026, with its own bar and foot: the numbers in plain columns; the problem, the money and the hires as ledger rows; the map on a sheet, Saekhi the one filled square; the product as a wall of three plates (things to do on rose, the drawn plan on sky, a review card on mint), each label ending in its status; the live waitlist count once it passes 100 (`src/lib/waitlist.ts`). Kept out of search (`noindex`, and `robots.txt`) and never linked from saekhi.com |
 | `work.html` | `src/pages/Work.tsx`, `src/pages/work.css`, the words in `src/content/work.ts` | **For engineers and managers** (19 Nov 2026), a long editorial read with no glass or frost (the owner asked for nothing app-like), in Plates since 10 Dec 2026: the head beside the work-day plate on sky, three sourced numbers as one line; tick what slipped in your week, each slip a paper slip that shows what Saekhi does about it and its status (the tally counts only what works now); the cost and how it is built as ledger rows; everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN`), then Building now and Next; the 65 roadmaps as an index with an All / Engineers / Managers choice beside the roadmaps plate on mint, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); the waitlist on a mint band. Linked from the bar and the foot of every page |
@@ -74,7 +87,9 @@ previews, slow phones) and React takes over the same markup.
   `AppNav` draw what goes inside it), `Screens` (a notification, and the
   morning plan), `Section` (`SectionHead` and the numbered `Ref` to a
   source), and in `Page.tsx` the `DayBand` (the five fills at the widths of
-  a day, under every page head). `src/components/ui/` - `Button` (an ink
+  a day, under every page head), `Window` (a tile that is a window onto the
+  painted lake at one hour) and `Wall` (the home's wall of everything).
+  `src/components/ui/` - `Button` (an ink
   pill, or an outlined one) and `Status` (Works now, Building now or Next,
   with a small square: `.st`).
 - The faces are Bricolage Display (`src/fonts/bricolage-display.woff2`, one
@@ -112,7 +127,9 @@ previews, slow phones) and React takes over the same markup.
   gone) and the page scrolls as the browser scrolls it: Lenis, the mouse
   wheel's glide, asked for an animation frame sixty times a second for as
   long as a page was open (601 in 10 idle seconds on every page). The film
-  at /film keeps its own. `src/entry-server.tsx` and `scripts/prerender.mjs`
+  at /film keeps its own. Both `boot.ts` and `home.ts` call
+  `startScenery()` (`src/lib/scenery.ts`), one way for every page, which
+  wakes the windows (below). `src/entry-server.tsx` and `scripts/prerender.mjs`
   - the prerender, which waits for every lazy section so each page is
   complete HTML.
 - **How it is kept smooth** is in `docs/store/website-prompt.md` (Feel): what
@@ -130,6 +147,13 @@ previews, slow phones) and React takes over the same markup.
   `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader` to see
   it as a phone does - but do not measure frame times that way, because that
   renders the blur in software and every frame looks slow.
+- **A trap for checking it:** in this headless Chromium,
+  `Input.synthesizeScrollGesture` with `gestureSourceType: "touch"` does not
+  scroll the page at all (`scrollY` stays 0), so a "no long frame while
+  scrolling by touch" result from it means nothing; stage two's 390 touch
+  runs were like that (10 Dec 2026). Drag with `Input.dispatchTouchEvent`
+  (`touchStart`, several `touchMove`, `touchEnd`) and read `scrollY` after,
+  to see the page really moved.
 - **A trap for speed:** a long section below the first screen has
   `lazy-section` (`content-visibility: auto`), so the browser lays it out
   and paints it only as it comes near. Without it on the React home page's
@@ -140,6 +164,35 @@ previews, slow phones) and React takes over the same markup.
   sections laid out in the same frame cost 50-80 ms mid-scroll on the home
   and on For work (10 Dec 2026), so the home's *The thinking happens on your
   phone* and every section of For work are laid out with the page instead.
+  So are the home's chapters and its wall, for the next reason.
+- **How a window works** (`Window.tsx`, `src/lib/scenery.ts`): the tile has
+  `overflow: hidden` and `clip-path: inset(0 round 22px)`, and the picture
+  inside it is an `<img>` that covers the tile - a still crop, which is all
+  a window is without a script or with less motion asked for. While the
+  tile is within half a screen of the view, `scenery.ts` adds `.live` and
+  the picture becomes `position: fixed`: it fills the screen and holds still,
+  and the clip-path still cuts it to the tile, so the tile moves over a
+  scene that does not. Further away `.live` comes off, so no more than a
+  couple of screen-sized pictures exist at once. Nothing animates; the
+  browser loads the pictures itself (`loading="lazy"`).
+- **A trap:** a `transform`, `filter`, `perspective`, `contain: paint`,
+  `content-visibility` or `will-change: transform` on **any ancestor** of a
+  window makes that ancestor the box a fixed picture is fixed to, and the
+  window becomes a crop that scrolls with the page. That is why a section
+  holding a window is never a `lazy-section`, and why nothing that holds one
+  may be moved by transform.
+- **The painting at the end of every page** is in the foot (`Footer.tsx`):
+  the paper with the links, then `.scene`, the painting, `position: sticky;
+  bottom: 0; height: 100svh` inside the footer and under the paper. As the
+  visitor reaches the end, the paper slides up off the painting and the page
+  ends on the whole picture, with one line on it: *Tomorrow morning, taken
+  care of.* No script. **A trap, avoided on purpose:** the first plan stuck
+  the whole footer to the bottom behind the page, which makes the painting
+  count as on screen from the first paint - `loading="lazy"` would fetch it
+  at once and it could become the page's largest paint - and a tall foot
+  (the investor note's Sources) would put its own links out of reach. Sticky
+  inside the footer, the painting is on screen only at the end, the browser
+  loads it lazily, and the links always scroll into view.
 - **A trap, measured:** an animation on a shape *inside* an SVG runs on the
   main thread and redraws its whole layer every frame. The glass student the
   React home page had (deleted 4 Dec 2026) kept a 4x-slowed phone's main
@@ -338,6 +391,22 @@ on the page.
   on For work and on the privacy policy. Run it again when the goldens
   change and look at every plate: a crop right for one golden can cut a row
   in the next.
+- **The scenery** is painted for the site by `node scripts/scenery.mjs`
+  (run from `website/`, by hand, output committed, like `plates.py`): seeded
+  value noise draws the ridges, far ridges fade into the sky, the lake
+  mirrors the sky and the hills with ripples, and fine grain stops banding;
+  the SVG is painted by Playwright's Chromium and `scripts/scenery.py`
+  (Pillow) encodes it. Into `public/assets/scenery/`: `dawn`, `morning`,
+  `day`, `dusk` and `night`, each `-wide` (1600x1000) and `-tall`
+  (810x1440), 12-24 KB each, for the windows; `morning-butler-wide`
+  (1600x1000, and `-2400`) and `morning-butler-tall` (1080x1920), 23-46 KB,
+  for the foot of every page; each AVIF and WebP. The palettes are the
+  site's fills. **`scenery.py` refuses a picture with purple in it** (more
+  than half a percent of pixels at hue 250-335 degrees with real saturation)
+  - a painted dusk drifts there without anyone choosing it, and the app's
+  own landscape did. The same ridge function writes
+  `src/content/horizons.gen.ts`, the horizons at the foot of the wall's
+  tiles, so the tiles and the scenery are one landscape.
 - **The fonts** are Bricolage and IBM Plex Sans on the pages (the film at
   /film keeps Newsreader and Geist), all under the SIL Open Font License 1.1
   (`src/fonts/OFL-*.txt`), self-hosted, so a visit tells nobody else
