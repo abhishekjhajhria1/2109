@@ -12,7 +12,7 @@ export const SITE_LINKS = [
 
 /** A page's still from the film, in public/assets/film-2/stills/. Kept only
  *  until /work and the investor note are redrawn: no page should use it once
- *  they are (the Pastel planner pages have no photographs). */
+ *  they are. */
 export type Still = "guide" | "work" | "privacy" | "contact" | "model" | "investors";
 const STILLS = "/assets/film-2/stills";
 const PORTRAIT = "(orientation: portrait) and (max-width: 699px)";
@@ -28,11 +28,38 @@ export function StillPicture({ name }: { name: Still }) {
   );
 }
 
+/** A sample day's blocks, in order: each kind's fill, as long as its hours. */
+const DAY: [string, number][] = [
+  ["peach", 1],
+  ["sky", 2],
+  ["butter", 0.6],
+  ["mint", 1.5],
+  ["sky", 1],
+  ["rose", 0.8],
+  ["mint", 1.2],
+  ["butter", 0.9],
+];
+
 /**
- * A plain page of saekhi.com, in the Pastel planner look: the bar, then a
- * header set in type - the page's tag, its headline, one line and, if it has
- * one, the one thing to do (`action`) - with a drawing beside it (`art`, one
- * of Drawings.tsx), then the page's own body. A page whose body cites a
+ * The day's band, the site's one ornament: a sample day's blocks side by
+ * side in the app's fills, each as wide as its hours (.dayband in
+ * index.css). Hidden from screen readers: it is decoration.
+ */
+export function DayBand({ className = "" }: { className?: string }) {
+  return (
+    <div className={`dayband ${className}`} aria-hidden="true">
+      {DAY.map(([f, w], n) => (
+        <i key={n} style={{ ["--f" as string]: `var(--${f})`, ["--w" as string]: w }} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A plain page of saekhi.com, in the app's own paper: the bar, then a header
+ * set in type - the page's label, its sentence, one line and, if it has one,
+ * the one thing to do (`action`) - over the day's band, then the page's own
+ * body. A page whose body cites a
  * source passes it in `sources`, and the foot lists it. `current` is the
  * page's own address, so its link in the bar reads as the page you are on.
  */
@@ -41,7 +68,6 @@ export function Page({
   title,
   lede,
   action,
-  art,
   current,
   sources,
   children,
@@ -50,7 +76,6 @@ export function Page({
   title: ReactNode;
   lede?: ReactNode;
   action?: ReactNode;
-  art?: ReactNode;
   current?: string;
   sources?: Source[];
   children?: ReactNode;
@@ -77,7 +102,7 @@ export function Page({
                 </div>
               )}
             </div>
-            {art && <div className="art">{art}</div>}
+            <DayBand className="enter max-w-[560px]" />
           </div>
         </section>
         {children}
@@ -88,8 +113,8 @@ export function Page({
 }
 
 /**
- * A long page with its contents beside it on wide screens, under a dashed
- * soft rule with room above and below (.after).
+ * A long page with its contents beside it on wide screens, under a hairline
+ * with room above and below (.after).
  */
 export function Prose({ toc, html }: { toc: [string, string][]; html: string }) {
   return (

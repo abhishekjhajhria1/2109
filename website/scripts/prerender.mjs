@@ -11,9 +11,10 @@ const { PAGES, render } = await import(new URL("../dist-ssr/entry-server.js", im
 // The faces the first screen is set in, fetched with the page rather than
 // after the stylesheet asks: without this the headline is drawn in a fallback
 // face first and jumps when the real one lands.
-// Since 10 Dec 2026, the Pastel planner's type: Fredoka for the headline,
-// Figtree for everything else (both variable, @fontsource-variable/*/wght.css).
-const FIRST = [/^fredoka-latin-wght-normal-.*\.woff2$/, /^figtree-latin-wght-normal-.*\.woff2$/];
+// Since 10 Dec 2026, the app's own type: Bricolage Grotesque for the one
+// sentence a section, cut to the app's setting (src/fonts/bricolage-display.woff2),
+// and IBM Plex Sans 400 for everything else (@fontsource/ibm-plex-sans).
+const FIRST = [/^bricolage-display-.*\.woff2$/, /^ibm-plex-sans-latin-400-normal-.*\.woff2$/];
 const assets = readdirSync(`${root}dist/assets`);
 const preload = FIRST.map((re) => {
   const font = assets.find((f) => re.test(f));

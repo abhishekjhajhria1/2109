@@ -6,25 +6,26 @@ links to it (the owner, 29 Oct 2026). It is separate from `site/`, which is
 the content host the app downloads syllabus bundles from (ADR-0082) and must
 stay a plain file server.
 
-Since 10 Dec 2026 the site wears the **Pastel planner** look, which the
-owner picked from six drawn looks (`docs/prototypes/site-themes.html`,
-dec-site-pastel-planner): a warm paper ground (`#FFF7EC`), ink type and
-outlines (`#2B2420`), and the five pastels of a planner, one for each kind of
-thing in a day as the app colours them - sky a class, mint study, peach
-exercise, butter personal (and the highlighter behind a headline's `<em>`),
-rose a deadline. Things on the page are stickers: a 2px ink outline, round
-corners (24px, 16px small) and a hard ink shadow. Headlines are Fredoka at
-600, everything else Figtree. Small ink drawings (`Drawings.tsx`) keep a
-section company and never move. Secondary words are `#5E524A`, which keeps
-5.5:1 or more on the paper and every pastel; `--faint` fails on sky, peach and
-rose and is never used on a fill. The bar is always solid and sticky, with no
-script. No purple, no gradients, no blur, no glass. Light only. Inside the
-drawn phones the app keeps its own paper look and IBM Plex (`.phone-screen`,
-and `.app-paper` for a piece of the app drawn outside a phone). **Still to be
-redrawn in it** (10 Dec 2026): Guide, For work, Privacy, Contact, 404 and the
-investor note have the new tokens, bar and foot, but their own sections were
-laid out for the film's black look. Before: the film's black, ivory and gold
-(4-9 Dec), a bright sarvam.ai-like page with liquid glass (1 Nov-3 Dec).
+Since 10 Dec 2026 the site wears **Plates** (dec-site-plates): the app's own
+paper and pastel fills, framed like prints. It replaced the Pastel planner look
+the same day, after the owner said that one looked "like a kid wanted it" and
+asked for a mature pastel, an art piece. The tokens are the app's paper set
+exactly (`crates/core/src/design/paper.rs`): ground `#FAF8F4`, sheet white,
+ink `#1F2328`, and a dark set (`#1A1917` wall, `#EEEBE5` ink) under
+`prefers-color-scheme: dark`. The five fills colour one kind of thing each, as
+in the app - sky a class, mint study, peach exercise, butter personal, rose a
+deadline - and each has a deep partner (`--sky-ink` and so on) for words on it;
+every pair is 5.75:1 or better in both themes. Real screens of the app hang as
+plates: a fill-coloured mat at 4:5, a keyline, and a wall label that ends in a
+status (`figure.plate` in `src/pages/home.css`). One line a section is
+Bricolage (a single cut instance, below); everything else IBM Plex Sans. No
+outlines, no hard shadows, no drawings, no purple, no gradients, no blur on
+content. The bar is solid and sticky with no script. **Still to be redrawn**
+(10 Dec 2026): Guide, For work, Privacy, Contact, 404 and the investor note
+have the new tokens, bar and foot, but their own sections were laid out for
+the film's black look. Before: the Pastel planner (10 Dec), the film's black,
+ivory and gold (4-9 Dec), a bright sarvam.ai-like page with liquid glass
+(1 Nov-3 Dec).
 
 The home page is prerendered by React and then left alone: its script is plain
 (below). The other pages are built the way
@@ -37,7 +38,7 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | `src/pages/Home.tsx`, `src/pages/home.css`, `src/entries/home.ts`, the words in `HOME` in `src/content/home.ts` | **The home page since 10 Dec 2026** (dec-site-film-on-hold, dec-site-pastel-planner). Prerendered by React and **not hydrated**: `src/entries/home.ts` is plain (about 3 KB gzipped with the waitlist and tomorrow code) and only in development draws the page with React first. First load is about 77 KB with both fonts, and no image. The hero: four things that came in - a class-group message, a kept video, a voice line, a screenshot - fall into one planned Thursday once (a FLIP from each card to its row, transform and opacity only; `.hero-pre`, set in the head, starts the day empty and comes off after three seconds if the script never runs); under reduced motion or without scripts the day is already planned. Then the four verbs, each with a small thing to tap (without scripts each shows what a tap would say and no dead button); *What's on your mind tomorrow?* on the real core (`src/film/tomorrow.js`, unchanged); who it's for (counts from `EVERYTHING` and the roadmaps); the promises; fair questions; and the waitlist on a mint band |
+| `index.html` | `src/pages/Home.tsx`, `src/pages/home.css`, `src/entries/home.ts`, the words in `HOME` in `src/content/home.ts` | **The home page since 10 Dec 2026** (dec-site-film-on-hold, dec-site-plates). Prerendered by React and **not hydrated**: `src/entries/home.ts` is plain and only in development draws the page with React first. The hero: four things that came in - a class-group message, a kept video, a voice line, a screenshot - fall into one planned Thursday once, over a field of the five fills (a FLIP from each card to its row, transform and opacity only; `.hero-pre`, set in the head, starts the day empty and comes off after three seconds if the script never runs); under reduced motion or without scripts the day is already planned. Then *What's on your mind tomorrow?* on the real core (`src/film/tomorrow.js`, unchanged); four plates of real app screens (Catches it, Plans it, Keeps up, Helps you do your best); *Small things, decided.* (eight everyday questions and what Saekhi answers); *The thinking happens on your phone.* (one day after a full and a short night, then what each signal reads and does, with heart rate and location named as not read - every line checked against the code, dec-site-show-signals); who it's for (counts from `EVERYTHING` and the roadmaps); fair questions; and the waitlist on a mint band |
 | `film.html` | itself, with `src/entries/film.js`, `src/film/*` and `src/content/film.ts` | **On hold at /film since 10 Dec 2026** (dec-site-film-on-hold), untouched except `noindex` and a canonical to `/film`, and the waitlist code, which moved to `src/lib/waitlist-form.js` so both pages use one. The scroll film in black, ivory and gold that was the home page from 4 to 9 Dec (dec-site-model-film): seven pre-rendered shots (`public/assets/film-2/`, about 19 MB) drawn on a canvas as the visitor scrolls, which lagged on ordinary phones. Not in the sitemap |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `work.html` | `src/pages/Work.tsx` | **For engineers and managers** (19 Nov 2026), a long editorial read with no glass or frost (the owner asked for nothing app-like), since 4 Dec 2026 in the film's look - its own still, then black, ivory and gold: 01 tick what slipped in your week, each tick lighting what Saekhi does about it; 02 the cost, three sourced numbers on a dark band; 03 everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN` in `src/content/work.ts`), then Building now and Next; 04 the 65 roadmaps as an index with an All / Engineers / Managers filter, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); 05 how it is built. Linked from the bar and the foot of every page |
@@ -66,12 +67,15 @@ previews, slow phones) and React takes over the same markup.
   `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
   `Screens` (a notification as Android draws it, and the morning plan),
   `Section` (`SectionHead` and the numbered `Ref` to a source), `Reveal`,
-  `CountUp`, `Drawings` (the static ink drawings). `src/components/ui/` -
-  `Button` (an ink pill, or a white sticker that presses flat) and `Status`
-  (pastel pills: works now mint with a check, building now butter, next white).
-- The faces are `@fontsource-variable/fredoka/wght.css` (headlines) and
-  `@fontsource-variable/figtree/wght.css` (everything else);
-  `scripts/prerender.mjs` preloads both Latin files on every prerendered page.
+  `CountUp`, and in `Page.tsx` the `DayBand` (the five fills at the widths
+  of a day, under every page head). `src/components/ui/` - `Button` (an ink
+  pill, or an outlined one) and `Status`.
+- The faces are Bricolage Display (`src/fonts/bricolage-display.woff2`, one
+  31 KB instance of Bricolage Grotesque cut from `app/fonts` with fontTools:
+  `fonttools varLib.instancer BricolageGrotesque.ttf opsz=96 wdth=80
+  wght=640:760`, then `pyftsubset` to Latin plus the rupee and euro signs,
+  WOFF2) and IBM Plex Sans 400, 500 and 600 from `@fontsource`;
+  `scripts/prerender.mjs` preloads Bricolage and Plex 400 on every page.
   The film at /film imports its own Newsreader and Geist.
 - `waitlist.js` (beside `worker.js`) - the waitlist, below. The home page's
   form and the film's post to it through one module, `src/lib/waitlist-form.js`. `src/lib/waitlist.ts`, the
@@ -310,22 +314,30 @@ on the page.
   on Linux are not committed. A screen that moves or shows a notification
   (`Screens.tsx`, and the guide's evening and widgets) is drawn in code in
   the app's own type and colours instead.
-- **The fonts** are Newsreader and Geist on the pages, and the app's own
-  Fraunces and IBM Plex Sans inside the drawn phones (all four under the SIL
-  Open Font License 1.1), self-hosted through `@fontsource`, so a visit
-  tells nobody else anything.
-- **The colours** are the film's (`src/film/film.css`), copied into
-  `src/index.css`; inside the drawn phones they are the app's tokens
-  (`app/lib/design/tokens.dart`, `.phone-screen` and `.app-paper` in
-  `src/index.css`): change those there when the app's change.
+- **The plates** on the home page are crops of the app's committed goldens
+  (`app/test/shots/golden/*-pixel-{light,dark}-100.png`), cut by
+  `python3 website/scripts/plates.py` into `public/assets/plates/` as WebP,
+  light and dark, 27-65 KB each, loaded lazily. Run it again when the goldens
+  change and look at every plate: a crop right for one golden can cut a row
+  in the next.
+- **The fonts** are Bricolage and IBM Plex Sans on the pages (the film at
+  /film keeps Newsreader and Geist), all under the SIL Open Font License 1.1
+  (`src/fonts/OFL-*.txt`), self-hosted, so a visit tells nobody else
+  anything.
+- **The colours** are the app's paper tokens, copied into `src/index.css` as
+  HSL triplets; change them there when the app's change.
 
 ## The rule for words
 
-Everything on the site must be true today. A feature that is built is marked
-**Live**; one that is decided but not built is **Coming**; a number has a
-source in the page's footnotes. **Nothing Coming gets a date.** When a feature
-ships, flip its `coming` flag in `src/content/home.ts`; when something stops
-being true, change the page in the same commit.
+Everything on the site must be true today. Three words, never "Coming"
+(dec-site-states): **Works now** (in the beta; `EVERYTHING` in
+`src/content/home.ts` is that list and its count), **Building now** (built or
+being built, not in an installable build: `BUILDING`), **Next** (planned, not
+started: `COMING`). A number has a source in the page's footnotes. **Nothing
+Building now or Next gets a date.** When a feature ships, move its line; when
+something stops being true, change the page in the same commit. Whether Works
+now means in the APK or seen on an installed phone is open
+(q-site-works-now, 10 Dec 2026).
 `docs/store/website-prompt.md` is the knowledge file: the story, the design
 system and the mistakes not to repeat.
 

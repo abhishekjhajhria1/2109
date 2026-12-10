@@ -1,6 +1,5 @@
 import { Page, Prose } from "@/components/site/Page";
 import { PRIVACY_HTML, PRIVACY_TOC } from "@/content/pages";
-import { LockDrawing } from "@/components/site/Drawings";
 
 /**
  * The privacy policy. Since 4 Dec 2026 it opens on its still from the film,
@@ -12,7 +11,6 @@ import { LockDrawing } from "@/components/site/Drawings";
 export default function Privacy() {
   return (
     <Page
-      art={<LockDrawing />}
       current="/privacy"
       eyebrow="Privacy"
       title="Your second brain stays on your phone."

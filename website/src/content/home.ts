@@ -280,7 +280,7 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A low evening makes tomorrow lighter",
       "Study mode: a quiet phone for a block you planned",
       "Your week from a timetable photo, an iCal link or a WhatsApp group export",
-      "Plans around your calendar's busy hours, with your yes; meeting names need a second yes",
+      "Plans around your calendar's busy hours, with your yes",
       "Your own rules, said once: \u201ckeep Sundays free\u201d",
       "What can wait, when the day won't fit, and never what's due today",
       "What if: a new commitment weighed against your week before you say yes",
@@ -300,8 +300,6 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A Sunday look back at your week",
       "Four home-screen widgets: today, the days ahead, your landscape, and one key to speak",
       "Nudges that learn: ignore a kind and it stops",
-      "While you're busy, the people you pick hear when you're free, once each",
-      "Afterwards: who wrote, about what, and replies to send in a tap",
     ],
   },
   {
@@ -354,7 +352,6 @@ export const EVERYTHING: { id: string; title: string; what: string; items: strin
       "A spending log: say \u201cspent 120 on lunch\u201d and tap",
       "Water and meals, one tap each",
       "Workouts from your watch count toward your plan",
-      "Sleep, sensed by the phone if you have no watch",
       "A letter from Saekhi each month, from your own record",
     ],
   },
@@ -378,6 +375,9 @@ export const BUILDING = [
   "Saekhi Horizon, the AI in the cloud, off until you turn it on: answers in depth, a road from any goal in your own words, and a road that reshapes around your week",
   "Your day in your own AI app: Claude, ChatGPT or any MCP app reads what's left of today and the week, never a meeting's name",
   "A small model on the phone that understands what the rules miss, in English and Hinglish, offline",
+  "Messages while you're busy: the people you pick hear when you're free, once each, and afterwards you see who wrote and can reply in a tap",
+  "Sleep sensed by the phone, for nights without a watch",
+  "Meeting names in your day, with a second yes",
 ];
 
 export const COMING = [
@@ -415,12 +415,12 @@ export const FAQ = [
   },
   {
     q: "Does Saekhi watch what I do?",
-    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, Stop the scroll, your calendar's busy hours, what you copy, messages while you're busy, and how you study. Each is read on your phone and can be turned off again. How you study is kept with your notes, so it goes where they go, such as Android's backup or a paired browser. Saekhi itself sends none of the rest unless you turn on one of two things. An AI app you connect to Your day can see a busy hour, a short night, your screen time or a workout. Busy replies can tell the people you picked when you're free. No other app's screen is read unless you ask Saekhi to keep it.",
+    a: "Only what you turn on, one thing at a time: sleep, steps, workouts, screen time, which apps, Stop the scroll, your calendar's busy hours, what you copy, and how you study. Each is read on your phone and can be turned off again. How you study is kept with your notes, so it goes where they go, such as Android's backup or a paired browser. Saekhi itself sends none of the rest. Two things we're building now would change that, and only if you turn them on: an AI app you connect to Your day could see a busy hour, a short night, your screen time or a workout, and busy replies could tell the people you picked when you're free. No other app's screen is read unless you ask Saekhi to keep it.",
   },
   { q: "Is Saekhi free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
   {
     q: "Does Saekhi read my messages or my screen?",
-    a: "Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive, only if you turn on Messages while you're busy. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group. A message's words never make Saekhi do anything on its own.",
+    a: "Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive: not in the beta yet. We're building Messages while you're busy, which reads them only if you turn it on. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group. A message's words never make Saekhi do anything on its own.",
   },
   {
     q: "Who is Saekhi for?",
@@ -456,7 +456,8 @@ export const HOME = {
   hero: {
     title: ["From where you are to ", "where you're going."],
     lede: "Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, reminds you at the right moment and keeps up when things change.",
-    small: "Made for students. Useful to anyone with a full day.",
+    /** True today, and what people check first (positioning: "no analytics, no ads"; HOME.join.sub, HOME.yours). */
+    proof: ["Free in the beta", "No account", "No ads", "Works offline", "Android 13 or newer"],
     join: "Join the waitlist",
     tryIt: "Try it on tomorrow",
     replay: "Play the day again",
@@ -480,38 +481,97 @@ export const HOME = {
       { t: "Fri", a: "", title: "Pay the hostel fee", sub: "Due Friday, from a screenshot", k: "deadline", from: 3 },
     ],
   },
-  how: {
-    kick: "How it works",
+  /** Four real screens of the app, hung as prints (scripts/plates.py cuts them from the app's own camera). */
+  plates: {
     title: ["It takes care of the day, ", "and helps you do your best."],
-    sub: "Four things, all in the beta today.",
-    verbs: [
+    sub: "Every picture here is a real screen of the app, drawn by its own code with a sample day, in the new look we're testing now.",
+    items: [
       {
-        title: "Catches it.",
-        body: "Share it from any app, hand over a screenshot or a PDF, or just say it. Saekhi finds the dates, times and places in what you keep.",
-        tile: { label: "Share the class group's message to", button: "Saekhi", result: "Kept. CN quiz, Thursday 9:00 am, in today's plan." },
+        verb: "Catches it.",
+        img: "found",
+        w: 760,
+        h: 1269,
+        fill: "rose",
+        alt: "The app's sheet for a shared PDF, a hostel notice. Under Found in this: Hostel fee, by Mon 30 Nov; a form, forms.gle, with Copy; Rs. 12,500, with Copy. A line says a one-time code or card number was left out. Buttons: Keep the words as a note, and Not this one.",
+        label: "A hostel notice, shared as a PDF. Saekhi found the fee, the last date and the form, each a tap or two from use, and leaves out one-time codes and card numbers.",
+        status: "Works now",
       },
       {
-        title: "Plans it.",
-        body: "A plan for today around what's due, one thing next with the reason why, and reminders you answer Done or Later right from the notification.",
-        tile: { label: "Saekhi · 6:00 pm", item: "Call Mum", done: "Done", later: "Later", wasDone: "Done. One thing less on your mind.", wasLater: "Moved to tomorrow, 6:00 pm." },
+        verb: "Plans it.",
+        img: "ask",
+        w: 760,
+        h: 1055,
+        fill: "sky",
+        alt: "The app's Ask sheet. What's next? Physics until 11:00 am, then Review at 11:15 am, followed by Review, Chemistry and the gym with their times. Can I miss Physics? Physics: 9 of 11 attended. You can miss 1 more class.",
+        label: "Ask what's next, or whether you can miss a class. Saekhi answers from your own plan and timetable, on the phone, with no AI model.",
+        status: "Works now",
       },
       {
-        title: "Keeps up.",
-        body: "Later is one tap. What didn't get done moves to tomorrow, and a quiet week loses nothing.",
-        tile: {
-          items: [
-            { title: "Read chapter 4", was: "tonight", now: "can wait" },
-            { title: "Submit the lab record", was: "due today", now: "due today, stays" },
-          ],
-          button: "The day won't fit",
-        },
+        verb: "Keeps up.",
+        img: "evening",
+        w: 760,
+        h: 1099,
+        fill: "butter",
+        alt: "The app's evening sheet: Good evening. Here is today, and what moves to tomorrow. Done today: Submit the form; Reviewed Ratios, Bayes, Fractions and others. Moves to tomorrow: Call Mum, with a Tomorrow button. How did today feel? Low, Okay, Good.",
+        label: "In the evening: what got done, and what moves to tomorrow, one tap each. Tap how the day felt, and a low day makes tomorrow lighter.",
+        status: "Works now",
       },
       {
-        title: "Helps you do your best.",
-        body: "What you learn comes back just before you'd forget it. Roadmaps for exams, careers and interview roles, and a quiet phone for the block you planned.",
-        tile: { label: "Back before you'd forget it", question: "What does third normal form remove?", button: "Show", answer: "Dependencies through a column that isn't a key.", next: "Next in a few days" },
+        verb: "Helps you do your best.",
+        img: "path",
+        w: 760,
+        h: 1129,
+        fill: "mint",
+        alt: "The app's Path screen toward GMAT Focus: Integers next: 38 concepts stand on it. Next, Integers, unlocks 38, with Open. Review, 10 cards, about 5 minutes, with Start. From where you are to where you're going: 1 learned, 15 ready to learn, 25 ahead.",
+        label: "What you learn comes back just before you'd forget it, and Path says what to learn next and why.",
+        status: "Works now",
       },
     ],
+  },
+  /** The small questions a day asks, and what Saekhi answers. Each line is the app's own behaviour (positioning, Works now / Building now). */
+  small: {
+    title: ["Small things, ", "decided."],
+    sub: "Your day keeps asking small questions. Saekhi answers them from your own day, on your phone, so your head is free for the work. You keep the last word.",
+    items: [
+      { q: "What now?", a: "One thing next, and the reason why. The rest of the day gets a time around your classes and what's due.", status: "Works now" },
+      { q: "Can I miss Physics?", a: "“Physics: 9 of 11 attended. You can miss 1 more class.” Once you've set the attendance your college needs.", status: "Works now" },
+      { q: "When do I revise this?", a: "Just before you'd forget it, and further apart each time you remember it.", status: "Works now" },
+      { q: "Didn't get to it?", a: "Later is one tap from the reminder, and in the evening what's left moves to tomorrow, a tap each. A quiet week loses nothing.", status: "Works now" },
+      { q: "Remind me to call Mum at 6.", a: "A task at 6 pm, one tap to add. When it rings, answer Done or Later right from the notification.", status: "Works now" },
+      { q: "I need an hour to focus.", a: "Tap Start on a study block and the phone goes quiet until it ends. Alarms, calls from starred contacts and a second call from the same person still get through.", status: "Works now" },
+      { q: "What if I take the internship, weekdays 10 to 6?", a: "Your week, planned twice, and what would change, before you say yes.", status: "Works now" },
+      { q: "When do I remind myself about the essay?", a: "You don't. A deadline usually rings twice: at 8 the evening before, and at 9 on the day.", status: "Building now" },
+    ],
+  },
+  /** What the phone's own signals change in a day, all decided on the phone. Each row checked against the core and the Android code. */
+  phone: {
+    title: ["The thinking happens ", "on your phone."],
+    sub: "Turn a signal on and Saekhi's own rules use it to shape your day, right there on the phone. Every one starts off.",
+    nights: {
+      full: { head: "After a full night", slept: "Slept 7 h 40 min" },
+      short: { head: "After a short night", slept: "Slept 5 h 10 min" },
+      /** One sample day, twice. `short` is what a short night changes: the walk's title and reason are the core's own (life.rs), the study keeps 60% (day.rs AFTER_SHORT_NIGHT). The lighter day's reason is not drawn on the block, so the row says only what changed. */
+      rows: [
+        { t: "7:00", title: "Gym", sub: "A hard session", k: "exercise", short: { title: "A walk", sub: "Instead of gym, after a short night" } },
+        { t: "9:00", title: "Physics", sub: "Class", k: "class" },
+        { t: "2:00", title: "Study DBMS", sub: "90 minutes", k: "study", short: { title: "Study DBMS", sub: "54 minutes, not 90" } },
+        { t: "6:00", title: "Call Mum", sub: "You said it", k: "personal" },
+      ],
+      caption: "A sample day. After a night under six hours the day keeps 60% of its study, and quiet starts half an hour before your bedtime. Sleep is read from Health Connect, from a watch or an app that records it, once you turn Sleep on.",
+    },
+    rows: [
+      { signal: "Sleep", reads: "When you woke and how long your sleep lasted, from Health Connect.", does: "After a night under six hours: a lighter day, a session you marked hard becomes a 20-minute walk, and quiet starts half an hour before your bedtime.", status: "Works now" },
+      { signal: "Your nights", reads: "Your last two weeks of nights.", does: "Works out when you usually sleep, so nothing is planned then, and offers you the hours to keep.", status: "Works now" },
+      { signal: "Steps", reads: "Today's total, from Health Connect.", does: "From 3 pm, under 2,000 steps so far, and the plan opens with a ten-minute walk.", status: "Works now" },
+      { signal: "Workouts", reads: "When each workout ended, how long it lasted and what kind it was, from a watch or app that shares with Health Connect.", does: "One that matches your plan counts as that day's session. A walk to class never counts as the gym.", status: "Works now" },
+      { signal: "Screen time", reads: "Today's total, and with a second switch, the few apps that took most of it.", does: "Over four hours, and ten minutes away from the screen comes first, naming the app that took a third of it or more.", status: "Works now" },
+      { signal: "Your calendar", reads: "When each busy event starts and ends. Never where, or who is there.", does: "Saekhi plans nothing on top of a busy hour.", status: "Works now" },
+      { signal: "No watch?", reads: "When you slept, as Google Play services works it out from the phone's movement and light.", does: "The same lighter day after a short night, without a watch.", status: "Building now" },
+    ],
+    notRead: "Not read at all: your heart rate, and where you are.",
+    fine: "Each signal is read on your phone only after you turn it on, and Saekhi's own rules decide there what it changes. None of it is sent to Saekhi, and Saekhi's own AI never sees it. Turn one off and it stops. Building now: Your day, which would let an AI app you connect see what was decided, such as a lighter day.",
+    plateAlt: "The app's Privacy settings: Each of these was off until you turned it on. Turn one off and it stops at once. Sleep, Steps and Workouts from your watch, each set to Off, each with a line on what it reads and what it changes.",
+    plateLabel: "Settings, Privacy. Each switch says what it reads and what it changes, and each starts at Off.",
   },
   tomorrow: {
     kick: "Your turn",
@@ -552,7 +612,7 @@ export const HOME = {
       { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist with your email, and we'll write once when it's there." },
       {
         q: "Does it read my messages or my screen?",
-        a: "Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive, only if you turn on Messages while you're busy. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group.",
+        a: "Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive: not in the beta yet. We're building Messages while you're busy, which reads them only if you turn it on. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group.",
       },
       { q: "Is it a chatbot?", a: "No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can type what you need in Ask, and it offers the change for one tap." },
       { q: "Why not a calendar or a to-do app?", a: "Use them too. But they only hold what you type in. Saekhi takes things in as they arrive from any app, finds their dates and times, plans the day around your classes or meetings, and keeps today's plan in front of you." },

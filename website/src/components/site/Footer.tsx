@@ -16,7 +16,7 @@ const COMPANY = [
 /**
  * One site, one foot: the S and the wordmark, the line and the small print,
  * then two short columns of links - Saekhi and Company - on the pressed-in
- * paper under an ink line. A page with sources lists them under it. It never
+ * paper under a hairline. A page with sources lists them under it. It never
  * links to the investor note. `base` goes in front of each root-relative
  * link: the investor note passes "https://saekhi.com", because on
  * investors.saekhi.com "/" is the note itself and "/#join" would never reach
@@ -56,7 +56,7 @@ export function Footer({ sources, base = "" }: { sources?: Source[]; base?: stri
           </div>
 
           {sources && sources.length > 0 && (
-            <details className="mt-14 border-t-2 border-dashed border-border pt-6">
+            <details className="mt-14 border-t border-border pt-6">
               <summary className="cursor-pointer text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground">Sources</summary>
               <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
                 {sources.map((s) => (
@@ -65,7 +65,7 @@ export function Footer({ sources, base = "" }: { sources?: Source[]; base?: stri
                     {s.text}{" "}
                     <a
                       href={s.href}
-                      className="font-medium text-foreground underline decoration-foreground/35 decoration-2 underline-offset-4 transition-colors hover:decoration-foreground"
+                      className="font-medium text-foreground underline decoration-foreground/35 decoration-1 underline-offset-4 transition-colors hover:decoration-foreground"
                       rel="noopener"
                     >
                       {s.site}

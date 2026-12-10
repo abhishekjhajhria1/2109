@@ -43,8 +43,8 @@ export function planDay(i: DayInputs): Plan {
     capacity *= 0.6;
     reasons.push("You slept 5 hours, so tonight is lighter.");
   }
-  // After a low evening the next day keeps 80% of itself (butler.rs).
-  if (i.evening === "low") {
+  // After a low evening the next day keeps 80% of itself, never stacked on a short night (day.rs).
+  else if (i.evening === "low") {
     capacity *= 0.8;
     reasons.push("Yesterday felt low, so today is lighter.");
   }
@@ -91,6 +91,6 @@ export function planDay(i: DayInputs): Plan {
     minutes: work,
     // Nudges come at the start the routine names - and nobody is nudged who never said when.
     nudge: "One nudge, at 18:00, when you said you'd start.",
-    quiet: i.sleep === "short" ? "Nothing after 22:30 tonight, after a short night." : "Nothing planned or rung between 23:00 and 07:00.",
+    quiet: i.sleep === "short" ? "Quiet from 22:30 tonight, half an hour before bed, after a short night." : "Nothing planned or rung between 23:00 and 07:00.",
   };
 }

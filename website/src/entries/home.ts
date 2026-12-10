@@ -1,8 +1,7 @@
 // saekhi.com's home page (src/pages/Home.tsx), since 10 Dec 2026. The page is
 // prerendered by React and is NOT hydrated: this script is plain, so a phone
-// runs no framework to read it. It plays the day once, answers the four small
-// things to tap, starts the tomorrow field (the real core, loaded on focus)
-// and the waitlist. Without it, every word is on the page and the day is
+// runs no framework to read it. It plays the day once, starts the tomorrow
+// field (the real core, loaded on focus) and the waitlist. Without it, every word is on the page and the day is
 // already planned.
 import "../index.css";
 import "../pages/home.css";
@@ -100,49 +99,8 @@ function startDay() {
   go();
 }
 
-/** The four small things to tap, each a thing the beta does today. */
-function startTiles() {
-  for (const tile of $$("[data-tile]")) {
-    const out = $("p.out", tile);
-    // What a tap would say is in the page for a reader without scripts; with
-    // them, it is said only once tapped, to the screen reader too.
-    if (out) {
-      out.dataset.say = out.textContent ?? "";
-      out.textContent = "";
-    }
-    const kind = tile.dataset.tile;
-    tile.addEventListener("click", (e) => {
-      const b = (e.target as Element).closest<HTMLButtonElement>("button[data-act]");
-      if (!b || b.getAttribute("aria-pressed") === "true") return;
-      if (kind === "share" && out) {
-        b.setAttribute("aria-pressed", "true");
-        out.textContent = out.dataset.say ?? "";
-      } else if (kind === "ring" && out) {
-        const it = $(".it", tile);
-        for (const x of $$<HTMLButtonElement>("button", tile)) {
-          x.setAttribute("aria-pressed", x === b ? "true" : "false");
-          x.disabled = x !== b;
-        }
-        if (b.dataset.act === "done") {
-          it?.classList.add("done");
-          out.textContent = out.dataset.done ?? "";
-        } else out.textContent = out.dataset.later ?? "";
-      } else if (kind === "fit") {
-        b.setAttribute("aria-pressed", "true");
-        for (const k of $$("[data-now]", tile)) k.textContent = `· ${k.dataset.now}`;
-        $(".fit li .it", tile)?.classList.add("gone");
-      } else if (kind === "recall" && out) {
-        b.setAttribute("aria-pressed", "true");
-        out.textContent = out.dataset.say ?? "";
-        if (b.dataset.next) b.textContent = b.dataset.next;
-      }
-    });
-  }
-}
-
 function start() {
   startDay();
-  startTiles();
   startTomorrow($("#try"));
   startWaitlist($("#wl"));
 }

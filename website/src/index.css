@@ -1,35 +1,50 @@
 /* The design system. Every colour, shadow and motion value the site uses is a
    token here; components name tokens and never a raw value.
 
-   Since 10 Dec 2026 the site wears the Pastel planner look, picked by the owner
-   from six drawn looks ("Pastel planner +3 + some drawings";
-   docs/prototypes/site-themes.html is the drawing, dec-site-pastel-planner the
-   decision). A warm paper ground, ink type, and the five pastels of a planner -
-   one for each kind of thing in a day, as the app colours them: sky for a
-   class, mint for study, peach for exercise, butter for personal, rose for a
-   deadline. Things that sit on the page have a 2px ink outline, round corners
-   and a hard ink shadow, like a sticker on a page. Headlines are Fredoka,
-   everything else Figtree. Small static ink drawings (Drawings.tsx) keep a
-   section company; nothing in them moves.
+   Since 10 Dec 2026 the site wears the app's own paper (dec-site-plates). The
+   owner picked a pastel look and then said it read "like a kid wanted it":
+   they wanted a mature pastel, "an art piece", with the app's screens in it.
+   So the page is the app's: warm white paper, near-black ink, no accent colour
+   (the one button is ink), and the app's five muted fills, one for each kind
+   of thing in a day - class, study, exercise, personal, deadline - exactly
+   as crates/core/src/design/paper.rs has them. Each fill has a deep partner
+   of its own hue for a word that names it (6:1 or more on its fill).
 
-   Light only. No purple, violet, indigo, lavender or magenta anywhere
-   (rule-no-purple), no gradients, no blur, no glass. Secondary words are
-   --muted-foreground, which keeps at least 5.5:1 on the ground and on every
-   pastel; --faint is 4.98:1 on the sunk paper and fails on sky, peach and rose,
-   so it is never used on a pastel fill.
+   Colour means something here and never decorates: a fill stands for its
+   kind, beside its word. Lines are 1px hairlines; depth comes from paper -
+   a sheet on the page, a margin, a mat - never from a shadow. The app's
+   screens hang as prints (src/pages/home.css, .plate), cut from its own
+   camera by scripts/plates.py.
 
-   Inside the drawn phones (Phone.tsx) the app keeps its own paper, ink and
-   faces (app/lib/design/paper/tokens.dart): .phone-screen and .app-paper put
-   the app's tokens back for everything inside them.
+   Type is the app's: Bricolage Grotesque for the one sentence a section, at
+   the app's own setting (width 80, weight about 700), cut to that one
+   instance in src/fonts/bricolage-display.woff2; IBM Plex Sans for every
+   other word.
+
+   Light and dark, both from the app (Paper.light and Paper.dark). No purple,
+   violet, indigo, lavender or magenta anywhere (rule-no-purple), no
+   gradients, no blur, no glass, no sticker outlines. --faint is for the page
+   and sheets only: it falls under 4.5:1 on a fill.
 
    The scroll film, on hold at /film since 10 Dec 2026, has its own sheet
    (src/film/film.css) and does not load this one. */
 
-@import "@fontsource-variable/fredoka/wght.css";
-@import "@fontsource-variable/figtree/wght.css";
+/* Imports first: CSS ignores an @import after any other rule. */
 @import "@fontsource/ibm-plex-sans/latin-400.css";
 @import "@fontsource/ibm-plex-sans/latin-500.css";
 @import "@fontsource/ibm-plex-sans/latin-600.css";
+
+/* Bricolage Grotesque (SIL OFL 1.1, src/fonts/OFL-BricolageGrotesque.txt),
+   the app's file (app/fonts/BricolageGrotesque.ttf) pinned to optical size
+   96 and width 80, weights 640 to 760 kept, Latin only: 31 KB instead of the
+   whole family. How to cut it again: website/README.md, "The fonts". */
+@font-face {
+  font-family: "Bricolage Display";
+  src: url("./fonts/bricolage-display.woff2") format("woff2");
+  font-weight: 640 760;
+  font-style: normal;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -37,83 +52,98 @@
 
 @layer base {
   :root {
-    /* The page, as HSL triplets so Tailwind can add an alpha. */
-    --background: 34.7 100% 96.3%;       /* #FFF7EC, the paper */
-    --foreground: 21.8 14.7% 14.7%;      /* #2B2420, the ink: words and every outline */
-    --surface: 0 0% 100%;                /* #FFFFFF, a sheet laid on the paper */
-    --surface-2: 36 58.1% 91.6%;         /* #F6ECDD, the paper pressed in: a well, the foot */
-    --border: 34.3 35.9% 84.7%;          /* #E6DACA, a soft rule where an ink line would shout */
-    --muted-foreground: 24 11.9% 32.9%;  /* #5E524A, secondary words: 5.5:1 or more on every fill */
-    --faint: 25.7 10.4% 39.4%;           /* #6F635A, tertiary words: on paper and sheets only */
-    /* The five pastels, one per kind of thing in a day (the app's kinds). */
-    --sky: 213.8 100% 90.6%;             /* #CFE4FF, a class */
-    --mint: 141.2 51.5% 87.1%;           /* #CDEFD9, study */
-    --peach: 22.6 100% 88%;              /* #FFD9C2, exercise */
-    --butter: 48.2 100% 85.1%;           /* #FFF0B3, personal; also the highlighter */
-    --rose: 0 100% 91.4%;                /* #FFD3D3, a deadline */
-    /* The film's gold and its accent are gone; a page not yet redrawn that
-       still names them gets the ink, which reads on every fill. */
+    /* The page, as HSL triplets so Tailwind can add an alpha. Paper.light. */
+    --background: 40 37.5% 96.9%;        /* #FAF8F4 ground: the wall */
+    --foreground: 213.3 12.7% 13.9%;     /* #1F2328 ink: every word, the one button */
+    --surface: 0 0% 100%;                /* #FFFFFF sheet: one step above the page */
+    --surface-2: 38.2 25.6% 91.6%;       /* #EFEBE4 sunk: a field, a box, the foot */
+    --border: 38.6 20% 86.3%;            /* #E3DED5 hairline */
+    --rule: 38.8 13.6% 75.5%;            /* #C9C3B8 rule: a quiet button's edge */
+    --muted-foreground: 216 9.2% 32%;    /* #4A5059 ink-soft: 6.2:1 or more on every fill */
+    --faint: 220 7% 42.2%;               /* #646973 ink-faint: page and sheets only */
+    --on-ink: 0 0% 100%;
+    /* The five fills, one per kind (paper.rs fill_of), and each one's deep
+       partner for the word that names it. */
+    --sky: 207.9 58.3% 90.6%;            /* #D9E8F5 class */
+    --sky-ink: 206.6 43.2% 31.8%;        /* #2E5574, 6.3:1 */
+    --mint: 144 42.4% 88.4%;           /* #D5EEDF study */
+    --mint-ink: 149.3 33.3% 26.5%;       /* #2D5A43, 6.5:1 */
+    --peach: 24.5 78.6% 89%;             /* #F9DFCD exercise */
+    --peach-ink: 18 51.7% 34.1%;       /* #84452A, 5.8:1 */
+    --butter: 45.4 61.2% 86.9%;              /* #F2E8C9 personal */
+    --butter-ink: 45.6 53.4% 26.1%;      /* #66551F, 6:1 */
+    --rose: 7.5 69.6% 91%;             /* #F8DCD8 deadline */
+    --rose-ink: 0 40.5% 38.2%;           /* #893A3A, 5.9:1 */
+    /* Names an older page still uses: the film's gold and accent are the ink. */
     --gold: var(--foreground);
     --gold-hot: var(--foreground);
     --primary: var(--foreground);
     --primary-bright: var(--foreground);
-    --primary-foreground: var(--background);
-    /* The app's own colours, for the drawn phones (app/lib/design/paper/tokens.dart). */
-    --paper: 40 37.5% 96.9%;             /* #FAF8F4 */
-    --ink: 213.3 12.7% 13.9%;            /* #1F2328 */
-    --ink-soft: 216 9.2% 32%;            /* #4A5059 */
-    --ink-line: 38.6 20% 86.3%;          /* #E3DED5 */
-    /* A sticker's shadow: hard, ink, down and to the right. */
-    --sticker: 4px 4px 0 hsl(var(--foreground));
-    --sticker-sm: 3px 3px 0 hsl(var(--foreground));
-    --shadow-phone: 6px 6px 0 hsl(var(--foreground) / 0.14);
-    --radius: 24px;
-    --radius-sm: 16px;
+    --primary-foreground: var(--on-ink);
+    --paper: var(--background);
+    --ink: var(--foreground);
+    --ink-soft: var(--muted-foreground);
+    --ink-line: var(--border);
+    --shadow-phone: 0 0 0 1px hsl(var(--foreground) / 0.08);
+    --radius: 20px;
+    --radius-sm: 14px;
     --gut: clamp(16px, 4.4vw, 56px);
     --ease-out: cubic-bezier(0.2, 0.7, 0.1, 1);
-    color-scheme: light;
+    color-scheme: light dark;
   }
 
-  /* The app's own look, wherever the app is drawn: inside a drawn phone, and
-     on a piece of the app drawn outside one (a Quick Settings tile, a
-     widget) - put .app-paper on that. Every page token goes back to the value
-     the app uses, so a screen looks as the app does. The app has no accent
-     colour: its one button is ink. */
+  /* Paper.dark: warm light ink on a warm near-black, with deep muted fills. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: 40 6.1% 9.6%;        /* #1A1917 */
+      --foreground: 40 20.9% 91.6%;      /* #EEEBE5 */
+      --surface: 40 8.8% 13.3%;          /* #25231F */
+      --surface-2: 40 8.6% 6.9%;         /* #131210 */
+      --border: 40 6.7% 17.6%;           /* #302E2A */
+      --rule: 36 7.2% 27.1%;             /* #4A4640 */
+      --muted-foreground: 38.6 10% 72.5%; /* #C0BBB2 */
+      --faint: 38.6 7% 60.8%;            /* #A29D94 */
+      --on-ink: 40 6.4% 9.2%;
+      --sky: 205.5 30.3% 21.4%;            /* #263947 */
+      --sky-ink: 207.6 57.8% 78.6%;          /* #A9CBE8, 7:1 */
+      --mint: 151.8 17.2% 19.4%;           /* #293A32 */
+      --mint-ink: 144 39.1% 74.9%;     /* #A6D8BA, 7.5:1 */
+      --peach: 19.3 24.6% 22.4%;         /* #47342B */
+      --peach-ink: 23.5 71.2% 79.6%;     /* #F0C3A6, 7.3:1 */
+      --butter: 34.3 13% 21.2%;          /* #3D372F */
+      --butter-ink: 44.6 54.7% 74.9%;    /* #E2D09C, 7.7:1 */
+      --rose: 2.9 17.9% 22.9%;             /* #453130 */
+      --rose-ink: 7.5 68.1% 81.6%;       /* #F0B8B0, 7:1 */
+      --shadow-phone: 0 0 0 1px hsl(var(--foreground) / 0.1);
+    }
+  }
+
+  /* The app's own look, wherever the app is drawn (Phone.tsx, a tile or a
+     widget drawn outside a phone): since the page itself wears the app's
+     paper, these only keep the app's radius and ink. */
   .phone-screen,
   .app-paper {
-    --background: 40 37.5% 96.9%;        /* #FAF8F4 */
-    --foreground: 213.3 12.7% 13.9%;     /* #1F2328 */
-    --surface: 0 0% 100%;
-    --surface-2: 38.2 25.6% 91.6%;       /* #EFEBE4 */
-    --border: 38.6 20% 86.3%;            /* #E3DED5 */
-    --muted-foreground: 216 9.2% 32%;    /* #4A5059 */
-    --faint: 220 7% 42.2%;               /* #646973 */
-    --primary: 213.3 12.7% 13.9%;
-    --primary-bright: 213.3 12.7% 13.9%;
-    --primary-foreground: 0 0% 100%;
     --radius: 1.25rem;
-    color: hsl(var(--ink));
+    color: hsl(var(--foreground));
   }
 
-  /* A band in one of the pastels, edge to edge. Words on it stay ink. */
+  /* A band in one of the fills, edge to edge. Words on it stay ink. */
   .band-ink {
-    --surface: 0 0% 100%;
     background: hsl(var(--mint));
     color: hsl(var(--foreground));
   }
 
-  /* The drawn phone (Phone.tsx), drawn as the rest of the page is: an ink
-     outline thick enough to be the bezel, round corners, a soft hard shadow.
-     Every size is a share of the phone's own width, so a small phone and a
-     large one are the same phone. */
+  /* The drawn phone (Phone.tsx): no bezel or mockup, only the screen's own
+     rounded corners and a keyline, as the plates hang. Every size is a share
+     of the phone's own width. */
   .phone {
     container-type: inline-size;
   }
   .phone-rim {
     position: relative;
-    border-radius: 15cqw;
-    padding: 2.4cqw;
-    background: hsl(var(--foreground));
+    border-radius: 12.6cqw;
+    padding: 0;
+    background: transparent;
     box-shadow: var(--shadow-phone);
   }
   .phone-bezel {
@@ -121,24 +151,8 @@
     padding: 0;
     background: transparent;
   }
-  .phone-key {
-    position: absolute;
-    right: -1cqw;
-    width: 1.6cqw;
-    border-radius: 0 1cqw 1cqw 0;
-    background: hsl(var(--foreground));
-  }
-  .phone-camera {
-    position: absolute;
-    left: 50%;
-    top: 2.4cqw;
-    z-index: 20;
-    width: 3.4cqw;
-    height: 3.4cqw;
-    transform: translateX(-50%);
-    border-radius: 9999px;
-    background: hsl(21.8 14.7% 14.7%);
-  }
+  .phone-key,
+  .phone-camera,
   .phone-glare {
     display: none;
   }
@@ -150,7 +164,6 @@
     @apply border-border;
   }
   html {
-    color-scheme: light;
     background: hsl(var(--background));
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
@@ -163,30 +176,32 @@
     line-height: 1.55;
     overflow-x: clip;
   }
+  @media (min-width: 1000px) {
+    body {
+      font-size: 18px;
+    }
+  }
   ::selection {
     background: hsl(var(--butter));
     color: hsl(var(--foreground));
   }
+  /* The app's say style: condensed, heavy, tight, sentence case. */
   h1, h2, h3 {
     @apply font-display text-balance;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
   }
-  /* Fredoka has no italic. The word that matters in a headline is marked as
-     a planner marks it: a band of highlighter behind it. */
+  /* A headline's second part was once marked; it is now the same sentence. */
   h1 em, h2 em, h3 em {
     font-style: normal;
     font-weight: inherit;
-    background: linear-gradient(transparent 58%, hsl(var(--butter)) 58%, hsl(var(--butter)) 92%, transparent 92%);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-    padding-inline: 0.06em;
   }
   :is(h1, h2, h3):is(.font-bold, .font-extrabold, .font-semibold) {
-    font-weight: 600;
+    font-weight: 700;
   }
   :focus-visible {
-    outline: 2.5px solid hsl(var(--foreground));
+    outline: 2px solid hsl(var(--foreground));
     outline-offset: 3px;
     border-radius: 6px;
   }
@@ -200,66 +215,56 @@
 
 @layer components {
   .font-display {
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    font-weight: 700;
+    letter-spacing: -0.02em;
   }
-  /* A section's label: a small butter tag with an ink outline. */
+  /* A section's label: plain words, a step quieter than the headline. */
   .eyebrow,
   .kick {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
+    display: block;
     width: fit-content;
-    padding: 4px 12px;
-    border: 2px solid hsl(var(--foreground));
-    border-radius: 999px;
-    background: hsl(var(--butter));
-    color: hsl(var(--foreground));
-    font: 600 13px/1.25 theme("fontFamily.sans");
-    letter-spacing: 0.01em;
+    color: hsl(var(--muted-foreground));
+    font: 500 15px/1.3 theme("fontFamily.sans");
+    letter-spacing: 0;
   }
   .section {
     @apply relative py-20 md:py-28;
   }
   .h-section {
-    font-size: clamp(30px, 4vw, 52px);
-    line-height: 1.08;
+    font-size: clamp(34px, 5vw, 64px);
+    line-height: 0.96;
   }
   .lede {
     color: hsl(var(--muted-foreground));
-    font-size: clamp(17px, 1.4vw, 19px);
+    font-size: clamp(17px, 1.35vw, 19.5px);
     line-height: 1.55;
   }
-  /* The word that matters, outside a headline's <em>: the same highlighter. */
+  /* The word that matters, outside a headline: ink among the softer words. */
   .accent-word,
   .text-gradient {
-    color: inherit;
-    background: linear-gradient(transparent 58%, hsl(var(--butter)) 58%, hsl(var(--butter)) 92%, transparent 92%);
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    color: hsl(var(--foreground));
+    background: none;
   }
-  /* A sticker: a white sheet, an ink outline, round corners, a hard shadow. */
+  /* A sheet laid on the page: white, a hairline, round corners, no shadow. */
   .card {
     @apply relative bg-surface;
-    border: 2px solid hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
     border-radius: var(--radius);
-    box-shadow: var(--sticker);
   }
   .hairline {
     background: hsl(var(--border));
-    height: 2px;
+    height: 1px;
   }
 
-  /* Glass and frost belonged to an earlier look. The rule is no glass on
-     content, so a pane that still names them is a plain sticker. */
+  /* Glass and frost belonged to an earlier look. No glass on content, so a
+     pane that still names them is a plain sheet. */
   .glass,
   .liquid,
   .frost {
     position: relative;
     background: hsl(var(--surface));
-    border: 2px solid hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
     border-radius: var(--radius);
-    box-shadow: var(--sticker);
   }
   .pool {
     display: none;
@@ -274,10 +279,10 @@
     top: -60px;
     z-index: 60;
     background: hsl(var(--foreground));
-    color: hsl(var(--background));
+    color: hsl(var(--on-ink));
     padding: 10px 14px;
     border-radius: 999px;
-    font-weight: 600;
+    font-weight: 500;
     text-decoration: none;
   }
   .skip:focus {
@@ -289,24 +294,24 @@
     z-index: 50;
     display: flex;
     align-items: center;
-    gap: clamp(14px, 2.4vw, 28px);
+    gap: clamp(14px, 2.4vw, 32px);
     min-height: 64px;
     padding: env(safe-area-inset-top) var(--gut) 0;
     background: hsl(var(--background));
-    border-bottom: 2px solid hsl(var(--foreground));
+    border-bottom: 1px solid hsl(var(--border));
   }
   .wordmark {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font: 600 22px/1 theme("fontFamily.display");
-    letter-spacing: -0.01em;
+    gap: 9px;
+    font: 700 23px/1 theme("fontFamily.display");
+    letter-spacing: -0.02em;
     text-decoration: none;
     color: hsl(var(--foreground));
   }
   .wordmark svg {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     flex: none;
   }
   .bar .wordmark {
@@ -318,6 +323,8 @@
     font-weight: 500;
     color: hsl(var(--muted-foreground));
     text-decoration: none;
+    text-underline-offset: 7px;
+    text-decoration-thickness: 1.5px;
     transition: color 0.2s var(--ease-out);
   }
   .bar .how:hover,
@@ -326,14 +333,14 @@
   }
   .bar .how[aria-current="page"],
   .bar .how[aria-current="location"] {
-    background: linear-gradient(transparent 60%, hsl(var(--butter)) 60%);
+    text-decoration-line: underline;
   }
   .bar .links {
     display: flex;
     align-items: center;
-    gap: clamp(14px, 2.4vw, 28px);
+    gap: clamp(14px, 2.4vw, 32px);
   }
-  /* Five links fit beside the wordmark and the button from about 760px; below
+  /* The links fit beside the wordmark and the button from about 760px; below
      that the bar keeps the wordmark and the one action, and the foot has every link. */
   @media (max-width: 759px) {
     .bar .links {
@@ -342,7 +349,7 @@
   }
   .bar .btn {
     min-height: 40px;
-    padding: 0 16px;
+    padding: 0 18px;
     font-size: 14.5px;
   }
   .bar .btn .long {
@@ -358,28 +365,27 @@
   }
 
   /* ---- Buttons ----
-     The one thing to do is an ink pill with paper words. The other way is a
-     white sticker that lifts a little under the pointer and presses flat
-     into the page when tapped. */
+     The one thing to do is an ink pill, as the app's Start and Ask are. The
+     other way is the app's quiet button: a rule-coloured outline. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     cursor: pointer;
-    font: 600 16px/1 theme("fontFamily.sans");
+    font: 500 16px/1 theme("fontFamily.sans");
     text-decoration: none;
     white-space: nowrap;
-    color: hsl(var(--background));
+    color: hsl(var(--on-ink));
     background: hsl(var(--foreground));
-    border: 2px solid hsl(var(--foreground));
+    border: 1.5px solid hsl(var(--foreground));
     border-radius: 999px;
-    padding: 0 22px;
-    min-height: 48px;
-    transition: transform 0.16s var(--ease-out), box-shadow 0.16s var(--ease-out), background-color 0.2s var(--ease-out);
+    padding: 0 24px;
+    min-height: 50px;
+    transition: transform 0.16s var(--ease-out), background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
   }
   .btn:hover {
-    background: hsl(21.8 14.7% 24%);
+    background: hsl(var(--foreground) / 0.86);
   }
   .btn:active {
     transform: scale(0.97);
@@ -389,82 +395,74 @@
     cursor: progress;
   }
   .btn.line {
-    background: hsl(var(--surface));
+    background: transparent;
     color: hsl(var(--foreground));
-    box-shadow: var(--sticker-sm);
+    border-color: hsl(var(--rule));
   }
   .btn.line:hover {
-    transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0 hsl(var(--foreground));
-  }
-  .btn.line:active {
-    transform: translate(3px, 3px);
-    box-shadow: 0 0 0 hsl(var(--foreground));
+    border-color: hsl(var(--foreground));
   }
 
-  /* ---- A page's header (Page.tsx): words on the left, a drawing beside ---- */
+  /* ---- A page's header (Page.tsx): the sentence, then the day's band ---- */
   .page-head {
     position: relative;
-    padding-block: clamp(44px, 8vw, 104px) clamp(48px, 7vw, 96px);
+    padding-block: clamp(48px, 9vw, 120px) clamp(40px, 6vw, 80px);
   }
   .page-head .container {
     display: grid;
-    gap: 32px;
-    align-items: center;
-  }
-  @media (min-width: 900px) {
-    .page-head .container {
-      grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-      gap: 56px;
-    }
+    gap: 28px;
   }
   .page-head h1 {
-    margin-top: 18px;
-    font-size: clamp(38px, 5.4vw, 72px);
-    line-height: 1.04;
-    max-width: 16em;
+    margin-top: 14px;
+    font-size: clamp(44px, 7.6vw, 104px);
+    line-height: 0.94;
+    max-width: 13em;
   }
   .page-head .lede {
-    margin-top: 18px;
-    max-width: 36rem;
+    margin-top: 6px;
+    max-width: 38rem;
   }
   .page-head .acts {
-    margin-top: 28px;
+    margin-top: 10px;
     display: flex;
     flex-wrap: wrap;
     gap: 12px 16px;
     align-items: center;
   }
-  .page-head .art {
-    justify-self: center;
-    width: min(100%, 360px);
+
+  /* ---- The day's band: the site's one ornament ----
+     The five fills side by side, each as wide as its share of a sample day,
+     hairlines between: the app's own band of five pastel bars
+     (app/lib/design/paper/glass.dart). Decoration, so hidden from readers. */
+  .dayband {
+    display: flex;
+    height: 14px;
+    border-radius: 3px;
+    overflow: hidden;
+    gap: 2px;
   }
-  @media (max-width: 899px) {
-    .page-head .art {
-      width: min(62%, 240px);
-      justify-self: start;
-      order: -1;
-    }
+  .dayband > i {
+    flex: var(--w, 1) 1 0;
+    background: hsl(var(--f));
   }
 
   /* ---- A section after the header ----
-     Room above and below, and a dashed soft rule between, as between days
-     on a planner's page. */
+     Room above and below, and a hairline between. */
   .after {
     position: relative;
-    padding-block: clamp(72px, 11vw, 128px);
-    border-top: 2px dashed hsl(var(--border));
+    padding-block: clamp(80px, 12vw, 144px);
+    border-top: 1px solid hsl(var(--border));
   }
-  /* A label inside a section: plain, a step quieter than the section's tag. */
+  /* A label inside a section: plain, a step quieter than the section's label. */
   .sub-kick {
-    font: 600 14px/1.3 theme("fontFamily.sans");
+    font: 500 14px/1.3 theme("fontFamily.sans");
     color: hsl(var(--muted-foreground));
   }
 
-  /* ---- The foot: the pressed-in paper under an ink line ---- */
+  /* ---- The foot: the sunk paper under a hairline ---- */
   .foot {
     background: hsl(var(--surface-2));
-    border-top: 2px solid hsl(var(--foreground));
+    border-top: 1px solid hsl(var(--border));
     padding-block: 56px calc(40px + env(safe-area-inset-bottom));
   }
   .foot .cols {
@@ -496,7 +494,7 @@
     align-content: start;
   }
   .foot nav h3 {
-    font: 600 14px/1.4 theme("fontFamily.sans");
+    font: 500 14px/1.4 theme("fontFamily.sans");
     letter-spacing: 0;
     color: hsl(var(--foreground));
     margin-bottom: 4px;
@@ -511,13 +509,13 @@
   .foot nav a:hover {
     color: hsl(var(--foreground));
     text-decoration: underline;
-    text-decoration-thickness: 2px;
+    text-decoration-thickness: 1.5px;
     text-underline-offset: 4px;
   }
 
   /* Notes and sources: small numbered links. */
   .ref {
-    @apply ml-0.5 align-super text-[0.65em] font-semibold underline underline-offset-2;
+    @apply ml-0.5 align-super text-[0.65em] font-medium underline underline-offset-2;
     color: hsl(var(--foreground));
     text-decoration-color: hsl(var(--foreground) / 0.4);
   }
@@ -529,15 +527,15 @@
   }
 
   /* ---- A long page of words (Prose in Page.tsx): the guide's how-to, the privacy policy ----
-     Each part under a dashed soft rule, a list as rows between soft rules,
-     and a numbered list counted in small butter circles. */
+     Each part under a hairline, a list as rows between hairlines, and a
+     numbered list counted in plain figures. */
   .prose-page h2 {
     margin: clamp(56px, 7vw, 88px) 0 18px;
     padding-top: clamp(28px, 3vw, 40px);
-    border-top: 2px dashed hsl(var(--border));
+    border-top: 1px solid hsl(var(--border));
     scroll-margin-top: 6rem;
-    font-size: clamp(28px, 3vw, 40px);
-    line-height: 1.1;
+    font-size: clamp(30px, 3.4vw, 46px);
+    line-height: 1;
   }
   .prose-page > h2:first-child {
     margin-top: 0;
@@ -546,8 +544,8 @@
   }
   .prose-page h3 {
     margin: 32px 0 10px;
-    font-size: 22px;
-    line-height: 1.2;
+    font-size: 24px;
+    line-height: 1.1;
   }
   .prose-page p,
   .prose-page li {
@@ -567,40 +565,32 @@
   .prose-page ul > li,
   .prose-page ol > li {
     position: relative;
-    padding: 14px 0 16px 2.25rem;
-    border-top: 2px solid hsl(var(--border));
+    padding: 14px 0 16px 2rem;
+    border-top: 1px solid hsl(var(--border));
   }
   .prose-page ul > li::before {
     content: "";
     position: absolute;
-    left: 6px;
-    top: calc(14px + 0.55em);
-    width: 10px;
-    height: 10px;
-    border: 2px solid hsl(var(--foreground));
-    border-radius: 50%;
-    background: hsl(var(--mint));
+    left: 4px;
+    top: calc(14px + 0.6em);
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: hsl(var(--mint-ink));
   }
   .prose-page li + li {
     margin-top: 0;
   }
   .prose-page ol > li {
-    padding-left: 2.75rem;
+    padding-left: 2.5rem;
     counter-increment: item;
   }
   .prose-page ol > li::before {
     content: counter(item);
     position: absolute;
     left: 0;
-    top: 14px;
-    display: grid;
-    place-items: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 2px solid hsl(var(--foreground));
-    border-radius: 50%;
-    background: hsl(var(--butter));
-    font: 600 13px/1 theme("fontFamily.sans");
+    top: 12px;
+    font: 700 22px/1.2 theme("fontFamily.display");
     color: hsl(var(--foreground));
   }
   .prose-page ul + p,
@@ -611,7 +601,7 @@
     color: hsl(var(--foreground));
     font-weight: 500;
     text-decoration: underline;
-    text-decoration-thickness: 2px;
+    text-decoration-thickness: 1.5px;
     text-decoration-color: hsl(var(--foreground) / 0.35);
     text-underline-offset: 4px;
     transition: text-decoration-color 0.2s var(--ease-out);
@@ -621,7 +611,7 @@
   }
   .prose-page b,
   .prose-page strong {
-    font-weight: 650;
+    font-weight: 600;
     color: hsl(var(--foreground));
   }
   .prose-page em {
@@ -634,19 +624,18 @@
     border-radius: 8px;
     font-size: 0.85em;
     color: hsl(var(--foreground));
-    background: hsl(var(--surface));
-    border: 1.5px solid hsl(var(--foreground));
-    box-shadow: 1.5px 1.5px 0 hsl(var(--foreground));
+    background: hsl(var(--surface-2));
+    border: 1px solid hsl(var(--border));
   }
   /* The contents beside a long page. */
   .toc {
-    border-left: 2px solid hsl(var(--border));
+    border-left: 1px solid hsl(var(--border));
   }
   .toc a {
     display: block;
     padding: 0.35rem 0 0.35rem 1.25rem;
-    margin-left: -2px;
-    border-left: 2px solid transparent;
+    margin-left: -1px;
+    border-left: 1.5px solid transparent;
     font-size: 14.5px;
     line-height: 1.4;
     color: hsl(var(--muted-foreground));
@@ -658,28 +647,18 @@
     border-left-color: hsl(var(--foreground));
   }
 
-  /* ---- A pastel pill: a small label on a fill, ink outline (Status, a kind) ---- */
+  /* ---- A small label on a fill (Status, a kind): no outline, its own word ---- */
   .pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     width: fit-content;
     padding: 3px 10px;
-    border: 1.5px solid hsl(var(--foreground));
     border-radius: 999px;
-    font: 600 12.5px/1.3 theme("fontFamily.sans");
+    background: hsl(var(--surface-2));
+    font: 500 13px/1.3 theme("fontFamily.sans");
     color: hsl(var(--foreground));
     white-space: nowrap;
-  }
-
-  /* A drawing (Drawings.tsx): ink lines on pastel fills, never moving. */
-  .drawing {
-    display: block;
-    overflow: visible;
-  }
-  /* The same ink line at every size: a drawing drawn large is not drawn heavier. */
-  .drawing * {
-    vector-effect: non-scaling-stroke;
   }
 }
 
