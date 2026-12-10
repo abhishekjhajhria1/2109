@@ -1,0 +1,10 @@
+/* The privacy page's one rule of its own (Privacy.tsx). Its plate is a tall
+   screen (760 x 1347): on a phone, at the plates' 76% width, the screen is
+   taller than its 4:5 mat, the mat grows to fit and no margin is left above
+   or below it. At 60% the screen keeps the mat's margin. If more pages hang
+   a tall screen, this belongs with the shared .plate rules in index.css. */
+@media (max-width: 639px) {
+  .ph-plate .plate picture {
+    width: 60%;
+  }
+}
