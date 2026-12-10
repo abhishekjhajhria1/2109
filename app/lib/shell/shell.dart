@@ -330,9 +330,10 @@ class Shell extends StatefulWidget {
   });
 
   /// The peers drawn in the new look (ADR-0191), which stand on its paper
-  /// band under the clock (I-86). **By what is drawn, not by name**: day one
-  /// runs under [Dest.today] too, in the old look, and a paper band over it
-  /// was a warm stripe across the first screen a reader sees.
+  /// band under the clock (I-86). **By what is drawn, not by name**: while
+  /// day one was in the old look it ran under [Dest.today] with no band, as
+  /// a paper band over it was a warm stripe across the first screen a reader
+  /// sees. Day one is paper too since ADR-0209, and stands on the band.
   final Set<Dest> paper;
 
   /// Opens Ask from the bar's + Ask key (ADR-0191), given the key's own

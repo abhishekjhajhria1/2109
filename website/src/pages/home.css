@@ -1,0 +1,951 @@
+/* The home page's own styles (src/pages/Home.tsx), on top of index.css: the
+   hero's pile and day on the painted day, the plates (the app's screens hung
+   as prints), the small things decided, the two nights and the signals, the
+   tomorrow field, the cards, the questions and the waitlist. Every colour is
+   a token from index.css. Only transform and opacity ever move. */
+
+/* ---- Shared ---- */
+.sec-head {
+  max-width: 46rem;
+}
+.sec-head .lede {
+  margin-top: 22px;
+  max-width: 38em;
+}
+/* Works now / Building now, at the end of a label: the words carry it, a
+   small square in the kind's deep tone sits beside them. */
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  white-space: nowrap;
+}
+.st::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 1.5px;
+  background: hsl(var(--mint-ink));
+}
+.st[data-s="building"]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px hsl(var(--butter-ink));
+}
+
+/* ---- The hero ---- */
+.hero {
+  position: relative;
+  padding-block: clamp(36px, 6vw, 88px) clamp(64px, 9vw, 120px);
+  overflow-x: clip;
+}
+.hero-grid {
+  display: grid;
+  gap: clamp(40px, 6vw, 80px);
+  align-items: center;
+}
+@media (min-width: 1000px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
+  }
+}
+.hero h1 {
+  font-size: clamp(46px, 12vw, 84px);
+  line-height: 0.92;
+  letter-spacing: -0.024em;
+  max-width: 9.5em;
+}
+@media (min-width: 1000px) {
+  .hero h1 {
+    font-size: clamp(64px, 6.1vw, 92px);
+  }
+}
+.hero .lede {
+  margin-top: 26px;
+  max-width: 31em;
+}
+.hero .acts {
+  margin-top: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+}
+.proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 0;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+.proof {
+  gap: 6px 18px;
+}
+.proof li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.proof li::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: hsl(var(--mint-ink));
+}
+
+/* The stage: what came in and the day it became, hung on the day itself -
+   a sample day painted as bands of the five fills (.dayfield). On a phone the
+   field runs edge to edge. */
+.stage {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 22px 16px;
+  margin-inline: calc(var(--gut) * -1);
+}
+@media (min-width: 640px) {
+  .stage {
+    grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+    padding: 36px 30px;
+    margin-inline: 0;
+  }
+}
+.dayfield {
+  position: absolute;
+  inset: 0;
+  border: 1px solid hsl(var(--border));
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  background: hsl(var(--border));
+}
+.dayfield i {
+  flex: 1 1 0;
+  background: hsl(var(--f));
+}
+
+/* What came in: slips of paper, each a little askew, as a pile is. */
+.pile {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .pile {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+.raw {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 9px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.35;
+  transform: rotate(var(--rot));
+  transition: transform 0.5s var(--ease-out), background-color 0.4s var(--ease-out), border-color 0.4s var(--ease-out);
+}
+.raw .src {
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(var(--faint));
+}
+.raw .body {
+  font-weight: 500;
+}
+.raw .body b {
+  font-weight: 600;
+}
+.raw .play {
+  display: inline-block;
+  width: 0;
+  height: 0;
+  margin-right: 7px;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent currentColor;
+}
+.raw .wave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 16px;
+  margin-top: 4px;
+}
+.raw .wave i {
+  width: 2.5px;
+  border-radius: 2px;
+  background: hsl(var(--muted-foreground));
+}
+.raw .notice {
+  display: block;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: hsl(var(--rose));
+}
+.raw .tag {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.raw .tag::before {
+  content: "";
+  width: 7px;
+  height: 3.5px;
+  border: solid currentColor;
+  border-width: 0 0 1.5px 1.5px;
+  transform: rotate(-45deg) translateY(-1px);
+}
+/* Once a thing is in the day, its slip lies flat and quiet on the sunk
+   paper, with "In today" on it. Nothing fades: every word keeps its contrast. */
+.raw.caught {
+  transform: rotate(0deg) translate3d(0, 2px, 0);
+  background: hsl(var(--surface-2));
+  border-color: transparent;
+}
+.raw.caught .tag {
+  opacity: 1;
+}
+
+/* The day it became: a sheet, its rows on their kinds' fills, as the app's
+   Today draws them (inset 10px, radius 18, no border, the word beside). */
+.today {
+  position: relative;
+  z-index: 2;
+  padding: 16px 10px 10px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: 24px;
+}
+.th {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 8px 12px;
+}
+.th .dname {
+  font: 700 30px/1 theme("fontFamily.display");
+  letter-spacing: -0.02em;
+}
+.th .by {
+  margin-left: auto;
+  font-size: 13px;
+  color: hsl(var(--faint));
+  white-space: nowrap;
+}
+.rows,
+.night ol {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 11px 14px;
+  border-radius: 18px;
+  background: hsl(var(--f));
+  transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s var(--ease-out);
+}
+.row .t {
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+  white-space: nowrap;
+}
+.row .t small {
+  margin-left: 2px;
+  font-size: 11.5px;
+}
+.row b {
+  display: block;
+  font-weight: 500;
+  font-size: 15.5px;
+  line-height: 1.25;
+}
+.row .sub {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: hsl(var(--muted-foreground));
+}
+/* The kind's word, under the time, in the kind's deep tone: colour is never
+   the only sign of what a row is. */
+.row .kw {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: hsl(var(--fi));
+}
+/* While the day is being measured, nothing moves. */
+.stage.pre .row {
+  transition: none;
+}
+.replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 8px 2px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.replay:hover {
+  color: hsl(var(--foreground));
+}
+.replay svg {
+  width: 16px;
+  height: 16px;
+}
+.replay[hidden] {
+  display: none;
+}
+
+/* Before the day plays (the head script sets .hero-pre for a visitor who
+   has not asked for less motion): the pile is not caught yet and the day is
+   empty. home.ts takes the class away as it starts; the head script takes it
+   away after three seconds whatever happens, so a script that fails to load
+   still leaves the finished day. */
+.hero-pre .raw.caught {
+  transform: rotate(var(--rot));
+  background: hsl(var(--surface));
+  border-color: hsl(var(--border));
+}
+.hero-pre .raw.caught .tag {
+  opacity: 0;
+}
+.hero-pre .row {
+  opacity: 0;
+}
+
+/* ---- The plates: the app's screens, hung as prints ----
+   Each on a field of its kind's fill, square like paper, the screen centred
+   with a wide mat, its own rounded corners and a keyline so its white does
+   not melt into the field. Under each, a short ink rule and the wall label.
+   Two to a row on a wide screen, the second hung lower; one to a row on a
+   phone, the field edge to edge. */
+.wall {
+  display: grid;
+  gap: 72px;
+  margin-top: clamp(48px, 7vw, 96px);
+}
+@media (min-width: 900px) {
+  .wall {
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(40px, 6vw, 96px);
+    row-gap: 104px;
+  }
+  .wall .plate:nth-child(even) {
+    margin-top: 168px;
+  }
+}
+.plate {
+  margin: 0;
+}
+.plate .mat {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  margin-inline: calc(var(--gut) * -1);
+  background: hsl(var(--f));
+}
+@media (min-width: 640px) {
+  .plate .mat {
+    margin-inline: 0;
+  }
+}
+.plate picture {
+  display: block;
+  width: 76%;
+}
+.plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px hsl(var(--foreground) / 0.08);
+}
+@media (min-width: 640px) {
+  .plate picture {
+    width: 62%;
+  }
+  .plate img {
+    border-radius: 18px;
+  }
+}
+.plate figcaption {
+  margin-top: 22px;
+  max-width: 34em;
+}
+.plate figcaption::before {
+  content: "";
+  display: block;
+  width: 32px;
+  height: 1px;
+  margin-bottom: 16px;
+  background: hsl(var(--foreground));
+}
+.plate h3 {
+  font-size: clamp(28px, 3vw, 38px);
+}
+.plate p {
+  margin-top: 10px;
+  font-size: 16.5px;
+  color: hsl(var(--muted-foreground));
+}
+.plate h3 + p {
+  margin-top: 12px;
+}
+
+/* ---- Small things, decided ---- */
+.qa {
+  display: grid;
+  margin: clamp(40px, 6vw, 72px) 0 0;
+}
+@media (min-width: 820px) {
+  .qa {
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(40px, 6vw, 88px);
+  }
+}
+.qa > div {
+  padding: 24px 0 28px;
+  border-top: 1px solid hsl(var(--border));
+}
+.qa dt {
+  font: 700 clamp(23px, 2.3vw, 30px) / 1.04 theme("fontFamily.display");
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+.qa dd {
+  margin: 12px 0 0;
+  font-size: 16.5px;
+  color: hsl(var(--muted-foreground));
+  max-width: 32em;
+}
+
+/* ---- The thinking happens on your phone ---- */
+.nights {
+  display: grid;
+  gap: 16px;
+  margin-top: clamp(40px, 6vw, 72px);
+}
+@media (min-width: 820px) {
+  .nights {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+}
+.night {
+  margin: 0;
+  padding: 16px 10px 10px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: 24px;
+}
+.night figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 8px 12px;
+}
+.night figcaption b {
+  font: 700 26px/1 theme("fontFamily.display");
+  letter-spacing: -0.02em;
+}
+.night figcaption span {
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+/* What a short night changed: a ring of the kind's own deep tone. */
+.row[data-changed] {
+  box-shadow: inset 0 0 0 1.5px hsl(var(--fi, var(--foreground)));
+}
+.nights .cap {
+  font-size: 14.5px;
+  color: hsl(var(--muted-foreground));
+}
+@media (min-width: 820px) {
+  .nights .cap {
+    grid-column: 1 / -1;
+  }
+}
+
+.signals {
+  width: 100%;
+  margin-top: clamp(56px, 8vw, 96px);
+  border-collapse: collapse;
+  text-align: left;
+}
+.signals thead th {
+  padding: 0 20px 12px 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: hsl(var(--faint));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.signals tbody tr {
+  border-bottom: 1px solid hsl(var(--border));
+}
+.signals tbody th {
+  width: 24%;
+  padding: 22px 20px 22px 0;
+  vertical-align: top;
+  font: 700 24px/1.05 theme("fontFamily.display");
+  letter-spacing: -0.018em;
+}
+.signals tbody th .st {
+  display: flex;
+  margin-top: 8px;
+  font: 500 14px/1.3 theme("fontFamily.sans");
+  letter-spacing: 0;
+}
+.signals td {
+  padding: 22px 20px 22px 0;
+  vertical-align: top;
+  font-size: 16px;
+  color: hsl(var(--muted-foreground));
+}
+.signals td:last-child {
+  color: hsl(var(--foreground));
+}
+@media (max-width: 759px) {
+  .signals thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .signals tbody tr {
+    display: block;
+    padding: 20px 0 22px;
+  }
+  .signals tbody th,
+  .signals td {
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+  .signals td {
+    margin-top: 12px;
+  }
+  .signals td::before {
+    content: attr(data-l);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: hsl(var(--faint));
+  }
+}
+.not-read {
+  margin-top: 28px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.fine {
+  margin-top: 8px;
+  max-width: 46em;
+  font-size: 15.5px;
+  color: hsl(var(--muted-foreground));
+}
+
+.yours {
+  display: grid;
+  gap: 48px;
+  margin-top: clamp(72px, 10vw, 128px);
+}
+@media (min-width: 900px) {
+  .yours {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(48px, 6vw, 96px);
+    align-items: center;
+  }
+}
+.yours h3 {
+  font-size: clamp(32px, 3.8vw, 50px);
+}
+.yours .lede {
+  margin-top: 16px;
+}
+.promises {
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.promises li {
+  padding: 16px 0 17px;
+  border-top: 1px solid hsl(var(--border));
+}
+.promises b {
+  display: block;
+  font-weight: 500;
+}
+.promises span {
+  display: block;
+  margin-top: 2px;
+  font-size: 15.5px;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ---- Your turn: tomorrow, on the real core ---- */
+.try-grid {
+  display: grid;
+  gap: 40px;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .try-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(48px, 6vw, 96px);
+  }
+}
+.tomorrow h2,
+.who h2,
+.faq h2 {
+  margin-top: 16px;
+}
+.tomorrow .lede {
+  margin-top: 18px;
+  max-width: 32em;
+}
+.field {
+  margin-top: 28px;
+}
+.field input,
+.wl input[type="email"] {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 22px;
+  font: 400 17px/1.2 theme("fontFamily.sans");
+  color: hsl(var(--foreground));
+  background: hsl(var(--surface));
+  border: 1.5px solid hsl(var(--rule));
+  border-radius: 999px;
+  transition: border-color 0.2s var(--ease-out);
+}
+.field input:focus,
+.wl input[type="email"]:focus {
+  border-color: hsl(var(--foreground));
+}
+.field input::placeholder,
+.wl input::placeholder {
+  color: hsl(var(--faint));
+}
+.field input:focus-visible,
+.wl input:focus-visible {
+  outline-offset: 4px;
+}
+.hint {
+  margin-top: 16px;
+  font-size: 15px;
+  color: hsl(var(--muted-foreground));
+}
+.hint button {
+  padding: 0;
+  font: inherit;
+  font-weight: 500;
+  color: hsl(var(--foreground));
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: hsl(var(--foreground) / 0.4);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.hint button:hover {
+  text-decoration-color: hsl(var(--foreground));
+}
+.tomorrow .small {
+  margin-top: 14px;
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+/* The field needs the page's script; without it the section says what it
+   would do and shows no field that cannot answer. */
+html:not(.js) .tomorrow .field,
+html:not(.js) .tomorrow .hint,
+html:not(.js) .tm-day {
+  display: none;
+}
+.tm-day {
+  padding: 16px 10px 10px;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: 24px;
+}
+.tm-day .th {
+  justify-content: space-between;
+}
+.day {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.day li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "dot when" "dot what";
+  column-gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  border-radius: 18px;
+  background: hsl(var(--mint));
+}
+.day li.open {
+  background: hsl(var(--surface-2));
+}
+.day li i {
+  grid-area: dot;
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid hsl(var(--foreground));
+  border-radius: 50%;
+}
+.day li .when {
+  grid-area: when;
+  font-size: 13px;
+  font-weight: 500;
+  color: hsl(var(--muted-foreground));
+}
+.day li b {
+  grid-area: what;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.tm-day .empty {
+  padding: 22px 14px;
+  border-radius: 18px;
+  background: hsl(var(--surface-2));
+  font-size: 15px;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+.day:not(:empty) + .empty {
+  display: none;
+}
+.tm-day .status {
+  min-height: 1.5em;
+  margin: 10px 8px 0;
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ---- Who it's for ---- */
+.who-grid {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .who-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(48px, 6vw, 96px);
+  }
+}
+.who .lede {
+  margin-top: 18px;
+  max-width: 32em;
+}
+.who-cards {
+  display: grid;
+  gap: 14px;
+}
+@media (min-width: 560px) {
+  .who-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.go {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 220px;
+  padding: 24px 22px 22px;
+  border-radius: 24px;
+  background: hsl(var(--f));
+  color: hsl(var(--foreground));
+  text-decoration: none;
+}
+.go .num {
+  font: 700 72px/0.9 theme("fontFamily.display");
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.go > span:not(.to) {
+  font-size: 15.5px;
+  color: hsl(var(--muted-foreground));
+}
+.go .to {
+  margin-top: auto;
+  padding-top: 18px;
+  font-weight: 500;
+}
+.go .to span {
+  display: inline-block;
+  transition: transform 0.2s var(--ease-out);
+}
+.go:hover .to span {
+  transform: translateX(4px);
+}
+.go:active {
+  transform: scale(0.99);
+}
+
+/* ---- Fair questions ---- */
+.faq-grid {
+  display: grid;
+  gap: 32px;
+}
+@media (min-width: 900px) {
+  .faq-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(48px, 6vw, 96px);
+  }
+}
+.qs {
+  border-bottom: 1px solid hsl(var(--border));
+}
+.qs details {
+  border-top: 1px solid hsl(var(--border));
+}
+.qs summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 500;
+}
+.qs summary::-webkit-details-marker {
+  display: none;
+}
+.qs .plus {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition: transform 0.3s var(--ease-out);
+}
+.qs .plus::before,
+.qs .plus::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: hsl(var(--foreground));
+}
+.qs .plus::after {
+  transform: rotate(90deg);
+}
+.qs details[open] .plus {
+  transform: rotate(45deg);
+}
+.qs details p {
+  padding: 0 0 22px;
+  max-width: 40em;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ---- Join: the close, on the study fill ---- */
+.join {
+  padding-block: clamp(80px, 11vw, 140px);
+  background: hsl(var(--mint));
+}
+.join-grid {
+  display: grid;
+  gap: 36px;
+}
+.join h2 {
+  font-size: clamp(48px, 8.4vw, 116px);
+  line-height: 0.9;
+  letter-spacing: -0.026em;
+}
+/* Two sentences, two lines. */
+.join h2 em {
+  display: block;
+}
+.wl {
+  max-width: 600px;
+}
+.join-grid > div > p {
+  margin-top: 22px;
+  font-size: 17.5px;
+  color: hsl(var(--muted-foreground));
+}
+.wl .wl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wl input[type="email"] {
+  flex: 1 1 240px;
+  width: auto;
+}
+.wl .btn {
+  min-height: 54px;
+}
+.wl .note {
+  min-height: 1.5em;
+  margin-top: 12px;
+  font-size: 15px;
+  color: hsl(var(--muted-foreground));
+}
+.wl .note.ok,
+.wl .note.err {
+  font-weight: 500;
+  color: hsl(var(--foreground));
+}
+.hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

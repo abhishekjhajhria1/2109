@@ -36,6 +36,35 @@ import '../shell/grow.dart';
 typedef TodayWrite =
     void Function(String setup, List<String> sections, List<String> tiles);
 
+/// Writes a Today - the setup, the sections on in order, and which are
+/// tiles - and plays [felt] once the core has it; a refusal is felt as a
+/// refusal and nothing else (ADR-0197). [write] stands in for the core in a
+/// test. Edit Today and day one's last page (ADR-0209) both write through
+/// it, so there is one way to choose a setup.
+void writeToday(
+  BuildContext context,
+  String setup,
+  List<String> sections,
+  List<String> tiles, {
+  required VoidCallback felt,
+  TodayWrite? write,
+}) {
+  if (write != null) {
+    write(setup, sections, tiles);
+    felt();
+    return;
+  }
+  final CoreHostState? host = CoreHost.maybeActOn(context);
+  if (host == null) return;
+  try {
+    host.act((Brain b) => b.setToday(setup, sections, tiles, DateTime.now()));
+  } on BrainError {
+    Feel.refused();
+    return;
+  }
+  felt();
+}
+
 /// Opens Edit Today grown out of [origin], the tapped thing's own context.
 void showEditToday(BuildContext origin) {
   showGrown(
@@ -55,31 +84,14 @@ class EditTodaySheet extends StatelessWidget {
   /// The op, in place of the core, in a test.
   final TodayWrite? write;
 
-  /// Writes the choice and plays [felt] once the core has it; a refusal is
-  /// felt as a refusal and nothing else (ADR-0197).
+  /// Writes the choice through [writeToday], with this sheet's test write.
   void _write(
     BuildContext context,
     String setup,
     List<String> sections,
     List<String> tiles, {
     required VoidCallback felt,
-  }) {
-    final TodayWrite? given = write;
-    if (given != null) {
-      given(setup, sections, tiles);
-      felt();
-      return;
-    }
-    final CoreHostState? host = CoreHost.maybeActOn(context);
-    if (host == null) return;
-    try {
-      host.act((Brain b) => b.setToday(setup, sections, tiles, DateTime.now()));
-    } on BrainError {
-      Feel.refused();
-      return;
-    }
-    felt();
-  }
+  }) => writeToday(context, setup, sections, tiles, felt: felt, write: write);
 
   @override
   Widget build(BuildContext context) {

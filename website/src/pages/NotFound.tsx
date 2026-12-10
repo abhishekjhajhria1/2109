@@ -16,7 +16,6 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <Page
-      still="model"
       eyebrow="404"
       title="Nothing kept here."
       lede="This page does not exist, or it moved."

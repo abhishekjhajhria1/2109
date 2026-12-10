@@ -20,11 +20,11 @@ const CHOICES = [
 
 /** How Saekhi is careful, each a rule in the code (ADR-0103, 0138, 0141, 0073). */
 const CAREFUL = [
-  { title: "Quiet at night", body: "Nothing is planned or rung between 11 pm and 7 am, or after 10:30 following a short night." },
+  { title: "Quiet at night", body: "Nothing is planned between your bedtime and when you wake, and after a short night quiet starts half an hour before bed." },
   { title: "No nudge you didn't ask for", body: "If you never said when you study, Saekhi never nudges you to." },
   { title: "Nudges that listen", body: "They start rare, grow only when you act on them, and a kind you keep ignoring stops." },
   { title: "Every signal starts off", body: "Sleep, steps, screen time, which apps: each only after your yes, and each can be turned off." },
-  { title: "Read, used, not kept", body: "Sleep from Health Connect, steps and apps are read on your phone to plan the day, and not kept. An AI app you connect to Your day sees only what they changed." },
+  { title: "Read, used, not kept", body: "Sleep from Health Connect, steps and apps are read on your phone to plan the day, and not kept. Your day, which we're building now, would show an AI app you connect only what they changed." },
   { title: "It checks itself", body: "From your own reviews it finds out whether short nights cost your recall, and says so only with enough evidence." },
 ];
 
@@ -96,7 +96,7 @@ export function Rhythm() {
               ))}
             </div>
             <p className="mt-5 max-w-[34rem] text-sm leading-relaxed text-muted-foreground">
-              Sleep, screens, steps and how the day felt are each off until you turn them on, and none of it leaves your phone.
+              Sleep, screens and steps are each off until you turn them on, and none of them leaves your phone. How the day felt is your own tap, kept with your notes.
             </p>
           </Reveal>
 

@@ -4112,6 +4112,7 @@ pub fn composition(session: &Session) -> Result<String, String> {
             .map(|s| SetupDto {
                 key: today::setup_word(s),
                 name: today::setup_name(s),
+                said: today::setup_said(s),
                 sections: brain_core::projection::preset(s)
                     .iter()
                     .copied()
@@ -4143,6 +4144,9 @@ struct CompositionDto {
 struct SetupDto {
     key: &'static str,
     name: &'static str,
+    /// Its first three sections by name, the line under it on day one's
+    /// last page (ADR-0209).
+    said: String,
     /// The setup's own sections, in order: what a tap on it sends back, so
     /// no surface keeps its own copy of a preset.
     sections: Vec<&'static str>,

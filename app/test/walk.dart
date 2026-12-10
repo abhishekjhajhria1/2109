@@ -9,6 +9,7 @@ import 'dart:ffi' show DynamicLibrary;
 import 'dart:io';
 
 import 'package:constellation/main.dart';
+import 'package:constellation/design/paper/kit.dart' show PaperField;
 import 'package:constellation/design/paper/say.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -90,6 +91,20 @@ class Walk {
 
   Future<void> type(String words) async {
     await tester.enterText(find.byType(EditableText).last, words);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await settle(6);
+  }
+
+  /// Types [words] into the field whose hint is [hint], and presses done:
+  /// for a page with more than one field, as day one's second page has.
+  Future<void> typeInto(String hint, String words) async {
+    await waitFor(hint);
+    final Finder field = find.descendant(
+      of: find.ancestor(of: find.text(hint), matching: find.byType(PaperField)),
+      matching: find.byType(EditableText),
+    );
+    await tester.ensureVisible(field);
+    await tester.enterText(field, words);
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await settle(6);
   }

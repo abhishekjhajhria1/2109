@@ -68,9 +68,185 @@ pub fn start(
     }
 }
 
+// ---------------------------------------------------------------------------
+// What Saekhi will do (ADR-0209)
+
+/// What day one's last page reads to word what Saekhi will do with the
+/// answers. The names are the reader's own; the exam's name is not here
+/// because the core never holds a roadmap's display name (it lives in the
+/// content), so an exam is *your roadmap*.
+#[derive(Clone, PartialEq, Eq, Debug, Default)]
+pub struct Answered {
+    /// The courses' names, in the order the log keeps them.
+    pub courses: Vec<String>,
+    /// Whether a roadmap (an exam or a role) is followed.
+    pub roadmap: bool,
+    /// Whether a topic of their own is on the list.
+    pub topics: bool,
+    /// Bed and waking, local minutes, when they said they sleep at a fixed
+    /// time - and only then: worked-out hours are not a promise to keep.
+    pub quiet: Option<(u16, u16)>,
+    /// The exercise plan's kind and earliest start, when one is set.
+    pub exercise: Option<(crate::op::ExerciseKind, u16)>,
+    /// The skills' names.
+    pub skills: Vec<String>,
+}
+
+/// Three lines on what Saekhi will do, written from day one's answers
+/// (ADR-0209; the owner, 9 Dec 2026: *"Keep them as written"*). Always
+/// three - plan, remind, keep going - and each clause only when its answer
+/// was given: no quiet hours without a fixed night, no missed session
+/// without a plan.
+pub fn lines(a: &Answered) -> Vec<String> {
+    let around = if !a.courses.is_empty() {
+        names_and_more(&a.courses)
+    } else if a.roadmap {
+        "your roadmap".to_owned()
+    } else {
+        "what you add".to_owned()
+    };
+    let plan = match a.quiet {
+        Some((bed, wake)) => format!(
+            "Plan each day around {around}, and keep {} to {} quiet.",
+            crate::ready::clock(i64::from(bed)),
+            crate::ready::clock(i64::from(wake)),
+        ),
+        None => format!("Plan each day around {around}."),
+    };
+    let remind = match a.exercise {
+        Some((kind, from)) => format!(
+            "Remind you at the right moment, and move a {} {} you miss.",
+            crate::life::kind_word(kind).to_lowercase(),
+            part_of_day(from),
+        ),
+        None => "Remind you at the right moment.".to_owned(),
+    };
+    let mut kept: Vec<String> = Vec::new();
+    if !a.courses.is_empty() || a.roadmap || a.topics {
+        kept.push("your study".to_owned());
+    }
+    kept.extend(a.skills.iter().take(2).cloned());
+    let keep = if kept.is_empty() {
+        "Keep what you add going, a little at a time.".to_owned()
+    } else {
+        format!("Keep {} going, a little at a time.", crate::about::listed(&kept))
+    };
+    vec![plan, remind, keep]
+}
+
+/// Two names, then how many more: `A`, `A and B`, `A, B and 2 more`.
+fn names_and_more(names: &[String]) -> String {
+    let mut shown: Vec<String> = names.iter().take(2).cloned().collect();
+    if names.len() > 2 {
+        shown.push(format!("{} more", names.len() - 2));
+    }
+    crate::about::listed(&shown)
+}
+
+/// The part of the day a session window starts in, as day one offered it:
+/// before noon is the morning, before five the afternoon, then the evening.
+fn part_of_day(from: u16) -> &'static str {
+    match from {
+        0..=719 => "morning",
+        720..=1019 => "afternoon",
+        _ => "evening",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::op::ExerciseKind;
+
+    fn named(names: &[&str]) -> Vec<String> {
+        names.iter().map(|n| (*n).to_owned()).collect()
+    }
+
+    #[test]
+    fn the_drawn_answers_read_as_the_drawing_says() {
+        let a = Answered {
+            courses: named(&["Calculus II", "Organic chemistry"]),
+            quiet: Some((23 * 60, 7 * 60)),
+            exercise: Some((ExerciseKind::Gym, 1020)),
+            skills: named(&["guitar"]),
+            ..Answered::default()
+        };
+        assert_eq!(
+            lines(&a),
+            vec![
+                "Plan each day around Calculus II and Organic chemistry, and keep 23:00 to 07:00 quiet.",
+                "Remind you at the right moment, and move a gym evening you miss.",
+                "Keep your study and guitar going, a little at a time.",
+            ]
+        );
+    }
+
+    #[test]
+    fn nothing_answered_is_still_three_lines_and_promises_nothing_unsaid() {
+        let said = lines(&Answered::default());
+        assert_eq!(said.len(), 3);
+        assert_eq!(said[0], "Plan each day around what you add.");
+        assert_eq!(said[1], "Remind you at the right moment.");
+        assert_eq!(said[2], "Keep what you add going, a little at a time.");
+        for line in &said {
+            assert!(!line.contains("quiet"), "no quiet hours without a fixed night: {line}");
+            assert!(!line.contains("miss"), "no missed session without a plan: {line}");
+        }
+    }
+
+    #[test]
+    fn a_bedtime_after_midnight_reads_on_the_clock() {
+        let a = Answered { quiet: Some((0, 8 * 60)), ..Answered::default() };
+        assert_eq!(
+            lines(&a)[0],
+            "Plan each day around what you add, and keep 00:00 to 08:00 quiet."
+        );
+    }
+
+    #[test]
+    fn a_roadmap_alone_is_your_roadmap_and_courses_win_over_it() {
+        let roadmap = Answered { roadmap: true, ..Answered::default() };
+        assert_eq!(lines(&roadmap)[0], "Plan each day around your roadmap.");
+        assert_eq!(lines(&roadmap)[2], "Keep your study going, a little at a time.");
+        let both =
+            Answered { roadmap: true, courses: named(&["Physics"]), ..Answered::default() };
+        assert_eq!(lines(&both)[0], "Plan each day around Physics.");
+    }
+
+    #[test]
+    fn more_than_two_courses_are_counted_not_listed() {
+        let a = Answered {
+            courses: named(&["Physics", "Maths", "Chemistry", "Biology"]),
+            ..Answered::default()
+        };
+        assert_eq!(lines(&a)[0], "Plan each day around Physics, Maths and 2 more.");
+    }
+
+    #[test]
+    fn the_session_window_names_the_part_of_the_day_and_the_kind() {
+        for (from, part) in
+            [(360, "morning"), (719, "morning"), (720, "afternoon"), (1020, "evening")]
+        {
+            let a =
+                Answered { exercise: Some((ExerciseKind::Gym, from)), ..Answered::default() };
+            assert_eq!(
+                lines(&a)[1],
+                format!("Remind you at the right moment, and move a gym {part} you miss.")
+            );
+        }
+        let run = Answered { exercise: Some((ExerciseKind::Run, 360)), ..Answered::default() };
+        assert_eq!(
+            lines(&run)[1],
+            "Remind you at the right moment, and move a run morning you miss."
+        );
+    }
+
+    #[test]
+    fn skills_alone_are_kept_going_without_a_study_and_only_two_are_named() {
+        let a =
+            Answered { skills: named(&["guitar", "coding", "chess"]), ..Answered::default() };
+        assert_eq!(lines(&a)[2], "Keep guitar and coding going, a little at a time.");
+    }
 
     #[test]
     fn started_needs_the_first_answer_or_something_to_work_towards() {

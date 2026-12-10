@@ -35,7 +35,6 @@ const Set<String> _legacy = <String>{
   'lib/design/sky.dart',
   'lib/design/tokens.dart',
   'lib/main.dart',
-  'lib/screens/begin.dart',
   'lib/screens/chat.dart',
   'lib/screens/day_tiles.dart',
   'lib/sheets/share.dart',
@@ -107,10 +106,12 @@ void main() {
     );
   });
 
-  test('Today, Path, You, Settings, Review, Curious and the Atlas are in '
-      'the paper look', () {
+  test('Day one, Today, Path, You, Settings, Review, Curious and the Atlas '
+      'are in the paper look', () {
     final Map<String, List<String>> old = _oldLook();
     for (final String path in <String>[
+      // Day one, since ADR-0209.
+      'lib/screens/begin.dart',
       'lib/screens/your_day.dart',
       'lib/screens/first_steps.dart',
       'lib/screens/path.dart',

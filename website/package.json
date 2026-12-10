@@ -11,7 +11,6 @@
     "test:worker": "node scripts/worker-test.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/newsreader": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",

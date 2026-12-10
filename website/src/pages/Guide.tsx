@@ -23,7 +23,7 @@ export default function Guide() {
   return (
     <LazyMotion features={loadMotion} strict>
       <Page
-        still="guide"
+      current="/guide"
         eyebrow="the guide"
         title="Everything Saekhi does."
         lede="The whole of it, and where to find each part. The home page is the short version."

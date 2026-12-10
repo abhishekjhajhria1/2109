@@ -14,6 +14,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         home: page("index.html"),
+        // The scroll film, on hold at /film (dec-site-film-on-hold, 10 Dec 2026).
+        film: page("film.html"),
         investors: page("investors/index.html"),
         guide: page("guide.html"),
         work: page("work.html"),

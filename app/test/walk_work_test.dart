@@ -29,10 +29,12 @@ void main() {
       await walk.tap('Continue');
       expect(find.text('What are you studying?'), findsNothing);
       await walk.waitFor('Anything you want to get better at?');
-      await walk.tap('Skip this question'); // nothing to get better at, yet
-      await walk.tap('Skip this question'); // the gym
-      await walk.tap('Skip this question'); // sleep
-      await walk.tap('Not now');
+      await walk.tap('Skip'); // nothing to get better at, yet
+      await walk.tap('Skip'); // sleep and the gym
+      // Their Today is the Work setup, picked from the first answer.
+      await walk.waitFor('Get back to, Due soon, Goals');
+      expect(find.text('Plan each day around what you add.'), findsOneWidget);
+      await walk.tap('Open Today');
 
       // In, with a clear day and first steps in their words: no timetable
       // (they named no course), and something to get better at, not learn.

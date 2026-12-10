@@ -12,7 +12,7 @@ import { BETA_MAIL } from "@/lib/utils";
 export default function Contact() {
   return (
     <Page
-      still="contact"
+      current="/contact"
       eyebrow="Contact"
       title="Say hello."
       lede={

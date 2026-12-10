@@ -261,11 +261,11 @@ class _ThemedState extends State<_Themed> {
                       ? (BuildContext key, {bool rise = false}) =>
                             showPlus(key, doors: _doors, rise: rise)
                       : null,
-                  // Today, Path and You stand on the paper (ADR-0191, M5);
-                  // day one, under Today, is still the old look until M7.
+                  // Today, Path and You stand on the paper (ADR-0191, M5),
+                  // and so does day one under Today since ADR-0209.
                   paper: view.start.started && !_arriving
                       ? const <Dest>{Dest.today, Dest.path, Dest.you}
-                      : const <Dest>{},
+                      : const <Dest>{Dest.today},
                   onGo: (Dest dest) => _visit(context, switch (dest) {
                     Dest.today => 'today',
                     Dest.path => 'path',
@@ -808,10 +808,10 @@ Widget _screen(
   required bool arriving,
   required ValueChanged<bool> arrive,
 }) => switch (dest) {
-  // Day one asks a few questions (ADR-0156): what the reader is studying and
-  // would like to learn - one is required - then the gym and sleep, either
-  // skippable and learned from the phone instead. `start.started` is the
-  // core's answer; the screen stays up while the questions go on.
+  // Day one, four pages (ADR-0209): what fills the days - the one answer
+  // required - what the reader studies and would get better at, sleep and
+  // the gym, then their Today. `start.started` is the core's answer; the
+  // screen stays up until *Open Today*.
   Dest.today when !view.start.started || arriving => Begin(
     view: view,
     arrive: arrive,

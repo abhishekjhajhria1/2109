@@ -1,33 +1,28 @@
 import { useEffect, useState } from "react";
+import { Mark } from "./Logo";
 
 export type NavLink = { href: string; label: string };
 
 /**
- * The bar at the top of every page, the same as the home page's (.bar in
- * src/film/film.css): the SAEKHI wordmark, a few quiet links, and one ivory
- * button for the one thing to do. Over the page's still it is a dark shade;
- * once the page has scrolled it turns solid, with the one blur the site
- * allows - the bar is the only thing always over the content. On a page of
- * sections (the investor note) the link to the section in the middle of the
- * screen is lit ivory.
+ * The bar at the top of every page: the S and the wordmark, a few quiet
+ * links, and one ink button for the one thing to do. Since 10 Dec 2026 (the
+ * Pastel planner) it is always solid - paper under an ink line - and sticks
+ * to the top in the page's flow, so it needs no script to change and
+ * nothing is ever hidden under it. On a page of sections (the investor
+ * note) the link to the section in the middle of the screen is highlighted;
+ * the link to the page you are on always is.
  */
-export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; label: string } }) {
-  const [solid, setSolid] = useState(false);
+export function Nav({
+  links,
+  cta,
+  current,
+}: {
+  links: NavLink[];
+  cta?: { href: string; label: string };
+  /** The href of the page this bar is on, so its link reads as current. */
+  current?: string;
+}) {
   const [active, setActive] = useState<string | null>(null);
-
-  useEffect(() => {
-    let frame = 0;
-    const on = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        setSolid(window.scrollY > 24);
-      });
-    };
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
 
   // Which section is in the middle of the screen.
   useEffect(() => {
@@ -45,18 +40,25 @@ export function Nav({ links, cta }: { links: NavLink[]; cta?: { href: string; la
   }, [links]);
 
   const label = cta?.label ?? "Join the waitlist";
+  const home = current === "/";
   return (
     <>
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className={solid ? "bar solid" : "bar"} data-nav="">
-        <a className="wordmark" href="/" aria-label="Saekhi, home">
+      <header className="bar" data-nav="">
+        <a className="wordmark" href={home ? "#main" : "/"} aria-label={home ? "Saekhi, back to the top" : "Saekhi, home"}>
+          <Mark />
           Saekhi
         </a>
         <nav aria-label="Main" className="links">
           {links.map((l) => (
-            <a key={l.href} className="how" href={l.href} aria-current={active === l.href ? "location" : undefined}>
+            <a
+              key={l.href}
+              className="how"
+              href={l.href}
+              aria-current={l.href === current ? "page" : active === l.href ? "location" : undefined}
+            >
               {l.label}
             </a>
           ))}

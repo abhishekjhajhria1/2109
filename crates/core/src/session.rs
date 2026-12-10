@@ -3232,6 +3232,21 @@ impl Session {
         )
     }
 
+    /// What Saekhi will do with day one's answers, in three lines (ADR-0209):
+    /// the courses, a roadmap, a fixed night, the exercise plan and the
+    /// skills, as the log holds them now.
+    pub fn start_lines(&self) -> Vec<String> {
+        let life = self.life();
+        crate::start::lines(&crate::start::Answered {
+            courses: life.courses().map(|c| c.name.clone()).collect(),
+            roadmap: !self.exams().is_empty(),
+            topics: !self.yours().is_empty(),
+            quiet: life.sleep().filter(|s| s.fixed).map(|s| (s.bed, s.wake)),
+            exercise: life.exercise().map(|plan| (plan.kind, plan.from)),
+            skills: life.skills().map(|s| s.name.clone()).collect(),
+        })
+    }
+
     /// When the reader sleeps (ADR-0156): what they said when it is fixed,
     /// else what the nights the phone reported say, else 23:00 to 07:00.
     pub fn sleep_hours(

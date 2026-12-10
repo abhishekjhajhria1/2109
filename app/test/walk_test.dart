@@ -34,20 +34,32 @@ void main() {
       // Day one, page 1: what fills their days (ADR-0185).
       await walk.tap('Studying');
       await walk.tap('Continue');
-      // Page 2: two college courses, typed with a comma.
-      await walk.tap('College courses');
-      await walk.type('Physics, Chemistry');
+      // Page 2 (ADR-0209): two courses, typed with a comma, and a skill.
+      await walk.typeInto(
+        'Course names, with commas between',
+        'Physics, Chemistry',
+      );
       expect(find.text('Physics'), findsOneWidget);
       expect(find.text('Chemistry'), findsOneWidget);
+      await walk.typeInto('Guitar, coding, public speaking', 'Guitar');
+      expect(find.text('Guitar'), findsOneWidget);
       await walk.tap('Continue');
-      // Page 3: a skill.
-      await walk.tap('A skill');
-      await walk.type('Guitar');
-      await walk.tap('Continue');
-      // The gym and sleep, skipped; the phone not asked.
-      await walk.tap('Skip this question');
-      await walk.tap('Skip this question');
-      await walk.tap('Not now');
+      // Page 3: sleep and the gym, skipped; the phone not asked.
+      await walk.tap('Skip');
+      // Page 4: what Saekhi will do, in the real core's words - from what
+      // was answered and nothing else (`start::lines`).
+      await walk.waitFor("Here's your Today.");
+      expect(
+        find.text('Plan each day around Physics and Chemistry.'),
+        findsOneWidget,
+      );
+      expect(find.text('Remind you at the right moment.'), findsOneWidget);
+      expect(
+        find.text('Keep your study and Guitar going, a little at a time.'),
+        findsOneWidget,
+      );
+      expect(find.text('Due soon, Timetable, Get back to'), findsOneWidget);
+      await walk.tap('Open Today');
 
       // **Today tells them nothing that is not theirs**: no exam was chosen,
       // so nothing is due. The day's sentence (ADR-0191) names the skill

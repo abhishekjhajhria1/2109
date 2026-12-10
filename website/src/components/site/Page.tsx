@@ -10,45 +10,65 @@ export const SITE_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** A page's still from the film, in public/assets/film-2/stills/: NAME-d (1600x900) and NAME-m (506x900, portrait phones). */
+/** A page's still from the film, in public/assets/film-2/stills/. Kept only
+ *  until /work and the investor note are redrawn: no page should use it once
+ *  they are. */
 export type Still = "guide" | "work" | "privacy" | "contact" | "model" | "investors";
-
 const STILLS = "/assets/film-2/stills";
-// Portrait phones get the tall cut; everything else the wide one. The same
-// query as the home page's <picture> and each page's preload in its <head>.
 const PORTRAIT = "(orientation: portrait) and (max-width: 699px)";
-
-/**
- * A still from the film, full bleed, under a dark shade so the words read. The
- * picture is decoration (the words say everything), so it has no alt text,
- * and the header is black underneath it, so a still that is not there yet
- * still looks right.
- */
+/** @deprecated The film's stills belong to the film, on hold at /film. */
 export function StillPicture({ name }: { name: Still }) {
   return (
     <picture aria-hidden="true">
       <source type="image/avif" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.avif`} />
       <source type="image/webp" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.webp`} />
       <source type="image/avif" srcSet={`${STILLS}/${name}-d.avif`} />
-      {/* fetchpriority in lower case: React 18 passes it through as written. */}
-      <img src={`${STILLS}/${name}-d.webp`} alt="" width={1600} height={900} decoding="async" {...{ fetchpriority: "high" }} />
+      <img src={`${STILLS}/${name}-d.webp`} alt="" width={1600} height={900} decoding="async" />
     </picture>
   );
 }
 
+/** A sample day's blocks, in order: each kind's fill, as long as its hours. */
+const DAY: [string, number][] = [
+  ["peach", 1],
+  ["sky", 2],
+  ["butter", 0.6],
+  ["mint", 1.5],
+  ["sky", 1],
+  ["rose", 0.8],
+  ["mint", 1.2],
+  ["butter", 0.9],
+];
+
 /**
- * A plain page of saekhi.com: the bar, a still from the film with the page's
- * label, headline and one line over it at the bottom left (as the home
- * page's stills set theirs) and, if the page has one, the one thing to do
- * under the line (`action`), then the page's own body, if it has one. A page
- * whose body cites a source passes it in `sources`, and the foot lists it.
+ * The day's band, the site's one ornament: a sample day's blocks side by
+ * side in the app's fills, each as wide as its hours (.dayband in
+ * index.css). Hidden from screen readers: it is decoration.
+ */
+export function DayBand({ className = "" }: { className?: string }) {
+  return (
+    <div className={`dayband ${className}`} aria-hidden="true">
+      {DAY.map(([f, w], n) => (
+        <i key={n} style={{ ["--f" as string]: `var(--${f})`, ["--w" as string]: w }} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A plain page of saekhi.com, in the app's own paper: the bar, then a header
+ * set in type - the page's label, its sentence, one line and, if it has one,
+ * the one thing to do (`action`) - over the day's band, then the page's own
+ * body. A page whose body cites a
+ * source passes it in `sources`, and the foot lists it. `current` is the
+ * page's own address, so its link in the bar reads as the page you are on.
  */
 export function Page({
   eyebrow,
   title,
   lede,
   action,
-  still,
+  current,
   sources,
   children,
 }: {
@@ -56,22 +76,33 @@ export function Page({
   title: ReactNode;
   lede?: ReactNode;
   action?: ReactNode;
-  still: Still;
+  current?: string;
   sources?: Source[];
   children?: ReactNode;
 }) {
   return (
     <>
-      <Nav links={SITE_LINKS} cta={{ href: "/#join", label: "Join the waitlist" }} />
+      <Nav links={SITE_LINKS} cta={{ href: "/#join", label: "Join the waitlist" }} current={current} />
       <main id="main">
-        <section className="page-still">
-          <StillPicture name={still} />
-          <div className="shade" aria-hidden="true" />
-          <div className="words">
-            <p className="kick">{eyebrow}</p>
-            <h1>{title}</h1>
-            {lede && <div className="lede">{lede}</div>}
-            {action && <div className="acts">{action}</div>}
+        <section className="page-head">
+          <div className="container">
+            <div>
+              <p className="kick enter">{eyebrow}</p>
+              <h1 className="enter" style={{ ["--i" as string]: 1 }}>
+                {title}
+              </h1>
+              {lede && (
+                <div className="lede enter" style={{ ["--i" as string]: 2 }}>
+                  {lede}
+                </div>
+              )}
+              {action && (
+                <div className="acts enter" style={{ ["--i" as string]: 3 }}>
+                  {action}
+                </div>
+              )}
+            </div>
+            <DayBand className="enter max-w-[560px]" />
           </div>
         </section>
         {children}
@@ -83,7 +114,7 @@ export function Page({
 
 /**
  * A long page with its contents beside it on wide screens, under a hairline
- * with the home page's room above and below (.after).
+ * with room above and below (.after).
  */
 export function Prose({ toc, html }: { toc: [string, string][]; html: string }) {
   return (

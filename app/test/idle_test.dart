@@ -32,15 +32,11 @@ void main() {
     final Walk walk = await Walk.begin(tester);
     await walk.tap('Studying');
     await walk.tap('Continue');
-    await walk.tap('College courses');
-    await walk.type('Physics');
+    await walk.typeInto('Course names, with commas between', 'Physics');
+    await walk.typeInto('Guitar, coding, public speaking', 'Guitar');
     await walk.tap('Continue');
-    await walk.tap('A skill');
-    await walk.type('Guitar');
-    await walk.tap('Continue');
-    await walk.tap('Skip this question');
-    await walk.tap('Skip this question');
-    await walk.tap('Not now');
+    await walk.tap('Skip');
+    await walk.tap('Open Today');
 
     Future<void> atRest(String where) async {
       await walk.settle();

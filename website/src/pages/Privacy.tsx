@@ -11,7 +11,7 @@ import { PRIVACY_HTML, PRIVACY_TOC } from "@/content/pages";
 export default function Privacy() {
   return (
     <Page
-      still="privacy"
+      current="/privacy"
       eyebrow="Privacy"
       title="Your second brain stays on your phone."
       lede={
