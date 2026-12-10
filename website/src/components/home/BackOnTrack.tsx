@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AnimatePresence, m } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { Choice } from "@/components/site/Choice";
 import { Plate } from "@/components/site/Plate";
@@ -85,6 +85,8 @@ function Kept() {
 export function BackOnTrack() {
   const [voice, setVoice] = useState<(typeof VOICES)[number]["value"]>(VOICES[0].value);
   const v = VOICES.find((x) => x.value === voice) ?? VOICES[0];
+  // Under reduced motion the voices only cross-fade; nothing rises.
+  const dy = useReducedMotion() ? 0 : 1;
 
   return (
     <section id="back" className="lazy-section after" aria-labelledby="back-title">
@@ -117,7 +119,7 @@ export function BackOnTrack() {
           ))}
         </dl>
 
-        <div className="mt-[clamp(72px,10vw,128px)] grid items-center gap-10 border-t pt-[clamp(40px,6vw,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-[clamp(48px,6vw,96px)]">
+        <div className="mt-[clamp(56px,8vw,96px)] grid items-center gap-10 border-t pt-[clamp(40px,6vw,72px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-[clamp(48px,6vw,96px)]">
           <div>
             <h3 className="text-[clamp(28px,3.2vw,44px)] leading-[1.02]">Plain by default. Tough love, if you ask for it.</h3>
             <p className="mt-5 max-w-[34rem] text-muted-foreground">
@@ -131,9 +133,9 @@ export function BackOnTrack() {
               <AnimatePresence mode="wait" initial={false}>
                 <m.div
                   key={v.value}
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 10 * dy }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
+                  exit={{ opacity: 0, y: -8 * dy }}
                   transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
                   className="space-y-2.5"
                 >

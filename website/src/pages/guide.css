@@ -169,6 +169,7 @@
     width: min(82%, 420px);
   }
   .plate.tonight-plate .mat {
+    aspect-ratio: auto;
     min-height: 47rem;
   }
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { AnimatePresence, m } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { Choice } from "@/components/site/Choice";
 import { KIND, Plate, fill } from "@/components/site/Plate";
 import { SectionHead } from "@/components/site/Section";
@@ -50,6 +50,8 @@ function kindOf(b: Block): { style: CSSProperties; word: string } {
 function Tonight({ d }: { d: DayInputs }) {
   const plan = useMemo(() => planDay(d), [d]);
   const head = plan.reasons.length ? plan.reasons : [`A full evening: about ${plan.minutes} minutes.`];
+  // Under reduced motion a row only fades in and out; nothing slides.
+  const dx = useReducedMotion() ? 0 : 16;
   return (
     <div className="today tonight">
       <div className="th">
@@ -69,9 +71,9 @@ function Tonight({ d }: { d: DayInputs }) {
               <m.li
                 key={b.title}
                 layout
-                initial={{ opacity: 0, x: 16 }}
+                initial={{ opacity: 0, x: dx }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16, transition: { duration: 0.18 } }}
+                exit={{ opacity: 0, x: -dx, transition: { duration: 0.18 } }}
                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
                 className="row"
                 style={k.style}
@@ -83,7 +85,7 @@ function Tonight({ d }: { d: DayInputs }) {
                 <span className="tx">
                   <b>{b.title}</b>
                   <span className="sub">
-                    {b.sub} &middot; {b.minutes} min
+                    {b.sub} &middot; <span className="whitespace-nowrap">{b.minutes} min</span>
                   </span>
                 </span>
               </m.li>
