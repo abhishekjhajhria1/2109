@@ -1,18 +1,20 @@
 import { createElement, type ComponentType } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import Lenis from "lenis";
-import "lenis/dist/lenis.css";
 import "../index.css";
 
-/** Mount a page: take over the prerendered HTML, or draw it in development. */
+/**
+ * Mount a page: take over the prerendered HTML, or draw it in development.
+ * Since 10 Dec 2026 the page scrolls as the browser scrolls it: the wheel's
+ * glide (Lenis) asked for a frame sixty times a second for as long as a page
+ * was open, and the rise-in on scroll hid every section until a script ran.
+ * Both are gone (website/README.md, "Feel").
+ */
 export function boot(Page: ComponentType) {
   const start = () => {
     const root = document.getElementById("root")!;
     if (root.firstElementChild) hydrateRoot(root, createElement(Page));
     else createRoot(root).render(createElement(Page));
-    reveal();
     pauseOffscreen();
-    smoothScroll();
     linksIntoDetails();
   };
   // A page the browser readied in the background (speculation rules) waits
@@ -20,27 +22,6 @@ export function boot(Page: ComponentType) {
   const doc = document as Document & { prerendering?: boolean };
   if (doc.prerendering) document.addEventListener("prerenderingchange", start, { once: true });
   else start();
-}
-
-/** Anything marked data-reveal rises in once, the first time it is seen. */
-function reveal() {
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add("in");
-        io.unobserve(e.target);
-      }
-    },
-    // Anything that touches the screen rises in at once: a tall pane just under
-    // a page's still would otherwise wait, blank, for the reader to scroll.
-    { rootMargin: "0px", threshold: 0.01 },
-  );
-  const watch = () => document.querySelectorAll("[data-reveal]:not(.in)").forEach((el) => io.observe(el));
-  // Once is enough: every pane is in the prerendered HTML, and hydrating a
-  // section keeps the same elements. (Looking again on a timer, as tried on
-  // 1 Nov 2026, cost a 100 ms task four seconds in.)
-  requestAnimationFrame(watch);
 }
 
 /**
@@ -53,16 +34,6 @@ function pauseOffscreen() {
     for (const e of entries) e.target.classList.toggle("paused", !e.isIntersecting);
   });
   requestAnimationFrame(() => document.querySelectorAll("[data-loop]").forEach((el) => io.observe(el)));
-}
-
-/**
- * A mouse wheel glides instead of stepping. Touch keeps the phone's own
- * scrolling, which is already the smoothest there is, and anyone who has asked
- * for less motion keeps the browser's. Links to a section land below the nav.
- */
-function smoothScroll() {
-  if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  new Lenis({ lerp: 0.1, wheelMultiplier: 1, anchors: { offset: -84 }, autoRaf: true });
 }
 
 /**
@@ -139,8 +110,6 @@ function linksIntoDetails() {
     const hash = a?.getAttribute("href");
     if (!hash || !land(hash)) return;
     e.preventDefault();
-    // Lenis (smoothScroll), listening on the window, would scroll to where the line was while the list was shut.
-    e.stopPropagation();
     if (location.hash !== hash) history.pushState(null, "", hash);
   });
   window.addEventListener("hashchange", () => land(location.hash));

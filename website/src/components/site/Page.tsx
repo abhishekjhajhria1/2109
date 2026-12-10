@@ -62,6 +62,7 @@ export function DayBand({ className = "" }: { className?: string }) {
  * body. A page whose body cites a
  * source passes it in `sources`, and the foot lists it. `current` is the
  * page's own address, so its link in the bar reads as the page you are on.
+ * `plate` hangs one of the app's screens beside the heading (Plate.tsx).
  */
 export function Page({
   eyebrow,
@@ -70,6 +71,7 @@ export function Page({
   action,
   current,
   sources,
+  plate,
   children,
 }: {
   eyebrow: string;
@@ -78,13 +80,14 @@ export function Page({
   action?: ReactNode;
   current?: string;
   sources?: Source[];
+  plate?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <>
       <Nav links={SITE_LINKS} cta={{ href: "/#join", label: "Join the waitlist" }} current={current} />
       <main id="main">
-        <section className="page-head">
+        <section className={plate ? "page-head with-plate" : "page-head"}>
           <div className="container">
             <div>
               <p className="kick enter">{eyebrow}</p>
@@ -103,6 +106,7 @@ export function Page({
               )}
             </div>
             <DayBand className="enter max-w-[560px]" />
+            {plate && <div className="ph-plate">{plate}</div>}
           </div>
         </section>
         {children}

@@ -3,6 +3,8 @@ import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
 import { EVERYTHING_COUNT, HOME } from "@/content/home";
 import { ROADMAP_COUNT } from "@/content/work";
+import { KIND, Shot, fill } from "@/components/site/Plate";
+import { Status as St, stateOf } from "@/components/ui/badge";
 
 /**
  * saekhi.com's home page since 10 Dec 2026, in the app's own paper
@@ -24,15 +26,6 @@ const NAV = [
   { href: "/guide", label: "Guide" },
 ];
 
-/** Each kind of thing in a day: its fill (index.css) and the word beside it. */
-const KIND: Record<string, { fill: string; word: string }> = {
-  class: { fill: "sky", word: "Class" },
-  study: { fill: "mint", word: "Study" },
-  exercise: { fill: "peach", word: "Exercise" },
-  personal: { fill: "butter", word: "Personal" },
-  deadline: { fill: "rose", word: "Deadline" },
-};
-
 /** The field the hero hangs on: a sample day from 7 am to 11 pm painted as
  *  bands, each kind's fill as tall as its hours, the wall left bare where the
  *  day is free. No words: it is the day as a picture (.dayfield in home.css). */
@@ -52,12 +45,6 @@ const FIELD: [string, number][] = [
 ];
 
 const i = (n: number) => ({ ["--i" as string]: n }) as CSSProperties;
-/** A kind's fill and its deep partner, for a row or a plate's mat. */
-const fill = (k: string) => {
-  const f = KIND[k]?.fill ?? k;
-  return { ["--f" as string]: `var(--${f})`, ["--fi" as string]: `var(--${f}-ink)` } as CSSProperties;
-};
-
 /** A headline in two parts, said as one sentence. */
 function Said({ parts }: { parts: string[] }) {
   return (
@@ -65,26 +52,6 @@ function Said({ parts }: { parts: string[] }) {
       {parts[0]}
       <em>{parts[1]}</em>
     </>
-  );
-}
-
-/** Works now / Building now, at the end of a label (positioning: never "Coming"). */
-function Status({ s }: { s: string }) {
-  return (
-    <span className="st" data-s={s === "Works now" ? "now" : "building"}>
-      {s}.
-    </span>
-  );
-}
-
-/** One of the app's screens, light or dark as the reader's phone is. */
-function Shot({ name, w, h, alt }: { name: string; w: number; h: number; alt: string }) {
-  const src = `/assets/plates/${name}`;
-  return (
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcSet={`${src}-dark.webp`} />
-      <img src={`${src}-light.webp`} alt={alt} width={w} height={h} decoding="async" loading="lazy" />
-    </picture>
   );
 }
 
@@ -206,7 +173,7 @@ function Plates() {
               <figcaption>
                 <h3>{x.verb}</h3>
                 <p>
-                  {x.label} <Status s={x.status} />
+                  {x.label} <St state={stateOf(x.status)} end />
                 </p>
               </figcaption>
             </figure>
@@ -233,7 +200,7 @@ function Small() {
             <div key={x.q}>
               <dt>{x.q}</dt>
               <dd>
-                {x.a} <Status s={x.status} />
+                {x.a} <St state={stateOf(x.status)} end />
               </dd>
             </div>
           ))}
@@ -294,7 +261,7 @@ function OnYourPhone() {
           <p className="cap">{p.nights.caption}</p>
         </div>
 
-        <table className="signals">
+        <table className="ledger">
           <caption className="sr-only">What each signal reads, and what Saekhi does with it</caption>
           <thead>
             <tr>
@@ -308,7 +275,7 @@ function OnYourPhone() {
               <tr key={r.signal}>
                 <th scope="row">
                   {r.signal}
-                  <Status s={r.status} />
+                  <St state={stateOf(r.status)} end />
                 </th>
                 <td data-l="Reads">{r.reads}</td>
                 <td data-l="Does">{r.does}</td>
@@ -326,7 +293,7 @@ function OnYourPhone() {
             </div>
             <figcaption>
               <p>
-                {p.plateLabel} <Status s="Works now" />
+                {p.plateLabel} <St end />
               </p>
             </figcaption>
           </figure>

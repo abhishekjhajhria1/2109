@@ -1,4 +1,4 @@
-"""Cut the home page's plates from the app's own camera.
+"""Cut the site's plates from the app's own camera.
 
 The home page hangs real screens of the app as prints (dec-site-plates). They
 are not redrawn: each is a crop of a golden the app's widget tests render
@@ -35,6 +35,11 @@ PLATES = {
     "evening": ("look-back", 888, None, True, 760),
     "path": ("path-due", 200, 2036, False, 760),
     "privacy": ("settings-privacy", 180, 2370, False, 760),
+    # For work and the investor note (stage two, 10 Dec 2026).
+    "workday": ("work-day-pastel", 120, 1860, False, 720),
+    "roadmaps": ("roadmaps", 150, 1320, False, 720),
+    "todo": ("things-to-do", 150, 2060, False, 720),
+    "review": ("review-answer", 520, 2640, False, 720),
 }
 
 

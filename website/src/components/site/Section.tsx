@@ -1,27 +1,34 @@
 import type { ReactNode } from "react";
-import { Reveal } from "./Reveal";
 import { cn } from "@/lib/utils";
 
-/** A section's label, headline and one line under it. */
+/**
+ * A section's headline and the one line under it (.sec-head in index.css),
+ * as the home page's sections open. The label above the headline went with
+ * the film's look on 10 Dec 2026: the headline says it. Nothing hides it
+ * until a script runs.
+ */
 export function SectionHead({
-  eyebrow,
   title,
   lede,
-  center,
+  id,
   className,
+  eyebrow,
 }: {
-  eyebrow: string;
   title: ReactNode;
   lede?: ReactNode;
-  center?: boolean;
+  id?: string;
   className?: string;
+  /** @deprecated Until each page is redrawn (10 Dec 2026): the headline says it. */
+  eyebrow?: string;
 }) {
   return (
-    <Reveal className={cn("max-w-3xl", center && "mx-auto text-center", className)}>
-      <p className="eyebrow">{eyebrow}</p>
-      <h2 className="h-section mt-4">{title}</h2>
-      {lede && <p className="lede mt-5">{lede}</p>}
-    </Reveal>
+    <header className={cn("sec-head", className)}>
+      {eyebrow && <p className="kick mb-4">{eyebrow}</p>}
+      <h2 id={id} className="h-section">
+        {title}
+      </h2>
+      {lede && <p className="lede">{lede}</p>}
+    </header>
   );
 }
 
