@@ -53,62 +53,73 @@ export const LOAD: { value: string; label: string; source: string; href: string;
  * Things that slip in a working week, for the reader to tick (the owner,
  * 19 Nov 2026: "make viewer think how urgently they need it"). The urgency
  * comes from their own week, not from a story we tell; each slip names what
- * Saekhi does about it today, and every answer is in the beta.
+ * Saekhi does about it, and says whether that works now (EVERYTHING in
+ * content/home.ts) or is still being built (BUILDING there). Only a slip
+ * that works now counts toward what Saekhi "already handles" on the page.
  */
-export const SLIPS: { id: string; slip: string; answer: string; feature: string }[] = [
+export const SLIPS: { id: string; slip: string; answer: string; feature: string; status: "Works now" | "Building now" }[] = [
   {
     id: "followup",
     slip: "A follow-up you meant to send didn't go.",
     answer: "Say \u201cremind me to send Priya the deck at 6\u201d. It becomes a task, rings at six, and takes Done or Later from the notification.",
     feature: "Reminders",
+    status: "Works now",
   },
   {
     id: "waited",
     slip: "Someone waited on you while you were stuck in a meeting.",
     answer: "During a busy hour on your calendar, the people you picked hear your own \u201cin a meeting till 3:30\u201d, once. Afterwards: who wrote, about what, and replies one tap away.",
     feature: "Messages while you're busy",
+    status: "Building now",
   },
   {
     id: "screenshot",
     slip: "A deadline lived in a screenshot, and you remembered it late.",
-    answer: "Share the screenshot or PDF. Saekhi pulls out the dates, links, forms and numbers, each one tap from a reminder or your calendar.",
+    answer: "Share the screenshot or PDF. Saekhi pulls out the dates, links, forms and numbers, each a tap or two from use.",
     feature: "Found in this",
+    status: "Works now",
   },
   {
     id: "yes",
     slip: "You said yes to something, then found out what it cost your week.",
     answer: "Ask \u201cwhat if I start the vendor review, weekdays 2 hours a day?\u201d. Saekhi plans your week twice and says what changes, before you answer.",
     feature: "What if",
+    status: "Works now",
   },
   {
     id: "toomuch",
     slip: "The day had more in it than the hours.",
-    answer: "Today says what can wait, never what's due today, and offers a free time to bring each one back.",
+    answer: "Today says what can wait, never what's due today, and offers a free time to bring each one back where the day has one.",
     feature: "What can wait",
+    status: "Works now",
   },
   {
     id: "forgot",
     slip: "You read something worth keeping, and it was gone within days.",
     answer: "Keep it in one tap, turn it into cards, and Saekhi brings it back just before you'd forget it.",
     feature: "Spaced recall",
+    status: "Works now",
   },
   {
     id: "fiveapps",
     slip: "You opened five apps just to work out what today was.",
-    answer: "A morning brief at the time you choose: what's due, what's waiting on you, and the one thing to do first.",
+    answer: "A morning brief at the time you choose: the first things in today's plan, each with its reason, and the next date in your notes.",
     feature: "Morning brief",
+    status: "Works now",
   },
   {
     id: "where",
     slip: "You knew you'd written it down somewhere.",
     answer: "Ask what you kept. One search over notes, pages and highlights, answered on your phone with where each part came from.",
     feature: "Ask your notes",
+    status: "Works now",
   },
   {
     id: "week",
     slip: "The week ended, and you couldn't say where it went.",
     answer: "A Sunday look back at your week, and a letter each month written from your own record.",
     feature: "Your week, your month",
+    status: "Works now",
   },
 ];
 
@@ -132,7 +143,6 @@ export const EXPLAIN: Record<string, { lead: string; example?: string }> = {
   },
   remind: {
     lead: "A few notifications, each one useful, at the moment it matters. A kind you ignore stops coming.",
-    example: "While you're in a meeting, the people you picked are told when you'll be free.",
   },
   keep: {
     lead: "Days go sideways. Saekhi moves what didn't get done, takes changes said in a sentence, and keeps everything waiting on you in one place.",
@@ -171,7 +181,7 @@ export const BUILT: { title: string; body: string }[] = [
   },
   {
     title: "Consent is data.",
-    body: "Every signal, from your calendar to your messages, is off until you turn it on, and the yes is itself an op: auditable a year later, withdrawable any time.",
+    body: "Every signal, from your calendar to your sleep, is off until you turn it on, and the yes is itself an op: auditable a year later, withdrawable any time.",
   },
   {
     title: "Offline, with nothing watching.",
@@ -187,3 +197,24 @@ export const BUILT_BUILDING = [
 
 /** Counted on the day, never copied from an earlier count. */
 export const CORE_TESTS = { count: "1,409", on: "19 Nov 2026" };
+
+/**
+ * The two screens of the app hung on this page (Plate.tsx), each said only as
+ * far as it works. The work day shows work hours and a meeting by its name
+ * (ADR-0192, feat-work-day): built on 6 Dec 2026 but never run on a phone and
+ * in no build that installs, and BUILDING in content/home.ts lists meeting
+ * names, so that part is Building now. Planning around the calendar's busy
+ * hours is in EVERYTHING (Works now). Roadmaps: app/lib/sheets/roadmaps.dart,
+ * where "40 shared" is how many concepts a roadmap shares with what you follow.
+ */
+export const PLATES = {
+  workday: {
+    alt: "The app's Today for Thursday 10 December, headed Design review at 2., with Day and Week tabs. 9:00, At work until 6:00. 2:00, Design review, In your calendar, on a butter row. Needs you: From Saekhi, 1. Later today: 4:00, Busy, on a butter row. Then Edit Today.",
+    live: "Thursday, planned around your calendar: nothing lands on a busy hour.",
+    building: "Your hours at work, and each meeting by its name once you give a second yes.",
+  },
+  roadmaps: {
+    alt: "The app's Roadmaps sheet: Adding one is an overlay, not a restart. Anything the two share is already done. Yours: GMAT Focus, Following. Exams: CAT Quant, 40 shared; GRE Quant, 40 shared.",
+    label: "Following GMAT Focus, CAT Quant shares 40 concepts with it. Add a second roadmap and what the two share, you learn once.",
+  },
+};

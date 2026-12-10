@@ -7,7 +7,11 @@
 // scripts the form posts as a plain form and the page comes back with
 // ?waitlist=<position>, ?waitlist=email or ?waitlist=<anything else>.
 
-/** Take over a waitlist <form>: it needs input[name=email], input[name=website], a button and a .note. */
+/**
+ * Take over a waitlist <form>: it needs input[name=email], input[name=website], a button and a .note. When
+ * the list says yes the form gets data-done, which ticks the home's "Join Saekhi's waitlist" row - only
+ * then, never on the click.
+ */
 export function startWaitlist(form) {
   if (!form) return;
   const note = form.querySelector(".note");
@@ -18,7 +22,10 @@ export function startWaitlist(form) {
   const back = new URLSearchParams(location.search).get("waitlist");
   if (back) {
     const n = Number(back);
-    if (Number.isInteger(n) && n > 0) say(`You're on the list, #${n}. We'll write once, when Saekhi is out.`, "ok");
+    if (Number.isInteger(n) && n > 0) {
+      say(`You're on the list, #${n}. We'll write once, when Saekhi is out.`, "ok");
+      form.dataset.done = "";
+    }
     else if (back === "email") say("That email doesn't look right. Try again?", "err");
     else say("The list couldn't be reached. Write to hello@saekhi.com and we'll add you.", "err");
   }
@@ -32,8 +39,10 @@ export function startWaitlist(form) {
     try {
       const r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
       const b = await r.json().catch(() => null);
-      if (b && b.ok) say(`${b.already ? "You're already on the list" : "You're on the list"}${b.position ? `, #${b.position}` : ""}. We'll write once, on the day Saekhi is in the Play Store and the App Store.`, "ok");
-      else if (b && b.error === "email") say("That email doesn't look right. Try again?", "err");
+      if (b && b.ok) {
+        form.dataset.done = "";
+        say(`${b.already ? "You're already on the list" : "You're on the list"}${b.position ? `, #${b.position}` : ""}. We'll write once, on the day Saekhi is in the Play Store and the App Store.`, "ok");
+      } else if (b && b.error === "email") say("That email doesn't look right. Try again?", "err");
       else say("The list couldn't be reached. Write to hello@saekhi.com and we'll add you.", "err");
     } catch {
       say("You seem to be offline. Try again in a moment.", "err");

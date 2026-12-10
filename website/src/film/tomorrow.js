@@ -1,9 +1,14 @@
-// "Your turn": the real Saekhi core, in the page (dec-site-model-film, 4 Dec 2026).
+// "Tomorrow": the real Saekhi core, in the page (dec-site-model-film, 4 Dec 2026; the home's hero since
+// dec-site-mix, 10 Dec 2026).
 //
-// After the film, one field asks what is on the visitor's mind tomorrow. Each line they type is read by the
-// same reader the app ships - the core compiled to WebAssembly (public/brain/, the extension's build),
-// `intentionRead(text, now_ms, utc_offset_minutes)` - and laid on the gold line at the time it found. A line
-// that names no time sits at the end, unplaced: Saekhi never places a thing on a guess.
+// One box asks what is on the visitor's mind tomorrow. Each line they type is read by the same reader the
+// app ships - the core compiled to WebAssembly (public/brain/, the extension's build),
+// `intentionRead(text, now_ms, utc_offset_minutes)` - and laid in the day at the time it found. A line that
+// names no time sits at the end, unplaced: Saekhi never places a thing on a guess.
+//
+// The list may arrive with lines already in it (li[data-at], the home's three examples, each what the reader
+// made of its data-said): they are taken in as tomorrow at that hour, typed lines sort in among them, and
+// they are the first to go when the list is full.
 //
 // The core (about 2 MB) loads only when the field is first focused. Nothing typed leaves the page and nothing
 // is stored: no request is made except for the wasm file itself.
@@ -42,7 +47,19 @@ export function startTomorrow(root) {
   const input = root.querySelector("input");
   const list = root.querySelector(".day");
   const live = root.querySelector("[aria-live]");
-  const items = []; // {title, ms|null, text}
+  const items = []; // {title, ms|null, text, example?}
+
+  const tomorrowAt = (hhmm) => {
+    const [h, m] = hhmm.split(":").map(Number);
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(h, m, 0, 0);
+    return d.getTime();
+  };
+  for (const li of list.querySelectorAll("li[data-at]")) {
+    const b = li.querySelector("b");
+    items.push({ title: b ? b.textContent : "", ms: tomorrowAt(li.dataset.at), text: li.dataset.said || "", example: true });
+  }
 
   input.addEventListener("focus", () => { load().catch(() => {}); }, { once: true });
   for (const b of root.querySelectorAll("[data-try]")) {
@@ -71,7 +88,7 @@ export function startTomorrow(root) {
   async function add() {
     const text = input.value.trim();
     if (!text) return;
-    if (items.length >= MAX) { live.textContent = `That's ${MAX} - enough for one evening.`; return; }
+    if (items.length >= MAX && !items.some((x) => x.example)) { live.textContent = `That's ${MAX} - enough for one evening.`; return; }
     live.textContent = "Reading…";
     let m;
     try { m = await load(); } catch { live.textContent = "Saekhi's reader didn't load. Try again in a moment."; return; }
@@ -80,6 +97,7 @@ export function startTomorrow(root) {
     try { r = JSON.parse(m.intentionRead(text, now.getTime(), -now.getTimezoneOffset())); } catch { r = null; }
     const ms = r && (r.planned_ms || r.due_ms) ? Number(r.planned_ms || r.due_ms) : null;
     const x = { title: (r && r.title) || text, ms, text, allDay: !!(r && r.all_day), deadline: !!(r && r.deadline) };
+    if (items.length >= MAX) items.splice(items.findIndex((y) => y.example), 1);
     items.push(x);
     input.value = "";
     render();

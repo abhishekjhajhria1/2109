@@ -6,7 +6,8 @@
 <title>Saekhi - from where you are to where you're going</title>
 <meta name="description" content="Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, reminds you at the right moment, keeps up when things change, and helps you do your best and keep improving. Made for students, useful to anyone with a full day. Built in India.">
 <link rel="canonical" href="https://saekhi.com/">
-<meta name="theme-color" content="#FFF7EC">
+<meta name="theme-color" content="#FAF8F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1917" media="(prefers-color-scheme: dark)">
 <meta property="og:site_name" content="Saekhi">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://saekhi.com/">
@@ -19,10 +20,8 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- The home page (src/pages/Home.tsx), since 10 Dec 2026; the film it replaced is on hold at /film.
-     Before the first paint: scripts are on (.js), and for a visitor who has not asked for less motion the
-     day starts empty, to be played by src/entries/home.ts (.hero-pre). If that script never runs, the
-     finished day comes back after three seconds. -->
-<script>(function(){var r=document.documentElement;r.classList.add("js");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){r.classList.add("hero-pre");setTimeout(function(){r.classList.remove("hero-pre")},3000)}})()</script>
+     Before the first paint: scripts are on (.js), as on every page. -->
+<script>document.documentElement.classList.add("js")</script>
 <script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/investors*"}}]},"eagerness":"conservative"}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"Saekhi","url":"https://saekhi.com/","logo":"https://saekhi.com/apple-touch-icon.png","email":"hello@saekhi.com","founder":{"@type":"Person","name":"Abhishek Jhajhria"}},{"@type":"SoftwareApplication","name":"Saekhi","operatingSystem":"Android 13 or newer","applicationCategory":"LifestyleApplication","description":"A personal assistant on your phone: it catches what comes at you from every app, plans your day, keeps up when things move, and helps you keep getting better.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}]}</script>
 </head>

@@ -10,24 +10,6 @@ export const SITE_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** A page's still from the film, in public/assets/film-2/stills/. Kept only
- *  until /work and the investor note are redrawn: no page should use it once
- *  they are. */
-export type Still = "guide" | "work" | "privacy" | "contact" | "model" | "investors";
-const STILLS = "/assets/film-2/stills";
-const PORTRAIT = "(orientation: portrait) and (max-width: 699px)";
-/** @deprecated The film's stills belong to the film, on hold at /film. */
-export function StillPicture({ name }: { name: Still }) {
-  return (
-    <picture aria-hidden="true">
-      <source type="image/avif" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.avif`} />
-      <source type="image/webp" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.webp`} />
-      <source type="image/avif" srcSet={`${STILLS}/${name}-d.avif`} />
-      <img src={`${STILLS}/${name}-d.webp`} alt="" width={1600} height={900} decoding="async" />
-    </picture>
-  );
-}
-
 /** A sample day's blocks, in order: each kind's fill, as long as its hours. */
 const DAY: [string, number][] = [
   ["peach", 1],
@@ -62,6 +44,7 @@ export function DayBand({ className = "" }: { className?: string }) {
  * body. A page whose body cites a
  * source passes it in `sources`, and the foot lists it. `current` is the
  * page's own address, so its link in the bar reads as the page you are on.
+ * `plate` hangs one of the app's screens beside the heading (Plate.tsx).
  */
 export function Page({
   eyebrow,
@@ -70,6 +53,7 @@ export function Page({
   action,
   current,
   sources,
+  plate,
   children,
 }: {
   eyebrow: string;
@@ -78,13 +62,14 @@ export function Page({
   action?: ReactNode;
   current?: string;
   sources?: Source[];
+  plate?: ReactNode;
   children?: ReactNode;
 }) {
   return (
     <>
       <Nav links={SITE_LINKS} cta={{ href: "/#join", label: "Join the waitlist" }} current={current} />
       <main id="main">
-        <section className="page-head">
+        <section className={plate ? "page-head with-plate" : "page-head"}>
           <div className="container">
             <div>
               <p className="kick enter">{eyebrow}</p>
@@ -103,6 +88,7 @@ export function Page({
               )}
             </div>
             <DayBand className="enter max-w-[560px]" />
+            {plate && <div className="ph-plate">{plate}</div>}
           </div>
         </section>
         {children}

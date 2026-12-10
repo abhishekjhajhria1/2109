@@ -2,32 +2,21 @@ import { forwardRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A phone, drawn rather than photographed, so a screen inside it can move.
- * An Android phone, because Saekhi is one (the owner, 30 Oct 2026: "make the
- * phone in website looks a little real ... rn the phone looks like a block
- * with thick boundary"): a thin black bezel inside a metal rim, the power key
- * above the volume rocker on the right, a punch-hole camera, and glass that
- * catches the light. Every size is a share of the phone's own width (cqw), so
- * a small phone and a large one are the same phone. The screen is 9:20, the
- * shape of the app's own screenshots, and wears the app's light theme.
+ * A phone's screen, drawn rather than photographed, so what is inside it can
+ * move. Since 10 Dec 2026 in Plates (dec-site-plates): no bezel, no rim, no
+ * camera and no glare - only the screen's own rounded corners and a keyline,
+ * as the plates hang the app's screens (.phone-screen in index.css). Every
+ * size is a share of the phone's own width (cqw), so a small phone and a large
+ * one are the same phone. The screen is 9:20, the shape of the app's own
+ * screenshots, on the app's paper, light or dark as the reader's phone is.
  */
 export const Phone = forwardRef<HTMLDivElement, { children: ReactNode; className?: string; screenClassName?: string }>(
   ({ children, className, screenClassName }, ref) => (
     <div className={cn("phone relative", className)}>
-      <span aria-hidden="true" className="phone-key top-[20%] h-[7%]" />
-      <span aria-hidden="true" className="phone-key top-[30%] h-[12%]" />
       <div className="phone-rim">
         <div className="phone-bezel">
-          <div
-            ref={ref}
-            className={cn(
-              "phone-screen relative aspect-[9/20] overflow-hidden bg-paper font-app text-ink",
-              screenClassName,
-            )}
-          >
-            <div aria-hidden="true" className="phone-camera" />
+          <div ref={ref} className={cn("phone-screen relative aspect-[9/20] overflow-hidden bg-background font-sans text-foreground", screenClassName)}>
             {children}
-            <div aria-hidden="true" className="phone-glare" />
           </div>
         </div>
       </div>
@@ -36,14 +25,14 @@ export const Phone = forwardRef<HTMLDivElement, { children: ReactNode; className
 );
 Phone.displayName = "Phone";
 
-/** The status bar of a drawn screen, as Android draws it: the time on the left, the radios and the battery on the right. */
+/** The status bar of a drawn screen, as Android draws it: the time on the left, the radios and the battery on the right. `light` sets it in the page's ground colour, for a dark screen. */
 export function StatusBar({ time = "9:41", light }: { time?: string; light?: boolean }) {
   return (
     <div
       aria-hidden="true"
       className={cn(
         "relative z-10 flex h-[26px] items-center justify-between px-6 pt-1 text-[11px] font-semibold tabular-nums",
-        light ? "text-white" : "text-ink",
+        light ? "text-background" : "text-foreground",
       )}
     >
       <span>{time}</span>
@@ -63,32 +52,11 @@ export function StatusBar({ time = "9:41", light }: { time?: string; light?: boo
   );
 }
 
-/** A real screenshot of the app, inside the phone. */
-export function Shot({ name, alt, eager }: { name: string; alt: string; eager?: boolean }) {
-  return (
-    <>
-      {/* The camera photographs the app alone, with room above it for the bar
-          the phone itself draws; so the bar is drawn here, over that room. */}
-      <div className="absolute inset-x-0 top-0">
-        <StatusBar />
-      </div>
-      <img
-        src={`/assets/shots/${name}-light.webp`}
-        width={900}
-        height={1999}
-        alt={alt}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        className="h-full w-full object-cover object-top"
-      />
-    </>
-  );
-}
-
 /**
  * The app's own bar along the foot of a destination, drawn as the app draws
- * it (app/lib/shell): a floating pill with Today, Path, Atlas and You, the
- * open one on a lighter tile. Each glyph is the app's own shape.
+ * it (app/lib/shell): Today, Path, Atlas and You, the open one on the sunk
+ * paper. A sheet with a hairline: no blur and no shadow. Each glyph is the
+ * app's own shape.
  */
 export function AppNav({ active }: { active: "today" | "path" | "atlas" | "you" }) {
   const items = [
@@ -98,16 +66,13 @@ export function AppNav({ active }: { active: "today" | "path" | "atlas" | "you" 
     { id: "you", label: "You", glyph: <path d="M12 5.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" /> },
   ] as const;
   return (
-    <div
-      aria-hidden="true"
-      className="absolute inset-x-3 bottom-3 z-10 flex rounded-[18px] border border-white/70 bg-white/80 p-1 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.35)] backdrop-blur-sm"
-    >
+    <div aria-hidden="true" className="absolute inset-x-3 bottom-3 z-10 flex rounded-[18px] border bg-surface p-1">
       {items.map((it) => (
         <span
           key={it.id}
           className={cn(
             "flex flex-1 flex-col items-center gap-0.5 rounded-[14px] py-1.5 text-[9.5px]",
-            it.id === active ? "bg-paper font-semibold text-ink" : "text-ink-soft",
+            it.id === active ? "bg-surface-2 font-semibold text-foreground" : "text-muted-foreground",
           )}
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">

@@ -8,7 +8,8 @@ export type NavLink = { href: string; label: string };
  * links, and one ink button for the one thing to do. Since 10 Dec 2026 (the
  * Pastel planner) it is always solid - paper under an ink line - and sticks
  * to the top in the page's flow, so it needs no script to change and
- * nothing is ever hidden under it. On a page of sections (the investor
+ * nothing is ever hidden under it - except on the home page, where it
+ * scrolls away and the day strip sticks instead. On a page of sections (the investor
  * note) the link to the section in the middle of the screen is highlighted;
  * the link to the page you are on always is.
  */
@@ -16,11 +17,14 @@ export function Nav({
   links,
   cta,
   current,
+  stick = true,
 }: {
   links: NavLink[];
   cta?: { href: string; label: string };
   /** The href of the page this bar is on, so its link reads as current. */
   current?: string;
+  /** False on the home page, where the day strip under the bar is what stays at the top. */
+  stick?: boolean;
 }) {
   const [active, setActive] = useState<string | null>(null);
 
@@ -46,7 +50,7 @@ export function Nav({
       <a className="skip" href="#main">
         Skip to content
       </a>
-      <header className="bar" data-nav="">
+      <header className={stick ? "bar" : "bar flow"} data-nav="">
         <a className="wordmark" href={home ? "#main" : "/"} aria-label={home ? "Saekhi, back to the top" : "Saekhi, home"}>
           <Mark />
           Saekhi

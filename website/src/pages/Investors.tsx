@@ -1,15 +1,13 @@
 import { Nav } from "@/components/site/Nav";
 import { Footer, type Source } from "@/components/site/Footer";
-import { StillPicture } from "@/components/site/Page";
-import { Phone, Shot } from "@/components/site/Phone";
+import { DayBand } from "@/components/site/Page";
+import { Phone } from "@/components/site/Phone";
+import { Plate } from "@/components/site/Plate";
 import { PlanScreen } from "@/components/site/Screens";
-import { Reveal } from "@/components/site/Reveal";
 import { Ref, SectionHead } from "@/components/site/Section";
-import { CountUp } from "@/components/site/CountUp";
 import { Status } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { SHOW_FROM, useWaitlistCount } from "@/lib/waitlist";
+import "./investors.css";
 
 /*
  * The note for investors, served only at investors.saekhi.com and never
@@ -23,15 +21,18 @@ import { SHOW_FROM, useWaitlistCount } from "@/lib/waitlist";
  * live waitlist, shown from 100 (useShownCount below). The raise itself is
  * still $125k (dec-raise-125k); only the note stops saying it.
  *
- * Since 4 Dec 2026 it wears the home page's look (src/film/film.css): it
- * opens on its still from the film, with the label, headline, the founder's
- * opening and the two ways in over it in the shared header's order, then
- * reads like the sections after the film (section.after: a hairline and
- * room above each) - rules and space instead of boxes, Newsreader headlines,
- * ivory on black. Gold marks only what Saekhi has done (a gold dot) and the
- * one thing to do; a problem, a hire not made yet or a milestone still ahead
- * is a hollow ivory ring. The words are the founder's and did not change
- * with the look; the only ones taken out since are the numbers and the ask.
+ * Since 10 Dec 2026 it wears Plates (dec-site-plates), from the shared parts
+ * in index.css: a page head in type over the day's band, then sections under
+ * hairlines. The problem, the money and the hires are ledgers (rows between
+ * hairlines), why now and the advisers are questions and answers in two
+ * columns, the map is a white sheet, and three of the app's screens hang as
+ * plates, each label ending in its status. Nothing waits for a script to be
+ * seen; only the waitlist count arrives after load, because it is read then.
+ * Its own head (not Page) because the bar and the foot here are the note's:
+ * on investors.saekhi.com "/" is the note itself, so the foot's links go to
+ * https://saekhi.com. The words are the founder's; the only ones changed with
+ * the look made a claim true (what can wait, the timetable from a photo and
+ * the calendar widget are built, so they moved from Next to Works now).
  */
 
 const WRITE = "mailto:hello@saekhi.com?subject=Saekhi%20pre-seed";
@@ -53,42 +54,14 @@ const LINKS = [
   { href: "#team", label: "Team" },
 ];
 
-/* The type of this page, from film.css. A small headline (a point in a list)
-   is Newsreader at its text optical size, one step up from light, as the
-   home page's promises are; a large one keeps the display cut. */
-const H3_SMALL = "text-[clamp(22px,2vw,27px)] font-normal leading-[1.18] tracking-[-0.008em] [font-variation-settings:'opsz'_24]";
-const H3_LARGE = "text-[clamp(28px,3vw,40px)] leading-[1.06]";
+/** Body copy under a section's head. */
 const BODY = "text-[clamp(16px,1.3vw,18px)] leading-[1.6] text-muted-foreground";
-/* Lists ruled like the home page's: a hairline above each point, space between the columns. */
-const COLS = "gap-x-[clamp(28px,4vw,64px)]";
-const RULED = "border-t py-[clamp(22px,2.6vw,32px)]";
-const SMALL_CAPS = "text-[11px] font-medium uppercase leading-none tracking-[0.2em]";
-
-/** Not yet: a problem, a hire to make, a milestone ahead. A hollow ivory ring. */
-function Ring({ className }: { className?: string }) {
-  return (
-    <i
-      aria-hidden="true"
-      className={cn("inline-block h-2 w-2 shrink-0 rounded-full shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.8)]", className)}
-    />
-  );
-}
-
-/** Done: what Saekhi has done. A gold dot, lit as the film lights it. */
-function Dot({ className }: { className?: string }) {
-  return (
-    <i
-      aria-hidden="true"
-      className={cn("inline-block h-2 w-2 shrink-0 rounded-full bg-gold shadow-[0_0_10px_2px_hsl(var(--gold)/0.75)]", className)}
-    />
-  );
-}
 
 export default function Investors() {
   return (
     <>
       <Nav links={LINKS} cta={{ href: WRITE, label: "Write to me" }} />
-      <main id="main">
+      <main id="main" className="note">
         <Opening />
         <Problem />
         <Gap />
@@ -115,83 +88,50 @@ function useShownCount() {
   return n !== null && n >= SHOW_FROM ? n : null;
 }
 
+const count = (n: number) => n.toLocaleString("en-US");
+
 function Opening() {
   const waiting = useShownCount();
-  // The waitlist's cell arrives after the page has loaded, when the count is
-  // read; the others are in the prerendered HTML. Each keeps its own key, so
-  // the cells already shown stay as they are when it joins them.
-  const proof = [
-    ...(waiting !== null ? [{ key: "waitlist", late: true, value: <CountUp to={waiting} />, text: "people have joined the waitlist" }] : []),
-    { key: "students", late: false, value: <CountUp to={43.3} suffix="M" decimals={1} />, text: <>students in Indian higher education<Ref n={8} /></> },
-    { key: "cost", late: false, value: <CountUp to={33} suffix="¢" />, text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
+  // The waitlist's figure arrives after the page has loaded, when the count
+  // is read; the others are in the prerendered HTML. It joins at the end, so
+  // the figures already shown keep their place, and from 820px the three
+  // stand in one row (investors.css).
+  const figures = [
+    { key: "students", value: "43.3M", text: <>students in Indian higher education<Ref n={8} /></> },
+    { key: "cost", value: "33¢", text: <>our estimate of the AI cost for one active student, for a month<Ref n={7} /></> },
+    ...(waiting !== null ? [{ key: "waitlist", value: count(waiting), text: <>people have joined the waitlist</> }] : []),
   ];
   return (
-    <>
-      {/* The still from the film with the note's label, its headline, the
-          founder's opening and the two ways in over it, in the order the note
-          has always had them - the shared page header (Page.tsx), on the whole
-          first screen as the home page's first still is: the note is the
-          investors host's only page. */}
-      <section className="page-still min-h-screen min-h-svh" aria-labelledby="note-title">
-        <StillPicture name="investors" />
-        <div className="shade" aria-hidden="true" />
-        {/* The note's words climb higher over its still than any other page's
-            (the founder's opening is a paragraph, not a line), so a little more
-            dark comes up behind them: from the foot, on the words' side only
-            from a tablet up, so the rest of the picture keeps its light. */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[80%] bg-gradient-to-t from-background/75 via-background/40 to-transparent md:[mask-image:linear-gradient(to_right,#000_40%,transparent_78%)]"
-        />
-        <div className="words">
+    <section className="page-head note-head" aria-labelledby="note-title">
+      <div className="container">
+        <div>
           <p className="kick">A note for investors &middot; Pre-seed</p>
-          <h1 id="note-title">
-            Your AI that turns a goal into a plan, and a plan into&nbsp;<em className="text-gold-hot">progress.</em>
-          </h1>
+          <h1 id="note-title">Your AI that turns a goal into a plan, and a plan into&nbsp;progress.</h1>
           <p className="lede">
             I'm Abhishek. Saekhi is for college students: it turns a goal into a road, fits each day's step around everything
             else their week throws at them, teaches it and keeps it learned. It catches what comes at them from everywhere and
             keeps up when things change.
           </p>
           <div className="acts">
-            <Button href={WRITE} size="lg" arrow>
-              Write to me
-            </Button>
-            <Button href="#problem" variant="ghost" size="lg">
+            <a className="btn" href={WRITE}>
+              Write to me <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a className="btn line" href="#problem">
               Read the note
-            </Button>
+            </a>
           </div>
         </div>
-      </section>
-
-      {/* The numbers under the still, as /work sets its own: two, or three
-          once the waitlist count shows, the columns following so no gap is left. */}
-      <div className="pb-[clamp(84px,14vh,160px)] pt-[clamp(36px,5vw,60px)]">
-        <div className="container">
-          <ul className={cn("grid grid-cols-2", proof.length > 2 && "lg:grid-cols-3", COLS)}>
-            {proof.map((p, i) => {
-              const inner = (
-                <>
-                  <p className="font-display text-[clamp(44px,5.2vw,76px)] leading-none">{p.value}</p>
-                  <p className="mt-3 text-[clamp(14px,1.2vw,15.5px)] leading-snug text-muted-foreground">{p.text}</p>
-                </>
-              );
-              // boot.ts looks for data-reveal once, at load, so a cell that
-              // arrives later is drawn plain: its number still counts up.
-              return p.late ? (
-                <li key={p.key} className="border-t pb-4 pt-[22px]">
-                  {inner}
-                </li>
-              ) : (
-                <Reveal as="li" key={p.key} delay={i * 80} className="border-t pb-4 pt-[22px]">
-                  {inner}
-                </Reveal>
-              );
-            })}
-          </ul>
-        </div>
+        <DayBand className="max-w-[560px]" />
+        <dl className="qa note-figures">
+          {figures.map((f) => (
+            <div key={f.key}>
+              <dt>{f.value}</dt>
+              <dd>{f.text}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </>
+    </section>
   );
 }
 
@@ -227,24 +167,19 @@ function Problem() {
   return (
     <section id="problem" className="after" aria-labelledby="problem-title">
       <div className="container">
-        <SectionHead eyebrow="The problem" title={<span id="problem-title">A student's week doesn't go to plan.</span>} />
-        <ol className={cn("mt-14 grid md:grid-cols-3", COLS)}>
-          {parts.map((p, i) => (
-            <Reveal as="li" key={p.title} delay={i * 80} className={RULED}>
-              <p className={cn("flex items-center gap-3 text-faint", SMALL_CAPS)}>
-                <Ring />0{i + 1}
-              </p>
-              <h3 className={cn("mt-5", H3_SMALL)}>{p.title}</h3>
-              <p className="mt-3 leading-relaxed text-muted-foreground">{p.body}</p>
-            </Reveal>
+        <SectionHead id="problem-title" title="A student's week doesn't go to plan." />
+        <ol className="ledger">
+          {parts.map((p) => (
+            <li key={p.title}>
+              <h3>{p.title}</h3>
+              <p>{p.body}</p>
+            </li>
           ))}
         </ol>
-        <Reveal className="mt-12 max-w-3xl md:mt-16">
-          <p className="font-display text-[clamp(22px,2.2vw,30px)] leading-[1.32] [font-variation-settings:'opsz'_36]">
-            Every planner assumes you already have your life together: you type everything in, plan ahead and keep it up to date.
-            When the week is chaos, the planner is wrong by Wednesday and you stop opening it.
-          </p>
-        </Reveal>
+        <p className="mt-12 max-w-[36em] text-[clamp(20px,1.8vw,25px)] font-medium leading-[1.4] md:mt-16">
+          Every planner assumes you already have your life together: you type everything in, plan ahead and keep it up to date.
+          When the week is chaos, the planner is wrong by Wednesday and you stop opening it.
+        </p>
       </div>
     </section>
   );
@@ -260,16 +195,12 @@ const MAP = [
 ];
 
 function Gap() {
-  const axis = cn("absolute text-[10px] sm:text-[11px] font-medium uppercase leading-none tracking-[0.16em] text-faint");
   return (
     <section className="after" aria-labelledby="gap-title">
       <div className="container grid gap-14 lg:grid-cols-2 lg:items-center lg:gap-20">
         <div>
-          <SectionHead
-            eyebrow="The gap"
-            title={<span id="gap-title">Chatbots wait to be asked. Planners wait to be filled&nbsp;in.</span>}
-          />
-          <Reveal className={cn("mt-6 space-y-4", BODY)}>
+          <SectionHead id="gap-title" title={<>Chatbots wait to be asked. Planners wait to be filled&nbsp;in.</>} />
+          <div className={`mt-6 space-y-4 ${BODY}`}>
             <p>
               Nobody does the organizing for you. Today's AI is remarkable, and it waits: you have to know what to ask, find the
               time to ask it, and explain your situation from scratch every time. It doesn't know your interview just moved to 1
@@ -281,45 +212,46 @@ function Gap() {
               Saekhi fills that gap. The AI underneath is the kind anyone can use. What's new is everything around it: Saekhi
               takes the mess in as it arrives, keeps the plan current, and comes to you at the moment it matters.
             </p>
-          </Reveal>
+          </div>
         </div>
 
-        {/* The map is drawn as the film draws its places: a hollow ring for each
-            tool that waits, Saekhi's gold dot for the one that keeps up. */}
-        <Reveal>
-          <figure>
-            <div className="relative aspect-square w-full rounded-[2px] border">
-              <div aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t" />
-              <div aria-hidden="true" className="absolute inset-y-0 left-1/2 border-l" />
-              <span className={cn(axis, "left-3 top-3")}>&uarr; Knows your week</span>
-              <span className={cn(axis, "bottom-10 left-3")}>&darr; Generic</span>
-              <span className={cn(axis, "bottom-3 left-3")}>&larr; Waits for you</span>
-              <span className={cn(axis, "bottom-3 right-3 text-right")}>Keeps up on its own &rarr;</span>
-              <ul>
-                {MAP.map((m) => (
-                  <li
-                    key={m.name}
-                    className="absolute flex -translate-x-1/2 -translate-y-1 flex-col items-center gap-2 whitespace-nowrap text-center"
-                    style={{ left: `${m.x}%`, top: `${m.y}%` }}
-                  >
-                    {m.us ? <Dot /> : <Ring />}
-                    <span className="flex flex-col items-center gap-1 bg-background px-1.5 pb-0.5">
-                      <b className="font-display text-[13px] font-normal leading-none text-foreground [font-variation-settings:'opsz'_24] sm:text-[15px]">
-                        {m.name}
-                        {m.ref && <Ref n={m.ref} />}
-                      </b>
-                      <span className={cn("hidden text-xs leading-tight sm:block", m.us ? "text-gold" : "text-faint")}>{m.note}</span>
+        {/* The map: a white sheet with a hairline cross. Each tool that waits
+            is a hollow square; Saekhi, the one that keeps up, a filled one in
+            the study fill's deep tone. */}
+        <figure>
+          <div className="note-map">
+            <div aria-hidden="true" className="absolute inset-x-0 top-1/2 border-t" />
+            <div aria-hidden="true" className="absolute inset-y-0 left-1/2 border-l" />
+            <span className="axis left-3 top-3">&uarr; Knows your week</span>
+            <span className="axis bottom-10 left-3">&darr; Generic</span>
+            <span className="axis bottom-3 left-3">&larr; Waits for you</span>
+            <span className="axis bottom-3 right-3 text-right">Keeps up on its own &rarr;</span>
+            <ul>
+              {MAP.map((m) => (
+                <li
+                  key={m.name}
+                  className="absolute flex -translate-x-1/2 -translate-y-1 flex-col items-center gap-2 whitespace-nowrap text-center"
+                  style={{ left: `${m.x}%`, top: `${m.y}%` }}
+                >
+                  <i aria-hidden="true" className={m.us ? "spot us" : "spot"} />
+                  <span className="flex flex-col items-center gap-1 bg-surface px-1.5 pb-0.5">
+                    <b className={m.us ? "text-[13.5px] font-semibold leading-none sm:text-[15px]" : "text-[13.5px] font-medium leading-none sm:text-[15px]"}>
+                      {m.name}
+                      {m.ref && <Ref n={m.ref} />}
+                    </b>
+                    <span className={m.us ? "hidden text-xs leading-tight text-foreground sm:block" : "hidden text-xs leading-tight text-faint sm:block"}>
+                      {m.note}
                     </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <figcaption className="mt-4 text-sm leading-relaxed text-muted-foreground">
-              Where each sits, in our view. Good tools on either side; nobody in the middle, taking things in as they arrive and
-              keeping the plan current when the day changes.
-            </figcaption>
-          </figure>
-        </Reveal>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <figcaption className="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Where each sits, in our view. Good tools on either side; nobody in the middle, taking things in as they arrive and
+            keeping the plan current when the day changes.
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
@@ -329,11 +261,11 @@ function Product() {
   const verbs = [
     {
       title: "Catches it.",
-      body: "Share, select or screenshot anything in any app, scan a page, or just say it. Saekhi finds the dates and times on its own, and “remind me to call Mum at 6” becomes a task with a time.",
+      body: "Share, select or screenshot anything in any app, scan a page, or just say it. Saekhi finds the dates and times on its own, and “remind me to call Mum at 6” becomes a task with a time. A photo of the timetable becomes their week.",
     },
     {
       title: "Plans it.",
-      body: "A plan for today built around what's due: one thing next instead of forty, and reminders that ring and can be answered Done or Later straight from the notification.",
+      body: "A plan for today built around what's due: one thing next instead of forty, and reminders that ring and can be answered Done or Later straight from the notification. When there's too much, it says what can wait, and a calendar widget keeps the day on the home screen.",
     },
     {
       title: "Keeps up.",
@@ -344,52 +276,59 @@ function Product() {
       body: "83 roadmaps for exams, roles and skills. Saekhi lays the road in the order each step builds on the last, puts today's step into today, teaches it with a short lesson, and brings it back just before they'd forget it.",
     },
   ];
-  const shots = [
-    { name: "things-to-do", cap: "Caught and planned.", sub: "The essay due at 7, and a line from a lecture to come back to at 7:05.", alt: "Things to do: Hand in the essay, due today at 7 pm; a line from a lecture planned for 7:05 pm." },
-    { name: "plan", cap: "Planned around the day.", sub: "A morning brief at the time they chose, and the day in order. Drawn in the app's own style.", alt: "" },
-    { name: "review-answer", cap: "Back before it fades.", sub: "What they learned returns just before they'd forget it.", alt: "A review card with its answer and four grades, each showing when the card comes back." },
-  ];
   return (
     <section id="product" className="after" aria-labelledby="product-title">
       <div className="container">
-        <SectionHead eyebrow="What it does" title={<span id="product-title">Catch it. Plan it. Keep up.</span>} />
-        {/* One ruled list, as the home page's verbs: what works now, then what is being built and what comes next. */}
-        <ul className={cn("mt-14 grid md:grid-cols-2", COLS)}>
-          {verbs.map((v, i) => (
-            <Reveal as="li" key={v.title} delay={(i % 2) * 60} className={RULED}>
-              <div className="flex items-baseline justify-between gap-4">
-                <h3 className={H3_LARGE}>{v.title}</h3>
+        <SectionHead id="product-title" title="Catch it. Plan it. Keep up." />
+        {/* One ledger: what works now, then what is being built and what comes next. */}
+        <ul className="ledger">
+          {verbs.map((v) => (
+            <li key={v.title}>
+              <h3>
+                {v.title}
                 <Status />
-              </div>
-              <p className="mt-3 max-w-[34rem] leading-relaxed text-muted-foreground">{v.body}</p>
-            </Reveal>
+              </h3>
+              <p>{v.body}</p>
+            </li>
           ))}
-          <Reveal as="li" className={cn(RULED, "md:border-b")}>
-            <Status state="building" />
-            <p className="mt-4 max-w-[34rem] leading-relaxed text-muted-foreground">
-              <b className="font-medium text-foreground">Saekhi Horizon</b>, our cloud AI, off until a student turns it on: answers in depth, a road from
-              any goal in their own words, reshaped around their week. Saekhi's engine checks every draft against the week
-              before it is kept.
+          <li>
+            <h3>
+              Saekhi Horizon
+              <Status state="building" />
+            </h3>
+            <p>
+              Our cloud AI, off until a student turns it on: answers in depth, a road from any goal in their own words, reshaped
+              around their week. Saekhi's engine checks every draft against the week before it is kept.
             </p>
-          </Reveal>
-          <Reveal as="li" delay={60} className={cn(RULED, "border-b")}>
-            <Status state="next" />
-            <p className="mt-4 max-w-[34rem] leading-relaxed text-muted-foreground">
-              Re-planning the whole day when one thing moves, saying what can wait when there's too much, a calendar widget,
-              and the timetable from a photo.
-            </p>
-          </Reveal>
+          </li>
+          <li>
+            <h3>
+              Re-planning
+              <Status state="next" />
+            </h3>
+            <p>Re-planning the whole day when one thing moves.</p>
+          </li>
         </ul>
 
-        <div className="mt-20 grid gap-12 sm:grid-cols-3 sm:gap-6 md:mt-28 lg:gap-12">
-          {shots.map((s, i) => (
-            <Reveal key={s.name} delay={i * 100} as="figure" className="mx-auto w-full max-w-[260px]">
-              <Phone>{s.name === "plan" ? <PlanScreen /> : <Shot name={s.name} alt={s.alt} />}</Phone>
-              <figcaption className="mt-5 text-sm leading-relaxed text-muted-foreground">
-                <b className="font-medium text-foreground">{s.cap}</b> {s.sub}
-              </figcaption>
-            </Reveal>
-          ))}
+        <div className="wall">
+          <Plate name="todo" on="rose" head="Caught and planned." alt="Things to do: Hand in the essay, due today at 7 pm; a line from a lecture planned for 7:05 pm.">
+            The essay due at 7, and a line from a lecture to come back to at 7:05. <Status end />
+          </Plate>
+          <Plate
+            on="sky"
+            className="note-drawn"
+            head="Planned around the day."
+            drawn={
+              <Phone className="w-[max(46%,236px)]">
+                <PlanScreen />
+              </Phone>
+            }
+          >
+            A morning brief at the time they chose, and the day in order. Drawn in the app's own style. <Status end />
+          </Plate>
+          <Plate name="review" on="mint" head="Back before it fades." alt="A review card with its answer and four grades, each showing when the card comes back.">
+            What they learned returns just before they'd forget it. <Status end />
+          </Plate>
         </div>
       </div>
     </section>
@@ -400,22 +339,20 @@ function UsersNow() {
   const waiting = useShownCount();
   return (
     <section className="after" aria-labelledby="users-title">
-      <div className={cn("container grid gap-12", waiting !== null && "lg:grid-cols-[auto_1fr] lg:gap-24")}>
-        {/* Plain, not a Reveal: it arrives after load, when boot.ts has stopped looking. */}
+      <div className={waiting !== null ? "container grid gap-12 lg:grid-cols-[auto_1fr] lg:gap-24" : "container"}>
+        {/* Arrives after load, when the count is read: there is no number to prerender. */}
         {waiting !== null && (
           <div>
-            <p className="font-display text-[8rem] leading-[0.9] md:text-[11rem]">
-              <CountUp to={waiting} />
-            </p>
+            <p className="font-display text-[clamp(88px,11vw,160px)] leading-[0.9] tabular-nums">{count(waiting)}</p>
             <p className="mt-5 flex items-center gap-3 text-muted-foreground">
-              <Dot />
+              <i aria-hidden="true" className="inline-block h-[7px] w-[7px] rounded-[1.5px] bg-pastel-mint-ink" />
               on the waitlist
             </p>
           </div>
         )}
         <div>
-          <SectionHead eyebrow="Who uses it" title={<span id="users-title">Students, every day.</span>} />
-          <Reveal className={cn("mt-6 max-w-2xl space-y-4", BODY)}>
+          <SectionHead id="users-title" title="Students, every day." />
+          <div className={`mt-6 max-w-2xl space-y-4 ${BODY}`}>
             <p>
               Students open Saekhi every day in a private Android beta. Back in September, I described Saekhi by its
               engine. Since then I've spent my time listening to the people using it, and the same three things keep coming up:
@@ -430,7 +367,7 @@ function UsersNow() {
               What I'm measuring next is what matters: how much of a student's week Saekhi holds without them typing it in, and
               how many keep using it once placement season is over.
             </p>
-          </Reveal>
+          </div>
         </div>
       </div>
     </section>
@@ -464,15 +401,15 @@ function WhyNow() {
   return (
     <section className="after" aria-labelledby="now-title">
       <div className="container">
-        <SectionHead eyebrow="Why now" title={<span id="now-title">This couldn't have worked two years ago.</span>} />
-        <ul className={cn("mt-14 grid md:grid-cols-2", COLS)}>
-          {reasons.map(({ title, body }, i) => (
-            <Reveal as="li" key={title} delay={(i % 2) * 60} className={RULED}>
-              <h3 className={H3_SMALL}>{title}</h3>
-              <p className="mt-3 max-w-[34rem] leading-relaxed text-muted-foreground">{body}</p>
-            </Reveal>
+        <SectionHead id="now-title" title="This couldn't have worked two years ago." />
+        <dl className="qa">
+          {reasons.map(({ title, body }) => (
+            <div key={title}>
+              <dt>{title}</dt>
+              <dd>{body}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </div>
     </section>
   );
@@ -493,22 +430,13 @@ function Money() {
   return (
     <section className="after" aria-labelledby="money-title">
       <div className="container">
-        <SectionHead eyebrow="How it makes money" title={<span id="money-title">Free where it costs us nothing.</span>} />
-        {/* Three steps on one ruled line, an arrow in each gap between them. */}
-        <ol className={cn("mt-14 grid md:grid-cols-3", COLS)}>
-          {steps.map(({ title, body }, i) => (
-            <Reveal as="li" key={title} delay={i * 80} className={cn("relative", RULED)}>
-              <h3 className={H3_SMALL}>{title}</h3>
-              <p className="mt-3 leading-relaxed text-muted-foreground">{body}</p>
-              {i < steps.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="absolute right-0 top-0 hidden -translate-y-1/2 translate-x-[calc(50%+clamp(14px,2vw,32px))] text-sm leading-none text-faint md:block"
-                >
-                  &rarr;
-                </span>
-              )}
-            </Reveal>
+        <SectionHead id="money-title" title="Free where it costs us nothing." />
+        <ol className="ledger">
+          {steps.map(({ title, body }) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
           ))}
         </ol>
       </div>
@@ -526,58 +454,51 @@ function Team() {
   return (
     <section id="team" className="after" aria-labelledby="team-title">
       <div className="container">
-        <SectionHead eyebrow="Team" title={<span id="team-title">Built by someone who lived it.</span>} />
-        <div className="mt-14 grid gap-12 lg:grid-cols-[1.4fr_1fr] lg:gap-20">
-          <Reveal className="border-t pt-8">
-            <div className="flex items-center gap-4">
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full font-display text-xl shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.3)]">
-                AJ
-              </span>
-              <div>
-                <h3 className="text-[clamp(26px,2.4vw,32px)] leading-[1.1]">Abhishek Jhajhria</h3>
-                <p className="mt-1 text-muted-foreground">Founder</p>
-              </div>
+        <SectionHead id="team-title" title="Built by someone who lived it." />
+        <div className="mt-14 max-w-3xl border-t pt-8">
+          <div className="flex items-center gap-4">
+            <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-full border bg-surface font-display text-xl">
+              AJ
+            </span>
+            <div>
+              <h3 className="text-[clamp(26px,2.4vw,32px)] leading-[1.1]">Abhishek Jhajhria</h3>
+              <p className="mt-1 text-muted-foreground">Founder</p>
             </div>
-            <div className={cn("mt-6 space-y-4", BODY)}>
-              <p>
-                I'm a recent graduate, and I've lived this: classes, deadlines and exam prep all at once, and now a 9-to-7 job on
-                top. I built Saekhi myself on nights and weekends, using AI tools to work at the pace of a small team: a Rust core,
-                the Android app and a browser extension. Recently I shipped the assistant, reminders you answer
-                from the notification, tasks from what you say, and keeping anything from any app.
-              </p>
-              <p className="text-foreground">
-                I go full time the day this round closes. We'll work remotely, with no office, so the money goes into the product.
-              </p>
-            </div>
-          </Reveal>
-
-          <ul className="self-start">
-            {[
-              ["Manoj Nehra", "Advisor. IIT Kharagpur graduate."],
-              ["Sonu Nimiwal", "Advisor. IIT Kharagpur graduate, assistant professor."],
-            ].map(([name, role], i) => (
-              <Reveal as="li" key={name} delay={i * 80} className={cn("border-t py-6", i === 1 && "border-b")}>
-                <h3 className={H3_SMALL}>{name}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{role}</p>
-              </Reveal>
-            ))}
-          </ul>
+          </div>
+          <div className={`mt-6 space-y-4 ${BODY}`}>
+            <p>
+              I'm a recent graduate, and I've lived this: classes, deadlines and exam prep all at once, and now a 9-to-7 job on
+              top. I built Saekhi myself on nights and weekends, using AI tools to work at the pace of a small team: a Rust core,
+              the Android app and a browser extension. Recently I shipped the assistant, reminders you answer
+              from the notification, tasks from what you say, and keeping anything from any app.
+            </p>
+            <p className="text-foreground">
+              I go full time the day this round closes. We'll work remotely, with no office, so the money goes into the product.
+            </p>
+          </div>
         </div>
 
-        <Reveal className="mt-16 md:mt-24">
-          <p className="sub-kick">The gaps I can't fill alone: the first hire, and the three after it</p>
-          <ol className={cn("mt-6 grid md:grid-cols-2 lg:grid-cols-4", COLS)}>
-            {hires.map(([who, why], i) => (
-              <li key={who} className="border-t pb-6 pt-5">
-                <p className={cn("flex items-center gap-3 text-faint", SMALL_CAPS)}>
-                  <Ring />0{i + 1}
-                </p>
-                <p className={cn("mt-4 font-display", H3_SMALL)}>{who}</p>
-                {why && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{why}</p>}
-              </li>
-            ))}
-          </ol>
-        </Reveal>
+        <dl className="qa">
+          {[
+            ["Manoj Nehra", "Advisor. IIT Kharagpur graduate."],
+            ["Sonu Nimiwal", "Advisor. IIT Kharagpur graduate, assistant professor."],
+          ].map(([name, role]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{role}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <p className="kick mt-16 md:mt-24">The gaps I can't fill alone: the first hire, and the three after it</p>
+        <ol className="ledger">
+          {hires.map(([who, why]) => (
+            <li key={who}>
+              <span>{who}</span>
+              <p>{why}</p>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
@@ -585,19 +506,17 @@ function Team() {
 
 function Close() {
   return (
-    <section className="after text-center">
+    <section className="join" aria-labelledby="close-title">
       <div className="container">
-        <Reveal>
-          <h2 className="mx-auto max-w-[16em] text-[clamp(32px,4.4vw,60px)] leading-[1.06]">
-            If this is a problem you'd want to help solve, I'd love to talk.
-          </h2>
-          <div className="mt-10 flex justify-center">
-            <Button href={WRITE} size="lg" arrow>
-              hello@saekhi.com
-            </Button>
-          </div>
-          <p className="mt-10 font-display text-[clamp(26px,2.4vw,34px)] italic text-muted-foreground">Abhishek</p>
-        </Reveal>
+        <h2 id="close-title" className="note-close">
+          If this is a problem you'd want to help solve, I'd love to talk.
+        </h2>
+        <div className="mt-10">
+          <a className="btn" href={WRITE}>
+            hello@saekhi.com <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+        <p className="mt-10 font-display text-[clamp(28px,2.6vw,36px)] leading-none text-muted-foreground">Abhishek</p>
       </div>
     </section>
   );
