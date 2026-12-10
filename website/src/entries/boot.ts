@@ -40,9 +40,8 @@ function pauseOffscreen() {
  * A link to a line inside a <details> - a note's "Source 8" pointing into the
  * Sources at the foot - opens the list at once and brings the line to the
  * middle of the screen. Left to the browser, the list opened but the page
- * stayed put: it scrolled while the list still had no height, since a list
- * grows open (details::details-content in index.css). The same happens when
- * a page is opened at #s8, or its address changes to it.
+ * stayed put: it scrolled before the list had its height. The same happens
+ * when a page is opened at #s8, or its address changes to it.
  */
 function linksIntoDetails() {
   let flight = 0;
@@ -94,13 +93,8 @@ function linksIntoDetails() {
     const target = id ? document.getElementById(id) : null;
     const details = target?.closest("details");
     if (!target || !details) return false;
-    // Open without the grow, so the line has its place before the page moves.
-    details.classList.add("at-once");
     details.open = true;
-    requestAnimationFrame(() => {
-      bring(target);
-      requestAnimationFrame(() => details.classList.remove("at-once"));
-    });
+    requestAnimationFrame(() => bring(target));
     return true;
   };
 

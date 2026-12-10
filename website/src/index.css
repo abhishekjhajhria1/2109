@@ -795,7 +795,8 @@
   font-size: 14px;
   line-height: 1.35;
   transform: rotate(var(--rot));
-  transition: transform 0.5s var(--ease-out), background-color 0.4s var(--ease-out), border-color 0.4s var(--ease-out);
+  /* Only the slip moves; its paper changes at once (only transform and opacity animate). */
+  transition: transform 0.5s var(--ease-out);
 }
 .raw .src {
   font-size: 12px;
@@ -1008,15 +1009,16 @@
   margin-bottom: 16px;
   background: hsl(var(--foreground));
 }
-.plate h3 {
+/* Scoped to the label, so words drawn inside a mat keep their own size. */
+.plate figcaption h3 {
   font-size: clamp(28px, 3vw, 38px);
 }
-.plate p {
+.plate figcaption p {
   margin-top: 10px;
   font-size: 16.5px;
   color: hsl(var(--muted-foreground));
 }
-.plate h3 + p {
+.plate figcaption h3 + p {
   margin-top: 12px;
 }
 
@@ -1327,22 +1329,14 @@ ul.ledger {
   animation-timing-function: var(--ease-out);
 }
 
-/* A question opens and closes smoothly where the browser can size to "auto". */
-:root {
-  interpolate-size: allow-keywords;
+/* A question opens at once: growing its height would animate layout, and
+   only transform and opacity animate (10 Dec 2026). Its words fade in. */
+details[open] > :not(summary) {
+  animation: fade-in 0.3s var(--ease-out);
 }
-details::details-content {
-  block-size: 0;
-  overflow: clip;
-  transition: block-size 0.36s var(--ease-out), content-visibility 0.36s allow-discrete;
-}
-details[open]::details-content {
-  block-size: auto;
-}
-/* A link to a source opens the list without the grow, so the page can scroll
-   straight to the line it names (linksIntoDetails in boot.ts). */
-details.at-once::details-content {
-  transition: none;
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* A first screen that arrives in order: label, headline, then the rest. */

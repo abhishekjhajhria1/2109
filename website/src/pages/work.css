@@ -406,10 +406,6 @@
 .wk-more summary::-webkit-details-marker {
   display: none;
 }
-/* It opens at once: only transform and opacity move on this page. */
-.wk-more::details-content {
-  transition: none;
-}
 .wk-more .open,
 .wk-more[open] .closed {
   display: none;
