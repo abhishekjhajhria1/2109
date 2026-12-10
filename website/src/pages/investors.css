@@ -51,14 +51,6 @@
   border-color: hsl(var(--mint-ink));
 }
 
-/* ---- The review card is taller than the shared print allows on a phone
-   (76% of the mat would touch its top and bottom), so it hangs narrower. */
-@media (max-width: 639px) {
-  .plate.note-tall picture {
-    width: 64%;
-  }
-}
-
 /* ---- The close: the mint band, one sentence rather than the waitlist's
    two lines ---- */
 .join .note-close {

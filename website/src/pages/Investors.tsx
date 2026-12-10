@@ -325,7 +325,7 @@ function Product() {
           >
             A morning brief at the time they chose, and the day in order. Drawn in the app's own style. <Status end />
           </Plate>
-          <Plate name="review" on="mint" className="note-tall" head="Back before it fades." alt="A review card with its answer and four grades, each showing when the card comes back.">
+          <Plate name="review" on="mint" head="Back before it fades." alt="A review card with its answer and four grades, each showing when the card comes back.">
             What they learned returns just before they'd forget it. <Status end />
           </Plate>
         </div>

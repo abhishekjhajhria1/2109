@@ -20,13 +20,14 @@ plates: a fill-coloured mat at 4:5, a keyline, and a wall label that ends in a
 status (`.plate` in `src/index.css`, `Plate.tsx`). One line a section is
 Bricolage (a single cut instance, below); everything else IBM Plex Sans. No
 outlines, no hard shadows, no drawings, no purple, no gradients, no blur on
-content. The bar is solid and sticky with no script. The home wears it
-first; stage two (10 Dec 2026, in progress) redraws the guide, For work,
-Privacy, Contact, 404 and the investor note from the same set of parts in
+content. The bar is solid and sticky with no script. The home wore it
+first; on 10 Dec 2026 stage two redrew the guide, For work, Privacy,
+Contact, 404 and the investor note from the same set of parts in
 `src/index.css` ("The plates' building blocks") and `src/components/site/`.
-`scripts/look-check.mjs` searches for anything the look refuses, and joins
-the end of `npm run build` once every page is redrawn: the film's colour names, an italic, a blur,
-white, a raw colour, a still from the film, a purple. Before: the Pastel
+`scripts/look-check.mjs` ends `npm run build` and fails it on anything the
+look refuses: the film's colour names, an italic, a blur, white, a raw
+colour, a still from the film, Lenis, a purple. Only transform and opacity
+move, and no page but the film requests a frame while idle. Before: the Pastel
 planner (10 Dec), the film's black, ivory and gold (4-9 Dec), a bright
 sarvam.ai-like page with liquid glass (1 Nov-3 Dec).
 
@@ -43,10 +44,10 @@ previews, slow phones) and React takes over the same markup.
 |---|---|---|
 | `index.html` | `src/pages/Home.tsx`, `src/pages/home.css`, `src/entries/home.ts`, the words in `HOME` in `src/content/home.ts` | **The home page since 10 Dec 2026** (dec-site-film-on-hold, dec-site-plates). Prerendered by React and **not hydrated**: `src/entries/home.ts` is plain and only in development draws the page with React first. The hero: four things that came in - a class-group message, a kept video, a voice line, a screenshot - fall into one planned Thursday once, over a field of the five fills (a FLIP from each card to its row, transform and opacity only; `.hero-pre`, set in the head, starts the day empty and comes off after three seconds if the script never runs); under reduced motion or without scripts the day is already planned. Then *What's on your mind tomorrow?* on the real core (`src/film/tomorrow.js`, unchanged); four plates of real app screens (Catches it, Plans it, Keeps up, Helps you do your best); *Small things, decided.* (eight everyday questions and what Saekhi answers); *The thinking happens on your phone.* (one day after a full and a short night, then what each signal reads and does, with heart rate and location named as not read - every line checked against the code, dec-site-show-signals); who it's for (counts from `EVERYTHING` and the roadmaps); fair questions; and the waitlist on a mint band |
 | `film.html` | itself, with `src/entries/film.js`, `src/film/*` and `src/content/film.ts` | **On hold at /film since 10 Dec 2026** (dec-site-film-on-hold), untouched except `noindex` and a canonical to `/film`, and the waitlist code, which moved to `src/lib/waitlist-form.js` so both pages use one. The scroll film in black, ivory and gold that was the home page from 4 to 9 Dec (dec-site-model-film): seven pre-rendered shots (`public/assets/film-2/`, about 19 MB) drawn on a canvas as the visitor scrolls, which lagged on ordinary phones. Not in the sitemap |
-| `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
-| `work.html` | `src/pages/Work.tsx` | **For engineers and managers** (19 Nov 2026), a long editorial read with no glass or frost (the owner asked for nothing app-like), since 4 Dec 2026 in the film's look - its own still, then black, ivory and gold: 01 tick what slipped in your week, each tick lighting what Saekhi does about it; 02 the cost, three sourced numbers on a dark band; 03 everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN` in `src/content/work.ts`), then Building now and Next; 04 the 65 roadmaps as an index with an All / Engineers / Managers filter, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); 05 how it is built. Linked from the bar and the foot of every page |
-| `guide.html` | `src/pages/Guide.tsx` | Everything Saekhi does: the whole list, counted (`Everything.tsx`, from `EVERYTHING`), the evening that plans around how you are (`Rhythm.tsx`), the home-screen widgets (`HomeScreen.tsx`), getting back on track (`BackOnTrack.tsx`), every question (`Faq.tsx`), then how to use each part (`Prose`, words in `src/content/pages.ts`) |
-| `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at |
+| `investors/index.html` | `src/pages/Investors.tsx`, `src/pages/investors.css` | The note for investors, served at the root of **investors.saekhi.com**, in Plates since 10 Dec 2026, with its own bar and foot: the numbers in plain columns; the problem, the money and the hires as ledger rows; the map on a sheet, Saekhi the one filled square; the product as a wall of three plates (things to do on rose, the drawn plan on sky, a review card on mint), each label ending in its status; the live waitlist count once it passes 100 (`src/lib/waitlist.ts`). Kept out of search (`noindex`, and `robots.txt`) and never linked from saekhi.com |
+| `work.html` | `src/pages/Work.tsx`, `src/pages/work.css`, the words in `src/content/work.ts` | **For engineers and managers** (19 Nov 2026), a long editorial read with no glass or frost (the owner asked for nothing app-like), in Plates since 10 Dec 2026: the head beside the work-day plate on sky, three sourced numbers as one line; tick what slipped in your week, each slip a paper slip that shows what Saekhi does about it and its status (the tally counts only what works now); the cost and how it is built as ledger rows; everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN`), then Building now and Next; the 65 roadmaps as an index with an All / Engineers / Managers choice beside the roadmaps plate on mint, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); the waitlist on a mint band. Linked from the bar and the foot of every page |
+| `guide.html` | `src/pages/Guide.tsx`, `src/pages/guide.css` | Everything Saekhi does, in Plates since 10 Dec 2026, each verb in the fill the home gave it: the whole list, counted (`Everything.tsx`, from `EVERYTHING`), with a status on what is not in the beta; the evening that plans around how you are (`Rhythm.tsx`: a choice for each question, the plan redrawn on a sky plate, framer-motion only for the re-plan); the home-screen widgets on the home's band of fills (`HomeScreen.tsx`); getting back on track, the kept note on butter (`BackOnTrack.tsx`); every question (`Faq.tsx`); then how to use each part (`Prose`, words in `src/content/pages.ts`, Building now switches marked) |
+| `privacy.html` | `src/pages/Privacy.tsx` | The privacy policy the Play listing points at, beside the privacy plate on peach. Every switch not yet in the beta carries a Building now mark (10 Dec 2026) |
 | `contact.html` | `src/pages/Contact.tsx` | One address, `hello@saekhi.com`; the waitlist, the beta and ideas |
 | `404.html` | `src/pages/NotFound.tsx` | Served for any path that is not a file |
 
@@ -316,15 +317,12 @@ on the page.
   `src/components/site/mark.ts`, which every page draws from - is written by
   `tools/make-logo.cjs` (ADR-0144). Run `node tools/make-logo.cjs` after
   changing the mark.
-- **The screens** in `public/assets/shots/` are the app itself, photographed by
-  its own camera (`app/test/shots/shots.dart`) at a Pixel's size and saved as
-  WebP. To refresh them: run the camera with `--update-goldens`, copy the
-  `*-pixel-light-100.png` you need, resize to 900 px wide (sharp on a
-  phone's screen; 540 looked soft), and **put the
-  goldens back** (`git checkout -- app/test/shots`), because goldens rendered
-  on Linux are not committed. A screen that moves or shows a notification
-  (`Screens.tsx`, and the guide's evening and widgets) is drawn in code in
-  the app's own type and colours instead.
+- **The screens** are the plates, below: the app itself, cut from its own
+  camera's goldens. The older photographs in `public/assets/shots/` went on
+  10 Dec 2026 with the drawn phone's `Shot`, which nothing used any more. A
+  screen that moves or shows a notification (`Screens.tsx`, and the guide's
+  evening and widgets) is drawn in code in the app's own type and colours
+  instead.
 - **The plates** (today, found, ask, evening, path and privacy on the home
   page; workday and roadmaps on For work; todo and review on the investor
   note; privacy again on the privacy policy) are crops of the app's committed goldens

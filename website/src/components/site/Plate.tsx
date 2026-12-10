@@ -41,8 +41,10 @@ export const PLATE_SIZE: Record<string, [number, number]> = {
 export function Shot({ name, w, h, alt, eager }: { name: string; w?: number; h?: number; alt: string; eager?: boolean }) {
   const src = `/assets/plates/${name}`;
   const [pw, ph] = PLATE_SIZE[name] ?? [w, h];
+  // Its height for its width, so the print is narrowed rather than outgrow its 4:5 mat (.plate picture).
+  const ar = (h ?? ph ?? 1) / (w ?? pw ?? 1);
   return (
-    <picture>
+    <picture style={{ ["--ar" as string]: ar.toFixed(3) } as CSSProperties}>
       <source media="(prefers-color-scheme: dark)" srcSet={`${src}-dark.webp`} />
       <img src={`${src}-light.webp`} alt={alt} width={w ?? pw} height={h ?? ph} decoding="async" loading={eager ? "eager" : "lazy"} />
     </picture>

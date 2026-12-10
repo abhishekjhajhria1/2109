@@ -53,36 +53,6 @@ export function StatusBar({ time = "9:41", light }: { time?: string; light?: boo
 }
 
 /**
- * A real screenshot of the app, inside the phone, light or dark as the
- * reader's phone is. Pages in Plates hang the newer cuts instead (Shot in
- * Plate.tsx); this one stays for the pages not yet redrawn.
- */
-export function Shot({ name, alt, eager }: { name: string; alt: string; eager?: boolean }) {
-  const src = `/assets/shots/${name}`;
-  return (
-    <>
-      {/* The camera photographs the app alone, with room above it for the bar
-          the phone itself draws; so the bar is drawn here, over that room. */}
-      <div className="absolute inset-x-0 top-0">
-        <StatusBar />
-      </div>
-      <picture className="block h-full">
-        <source media="(prefers-color-scheme: dark)" srcSet={`${src}-dark.webp`} />
-        <img
-          src={`${src}-light.webp`}
-          width={900}
-          height={1999}
-          alt={alt}
-          loading={eager ? "eager" : "lazy"}
-          decoding="async"
-          className="h-full w-full object-cover object-top"
-        />
-      </picture>
-    </>
-  );
-}
-
-/**
  * The app's own bar along the foot of a destination, drawn as the app draws
  * it (app/lib/shell): Today, Path, Atlas and You, the open one on the sunk
  * paper. A sheet with a hairline: no blur and no shadow. Each glyph is the

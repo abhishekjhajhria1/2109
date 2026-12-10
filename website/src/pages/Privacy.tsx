@@ -3,7 +3,6 @@ import { Plate } from "@/components/site/Plate";
 import { Status } from "@/components/ui/badge";
 import { HOME } from "@/content/home";
 import { PRIVACY_HTML, PRIVACY_TOC } from "@/content/pages";
-import "./privacy.css";
 
 /**
  * The privacy policy, in Plates (dec-site-plates, 10 Dec 2026): the head in

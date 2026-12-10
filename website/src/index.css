@@ -74,16 +74,6 @@
     --butter-ink: 45.6 53.4% 26.1%;      /* #66551F, 6:1 */
     --rose: 7.5 69.6% 91%;             /* #F8DCD8 deadline */
     --rose-ink: 0 40.5% 38.2%;           /* #893A3A, 5.9:1 */
-    /* Names an older page still uses: the film's gold and accent are the ink. */
-    --gold: var(--foreground);
-    --gold-hot: var(--foreground);
-    --primary: var(--foreground);
-    --primary-bright: var(--foreground);
-    --primary-foreground: var(--on-ink);
-    --paper: var(--background);
-    --ink: var(--foreground);
-    --ink-soft: var(--muted-foreground);
-    --ink-line: var(--border);
     --shadow-phone: 0 0 0 1px hsl(var(--foreground) / 0.08);
     --radius: 20px;
     --radius-sm: 14px;
@@ -118,18 +108,11 @@
     }
   }
 
-  /* The app's own look, wherever the app is drawn (Phone.tsx, a tile or a
-     widget drawn outside a phone): since the page itself wears the app's
-     paper, these only keep the app's radius and ink. */
-  .phone-screen,
-  .app-paper {
+  /* The app's own look, wherever the app is drawn (Phone.tsx): since the
+     page itself wears the app's paper, this only keeps the app's radius and
+     ink. */
+  .phone-screen {
     --radius: 1.25rem;
-    color: hsl(var(--foreground));
-  }
-
-  /* A band in one of the fills, edge to edge. Words on it stay ink. */
-  .band-ink {
-    background: hsl(var(--mint));
     color: hsl(var(--foreground));
   }
 
@@ -151,11 +134,6 @@
     padding: 0;
     background: transparent;
   }
-  .phone-key,
-  .phone-camera,
-  .phone-glare {
-    display: none;
-  }
   .phone-screen {
     border-radius: 12.6cqw;
   }
@@ -168,6 +146,14 @@
     scroll-behavior: smooth;
     scroll-padding-top: 6rem;
     -webkit-text-size-adjust: 100%;
+  }
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  #root > main {
+    flex: 1 0 auto;
   }
   body {
     @apply relative font-sans text-foreground antialiased;
@@ -218,8 +204,7 @@
     font-weight: 700;
     letter-spacing: -0.02em;
   }
-  /* A section's label: plain words, a step quieter than the headline. */
-  .eyebrow,
+  /* A page's label: plain words, a step quieter than the headline. */
   .kick {
     display: block;
     width: fit-content;
@@ -239,12 +224,6 @@
     font-size: clamp(17px, 1.35vw, 19.5px);
     line-height: 1.55;
   }
-  /* The word that matters, outside a headline: ink among the softer words. */
-  .accent-word,
-  .text-gradient {
-    color: hsl(var(--foreground));
-    background: none;
-  }
   /* A sheet laid on the page: white, a hairline, round corners, no shadow. */
   .card {
     @apply relative bg-surface;
@@ -254,20 +233,6 @@
   .hairline {
     background: hsl(var(--border));
     height: 1px;
-  }
-
-  /* Glass and frost belonged to an earlier look. No glass on content, so a
-     pane that still names them is a plain sheet. */
-  .glass,
-  .liquid,
-  .frost {
-    position: relative;
-    background: hsl(var(--surface));
-    border: 1px solid hsl(var(--border));
-    border-radius: var(--radius);
-  }
-  .pool {
-    display: none;
   }
 
   /* ---- The bar: the S and the wordmark, a few links, the one action ----
@@ -419,7 +384,7 @@
     max-width: 13em;
   }
   .page-head .lede {
-    margin-top: 6px;
+    margin-top: 18px;
     max-width: 38rem;
   }
   .page-head .acts {
@@ -441,6 +406,14 @@
     .page-head.with-plate .ph-plate {
       grid-column: 2;
       grid-row: 1 / span 2;
+    }
+    /* The words and the band meet in the middle of the plate's height,
+       rather than the band dropping to the plate's foot. */
+    .page-head.with-plate .container > div:first-child {
+      align-self: end;
+    }
+    .page-head.with-plate .dayband {
+      align-self: start;
     }
     .page-head.with-plate h1 {
       font-size: clamp(56px, 5.8vw, 88px);
@@ -473,12 +446,6 @@
     padding-block: clamp(80px, 12vw, 144px);
     border-top: 1px solid hsl(var(--border));
   }
-  /* A label inside a section: plain, a step quieter than the section's label. */
-  .sub-kick {
-    font: 500 14px/1.3 theme("fontFamily.sans");
-    color: hsl(var(--muted-foreground));
-  }
-
   /* ---- The foot: the sunk paper under a hairline ---- */
   .foot {
     background: hsl(var(--surface-2));
@@ -635,11 +602,12 @@
     color: hsl(var(--foreground));
   }
   .prose-page em {
+    font-style: normal;
     color: hsl(var(--foreground));
   }
   /* A label from the app (a button, a setting), as a small key. */
   .prose-page .kbd {
-    @apply whitespace-nowrap font-app;
+    @apply whitespace-nowrap font-sans;
     padding: 0.08em 0.5em;
     border-radius: 8px;
     font-size: 0.85em;
@@ -721,7 +689,7 @@
    small square in the kind's deep tone sits beside them. */
 .st {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 7px;
   font-weight: 500;
   color: hsl(var(--foreground));
@@ -729,6 +697,7 @@
 }
 .st::before {
   content: "";
+  align-self: center;
   width: 7px;
   height: 7px;
   border-radius: 1.5px;
@@ -978,9 +947,13 @@
     margin-inline: 0;
   }
 }
+/* The screen takes 76% of the mat's width on a phone and 62% on a wider
+   screen, narrowed further if it is so tall it would fill more than 90% of
+   the mat's height: a mat is 1.25 widths tall, so the width can be at most
+   1.125 mat widths over the screen's own height for width (--ar, Plate.tsx). */
 .plate picture {
   display: block;
-  width: 76%;
+  width: min(76%, calc(112.5% / var(--ar, 1)));
 }
 .plate img {
   display: block;
@@ -991,7 +964,7 @@
 }
 @media (min-width: 640px) {
   .plate picture {
-    width: 62%;
+    width: min(62%, calc(112.5% / var(--ar, 1)));
   }
   .plate img {
     border-radius: 18px;
@@ -1289,34 +1262,6 @@ ul.ledger {
   overflow: hidden;
 }
 
-/* A strip that slides left forever, and stops on hover. */
-@keyframes slide {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
-}
-.marquee {
-  animation: slide 46s linear infinite;
-}
-.marquee:hover {
-  animation-play-state: paused;
-}
-.fade-x {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-}
-
-@keyframes bob {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -10px, 0); }
-}
-.bob {
-  animation: bob var(--t, 7s) ease-in-out infinite;
-  animation-delay: var(--d, 0s);
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
-
 /* ---- Feel ---- */
 
 /* Going from page to page crossfades. */
@@ -1355,15 +1300,6 @@ details[open] > :not(summary) {
   animation: rise-in 0.8s var(--ease-out) both;
   animation-delay: calc(var(--i, 0) * 50ms + 80ms);
 }
-.enter-word {
-  display: inline-block;
-}
-
-/* Loops pause while their section is off-screen (boot.ts, home.ts). */
-.paused,
-.paused * {
-  animation-play-state: paused !important;
-}
 
 /* Below the first screen, a section is laid out and painted only as it
    comes near. */
@@ -1377,7 +1313,6 @@ details[open] > :not(summary) {
     navigation: none;
   }
   html { scroll-behavior: auto; }
-  .marquee { animation: none; }
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;

@@ -10,24 +10,6 @@ export const SITE_LINKS = [
   { href: "/contact", label: "Contact" },
 ];
 
-/** A page's still from the film, in public/assets/film-2/stills/. Kept only
- *  until /work and the investor note are redrawn: no page should use it once
- *  they are. */
-export type Still = "guide" | "work" | "privacy" | "contact" | "model" | "investors";
-const STILLS = "/assets/film-2/stills";
-const PORTRAIT = "(orientation: portrait) and (max-width: 699px)";
-/** @deprecated The film's stills belong to the film, on hold at /film. */
-export function StillPicture({ name }: { name: Still }) {
-  return (
-    <picture aria-hidden="true">
-      <source type="image/avif" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.avif`} />
-      <source type="image/webp" media={PORTRAIT} srcSet={`${STILLS}/${name}-m.webp`} />
-      <source type="image/avif" srcSet={`${STILLS}/${name}-d.avif`} />
-      <img src={`${STILLS}/${name}-d.webp`} alt="" width={1600} height={900} decoding="async" />
-    </picture>
-  );
-}
-
 /** A sample day's blocks, in order: each kind's fill, as long as its hours. */
 const DAY: [string, number][] = [
   ["peach", 1],

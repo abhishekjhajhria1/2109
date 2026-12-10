@@ -14,7 +14,6 @@ export function boot(Page: ComponentType) {
     const root = document.getElementById("root")!;
     if (root.firstElementChild) hydrateRoot(root, createElement(Page));
     else createRoot(root).render(createElement(Page));
-    pauseOffscreen();
     linksIntoDetails();
   };
   // A page the browser readied in the background (speculation rules) waits
@@ -22,18 +21,6 @@ export function boot(Page: ComponentType) {
   const doc = document as Document & { prerendering?: boolean };
   if (doc.prerendering) document.addEventListener("prerenderingchange", start, { once: true });
   else start();
-}
-
-/**
- * Anything that loops (the moving strip, a drifting scrap, a pulsing dot)
- * stops while it is off-screen: a phone should spend its frames on what the
- * reader is looking at.
- */
-function pauseOffscreen() {
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) e.target.classList.toggle("paused", !e.isIntersecting);
-  });
-  requestAnimationFrame(() => document.querySelectorAll("[data-loop]").forEach((el) => io.observe(el)));
 }
 
 /**

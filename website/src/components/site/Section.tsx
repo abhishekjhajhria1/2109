@@ -12,18 +12,14 @@ export function SectionHead({
   lede,
   id,
   className,
-  eyebrow,
 }: {
   title: ReactNode;
   lede?: ReactNode;
   id?: string;
   className?: string;
-  /** @deprecated Until each page is redrawn (10 Dec 2026): the headline says it. */
-  eyebrow?: string;
 }) {
   return (
     <header className={cn("sec-head", className)}>
-      {eyebrow && <p className="kick mb-4">{eyebrow}</p>}
       <h2 id={id} className="h-section">
         {title}
       </h2>
