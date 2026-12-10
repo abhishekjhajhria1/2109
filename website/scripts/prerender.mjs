@@ -1,6 +1,7 @@
 // Fills each built page with its HTML, so every page is complete before any
 // JavaScript runs: for search engines, link previews, reader apps and slow
-// phones. The client then takes over the same markup (`hydrateRoot`).
+// phones. The client then takes over the same markup (`hydrateRoot`) - except
+// on the home page, whose script is plain and takes over nothing (home.ts).
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -10,9 +11,9 @@ const { PAGES, render } = await import(new URL("../dist-ssr/entry-server.js", im
 // The faces the first screen is set in, fetched with the page rather than
 // after the stylesheet asks: without this the headline is drawn in a fallback
 // face first and jumps when the real one lands.
-// Since 4 Dec 2026, the film's type: Newsreader at its optical sizes for the
-// headline (@fontsource-variable/newsreader/opsz.css), Geist for everything else.
-const FIRST = [/^newsreader-latin-opsz-normal-.*\.woff2$/, /^geist-latin-wght-normal-.*\.woff2$/];
+// Since 10 Dec 2026, the Pastel planner's type: Fredoka for the headline,
+// Figtree for everything else (both variable, @fontsource-variable/*/wght.css).
+const FIRST = [/^fredoka-latin-wght-normal-.*\.woff2$/, /^figtree-latin-wght-normal-.*\.woff2$/];
 const assets = readdirSync(`${root}dist/assets`);
 const preload = FIRST.map((re) => {
   const font = assets.find((f) => re.test(f));

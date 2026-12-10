@@ -1,6 +1,7 @@
 import { createElement, type ComponentType } from "react";
 import { renderToPipeableStream } from "react-dom/server";
 import { Writable } from "node:stream";
+import Home from "@/pages/Home";
 import Investors from "@/pages/Investors";
 import Guide from "@/pages/Guide";
 import Work from "@/pages/Work";
@@ -10,6 +11,7 @@ import NotFound from "@/pages/NotFound";
 
 /** Each built HTML file, and the page that fills it. */
 export const PAGES: Record<string, ComponentType> = {
+  "index.html": Home,
   "investors/index.html": Investors,
   "guide.html": Guide,
   "work.html": Work,

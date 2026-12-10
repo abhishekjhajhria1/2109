@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils";
  * - live: works in the beta today.
  * - building: being built right now - the cloud AI.
  * - next: planned and not started. Never a date for either of the last two.
- * Since 4 Dec 2026 in the film's marks, as small capitals: what works is done,
- * a gold dot; what is being built or comes next is not yet, a hollow ivory
- * ring (brighter for what is being built now).
+ * Since 10 Dec 2026 a small pastel pill with an ink outline (.pill in
+ * index.css): mint with a check for what works, butter with a half-filled
+ * dot for what is being built, and a plain white pill with an open ring for
+ * what comes next. The words say it; the mark only repeats them.
  */
 export type State = "live" | "building" | "next";
 
@@ -18,22 +19,23 @@ export function Status({ state = "live", className }: { state?: State; className
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-[10.5px] font-medium uppercase leading-none tracking-[0.2em]",
-        state === "live" && "text-gold",
-        state === "building" && "text-muted-foreground",
-        state === "next" && "text-faint",
+        "pill shrink-0",
+        state === "live" && "bg-pastel-mint",
+        state === "building" && "bg-pastel-butter",
+        state === "next" && "bg-surface",
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "h-[7px] w-[7px] rounded-full",
-          state === "live" && "bg-gold shadow-[0_0_10px_2px_hsl(var(--gold)/0.6)]",
-          state === "building" && "shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.8)]",
-          state === "next" && "shadow-[inset_0_0_0_1px_hsl(var(--foreground)/0.45)]",
+      <svg aria-hidden="true" viewBox="0 0 12 12" className="h-[11px] w-[11px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {state === "live" && <path d="M2.5 6.2l2.3 2.3 4.7-5" />}
+        {state === "building" && (
+          <>
+            <circle cx="6" cy="6" r="4.2" />
+            <path d="M6 1.8a4.2 4.2 0 0 1 0 8.4Z" fill="currentColor" stroke="none" />
+          </>
         )}
-      />
+        {state === "next" && <circle cx="6" cy="6" r="4.2" />}
+      </svg>
       {LABEL[state]}
     </span>
   );

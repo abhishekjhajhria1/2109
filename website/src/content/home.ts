@@ -441,3 +441,129 @@ export const FAQ = [
   { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist with your email, and we'll write once when it's there." },
   { q: "How do you say Saekhi?", a: "SAY-khee: the founder's nickname." },
 ];
+
+/**
+ * Every word on the home page (src/pages/Home.tsx), in one place, since 10 Dec
+ * 2026: the Pastel planner home that took the film's place (the film is on
+ * hold at /film). The hero's headline is the third of the three the owner was
+ * shown ("Pastel planner +3"); the four verbs, the promises, the questions and
+ * the waitlist are the film page's words as they stood, checked against the
+ * code. Each small thing to tap shows a thing the beta does today: sharing to
+ * Saekhi, Done or Later from the notification, what can wait when the day
+ * won't fit (EVERYTHING, "plan"), and a card back before you'd forget it.
+ */
+export const HOME = {
+  hero: {
+    title: ["From where you are to ", "where you're going."],
+    lede: "Saekhi is a personal assistant on your phone. It catches what comes at you from every app, plans your day, reminds you at the right moment and keeps up when things change.",
+    small: "Made for students. Useful to anyone with a full day.",
+    join: "Join the waitlist",
+    tryIt: "Try it on tomorrow",
+    replay: "Play the day again",
+    /** What came in, from four places, in the order it fell. */
+    pile: [
+      { src: "WhatsApp · CN class group", who: "Riya:", body: "CN quiz is at 9 on Thursday, not 10", kind: "chat", rot: -3 },
+      { src: "Shared from YouTube", body: "DBMS normalisation in 20 minutes", kind: "video", rot: 2.5 },
+      { src: "Said to Saekhi", body: "“Remind me to call Mum at 6”", kind: "voice", rot: -1.5 },
+      { src: "Screenshot · hostel notice", body: "Hostel fee: last date Friday", kind: "shot", rot: 3 },
+    ],
+    caught: "In today",
+    day: "Thursday",
+    chip: "Today",
+    by: "Planned by Saekhi",
+    /** The day it became. `from` is the pile card it came from; Gym came from nowhere: Saekhi found the hour. */
+    rows: [
+      { t: "9:00", a: "am", title: "CN quiz", sub: "From the class group", k: "class", from: 0 },
+      { t: "2:00", a: "pm", title: "Study DBMS", sub: "With the video you kept", k: "study", from: 1 },
+      { t: "6:00", a: "pm", title: "Call Mum", sub: "You said it", k: "personal", from: 2 },
+      { t: "7:30", a: "pm", title: "Gym", sub: "Saekhi found the hour", k: "exercise", from: null },
+      { t: "Fri", a: "", title: "Pay the hostel fee", sub: "Due Friday, from a screenshot", k: "deadline", from: 3 },
+    ],
+  },
+  how: {
+    kick: "How it works",
+    title: ["It takes care of the day, ", "and helps you do your best."],
+    sub: "Four things, all in the beta today.",
+    verbs: [
+      {
+        title: "Catches it.",
+        body: "Share it from any app, hand over a screenshot or a PDF, or just say it. Saekhi finds the dates, times and places in what you keep.",
+        tile: { label: "Share the class group's message to", button: "Saekhi", result: "Kept. CN quiz, Thursday 9:00 am, in today's plan." },
+      },
+      {
+        title: "Plans it.",
+        body: "A plan for today around what's due, one thing next with the reason why, and reminders you answer Done or Later right from the notification.",
+        tile: { label: "Saekhi · 6:00 pm", item: "Call Mum", done: "Done", later: "Later", wasDone: "Done. One thing less on your mind.", wasLater: "Moved to tomorrow, 6:00 pm." },
+      },
+      {
+        title: "Keeps up.",
+        body: "Later is one tap. What didn't get done moves to tomorrow, and a quiet week loses nothing.",
+        tile: {
+          items: [
+            { title: "Read chapter 4", was: "tonight", now: "can wait" },
+            { title: "Submit the lab record", was: "due today", now: "due today, stays" },
+          ],
+          button: "The day won't fit",
+        },
+      },
+      {
+        title: "Helps you do your best.",
+        body: "What you learn comes back just before you'd forget it. Roadmaps for exams, careers and interview roles, and a quiet phone for the block you planned.",
+        tile: { label: "Back before you'd forget it", question: "What does third normal form remove?", button: "Show", answer: "Dependencies through a column that isn't a key.", next: "Next in a few days" },
+      },
+    ],
+  },
+  tomorrow: {
+    kick: "Your turn",
+    title: ["What's on your mind ", "tomorrow?"],
+    sub: "Type one thing at a time. The reader inside the Saekhi app finds the time in it and lays it on the line.",
+    label: "One thing on your mind tomorrow",
+    placeholder: "Call home at 9 pm",
+    or: "Or try",
+    tries: ["Pay the hostel fee by Friday", "Lab viva tomorrow at 11"],
+    listLabel: "Your tomorrow, as Saekhi read it",
+    head: "Tomorrow",
+    empty: "Nothing yet. What you type lands here.",
+    small: "This runs in your browser. Nothing you type is sent anywhere or kept.",
+  },
+  who: {
+    kick: "Who it's for",
+    title: ["Made for students. ", "Useful to anyone with a full day."],
+    body: "Students first: it started with college students. It is useful to anyone with a full day, and on the first day it asks whether you study, work or both, and plans around the answer.",
+    guide: { label: "Everything it does", count: "things in the beta today" },
+    work: { label: "For engineers and managers", count: "roadmaps for your field" },
+  },
+  yours: {
+    kick: "Yours",
+    title: ["AI on your phone, ", "the cloud if you ask."],
+    sub: "Saekhi reads the words in a screenshot, turns what you say into text and plans your day on the phone itself.",
+    promises: [
+      { title: "Your notes live on your phone.", body: "Saekhi works offline. No account needed." },
+      { title: "What you share waits for you.", body: "Tap Keep to save it. A link is kept at once, words and all." },
+      { title: "Every signal starts off.", body: "You turn each one on, and you can turn it off again." },
+      { title: "No ads, analytics or tracking of ours.", body: "Google's ML Kit tells Google how it performs." },
+    ],
+  },
+  faq: {
+    kick: "Fair questions",
+    title: "Fair questions.",
+    qs: [
+      { q: "Is it free?", a: "Yes, during the beta. Anything that changes later will be said clearly, before it changes." },
+      { q: "Which phones?", a: "The beta runs on Android 13 or newer, on a 64-bit phone. Saekhi is coming to the Play Store and the App Store: join the waitlist with your email, and we'll write once when it's there." },
+      {
+        q: "Does it read my messages or my screen?",
+        a: "Your screen, only when you hand it over: a screenshot, words you select or a screen you ask to keep. Selected words with a link in them are kept at once; the rest waits until you tap Keep. Your messages as they arrive, only if you turn on Messages while you're busy. Then, during a class, the gym, a busy hour in your calendar, Study mode, a practice session or your sleep hours, and at no other time, Saekhi reads who wrote and what the notification shows. It stays on your phone, is never sent anywhere, and is shown to you afterwards for a day; tapping Done, or turning this off, deletes it. You can tap a reply to send one. With Tell them you're busy on, someone you picked who writes then gets a short reply, in your words if you wrote some, once each time you're busy, and never to a group.",
+      },
+      { q: "Is it a chatbot?", a: "No. There's nothing you have to prompt. Saekhi plans, reminds and brings things back on its own, at the times you choose. You can type what you need in Ask, and it offers the change for one tap." },
+      { q: "Why not a calendar or a to-do app?", a: "Use them too. But they only hold what you type in. Saekhi takes things in as they arrive from any app, finds their dates and times, plans the day around your classes or meetings, and keeps today's plan in front of you." },
+    ],
+  },
+  join: {
+    title: ["Less on your mind. ", "More in it."],
+    sub: "Free in the beta. Android 13 or newer. No account needed.",
+    label: "Your email",
+    placeholder: "you@example.com",
+    button: "Join the waitlist",
+    note: "We write once, when Saekhi is in the Play Store and the App Store. Nothing else.",
+  },
+};

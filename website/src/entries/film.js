@@ -1,4 +1,4 @@
-// saekhi.com's home page: the scroll film, whose day it follows, the waitlist.
+// The scroll film, on hold at /film since 10 Dec 2026 (it was the home page from 4 Dec): whose day it follows, the waitlist.
 // The film itself is src/film/player.js; the words are src/content/film.ts.
 import "@fontsource-variable/geist";
 import "@fontsource-variable/newsreader/opsz.css";
@@ -6,6 +6,7 @@ import "../film/film.css";
 import Lenis from "lenis";
 import { startFilm } from "../film/player.js";
 import { startTomorrow } from "../film/tomorrow.js";
+import { startWaitlist } from "../lib/waitlist-form.js";
 import { FILM, ILLUSTRATIONS } from "../content/film";
 import { EVERYTHING_COUNT } from "../content/home";
 
@@ -110,31 +111,5 @@ const count = $("#count");
 if (count) count.textContent = String(EVERYTHING_COUNT);
 
 // ------------------------------------------------------------------ the waitlist
-// The same contract as src/lib/waitlist.ts: only an email (ADR-0188). Without
-// scripts the form posts as a plain form and the page comes back with ?waitlist=...
-const form = $("#wl");
-const say = (text, kind) => { const n = $(".note", form); n.textContent = text; n.className = "note" + (kind ? " " + kind : ""); };
-const back = new URLSearchParams(location.search).get("waitlist");
-if (back) {
-  const n = Number(back);
-  if (Number.isInteger(n) && n > 0) say(`You're on the list, #${n}. We'll write once, when Saekhi is out.`, "ok");
-  else if (back === "email") say("That email doesn't look right. Try again?", "err");
-  else say("The list couldn't be reached. Write to hello@saekhi.com and we'll add you.", "err");
-}
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (form.website.value) return;
-  const btn = $("button", form);
-  const email = form.email.value.trim();
-  btn.disabled = true; say("Adding you…");
-  try {
-    const r = await fetch("/api/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
-    const b = await r.json().catch(() => null);
-    if (b && b.ok) say(`${b.already ? "You're already on the list" : "You're on the list"}${b.position ? `, #${b.position}` : ""}. We'll write once, on the day Saekhi is in the Play Store and the App Store.`, "ok");
-    else if (b && b.error === "email") say("That email doesn't look right. Try again?", "err");
-    else say("The list couldn't be reached. Write to hello@saekhi.com and we'll add you.", "err");
-  } catch {
-    say("You seem to be offline. Try again in a moment.", "err");
-  }
-  btn.disabled = false;
-});
+// One way to join, shared with the home page (src/lib/waitlist-form.js).
+startWaitlist($("#wl"));

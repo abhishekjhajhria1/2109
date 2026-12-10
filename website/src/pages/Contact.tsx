@@ -2,6 +2,7 @@ import { Page } from "@/components/site/Page";
 import { Reveal } from "@/components/site/Reveal";
 import { Button } from "@/components/ui/button";
 import { BETA_MAIL } from "@/lib/utils";
+import { EnvelopeDrawing } from "@/components/site/Drawings";
 
 // The contact page in the home page's look (src/film/film.css): the film's
 // still under the address, then a hairline where the still ends (as each
@@ -12,7 +13,8 @@ import { BETA_MAIL } from "@/lib/utils";
 export default function Contact() {
   return (
     <Page
-      still="contact"
+      art={<EnvelopeDrawing />}
+      current="/contact"
       eyebrow="Contact"
       title="Say hello."
       lede={

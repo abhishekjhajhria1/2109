@@ -1,5 +1,6 @@
 import { Page } from "@/components/site/Page";
 import { Button } from "@/components/ui/button";
+import { BoxDrawing } from "@/components/site/Drawings";
 
 /**
  * The page a wrong address lands on: its still from the film, the label, the
@@ -16,7 +17,7 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <Page
-      still="model"
+      art={<BoxDrawing />}
       eyebrow="404"
       title="Nothing kept here."
       lede="This page does not exist, or it moved."

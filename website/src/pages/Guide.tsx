@@ -7,6 +7,7 @@ import { BackOnTrack } from "@/components/home/BackOnTrack";
 import { Faq } from "@/components/home/Faq";
 import { GUIDE_HTML, GUIDE_TOC } from "@/content/pages";
 import { SOURCES } from "@/content/home";
+import { BooksDrawing } from "@/components/site/Drawings";
 
 const loadMotion = () => import("@/lib/motion-features").then((r) => r.default);
 
@@ -23,7 +24,8 @@ export default function Guide() {
   return (
     <LazyMotion features={loadMotion} strict>
       <Page
-        still="guide"
+        art={<BooksDrawing />}
+      current="/guide"
         eyebrow="the guide"
         title="Everything Saekhi does."
         lede="The whole of it, and where to find each part. The home page is the short version."

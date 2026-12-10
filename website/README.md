@@ -6,27 +6,28 @@ links to it (the owner, 29 Oct 2026). It is separate from `site/`, which is
 the content host the app downloads syllabus bundles from (ADR-0082) and must
 stay a plain file server.
 
-Since 4 Dec 2026 every page looks like the home page's scroll film, which the
-owner approved as the last look for the website: a black ground (`#050608`),
-stone for the few raised panels, ivory type, and one gold (`#f2b866`) used
-only for what Saekhi has done and for the one action that matters - a gold
-dot, an underline, a focus ring - while a problem or a not-yet is a hollow
-ivory ring. Headlines are Newsreader at its display optical size, set light;
-everything else is Geist. Buttons are ivory with black words and a 2px
-corner, or an ivory hairline. Each page opens on **a still from the film**,
-full bleed under a dark shade (`Page.tsx`, from
-`public/assets/film-2/stills/<name>-d` and `-m`), with the page's label,
-headline and line at its bottom left. The bar and the foot are the home
-page's. `src/film/film.css` is the reference: `src/index.css` copies its
-values. No purple anywhere, no gradients except a dark shade over a picture,
-and no glass on content - the bar's blur once the page scrolls is the only
-one. Dark only. Inside the drawn phones the app keeps its own paper, ink,
-Saekhi blue, Fraunces and IBM Plex (`.phone-screen`, and `.app-paper` for a
-piece of the app drawn outside a phone). From 1 Nov to 3 Dec 2026 the pages
-were a bright page in the manner of sarvam.ai, with a cool sunrise and liquid
-glass; that look is gone.
+Since 10 Dec 2026 the site wears the **Pastel planner** look, which the
+owner picked from six drawn looks (`docs/prototypes/site-themes.html`,
+dec-site-pastel-planner): a warm paper ground (`#FFF7EC`), ink type and
+outlines (`#2B2420`), and the five pastels of a planner, one for each kind of
+thing in a day as the app colours them - sky a class, mint study, peach
+exercise, butter personal (and the highlighter behind a headline's `<em>`),
+rose a deadline. Things on the page are stickers: a 2px ink outline, round
+corners (24px, 16px small) and a hard ink shadow. Headlines are Fredoka at
+600, everything else Figtree. Small ink drawings (`Drawings.tsx`) keep a
+section company and never move. Secondary words are `#5E524A`, which keeps
+5.5:1 or more on the paper and every pastel; `--faint` fails on sky, peach and
+rose and is never used on a fill. The bar is always solid and sticky, with no
+script. No purple, no gradients, no blur, no glass. Light only. Inside the
+drawn phones the app keeps its own paper look and IBM Plex (`.phone-screen`,
+and `.app-paper` for a piece of the app drawn outside a phone). **Still to be
+redrawn in it** (10 Dec 2026): Guide, For work, Privacy, Contact, 404 and the
+investor note have the new tokens, bar and foot, but their own sections were
+laid out for the film's black look. Before: the film's black, ivory and gold
+(4-9 Dec), a bright sarvam.ai-like page with liquid glass (1 Nov-3 Dec).
 
-The home page is plain HTML (below). The other pages are built the way
+The home page is prerendered by React and then left alone: its script is plain
+(below). The other pages are built the way
 Lovable builds a site, which the owner asked for on 29 Oct 2026:
 Vite, React, TypeScript, Tailwind, shadcn-style components, lucide icons and
 Framer Motion; a design system of tokens first; then one section at a time,
@@ -36,7 +37,8 @@ previews, slow phones) and React takes over the same markup.
 
 | Page | Built from | For |
 |---|---|---|
-| `index.html` | itself, with `src/entries/film.js`, `src/film/film.css`, `src/film/player.js`, `src/film/tomorrow.js` and the words in `src/content/film.ts` | **The home page since 4 Dec 2026** (dec-site-model-film), the look the owner approved as the last one for the website: a scroll film in black stone, ivory and one lamp-gold. Seven pre-rendered shots (`public/assets/film-2/`) play on one canvas as the visitor scrolls - a scale model of a student's district where the day's places ask one after another and Saekhi's line of gold light draws through the streets connecting them, then five places at full size in the hours of the day - with the words pinned to the places they belong to, an hour rail, and at each chapter's rest a button to see the same place without Saekhi. Under reduced motion, Save-Data or no scripts no frames load and the page shows stills. After the film: *What's on your mind tomorrow?*, one field where each line the visitor types is read by the real core compiled to WebAssembly (`public/brain/`, loaded only when the field is first focused; nothing typed leaves the page) and laid on the gold line at the time it names - a line that names no time is never placed on a guess; then what Saekhi is (what the beta does, counted from `EVERYTHING`), on your phone and not in a cloud, fair questions, and the waitlist form, which posts to `/api/waitlist`. Whose day the film follows: below. Plain HTML, not React: the content is in the file, so it reads without scripts; `scripts/prerender.mjs` leaves it alone. Before it the home page was a cinematic scroll in plain HTML (q-site-redo, 22 Nov 2026; its opening and foot a three.js meadow from 30 Nov, dec-site-landscape) and, before that, a React page (`Home.tsx`, removed) whose sections the guide still uses |
+| `index.html` | `src/pages/Home.tsx`, `src/pages/home.css`, `src/entries/home.ts`, the words in `HOME` in `src/content/home.ts` | **The home page since 10 Dec 2026** (dec-site-film-on-hold, dec-site-pastel-planner). Prerendered by React and **not hydrated**: `src/entries/home.ts` is plain (about 3 KB gzipped with the waitlist and tomorrow code) and only in development draws the page with React first. First load is about 77 KB with both fonts, and no image. The hero: four things that came in - a class-group message, a kept video, a voice line, a screenshot - fall into one planned Thursday once (a FLIP from each card to its row, transform and opacity only; `.hero-pre`, set in the head, starts the day empty and comes off after three seconds if the script never runs); under reduced motion or without scripts the day is already planned. Then the four verbs, each with a small thing to tap (without scripts each shows what a tap would say and no dead button); *What's on your mind tomorrow?* on the real core (`src/film/tomorrow.js`, unchanged); who it's for (counts from `EVERYTHING` and the roadmaps); the promises; fair questions; and the waitlist on a mint band |
+| `film.html` | itself, with `src/entries/film.js`, `src/film/*` and `src/content/film.ts` | **On hold at /film since 10 Dec 2026** (dec-site-film-on-hold), untouched except `noindex` and a canonical to `/film`, and the waitlist code, which moved to `src/lib/waitlist-form.js` so both pages use one. The scroll film in black, ivory and gold that was the home page from 4 to 9 Dec (dec-site-model-film): seven pre-rendered shots (`public/assets/film-2/`, about 19 MB) drawn on a canvas as the visitor scrolls, which lagged on ordinary phones. Not in the sitemap |
 | `investors/index.html` | `src/pages/Investors.tsx` | The note for investors, served at the root of **investors.saekhi.com**. Kept out of search (`noindex`, and `robots.txt`) |
 | `work.html` | `src/pages/Work.tsx` | **For engineers and managers** (19 Nov 2026), a long editorial read with no glass or frost (the owner asked for nothing app-like), since 4 Dec 2026 in the film's look - its own still, then black, ivory and gold: 01 tick what slipped in your week, each tick lighting what Saekhi does about it; 02 the cost, three sourced numbers on a dark band; 03 everything the beta does, every group of `EVERYTHING` explained for a working person (`EXPLAIN` in `src/content/work.ts`), then Building now and Next; 04 the 65 roadmaps as an index with an All / Engineers / Managers filter, generated from `content/` by `scripts/roadmaps.mjs` into `src/content/roadmaps.gen.ts` (the build refuses a stale one); 05 how it is built. Linked from the bar and the foot of every page |
 | `guide.html` | `src/pages/Guide.tsx` | Everything Saekhi does: the whole list, counted (`Everything.tsx`, from `EVERYTHING`), the evening that plans around how you are (`Rhythm.tsx`), the home-screen widgets (`HomeScreen.tsx`), getting back on track (`BackOnTrack.tsx`), every question (`Faq.tsx`), then how to use each part (`Prose`, words in `src/content/pages.ts`) |
@@ -64,15 +66,17 @@ previews, slow phones) and React takes over the same markup.
   `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
   `Screens` (a notification as Android draws it, and the morning plan),
   `Section` (`SectionHead` and the numbered `Ref` to a source), `Reveal`,
-  `CountUp`. `src/components/ui/` - `Button` and `Status` (works now, a gold
-  dot; building now or next, a hollow ivory ring).
-- The headline face is `@fontsource-variable/newsreader/opsz.css` (Newsreader
-  with its optical-size axis, as the home page sets it); `scripts/prerender.mjs`
-  preloads its Latin file and Geist's on every prerendered page.
+  `CountUp`, `Drawings` (the static ink drawings). `src/components/ui/` -
+  `Button` (an ink pill, or a white sticker that presses flat) and `Status`
+  (pastel pills: works now mint with a check, building now butter, next white).
+- The faces are `@fontsource-variable/fredoka/wght.css` (headlines) and
+  `@fontsource-variable/figtree/wght.css` (everything else);
+  `scripts/prerender.mjs` preloads both Latin files on every prerendered page.
+  The film at /film imports its own Newsreader and Geist.
 - `waitlist.js` (beside `worker.js`) - the waitlist, below. The home page's
-  form posts to it from `src/entries/film.js`. `src/lib/waitlist.ts`, the
+  form and the film's post to it through one module, `src/lib/waitlist-form.js`. `src/lib/waitlist.ts`, the
   React side the earlier home page used, is imported by nothing now;
-  `film.js` keeps its contract (an email, nothing else).
+  `waitlist-form.js` keeps its contract (an email, nothing else).
 - `src/components/home/` - the guide's sections (they were the React home
   page's until 22 Nov 2026); `src/pages/` - the pages.
 - **A trap** (the React home page, 30 Oct - 1 Nov 2026): do not delay a

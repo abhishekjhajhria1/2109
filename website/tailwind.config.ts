@@ -3,15 +3,16 @@ import animate from "tailwindcss-animate";
 
 // Every colour, shadow and gradient is a token from src/index.css. Components
 // use these names and never a raw value, so the whole look changes in one file.
-// Since 4 Dec 2026 the look is the home page's film (src/film/film.css): black,
-// stone, ivory and one gold. Inside the drawn phones the same names give the
-// app's own light theme (.phone-screen and .app-paper in index.css).
+// Since 10 Dec 2026 the look is the Pastel planner (dec-site-pastel-planner):
+// paper, ink, and the five pastels of a planner, one per kind of thing in a
+// day. Inside the drawn phones the same names give the app's own paper look
+// (.phone-screen and .app-paper in index.css).
 const token = (name: string) => `hsl(var(--${name}) / <alpha-value>)`;
 
 export default {
   content: ["./*.html", "./investors/*.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    // The same measure as the home page's .wrap: the film's gutter either side, 1240px at most.
+    // The page's gutter either side, 1240px at most.
     container: { center: true, padding: { DEFAULT: "var(--gut)" }, screens: { "2xl": "1240px" } },
     extend: {
       colors: {
@@ -21,39 +22,40 @@ export default {
         border: token("border"),
         muted: { foreground: token("muted-foreground") },
         faint: token("faint"),
+        // One pastel per kind of thing in a day: sky a class, mint study,
+        // peach exercise, butter personal (and the highlighter), rose a deadline.
+        pastel: {
+          sky: token("sky"),
+          mint: token("mint"),
+          peach: token("peach"),
+          butter: token("butter"),
+          rose: token("rose"),
+        },
+        // The film's gold, kept as a name so a page not yet redrawn still
+        // builds; it is the ink now (index.css).
         gold: { DEFAULT: token("gold"), hot: token("gold-hot") },
         primary: { DEFAULT: token("primary"), bright: token("primary-bright"), foreground: token("primary-foreground") },
+        // The app's own colours, for the drawn phones.
         paper: token("paper"),
         ink: { DEFAULT: token("ink"), soft: token("ink-soft"), line: token("ink-line") },
-        hoodie: token("hoodie"),
-        scrap: token("scrap"),
-        chat: token("chat"),
-        live: token("live"),
-        coming: token("coming"),
-        chaos: {
-          coral: token("coral"),
-          amber: token("amber"),
-          mint: token("mint"),
-          sky: token("sky"),
-        },
       },
-      fontWeight: { bold: "600", extrabold: "650" },
+      fontWeight: { bold: "650", extrabold: "700" },
       fontFamily: {
-        // Headlines: Newsreader at its display optical size, set light (the film's type).
-        display: ['"Newsreader Variable"', '"Iowan Old Style"', "Georgia", "serif"],
-        // Everything else on the site: Geist.
-        sans: ['"Geist Variable"', "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
-        // Inside the drawn phones, the app's own faces: Fraunces and IBM Plex Sans.
-        serif: ['"Fraunces Variable"', "Georgia", "serif"],
+        // Headlines: Fredoka, set at 600 - round and friendly, never heavy.
+        display: ['"Fredoka Variable"', '"Fredoka"', "ui-rounded", "system-ui", "sans-serif"],
+        // Everything else on the site: Figtree.
+        sans: ['"Figtree Variable"', "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
+        // Inside the drawn phones, the app's own face: IBM Plex Sans for
+        // everything you read (app/lib/design/paper/type.dart). The app says
+        // its one sentence in Bricolage; a drawn phone sets that in Plex too.
         app: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
-        // Was Kalam, for notes in the margin (the notebook look, 30 Oct-1 Nov
-        // 2026); a note is now plain small type.
-        hand: ['"Geist Variable"', "system-ui", "sans-serif"],
+        serif: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
       },
-      borderRadius: { lg: "0.875rem", xl: "var(--radius)", "2xl": "1.5rem", "3xl": "2rem", "4xl": "2.5rem" },
+      borderRadius: { lg: "0.75rem", xl: "1rem", "2xl": "1.5rem", "3xl": "2rem", "4xl": "2.5rem" },
       boxShadow: {
-        // The film's glow round a lit gold dot or line.
-        glow: "var(--glow)",
+        // A sticker's hard ink shadow, and a smaller one for small things.
+        sticker: "var(--sticker)",
+        "sticker-sm": "var(--sticker-sm)",
         phone: "var(--shadow-phone)",
       },
       keyframes: {
