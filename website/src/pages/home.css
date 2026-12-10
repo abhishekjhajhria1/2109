@@ -779,6 +779,68 @@ html:not(.js) .tm .day {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+/* A phone: one row that swipes sideways, a group at a time, edge to edge,
+   the next tile showing at the right. Tiles in the row are as tall as the
+   tallest, so every horizon sits on one line. The buttons need the script. */
+@media (max-width: 639px) {
+  .tiles {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(var(--gut) * -1);
+    padding-inline: var(--gut);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gut);
+    scrollbar-width: none;
+  }
+  .tiles::-webkit-scrollbar {
+    display: none;
+  }
+  .tiles > * {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+  }
+  /* Every tile is drawn at once here: the row is as tall as its tallest
+     tile, and a tile skipped until it scrolls in would change that height
+     under the reader's eyes (no one guess fits 360 to 639 wide). */
+  .wt:not(.win) {
+    content-visibility: visible;
+  }
+  .js .wall-nav {
+    display: flex;
+  }
+}
+.wall-nav {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.wall-count {
+  margin-right: auto;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--muted-foreground));
+}
+.wall-btn {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--surface));
+  color: hsl(var(--foreground));
+  transition: transform 0.16s var(--ease-out);
+}
+.wall-btn:active {
+  transform: scale(0.97);
+}
+.wall-btn:disabled {
+  opacity: 0.4;
+}
 /* A wide screen: rows of tiles, each as wide as its words (--g, Wall.tsx). */
 @media (min-width: 1000px) {
   .tiles {

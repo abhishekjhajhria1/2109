@@ -1,8 +1,8 @@
 // saekhi.com's home page (src/pages/Home.tsx), since 10 Dec 2026. The page is
 // prerendered by React and is NOT hydrated: this script is plain, so a phone
 // runs no framework to read it. It marks the strip as the day is read, runs
-// the tomorrow box (the real core, loaded on focus), the tabs and the
-// waitlist, and wires the windows and the painted morning (src/lib/scenery.ts).
+// the tomorrow box (the real core, loaded on focus), the tabs, the wall's
+// buttons on a phone and the waitlist, and wires the windows and the painted morning (src/lib/scenery.ts).
 // Without it every word and picture is on the page.
 import "../index.css";
 import "../pages/home.css";
@@ -75,10 +75,73 @@ function startTabs() {
   });
 }
 
+/**
+ * The wall on a phone (Wall.tsx, home.css): one row that swipes sideways.
+ * The buttons and the arrow keys move it a group at a time and the count says
+ * which group is in view. Without this the row still swipes and the buttons
+ * stay hidden; on a wider screen the wall is not a row and none of it shows.
+ */
+function startWall() {
+  const wall = $("[data-wall]");
+  const back = $<HTMLButtonElement>("[data-wall-back]");
+  const forward = $<HTMLButtonElement>("[data-wall-forward]");
+  const count = $("[data-wall-count]");
+  if (!wall || !back || !forward || !count || !("IntersectionObserver" in window)) return;
+  const tiles = [...wall.children] as HTMLElement[];
+  const phone = matchMedia("(max-width: 639px)");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const seen = new Map<Element, number>();
+  let at = 0;
+  const show = () => {
+    count.textContent = `${at + 1} ${count.dataset.of ?? "of"} ${tiles.length}`;
+    back.disabled = at === 0;
+    forward.disabled = at === tiles.length - 1;
+  };
+  // The group most in view is the one being read.
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) seen.set(e.target, e.intersectionRatio);
+      let best = -1;
+      tiles.forEach((t, n) => {
+        const r = seen.get(t) ?? 0;
+        if (r > best + 0.01) [best, at] = [r, n];
+      });
+      show();
+    },
+    { root: wall, threshold: [0, 0.25, 0.5, 0.75, 1] },
+  );
+  for (const t of tiles) io.observe(t);
+  const go = (n: number) => {
+    const t = tiles[Math.max(0, Math.min(tiles.length - 1, n))];
+    wall.scrollTo({ left: t.offsetLeft - tiles[0].offsetLeft, behavior: still.matches ? "auto" : "smooth" });
+  };
+  back.addEventListener("click", () => go(at - 1));
+  forward.addEventListener("click", () => go(at + 1));
+  wall.addEventListener("keydown", (e) => {
+    if (!phone.matches) return;
+    const n = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tiles.length - 1 }[e.key];
+    if (n === undefined) return;
+    e.preventDefault();
+    go(n);
+  });
+  // A row that scrolls is a stop for the keyboard, named; a wall is not.
+  const fit = () => {
+    if (phone.matches) {
+      wall.tabIndex = 0;
+      wall.setAttribute("role", "region");
+      wall.setAttribute("aria-label", wall.dataset.region ?? "");
+    } else for (const a of ["tabindex", "role", "aria-label"]) wall.removeAttribute(a);
+  };
+  phone.addEventListener("change", fit);
+  fit();
+  show();
+}
+
 function start() {
   startStrip();
   startTomorrow($("#try"));
   startTabs();
+  startWall();
   startWaitlist($("#wl"));
   startScenery();
 }

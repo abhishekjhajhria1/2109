@@ -15,6 +15,12 @@ import { Status } from "@/components/ui/badge";
  * out from the words, so it stays true when a line is added. Two small
  * groups are windows onto the lake at midday, their list on a paper label.
  *
+ * On a phone the wall is one row that swipes sideways, a group at a time,
+ * with the next tile showing at the edge (home.css): the 70 lines as a column
+ * were about eight screens of a 27-screen page. The buttons under it and the
+ * arrow keys move it a group at a time (startWall in src/entries/home.ts);
+ * without a script it still swipes, and the buttons are not shown.
+ *
  * At the foot of each fill tile, a horizon: three ridgelines drawn by the
  * same function as the scenery (scripts/scenery.mjs writes them to
  * horizons.gen.ts), in the tile's own deep tone, faint. Tokens only, so it
@@ -72,46 +78,67 @@ function Inside({ title, n, what, items }: { title: string; n: number; what: str
   );
 }
 
+const Chevron = ({ back }: { back?: boolean }) => (
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+    <path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 export function Wall() {
-  const windows = HOME.wall.windows;
+  const w = HOME.wall;
+  const windows = w.windows;
+  const count = EVERYTHING.length + 1;
   return (
-    <div className="tiles">
-      {ORDER.map((id) => EVERYTHING.find((g) => g.id === id)!).map((g, n) => {
-        const win = windows.includes(g.id);
-        const style = { ...fill(FILL[g.id] ?? "mint"), ...share(g.items, win) };
-        if (win)
+    <>
+      <div className="tiles" data-wall data-region={w.region}>
+        {ORDER.map((id) => EVERYTHING.find((g) => g.id === id)!).map((g, n) => {
+          const win = windows.includes(g.id);
+          const style = { ...fill(FILL[g.id] ?? "mint"), ...share(g.items, win) };
+          if (win)
+            return (
+              <Window key={g.id} hour="day" className="wt" style={style}>
+                <div className="label">
+                  <Inside title={g.title} n={g.items.length} what={g.what} items={g.items} />
+                </div>
+              </Window>
+            );
           return (
-            <Window key={g.id} hour="day" className="wt" style={style}>
-              <div className="label">
-                <Inside title={g.title} n={g.items.length} what={g.what} items={g.items} />
-              </div>
-            </Window>
+            <div key={g.id} className="wt" style={style}>
+              <Inside title={g.title} n={g.items.length} what={g.what} items={g.items} />
+              <Horizon n={n} />
+            </div>
           );
-        return (
-          <div key={g.id} className="wt" style={style}>
-            <Inside title={g.title} n={g.items.length} what={g.what} items={g.items} />
-            <Horizon n={n} />
-          </div>
-        );
-      })}
-      <div className="wt later" style={share([...BUILDING, ...COMING])}>
-        <h3>
-          <Status state="building" />
-        </h3>
-        <ul>
-          {BUILDING.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
-        <h3>
-          <Status state="next" />
-        </h3>
-        <ul>
-          {COMING.map((x) => (
-            <li key={x}>{x}</li>
-          ))}
-        </ul>
+        })}
+        <div className="wt later" style={share([...BUILDING, ...COMING])}>
+          <h3>
+            <Status state="building" />
+          </h3>
+          <ul>
+            {BUILDING.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+          <h3>
+            <Status state="next" />
+          </h3>
+          <ul>
+            {COMING.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </div>
       </div>
-    </div>
+      <div className="wall-nav">
+        <p className="wall-count" data-wall-count data-of={w.of}>
+          1 {w.of} {count}
+        </p>
+        <button type="button" className="wall-btn" data-wall-back aria-label={w.back}>
+          <Chevron back />
+        </button>
+        <button type="button" className="wall-btn" data-wall-forward aria-label={w.forward}>
+          <Chevron />
+        </button>
+      </div>
+    </>
   );
 }

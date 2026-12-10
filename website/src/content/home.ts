@@ -704,6 +704,11 @@ export const HOME = {
     windows: ["life", "yours"],
     building: "Building now",
     next: "Next",
+    /** On a phone the wall swipes sideways (Wall.tsx), a group at a time. */
+    region: "Everything it does, one group at a time",
+    back: "Previous group",
+    forward: "Next group",
+    of: "of",
   },
   /** Whose day: three tabs, each a real screen and three true lines. */
   who: {
