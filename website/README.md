@@ -17,15 +17,18 @@ in the app - sky a class, mint study, peach exercise, butter personal, rose a
 deadline - and each has a deep partner (`--sky-ink` and so on) for words on it;
 every pair is 5.75:1 or better in both themes. Real screens of the app hang as
 plates: a fill-coloured mat at 4:5, a keyline, and a wall label that ends in a
-status (`figure.plate` in `src/pages/home.css`). One line a section is
+status (`.plate` in `src/index.css`, `Plate.tsx`). One line a section is
 Bricolage (a single cut instance, below); everything else IBM Plex Sans. No
 outlines, no hard shadows, no drawings, no purple, no gradients, no blur on
-content. The bar is solid and sticky with no script. **Still to be redrawn**
-(10 Dec 2026): Guide, For work, Privacy, Contact, 404 and the investor note
-have the new tokens, bar and foot, but their own sections were laid out for
-the film's black look. Before: the Pastel planner (10 Dec), the film's black,
-ivory and gold (4-9 Dec), a bright sarvam.ai-like page with liquid glass
-(1 Nov-3 Dec).
+content. The bar is solid and sticky with no script. The home wears it
+first; stage two (10 Dec 2026, in progress) redraws the guide, For work,
+Privacy, Contact, 404 and the investor note from the same set of parts in
+`src/index.css` ("The plates' building blocks") and `src/components/site/`.
+`scripts/look-check.mjs` searches for anything the look refuses, and joins
+the end of `npm run build` once every page is redrawn: the film's colour names, an italic, a blur,
+white, a raw colour, a still from the film, a purple. Before: the Pastel
+planner (10 Dec), the film's black, ivory and gold (4-9 Dec), a bright
+sarvam.ai-like page with liquid glass (1 Nov-3 Dec).
 
 The home page is prerendered by React and then left alone: its script is plain
 (below). The other pages are built the way
@@ -60,16 +63,19 @@ previews, slow phones) and React takes over the same markup.
   `pages.ts` holds the guide and the privacy policy word for word.
 - `src/components/site/` - the parts every page shares: `Nav` and `Footer`
   (the home page's bar and foot - one foot, word for word, on every page),
-  `Page` (the still, label, headline, line and, if the page has one, the one
-  thing to do, that open a page; and `Prose` for a long page with its
-  contents), `Logo` (`Mark`, the S), `Phone` (an Android phone drawn in code,
-  so a screen in it can move: metal rim, thin bezel, punch-hole, sized in
-  `cqw`; `StatusBar`, `AppNav` and `Shot` draw what goes inside it),
-  `Screens` (a notification as Android draws it, and the morning plan),
-  `Section` (`SectionHead` and the numbered `Ref` to a source), `Reveal`,
-  `CountUp`, and in `Page.tsx` the `DayBand` (the five fills at the widths
-  of a day, under every page head). `src/components/ui/` - `Button` (an ink
-  pill, or an outlined one) and `Status`.
+  `Page` (the label, headline, line, the one thing to do if the page has
+  one, and a plate beside them if it has one, that open a page; and `Prose`
+  for a long page with its contents), `Plate` (`Plate`, `Shot`, `fill`,
+  `KIND`: a screen of the app hung as a print on its kind's fill), `Choice`
+  (one choice among a few, a radiogroup of the app's pill buttons), `Logo`
+  (`Mark`, the S), `Phone` (a phone's screen drawn in code, so a screen in it
+  can move: rounded corners and a keyline, sized in `cqw`; `StatusBar` and
+  `AppNav` draw what goes inside it), `Screens` (a notification, and the
+  morning plan), `Section` (`SectionHead` and the numbered `Ref` to a
+  source), and in `Page.tsx` the `DayBand` (the five fills at the widths of
+  a day, under every page head). `src/components/ui/` - `Button` (an ink
+  pill, or an outlined one) and `Status` (Works now, Building now or Next,
+  with a small square: `.st`).
 - The faces are Bricolage Display (`src/fonts/bricolage-display.woff2`, one
   31 KB instance of Bricolage Grotesque cut from `app/fonts` with fontTools:
   `fonttools varLib.instancer BricolageGrotesque.ttf opsz=96 wdth=80
@@ -79,8 +85,9 @@ previews, slow phones) and React takes over the same markup.
   The film at /film imports its own Newsreader and Geist.
 - `waitlist.js` (beside `worker.js`) - the waitlist, below. The home page's
   form and the film's post to it through one module, `src/lib/waitlist-form.js`. `src/lib/waitlist.ts`, the
-  React side the earlier home page used, is imported by nothing now;
-  `waitlist-form.js` keeps its contract (an email, nothing else).
+  React side the earlier home page used, is now used only by the investor
+  note, for the live count; `waitlist-form.js` keeps its contract (an email,
+  nothing else).
 - `src/components/home/` - the guide's sections (they were the React home
   page's until 22 Nov 2026); `src/pages/` - the pages.
 - **A trap** (the React home page, 30 Oct - 1 Nov 2026): do not delay a
@@ -99,8 +106,12 @@ previews, slow phones) and React takes over the same markup.
   a shorthand that resets `text-wrap-mode` - so a `whitespace-nowrap` set on a
   parent does not reach a `p` inside it. Put it on the `p` (`[&>p]:whitespace-nowrap`).
 - `src/entries/` - one client entry per page. `boot.ts` is what every page
-  runs: hydration, the rise-in on scroll, pausing loops off-screen and
-  Lenis for the mouse wheel. `src/entry-server.tsx` and `scripts/prerender.mjs`
+  runs: hydration, and opening a `<details>` a link points into. Since 10
+  Dec 2026 nothing waits for a script to be seen (the rise-in on scroll is
+  gone) and the page scrolls as the browser scrolls it: Lenis, the mouse
+  wheel's glide, asked for an animation frame sixty times a second for as
+  long as a page was open (601 in 10 idle seconds on every page). The film
+  at /film keeps its own. `src/entry-server.tsx` and `scripts/prerender.mjs`
   - the prerender, which waits for every lazy section so each page is
   complete HTML.
 - **How it is kept smooth** is in `docs/store/website-prompt.md` (Feel): what
@@ -314,7 +325,9 @@ on the page.
   on Linux are not committed. A screen that moves or shows a notification
   (`Screens.tsx`, and the guide's evening and widgets) is drawn in code in
   the app's own type and colours instead.
-- **The plates** on the home page are crops of the app's committed goldens
+- **The plates** (today, found, ask, evening, path and privacy on the home
+  page; workday and roadmaps on For work; todo and review on the investor
+  note; privacy again on the privacy policy) are crops of the app's committed goldens
   (`app/test/shots/golden/*-pixel-{light,dark}-100.png`), cut by
   `python3 website/scripts/plates.py` into `public/assets/plates/` as WebP,
   light and dark, 27-65 KB each, loaded lazily. Run it again when the goldens
