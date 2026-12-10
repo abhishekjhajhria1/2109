@@ -1,0 +1,90 @@
+/* The investor note's own styles (src/pages/Investors.tsx), on top of the
+   plates' building blocks in index.css. Kept small: the opening's figures,
+   the map's sheet, two plates that need a narrower print, and the close on
+   the mint band. Every colour is a token; nothing here moves. */
+
+/* ---- The opening's figures: .qa pairs, the term set as a figure ---- */
+.note-head .note-figures {
+  margin-top: 8px;
+}
+.note-figures dt {
+  font-size: clamp(44px, 5vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.024em;
+  font-variant-numeric: tabular-nums;
+}
+.note-figures dd {
+  font-size: 15.5px;
+}
+
+/* A label right over a ledger (the hires) sits close to it. */
+.note .kick + .ledger {
+  margin-top: 18px;
+}
+
+/* ---- The map: a white sheet, a hairline cross, sentence-case axes ---- */
+.note-map {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  background: hsl(var(--surface));
+  border: 1px solid hsl(var(--border));
+  border-radius: 24px;
+}
+.note-map .axis {
+  position: absolute;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: hsl(var(--faint));
+}
+/* Each tool that waits, a hollow square; Saekhi a filled one. */
+.note-map .spot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1.5px solid hsl(var(--muted-foreground));
+}
+.note-map .spot.us {
+  background: hsl(var(--mint-ink));
+  border-color: hsl(var(--mint-ink));
+}
+
+/* ---- The review card is taller than the shared print allows on a phone
+   (76% of the mat would touch its top and bottom), so it hangs narrower. */
+@media (max-width: 639px) {
+  .plate.note-tall picture {
+    width: 64%;
+  }
+}
+
+/* ---- The close: the mint band, one sentence rather than the waitlist's
+   two lines ---- */
+.join .note-close {
+  max-width: 14em;
+  font-size: clamp(40px, 5.6vw, 76px);
+  line-height: 0.96;
+  letter-spacing: -0.024em;
+}
+
+/* The drawn morning (PlanScreen) is sized in pixels, so its phone needs
+   236px or more to hold the day; where the mat is narrower than that allows
+   (a phone, or two columns just past 900px) the mat grows, with room above
+   and below, rather than the phone running off it. */
+.plate.note-drawn .mat {
+  padding-block: 6%;
+}
+
+/* Three plates: the third hangs under the first, a row-gap below it, as the
+   second hangs lower on the right - not under the second's lowered foot. */
+@media (min-width: 900px) {
+  .note .wall .plate:nth-child(3) {
+    margin-top: -168px;
+  }
+}
+
+/* The opening's line sits a breath under the headline. */
+.note-head .lede {
+  margin-top: 22px;
+}
