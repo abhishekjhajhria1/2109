@@ -63,11 +63,12 @@
   padding: 24px 0 30px;
   border-top: 1px solid hsl(var(--border));
 }
-.groups h3,
-.careful-head,
-.said-head {
+.groups h3 {
   font-size: clamp(23px, 2.3vw, 30px);
   line-height: 1.04;
+}
+.careful-head {
+  font-size: clamp(28px, 3vw, 38px);
 }
 .groups h3 + p {
   margin-top: 10px;
@@ -158,12 +159,18 @@
 }
 
 /* Tonight's plan: framer-motion moves the rows (transform and opacity), so
-   the row's own CSS transition stands aside. Room for the longest evening,
-   so the sheet does not jump as it re-plans. */
+   the row's own CSS transition stands aside. The mat has room for the
+   longest evening on a wide screen, so re-planning moves nothing around it. */
 .tonight .rows {
   position: relative;
-  min-height: 384px;
-  align-content: start;
+}
+@media (min-width: 1024px) {
+  .plate.drawn .mat > .tonight {
+    width: min(82%, 420px);
+  }
+  .plate.tonight-plate .mat {
+    min-height: 47rem;
+  }
 }
 .tonight .row {
   transition: none;

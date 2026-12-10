@@ -35,8 +35,8 @@ export function Notice({
         Saekhi &middot; {time}
         {tag && <span className="ml-auto">{tag}</span>}
       </div>
-      <p className="mt-1 text-[13.5px] font-semibold leading-snug">{title}</p>
-      <p className="text-[13px] leading-snug text-muted-foreground">{body}</p>
+      <div className="mt-1 text-[13.5px] font-semibold leading-snug">{title}</div>
+      <div className="text-[13px] leading-snug text-muted-foreground">{body}</div>
       {actions && (
         <div className="mt-2 flex gap-4 text-[12px] font-semibold">
           {actions.map((a) => (
@@ -63,13 +63,13 @@ export function PlanScreen() {
   return (
     <div className="flex h-full flex-col bg-background">
       <StatusBar />
-      <p className="mt-6 text-center text-[44px] font-medium leading-none tracking-tight">7:30</p>
-      <p className="mt-1 text-center text-[11px] text-muted-foreground">Thursday 29 October</p>
+      <div className="mt-6 text-center text-[44px] font-medium leading-none tracking-tight">7:30</div>
+      <div className="mt-1 text-center text-[11px] text-muted-foreground">Thursday 29 October</div>
       <div className="mt-5 px-3">
         <Notice title="Good morning" body="The lab record is due at 5, and there's a quiz at 2." />
       </div>
       <div className="mx-3 mt-3 rounded-2xl border bg-surface p-2">
-        <p className="px-1.5 pb-1.5 pt-0.5 text-[11px] font-semibold text-muted-foreground">Today</p>
+        <div className="px-1.5 pb-1.5 pt-0.5 text-[11px] font-semibold text-muted-foreground">Today</div>
         <ol className={`grid gap-1 ${SMALL_ROWS}`}>
           {rows.map(([t, a, b, k]) => (
             <li key={t} className="row" style={fill(k)}>

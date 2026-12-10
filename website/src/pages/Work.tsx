@@ -142,16 +142,16 @@ function Week() {
                   />
                   <span className="src">
                     {s.feature}
-                    <span className="box" aria-hidden="true" />
+                    <span className="mark" aria-hidden="true">
+                      <span className="tag">{live ? "Saekhi does this" : "Not in the beta yet"}</span>
+                      <span className="box" />
+                    </span>
                   </span>
                   <span className="body" id={`slip-${s.id}`}>
                     {s.slip}
                   </span>
                   <span className="ans" id={`ans-${s.id}`}>
                     {s.answer} <St state={stateOf(s.status)} end />
-                  </span>
-                  <span className={live ? "tag" : "tag not-yet"} aria-hidden="true">
-                    {live ? "Saekhi handles this" : "Not in the beta yet"}
                   </span>
                 </label>
               </li>

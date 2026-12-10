@@ -60,10 +60,10 @@ const WEEK: [string, string][] = [
 function Kept() {
   return (
     <div className="card p-5 sm:p-6">
-      <p className="text-[13px] font-medium text-muted-foreground">Your routine</p>
-      <p className="mt-1 font-display text-[24px] leading-none">Mon to Thu, evening</p>
-      <p className="mt-6 font-display text-[52px] leading-none tabular-nums">9 of 15</p>
-      <p className="mt-1.5 text-[13px] text-muted-foreground">kept, over the last four weeks</p>
+      <div className="text-[13px] font-medium text-muted-foreground">Your routine</div>
+      <div className="mt-1 font-display text-[24px] leading-none">Mon to Thu, evening</div>
+      <div className="mt-6 font-display text-[52px] leading-none tabular-nums">9 of 15</div>
+      <div className="mt-1.5 text-[13px] text-muted-foreground">kept, over the last four weeks</div>
       <ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1">
         {WEEK.map(([d, k]) => (
           <li key={d} className={`text-[13px] tabular-nums ${k.startsWith("0/") ? "text-faint" : "text-muted-foreground"}`}>

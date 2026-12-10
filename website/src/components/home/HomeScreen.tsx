@@ -86,8 +86,8 @@ function Home() {
           <i key={n} style={{ ["--f" as string]: f ? `var(--${f})` : "var(--background)", flexGrow: w }} />
         ))}
       </div>
-      <p className="text-center text-[40px] font-medium leading-none tabular-nums">18:05</p>
-      <p className="mt-1 text-center text-[10px] font-medium text-muted-foreground">Wednesday 2 September</p>
+      <div className="text-center text-[40px] font-medium leading-none tabular-nums">18:05</div>
+      <div className="mt-1 text-center text-[10px] font-medium text-muted-foreground">Wednesday 2 September</div>
 
       {/* Today */}
       <div className="mt-4 rounded-[20px] border bg-surface p-3">
@@ -97,8 +97,8 @@ function Home() {
           </span>
           Today
         </div>
-        <p className="mt-1.5 font-display text-[15px] leading-[1.1]">You keep missing Factors and multiples.</p>
-        <p className="mt-1 text-[10px] text-muted-foreground">10 cards &middot; 5 min</p>
+        <div className="mt-1.5 font-display text-[15px] leading-[1.1]">You keep missing Factors and multiples.</div>
+        <div className="mt-1 text-[10px] text-muted-foreground">10 cards &middot; 5 min</div>
         <div className="mt-2 flex gap-1.5">
           <Key icon={Mic} label="Say" />
           <Key icon={AudioLines} label="Room" />
@@ -108,17 +108,17 @@ function Home() {
 
       {/* Your days: the calendar widget */}
       <div className="mt-2.5 rounded-[20px] border bg-surface px-3 py-2.5 text-[10px] leading-[1.5]">
-        <p className="font-semibold">Wednesday 2 September</p>
+        <div className="font-semibold">Wednesday 2 September</div>
         {DAYS.map((r) => (
-          <p key={r.title}>
+          <div key={r.title}>
             <span className="text-muted-foreground">{r.time}</span>&ensp;<span className={r.bold ? "font-semibold" : undefined}>{r.title}</span>
-          </p>
+          </div>
         ))}
-        <p className="mt-1 text-[9px] font-semibold text-muted-foreground">Coming up</p>
+        <div className="mt-1 text-[9px] font-semibold text-muted-foreground">Coming up</div>
         {AHEAD.map(([when, title]) => (
-          <p key={title}>
+          <div key={title}>
             <span className="text-muted-foreground">{when}</span>&ensp;{title}
-          </p>
+          </div>
         ))}
       </div>
 
@@ -152,7 +152,7 @@ function Home() {
 function Tiles() {
   return (
     <div className="w-fit rounded-2xl border bg-surface p-2">
-      <p className="px-2 pb-1.5 pt-0.5 text-[10px] font-semibold text-muted-foreground">Quick Settings</p>
+      <div className="px-2 pb-1.5 pt-0.5 text-[10px] font-semibold text-muted-foreground">Quick Settings</div>
       <div className="flex gap-1.5">
         {(
           [

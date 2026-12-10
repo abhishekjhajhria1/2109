@@ -80,10 +80,17 @@
 }
 .wk .raw .src {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   font-size: 13px;
+}
+/* The tick, top right: the box, and once ticked a word beside it. */
+.wk .raw .mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .wk .raw .body {
   font-size: clamp(17px, 1.5vw, 19px);
@@ -94,11 +101,10 @@
   line-height: 1.5;
   color: hsl(var(--muted-foreground));
 }
-.wk .raw .tag {
-  margin-top: 2px;
+.wk .raw .src .tag {
+  color: hsl(var(--foreground));
 }
-/* Not in the beta yet: no tick beside the words. */
-.wk .raw .tag.not-yet::before {
+.wk .raw .src .tag::before {
   display: none;
 }
 /* The box to tick: empty, then ink with a white tick. */
@@ -194,7 +200,7 @@
 .wk-cost .ledger .src a:hover {
   text-decoration-color: hsl(var(--foreground));
 }
-.wk-note {
+.fine.wk-note {
   margin-top: 28px;
 }
 
@@ -285,6 +291,10 @@
 }
 
 /* ---- 04 Your field: the filter and the index, the plate beside them ---- */
+/* The roadmaps screen is nearly square, so it hangs larger on its mat. */
+.wk-field-plate .plate picture {
+  width: 84%;
+}
 .wk-field {
   display: grid;
   gap: 48px;
@@ -418,7 +428,7 @@
 }
 
 /* ---- The close: a longer sentence than the home page's two ---- */
-.wk-join h2 {
+.join.wk-join h2 {
   max-width: 18em;
   font-size: clamp(36px, 5.2vw, 72px);
   line-height: 1;

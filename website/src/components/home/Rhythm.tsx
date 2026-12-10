@@ -58,7 +58,7 @@ function Tonight({ d }: { d: DayInputs }) {
       </div>
       <div className="said" aria-live="polite">
         {head.map((r) => (
-          <p key={r}>{r}</p>
+          <div key={r}>{r}</div>
         ))}
       </div>
       <ol className="rows" aria-label="Tonight's plan">
@@ -92,8 +92,8 @@ function Tonight({ d }: { d: DayInputs }) {
         </AnimatePresence>
       </ol>
       <div className="rules">
-        <p>{plan.nudge}</p>
-        <p>{plan.quiet}</p>
+        <div>{plan.nudge}</div>
+        <div>{plan.quiet}</div>
       </div>
     </div>
   );
@@ -136,7 +136,7 @@ export function Rhythm() {
             </p>
           </div>
 
-          <Plate on="sky" className="drawn" drawn={<Tonight d={d} />}>
+          <Plate on="sky" className="drawn tonight-plate" drawn={<Tonight d={d} />}>
             An illustration, by the rules Saekhi's engine follows. Your own plan is worked out on your phone, from your own day. <Status end />
           </Plate>
         </div>
