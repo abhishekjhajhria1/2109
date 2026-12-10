@@ -1,0 +1,190 @@
+/* The guide's own styles (src/pages/Guide.tsx), on top of the plates'
+   building blocks in index.css. Small on purpose: a list with small squares,
+   the groups in two columns, the questions of the evening between
+   hairlines, and the drawn screens hung on a mat. Every colour is a token;
+   only transform and opacity move. */
+
+/* ---- A plain list with small squares, as .proof marks its facts ----
+   A filled mint-ink square for what works; a butter-ink outline for what is
+   being built; a rule-coloured outline for what comes next (as .st). */
+.ticks {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ticks li {
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr);
+  column-gap: 12px;
+  font-size: 15.5px;
+  line-height: 1.45;
+  color: hsl(var(--muted-foreground));
+}
+.ticks li::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin: 0.55em 0 0 1px;
+  border-radius: 1px;
+  background: hsl(var(--mint-ink));
+}
+.ticks.building li::before,
+.ticks.next li::before {
+  width: 7px;
+  height: 7px;
+  margin: 0.45em 0 0;
+  border-radius: 1.5px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px hsl(var(--butter-ink));
+}
+.ticks.next li::before {
+  box-shadow: inset 0 0 0 1.5px hsl(var(--rule));
+}
+.ticks.building li {
+  color: hsl(var(--foreground));
+}
+
+/* ---- Everything: the groups in two columns, each under a hairline ----
+   Columns rather than a grid, so a long group and a short one sit without a
+   hole beside the short one. */
+.groups {
+  margin-top: clamp(40px, 6vw, 72px);
+}
+@media (min-width: 768px) {
+  .groups {
+    columns: 2;
+    column-gap: clamp(40px, 6vw, 88px);
+  }
+}
+.groups > div {
+  break-inside: avoid;
+  padding: 24px 0 30px;
+  border-top: 1px solid hsl(var(--border));
+}
+.groups h3,
+.careful-head,
+.said-head {
+  font-size: clamp(23px, 2.3vw, 30px);
+  line-height: 1.04;
+}
+.groups h3 + p {
+  margin-top: 10px;
+  font-size: 16.5px;
+}
+/* The fold on a phone: "8 more", then "Fewer". */
+.groups summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: hsl(var(--foreground) / 0.4);
+  text-underline-offset: 4px;
+}
+.groups summary::-webkit-details-marker {
+  display: none;
+}
+.groups summary:hover {
+  text-decoration-color: hsl(var(--foreground));
+}
+.groups details .ticks {
+  margin-top: 4px;
+}
+.not-yet {
+  display: grid;
+  gap: 8px clamp(40px, 6vw, 88px);
+  margin-top: clamp(40px, 6vw, 72px);
+}
+@media (min-width: 1024px) {
+  .not-yet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+.not-yet > div {
+  padding: 24px 0 30px;
+  border-top: 1px solid hsl(var(--border));
+}
+.not-yet h3 {
+  font: 500 17px/1.3 theme("fontFamily.sans");
+  letter-spacing: 0;
+}
+
+/* ---- The evening: each question a row between hairlines ---- */
+.questions {
+  border-bottom: 1px solid hsl(var(--border));
+}
+.questions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 16px 0;
+  border-top: 1px solid hsl(var(--border));
+}
+.questions > div > span {
+  font-weight: 500;
+}
+
+/* ---- A drawn screen hung on a mat ----
+   The mat keeps its 4:5 and some room round the drawing; a drawing taller
+   than that makes the mat taller, never spills out of it. */
+.plate.drawn .mat {
+  padding-block: 8%;
+}
+.plate.drawn .mat > .card,
+.plate.drawn .mat > .today {
+  width: 88%;
+}
+@media (min-width: 640px) {
+  .plate.drawn .mat > .card,
+  .plate.drawn .mat > .today {
+    width: min(72%, 400px);
+  }
+}
+.plate.drawn .mat > .on-mat {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  width: 74%;
+  max-width: 300px;
+}
+
+/* Tonight's plan: framer-motion moves the rows (transform and opacity), so
+   the row's own CSS transition stands aside. Room for the longest evening,
+   so the sheet does not jump as it re-plans. */
+.tonight .rows {
+  position: relative;
+  min-height: 384px;
+  align-content: start;
+}
+.tonight .row {
+  transition: none;
+}
+.tonight .said {
+  min-height: 2.9em;
+  margin: 0 8px 12px;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.tonight .rules {
+  margin: 12px 8px 4px;
+  padding-top: 10px;
+  border-top: 1px solid hsl(var(--border));
+  font-size: 13px;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+
+/* ---- The home screen: the day's bands for a wallpaper ---- */
+.home-screen .dayfield {
+  z-index: -1;
+  border: 0;
+}

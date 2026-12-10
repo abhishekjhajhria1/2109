@@ -1,0 +1,431 @@
+/* For work's own rules (src/pages/Work.tsx), on top of the shared blocks in
+   index.css: the slips laid out as a week to tick, the ledger's figures set
+   larger for the cost, the groups of everything the beta does, the roadmap
+   index beside its plate, and the close's longer sentence. Every colour is a
+   token from index.css; only transform and opacity ever move. */
+
+/* ---- 01 Your week: the home page's slips, to tick ---- */
+.wk-grid {
+  display: grid;
+  gap: 48px;
+}
+@media (min-width: 1000px) {
+  .wk-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    column-gap: clamp(40px, 6vw, 88px);
+  }
+}
+.wk-tally {
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid hsl(var(--border));
+}
+@media (min-width: 1000px) {
+  .wk-tally {
+    position: sticky;
+    top: 7rem;
+  }
+}
+.wk-tally .num {
+  font: 700 clamp(72px, 8vw, 112px) / 0.9 theme("fontFamily.display");
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.wk-tally .num span {
+  font: 500 17px/1 theme("fontFamily.sans");
+  letter-spacing: 0;
+  color: hsl(var(--muted-foreground));
+}
+.wk-tally .said {
+  margin-top: 16px;
+  max-width: 24rem;
+  font-size: clamp(16px, 1.3vw, 18px);
+  line-height: 1.45;
+}
+.wk-slips {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .wk-slips {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 16px;
+  }
+}
+/* A slip to read, so larger than the home page's pile; it moves by
+   transform alone (the shared .raw also eases its colours). */
+.wk .raw {
+  position: relative;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.5s var(--ease-out);
+}
+.wk .raw:hover {
+  border-color: hsl(var(--rule));
+}
+.wk .raw.caught:hover {
+  border-color: transparent;
+}
+.wk .raw:has(input:focus-visible) {
+  outline: 2px solid hsl(var(--foreground));
+  outline-offset: 3px;
+}
+.wk .raw .src {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+.wk .raw .body {
+  font-size: clamp(17px, 1.5vw, 19px);
+  line-height: 1.3;
+}
+.wk .raw .ans {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+.wk .raw .tag {
+  margin-top: 2px;
+}
+/* Not in the beta yet: no tick beside the words. */
+.wk .raw .tag.not-yet::before {
+  display: none;
+}
+/* The box to tick: empty, then ink with a white tick. */
+.wk .box {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid hsl(var(--rule));
+  border-radius: 5px;
+}
+.wk .box::before {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 5px;
+  background: hsl(var(--foreground));
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-out);
+}
+.wk .box::after {
+  content: "";
+  position: absolute;
+  left: 4.5px;
+  top: 1.5px;
+  width: 5px;
+  height: 9px;
+  border: solid hsl(var(--on-ink));
+  border-width: 0 2px 2px 0;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.6);
+  transition: opacity 0.25s var(--ease-out), transform 0.3s var(--ease-out);
+}
+.wk .raw.caught .box::before {
+  opacity: 1;
+}
+.wk .raw.caught .box::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+/* ---- 02 The cost: the ledger, its figures set as large as a headline ---- */
+@media (min-width: 760px) {
+  .wk-cost .ledger > li {
+    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+    column-gap: clamp(24px, 4vw, 56px);
+  }
+}
+.wk-cost .ledger > li > :first-child {
+  font-size: clamp(40px, 4.6vw, 64px);
+  line-height: 0.95;
+}
+.wk-cost .ledger .label {
+  max-width: 36rem;
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.5;
+  color: hsl(var(--foreground));
+}
+.wk-cost .ledger .ans {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  max-width: 36rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: hsl(var(--foreground));
+}
+.wk-cost .ledger .ans::before,
+.wk-list li::before {
+  content: "";
+  flex: none;
+  align-self: flex-start;
+  width: 6px;
+  height: 6px;
+  margin-top: calc(0.72em - 3px);
+  border-radius: 1.5px;
+  background: hsl(var(--mint-ink));
+}
+.wk-cost .ledger .src {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: hsl(var(--muted-foreground));
+}
+.wk-cost .ledger .src a,
+.wk-note a {
+  color: hsl(var(--foreground));
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: hsl(var(--foreground) / 0.35);
+  text-underline-offset: 4px;
+}
+.wk-cost .ledger .src a:hover {
+  text-decoration-color: hsl(var(--foreground));
+}
+.wk-note {
+  margin-top: 28px;
+}
+
+/* ---- 03 All of it: each group, then what is being built and what is next ---- */
+.wk-groups {
+  margin-top: clamp(40px, 6vw, 72px);
+}
+.wk-group {
+  display: grid;
+  gap: 28px;
+  padding-block: clamp(32px, 5vw, 56px);
+  border-top: 1px solid hsl(var(--border));
+}
+@media (min-width: 1000px) {
+  .wk-group {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    column-gap: 64px;
+  }
+}
+.wk-group h3 {
+  margin-top: 14px;
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1;
+}
+.wk-group .lead {
+  margin-top: 16px;
+  max-width: 34rem;
+  color: hsl(var(--muted-foreground));
+}
+.wk-group .example {
+  margin-top: 20px;
+  max-width: 34rem;
+  padding-left: 18px;
+  border-left: 1px solid hsl(var(--rule));
+  font-size: clamp(17px, 1.4vw, 19px);
+  line-height: 1.45;
+}
+.wk-list {
+  display: grid;
+  align-content: start;
+  column-gap: 32px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+@media (min-width: 640px) {
+  .wk-group .wk-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.wk-list li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid hsl(var(--border));
+  font-size: 15.5px;
+  line-height: 1.4;
+}
+/* Being built: the butter-ink outline; next: the rule's (as .st draws them). */
+.wk-list[data-s] li::before {
+  width: 7px;
+  height: 7px;
+  margin-top: calc(0.7em - 3.5px);
+  background: transparent;
+  border: 1.5px solid hsl(var(--butter-ink));
+}
+.wk-list[data-s="next"] li::before {
+  border-color: hsl(var(--rule));
+}
+.wk-list[data-s="next"] li {
+  color: hsl(var(--muted-foreground));
+}
+.wk-later {
+  display: grid;
+  gap: 48px;
+  padding-top: clamp(32px, 5vw, 56px);
+  border-top: 1px solid hsl(var(--border));
+}
+@media (min-width: 760px) {
+  .wk-later {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 64px;
+  }
+}
+.wk-later .wk-list,
+.wk-built-next .wk-list {
+  margin-top: 20px;
+}
+
+/* ---- 04 Your field: the filter and the index, the plate beside them ---- */
+.wk-field {
+  display: grid;
+  gap: 48px;
+  grid-template-areas: "head" "plate" "list";
+}
+.wk-field-head {
+  grid-area: head;
+}
+.wk-field-plate {
+  grid-area: plate;
+}
+.wk-field-list {
+  grid-area: list;
+  min-width: 0;
+}
+@media (min-width: 1000px) {
+  .wk-field {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-areas: "head plate" "list plate";
+    grid-template-rows: auto 1fr;
+    column-gap: clamp(48px, 6vw, 96px);
+    align-items: start;
+  }
+  .wk-field-plate {
+    position: sticky;
+    top: 6.5rem;
+  }
+}
+.wk-shelves {
+  display: grid;
+  gap: 48px;
+  margin-top: 40px;
+}
+.wk-shelf .shelf-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding-top: 18px;
+  border-top: 1px solid hsl(var(--rule));
+}
+.wk-shelf h3 {
+  font-size: clamp(26px, 2.6vw, 32px);
+  line-height: 1.05;
+}
+.wk-shelf h3 .n {
+  font: 500 14px/1 theme("fontFamily.sans");
+  letter-spacing: 0;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--faint));
+}
+.wk-shelf .shelf-head p {
+  font-size: 14.5px;
+  color: hsl(var(--muted-foreground));
+}
+.wk-paths {
+  display: grid;
+  column-gap: 40px;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+@media (min-width: 768px) {
+  .wk-paths {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.wk-paths li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.wk-paths b {
+  display: block;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.wk-paths .blurb {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: hsl(var(--muted-foreground));
+}
+.wk-paths .count {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13.5px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: hsl(var(--faint));
+}
+.wk-paths .count span {
+  display: block;
+}
+.wk-more summary {
+  padding: 12px 0;
+  cursor: pointer;
+  list-style: none;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: hsl(var(--foreground) / 0.35);
+  text-underline-offset: 4px;
+}
+.wk-more summary::-webkit-details-marker {
+  display: none;
+}
+/* It opens at once: only transform and opacity move on this page. */
+.wk-more::details-content {
+  transition: none;
+}
+.wk-more .open,
+.wk-more[open] .closed {
+  display: none;
+}
+.wk-more[open] .open {
+  display: inline;
+}
+.wk-field-list > .fine {
+  margin-top: 40px;
+}
+
+/* ---- 05 How it's built: what is still being built, under the ledger ---- */
+.wk-built-next {
+  margin-top: 48px;
+  max-width: 46rem;
+}
+
+/* ---- The close: a longer sentence than the home page's two ---- */
+.wk-join h2 {
+  max-width: 18em;
+  font-size: clamp(36px, 5.2vw, 72px);
+  line-height: 1;
+  letter-spacing: -0.022em;
+}
+.wk-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
