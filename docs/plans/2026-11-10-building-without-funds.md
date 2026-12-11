@@ -104,7 +104,7 @@ open today. Use the same words for WTFund if your age fits.
 
 | Programme | For a founder with no funding | Needs |
 |---|---|---|
-| **Cloudflare for Startups** | US$10,000 in credits on the self-funded tier; valid one year | A live website (you have one) and a first-time application. AI Gateway is not covered at the moment |
+| **Cloudflare for Startups** | US$10,000 in credits on the self-funded tier; valid one year | A live website (you have one) and a first-time application. AI Gateway is not covered at the moment. **Since 1 Dec 2026, Workers AI is not covered for new applicants** (checked 11 Dec 2026), so Horizon's answers are paid in cash |
 | Google for Startups Cloud, *Start* tier | US$2,000 over a year | Founded in the past two years, a working MVP, plans to raise |
 | Microsoft for Startups | About US$1,000, rising to US$5,000 after business verification | Verification needs a business |
 | AWS Activate, *Founders* | US$1,000 | Self-funded, a working website, new to Activate |
@@ -235,8 +235,13 @@ neurons at US$0.011 per 1,000.
 What an answer then costs on the built default, Mistral Small 3.1 (US$0.351
 per million tokens in, US$0.555 out): a brief of about 800 tokens and an
 answer of about 300 is roughly **US$0.45 per 1,000 answers**. A student
-asking five things a day costs about seven US cents a month. Cloudflare for
-Startups' credits (section 4) would cover that for a long time.
+asking five things a day costs about seven US cents a month. ~~Cloudflare for
+Startups' credits (section 4) would cover that for a long time.~~ **Since 1 Dec
+2026 they do not:** "Workers AI is not covered by credits" for new applicants
+(checked 11 Dec 2026). With a fuller brief (1,500 tokens in, 400 out), an
+answer costs $0.75 per 1,000 on Mistral Small 3.1 and $0.27 on Gemma 4 26B,
+which is about ₹4 a month for a student asking five things a day on Gemma 4
+(`docs/memory/research/2026-12-11-own-server-and-more.md`).
 
 ### Tips that keep the bill small without making Horizon worse
 

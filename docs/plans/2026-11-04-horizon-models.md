@@ -1,5 +1,19 @@
 # Horizon's models: from rented to Saekhi's own
 
+> **11 Dec 2026: four facts below have changed.** See
+> `docs/memory/research/2026-12-11-own-server-and-more.md` §6.
+> (1) Gemma 4 26B on Workers AI costs about $0.27 per 1,000 answers against
+> Mistral Small 3.1's $0.75, so if it passes step 2 the self-host trigger moves
+> from about 25,000 to about 70,000 answers a day.
+> (2) Mistral Small 4 is about 119 GB at 8-bit and needs two H100s or one H200,
+> not one H100.
+> (3) Ministral 3 lists no Hindi; add Sarvam-30B (Apache-2.0, 22 Indian
+> languages) to step 2.
+> (4) RunPod's Secure L40S is $1.09 an hour; $0.79 is the Community price.
+> When a school needs data kept in India, rent from E2E Networks (L4 ₹49, L40S
+> ₹102 an hour before GST) and keep Workers AI behind it as the relay's
+> fallback.
+
 Written 4 Nov 2026, after the owner asked for Horizon on a self-hosted Mistral
 or similar, "at low costs with no compromise with performance", Grok until
 then, and a way to Saekhi's own AI (ADR-0149). Prices are from the providers'
