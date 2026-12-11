@@ -11,6 +11,13 @@ now"*. Nothing here is built.
   *"Every notification (Recommended),New screenshots read,Places,Change the
   day itself,Do something for corporate guys"*.
 - Asked when: *"We will start later just plan now"*.
+- Later the same day: *"Leave website as of now just focus on app and core
+  features we can develop"* (`dec-app-focus`).
+- Asked which core features to build first, the owner chose four, still as a
+  plan: *"Notification catch, core (Recommended),Repeating tasks,Clash
+  caught,Easy days for reviews,Just plan now we will build it later let's
+  just decide features we can add atp"* (`dec-core-four`). The first is
+  section 1's core; the other three are section 6.
 
 ## What stays the same in all five
 
@@ -40,9 +47,19 @@ These keep the work honest without slowing it down:
 
 ## The order, and why
 
+**First, what needs no drawing**, in the order the owner picked:
+
+1. section 1's core rules;
+2. repeating tasks;
+3. a clash caught;
+4. easy days for reviews.
+
+These can be built while the drawings for the rest wait for a yes.
+
 | # | What | Why here | Size |
 |---|---|---|---|
-| 1 | **Every notification** | Half of what Saekhi is for: catching what comes from every app. Feeds 2, 3 and 5 | L |
+| 1 | **Every notification** (the core's rules first, the phone side after its drawing) | Half of what Saekhi is for: catching what comes from every app. Feeds 2, 3 and 5 | L |
+| 6 | **Repeating tasks, a clash caught, easy days for reviews** | Core only and no new screen, so they never wait on a drawing | S-M each |
 | 2 | **Change the day itself** | Turns what 1 catches into a day that keeps up | M |
 | 3 | **New screenshots read** | Reuses 1's rules; adds only the reading of the picture | M |
 | 4 | **For office workers** | Most of it comes free with 1; the rest is drawn first | M |
@@ -239,15 +256,149 @@ What this adds:
 
 **Drawing first:** naming a place, and the arrival card.
 
+## 6. Three small core features (`dec-core-four`)
+
+None needs a new screen or a model.
+
+### Repeating tasks
+
+**What the reader says to Ask:** *"Pay rent on the 1st every month"*,
+*"Recharge every 28 days"*, *"Gym fees every 3 months"*, *"har mahine 5 ko
+mess fee"*.
+
+**How it works:**
+
+- `TaskSet` (`crates/core/src/op.rs`) has no repeat today. It gains `repeat:
+  Option<Repeat>`. This is a widening (absent means none), so it is a schema
+  step and an ADR.
+- The repeat kinds:
+  - daily;
+  - weekly, on named days;
+  - monthly, on day N (the 31st falls on the month's last day);
+  - every N days, counted from the due date or from when it was done.
+  - Todoist's "every!" is the second kind: a 28-day recharge counts from
+    the day it was done.
+- **The next due date is derived, not written.** It comes from the rule and
+  the last `TaskDone`, so a rebuild gives the same answer (I-2). Marking it
+  done once never ends the series; `TaskDropped` does.
+- Ask reads the words, Hinglish included. The task's row says *every month*
+  in its existing line.
+
+**Tests:**
+
+- The 31st in February.
+- "Every 28 days" from a late payment.
+- A rebuild gives identical next dates.
+- Done on two devices at once is one occurrence, not two.
+
+### A clash caught
+
+**What the reader sees, in *Needs you*:** *"Team call at 9 is over Physics -
+you have 1 miss to spare"*, or *"...you'd drop under 75%"*.
+
+**How it works:**
+
+- A core query over the busy windows `Signal::Calendar` already gives (start
+  and end, no titles) and the timetable's classes, labs and exams for the
+  week ahead.
+- An overlap becomes one *Needs you* line, worded with `life::standing`, the
+  same numbers as the line before a class (ADR-0210).
+- A class already marked Missed, or a holiday, says nothing.
+- No schema change. The line lives in an existing place.
+
+**Tests:**
+
+- An overlap of five minutes.
+- An event that ends as the class starts says nothing.
+- An exam clash names the exam.
+- No calendar grant means nothing is said.
+
+### Easy days for reviews
+
+**What changes:** reviews that fall on a day the reader keeps free (a
+`DayOff` rule, or the weekly light day of `q-wellbeing-floor`) move to the
+nearest allowed day. Reviews also spread over a small range so they do not
+pile onto one day, as Anki 24.11 does.
+
+**How it works:**
+
+- The FSRS formulas in `fsrs.rs` stay untouched, so the pinned reference
+  vectors (I-11) still pass. The shift is a step after them in the
+  scheduler.
+- The range is about 5% of the interval: none under 3 days, at most 2 days
+  for intervals under a month.
+- The day inside the range is chosen by the fewest reviews already due,
+  seeded by the card's id so replay gives the same day (the rust-core
+  skill's purity rules).
+- Read `docs/known-traps.md` on FSRS before touching it, and the
+  `learner-model` skill.
+
+**Tests:**
+
+- The reference vectors are unchanged.
+- No review lands on a day off.
+- Two rebuilds give the same dates.
+- A one-day interval is never moved.
+
+## 7. Twelve more, chosen the same day (`dec-twelve-more`)
+
+Asked in three groups (study, the day, focus and the phone), the owner chose
+every one, still as a plan:
+
+- *"Mistakes log (Recommended),Picture cards,Hints before answers,Study
+  together now"*
+- *"Steps inside a task (Recommended),Breathing room,Send my free
+  times,Answers on a schedule"*
+- *"Countdown in status bar (Recommended),Pause before an app,Brief read
+  aloud,Snap a problem"*
+
+Grouped by what each waits on, in build order inside each group.
+
+### A. Core or Android only, no new screen
+
+These can follow section 6 directly.
+
+| Feature | What it is | How | Size |
+|---|---|---|---|
+| **Breathing room** | 10-15 minutes kept free after back-to-back classes or meetings, before study is placed | A rule in the day planner (`day.rs`), beside the study rules; the length is told to Ask | S |
+| **Send my free times** | *"Send my free times this week"* gives the week's free stretches as text, shared from the share sheet | A core query over the timetable, work hours and calendar busy windows; Ask hands the text to Android's share sheet. No booking server | S |
+| **Countdown in the status bar** | Study mode and the practice clock show a live countdown chip at the top of the phone | Android 16's promoted ongoing notifications. Only something the reader started qualifies, and these two do. `Focus.kt` and `PracticeTimer.kt` already hold the notification | S |
+| **Answers on a schedule** | *"Every Friday 6 pm, tell me what's due next week"* arrives on its own | A repeating Ask question kept as an op (schema step, ADR), answered by the core when its alarm rings, through the nudge path. Built with Duet item 4 (what you hear), whose screen is drawn | M |
+
+### B. Needs a drawing first (the owner's rule)
+
+| Feature | What it is | How | Size |
+|---|---|---|---|
+| **Mistakes log** | A wrong mock question (shared, snapped or typed) gets a reason: concept, careless or time. Its concept is marked blocked and comes back in review | A new op (schema step, ADR) that touches the concept's state through the learner model (`learner-model` skill). Never a score trend. **Drawing:** the reason picker | M |
+| **Snap a problem** | A photo of a problem goes to Google Lens for the steps, and the problem is kept in the mistakes log | Android's share or intent to Lens; the photo is kept by hash (`dec-keep-originals`). Lens does the solving, so Saekhi needs no model. Built after the mistakes log | S |
+| **Steps inside a task** | *"Lab record"* split into 3-5 steps; Today shows the next one | Steps on `TaskSet` and a step-done op (schema step, ADR). Typed by the reader; a model drafting steps comes with Horizon. **Drawing:** the steps under a task | M |
+| **Pause before an app** | In Study mode, opening a named app first shows *"You planned Physics till 9. Open anyway?"* and always lets the reader through | Builds on stop the scroll (`ScrollWatch.kt`, ADR-0157, usage access). It checks only during Study mode, which the reader started, so it watches the app in front every second or two. Saekhi's pause screen needs Android's *Display over other apps*. **Drawing:** the pause screen | M |
+| **Picture cards** | Boxes drawn over a diagram (anatomy, a circuit, a DI chart); each box becomes a card | A card kind with an image hash and box rectangles (schema step, ADR); review hides one box at a time. **Drawing:** the box editor and the review face | M-L |
+| **Study together now** | Hostel friends start the same block; each sees *"Riya: studying till 9"* | On the hinge (ADR-0190, same Wi-Fi, no server); a block start and end shared with paired peers. Never a ranking (taste rule). **Drawing:** the together row | M |
+
+### C. Needs something switched on
+
+| Feature | Waits on | Size |
+|---|---|---|
+| **Brief read aloud** | The owner's yes, now given. On 22 Nov text-to-speech was still parked (`dec-speech-later`); this reopens it. Android's own text-to-speech, no download, reads the morning brief and the line before a class | S |
+| **Hints before answers** | Horizon deployed (the Cloudflare token, `q-hosts-live`) and Horizon's exam (`q-horizon-exam`). The core decides when to hint; the model only words it (`dec-core-decides-ai-words`) | M |
+
+## The whole order, on one line
+
+The core's catch rules → repeating tasks → clash → easy days → breathing
+room → free times → countdown → answers on a schedule → then whatever
+drawings have been approved:
+
+- sections 1-5;
+- mistakes log and snap a problem;
+- steps;
+- the pause;
+- picture cards;
+- study together.
+
+Read aloud whenever it fits. Hints once Horizon is live.
+
 ## Not in this plan, and why
-
-Waiting on `q-features-next`, asked the same day:
-
-- repeating tasks;
-- a mistakes log;
-- a clash caught.
-
-They need no new reading, so they can go between any two sections above.
 
 Still refused, by the store rather than by consent:
 
