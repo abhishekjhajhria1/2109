@@ -3642,3 +3642,18 @@ setState there would throw.
 **If you change it:** dispose a `Beat` inside a widget test's body, not in
 `addTearDown`: the binding checks for pending timers first.
 **See:** ADR-0200, `screens/your_day.dart` (`_minute`).
+
+### A class nudge with no course is not a broken class nudge
+**Looks like:** `plan.nudges` holds a `NudgeKind::Class` nudge whose `course`
+is `None`, ten minutes before a class, so the course lookup failed and the
+*Attended* / *Missed* buttons went missing.
+**Actually:** it is the line before a class (ADR-0210). It reuses the kind
+so the schema did not move, and its missing course is what keeps Android
+from showing the buttons (`Nudges.kt`: `kind == "class" &&
+!course.isNullOrEmpty()`): there is nothing to mark before a class. It is
+set only when `life::before_class` has something to say, so most classes
+have no such nudge. A test looking for *the* class nudge should pick it by
+`course` or by time, not take the first `Class` it finds.
+**If you change it:** give it a course and it grows two buttons that mark
+attendance for a class that has not happened.
+**See:** ADR-0210, `session.rs` (`life_nudges`), `crates/core/tests/week.rs`.

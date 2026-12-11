@@ -190,6 +190,12 @@ same list as the first eight groups, in a reader's words.
   brought in** from a timetable photo, typed text, an iCal file or link, or
   a WhatsApp group export - each weekly thing a class (attendance kept) or
   not (planned around)
+- **A line before a class** (11 Dec 2026, ADR-0210, the first idea taken
+  from Claude Duet): ten minutes before a class, only when there is a
+  reason - attendance under the line ("attend the next 4 to get back
+  over"), one miss from dropping under it, one to spare, the exam inside
+  the revision window, or today's revision for it after the class. A class
+  with nothing to say stays silent. No buttons on it. Not on a device
 - A morning brief at the reader's time (ADR-0138)
 - A short night (Health Connect sleep), a long screen day, a still day
   (steps) and a low evening each reshape the day - every signal off until

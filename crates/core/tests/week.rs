@@ -460,6 +460,163 @@ fn the_week_asks_to_hear_about_the_session_and_each_class() {
     assert!(later.nudges.iter().all(|n| n.kind != NudgeKind::Class));
 }
 
+/// Physics on Monday at 9, with `attended` of `held` classes marked over
+/// the weeks before.
+fn physics_marked(attended: u32, held: u32) -> Week {
+    let mut week = Week::new()
+        .on(at(MONDAY - 30, 9, 0), course("c1", "Physics", vec![slot(Weekday::Mon, 9, 0, 60)]));
+    for i in 0..held {
+        week = week.on(
+            at(MONDAY - 28 + i64::from(i), 10, 5),
+            OpKind::ClassMarked { course: CourseId::new("c1"), attended: i < attended },
+        );
+    }
+    week
+}
+
+/// The line set before a class, if there is one: a class nudge with no
+/// course (ADR-0210).
+fn before_class(plan: &brain_core::day::Plan) -> Option<&brain_core::day::Nudge> {
+    plan.nudges.iter().find(|n| n.kind == NudgeKind::Class && n.course.is_none())
+}
+
+// The line before a class (ADR-0210)
+
+#[test]
+fn a_class_with_nothing_to_say_gets_no_line_before_it() {
+    // 10 of 10 at a 75% rule: three to spare, no exam, no revision.
+    let week = physics_marked(10, 10);
+    let plan = week.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert!(before_class(&plan).is_none(), "{:?}", plan.nudges);
+    // The question after it is still asked.
+    let after: Vec<_> = plan.nudges.iter().filter(|n| n.kind == NudgeKind::Class).collect();
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].course, Some(CourseId::new("c1")));
+}
+
+#[test]
+fn attendance_under_the_line_is_said_ten_minutes_before_the_class() {
+    // 2 of 4 is 50%; four in a row bring it back to 75%.
+    let week = physics_marked(2, 4);
+    let plan = week.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    let line = before_class(&plan).expect("a line before the class");
+    assert_eq!(line.at, at(MONDAY, 8, 50));
+    assert_eq!(line.title, "Physics at 9:00 am");
+    assert_eq!(line.said, "Attendance 50%, under 75%: attend the next 4 to get back over.");
+    // Nothing to mark before a class, so nothing for a button to mark.
+    assert_eq!((line.course.as_ref(), line.minutes, line.task.as_ref()), (None, None, None));
+    assert!(!line.exact);
+}
+
+#[test]
+fn a_class_one_miss_from_the_line_says_so_and_one_to_spare_says_that() {
+    // 3 of 4 is 75%, right on the line.
+    let on = physics_marked(3, 4);
+    let plan = on.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(
+        before_class(&plan).expect("on the line").said,
+        "Attendance 75%: miss this one and you drop under 75%."
+    );
+    // 4 of 5 is 80%, over the line, yet 4 of 6 would be under it.
+    let over = physics_marked(4, 5);
+    let plan = over.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(
+        before_class(&plan).expect("one miss from under").said,
+        "Attendance 80%: miss this one and you drop under 75%."
+    );
+    // 7 of 8 is 87%: 7 of 9 holds, 7 of 10 does not, so one to spare.
+    let spare = physics_marked(7, 8);
+    let plan = spare.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(
+        before_class(&plan).expect("one to spare").said,
+        "Attendance 87%: you can miss 1 more class."
+    );
+    // 2 of 3 is 66%: this class alone brings it back (3 of 4 is 75%).
+    let one = physics_marked(2, 3);
+    let plan = one.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(
+        before_class(&plan).expect("one to recover").said,
+        "Attendance 66%, under 75%: this one gets you back over."
+    );
+    // 3 of 5 is 60%: one class does not bring it back, and it says how many do.
+    let under = physics_marked(3, 5);
+    let plan = under.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(
+        before_class(&plan).expect("under").said,
+        "Attendance 60%, under 75%: attend the next 3 to get back over."
+    );
+}
+
+#[test]
+fn an_exam_inside_the_revision_window_is_named_with_todays_revision() {
+    let week = physics_marked(10, 10).on(
+        at(MONDAY - 1, 20, 0),
+        OpKind::CourseExamSet { course: CourseId::new("c1"), at: Some(at(MONDAY + 5, 10, 0)) },
+    );
+    // At 8, the revision fits before the class, so it is not news by 8:50.
+    let early = week.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    let revise = early.blocks.iter().find(|b| b.kind == BlockKind::Revise).expect("revision");
+    assert_eq!(revise.starts, at(MONDAY, 8, 0));
+    assert_eq!(before_class(&early).expect("a line").said, "Exam in 5 days.");
+    // At 8:40 it no longer fits, goes after the class, and the line says when.
+    let late = week.session.day_with(now(MONDAY, 8, 40), IST, &Phone::default());
+    let revise = late.blocks.iter().find(|b| b.kind == BlockKind::Revise).expect("revision");
+    assert_eq!(revise.starts, at(MONDAY, 10, 0));
+    assert_eq!(
+        before_class(&late).expect("a line").said,
+        "Exam in 5 days. Revision at 10:00 am today."
+    );
+}
+
+#[test]
+fn an_exam_today_or_tomorrow_is_said_in_those_words() {
+    let exam_at = |at| OpKind::CourseExamSet { course: CourseId::new("c1"), at: Some(at) };
+    let today = physics_marked(10, 10).on(at(MONDAY - 1, 20, 0), exam_at(at(MONDAY, 14, 0)));
+    let plan = today.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(before_class(&plan).expect("a line").said, "Exam today.");
+    let tomorrow =
+        physics_marked(10, 10).on(at(MONDAY - 1, 20, 0), exam_at(at(MONDAY + 1, 10, 0)));
+    let plan = tomorrow.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert_eq!(before_class(&plan).expect("a line").said, "Exam tomorrow.");
+}
+
+#[test]
+fn an_exam_past_the_revision_window_is_left_for_later() {
+    // Three weeks out is past a 3-credit course's two-week window.
+    let week = physics_marked(10, 10).on(
+        at(MONDAY - 1, 20, 0),
+        OpKind::CourseExamSet { course: CourseId::new("c1"), at: Some(at(MONDAY + 21, 10, 0)) },
+    );
+    let plan = week.session.day_with(now(MONDAY, 8, 0), IST, &Phone::default());
+    assert!(before_class(&plan).is_none(), "{:?}", plan.nudges);
+}
+
+#[test]
+fn the_line_before_a_class_is_not_set_once_its_time_has_passed() {
+    let week = physics_marked(2, 4);
+    let plan = week.session.day_with(now(MONDAY, 8, 55), IST, &Phone::default());
+    assert!(before_class(&plan).is_none(), "{:?}", plan.nudges);
+    // The question after it is still to come.
+    assert!(plan.nudges.iter().any(|n| n.course == Some(CourseId::new("c1"))));
+}
+
+#[test]
+fn no_line_is_set_before_a_class_in_quiet_hours() {
+    // A class at 11:30 at night: after the default 11 pm quiet hour.
+    let mut week = Week::new().on(
+        at(MONDAY - 30, 9, 0),
+        course("c1", "Physics", vec![slot(Weekday::Mon, 23, 30, 60)]),
+    );
+    for i in 0..4 {
+        week = week.on(
+            at(MONDAY - 28 + i, 10, 5),
+            OpKind::ClassMarked { course: CourseId::new("c1"), attended: i < 2 },
+        );
+    }
+    let plan = week.session.day_with(now(MONDAY, 20, 0), IST, &Phone::default());
+    assert!(before_class(&plan).is_none(), "{:?}", plan.nudges);
+}
+
 #[test]
 fn something_done_every_week_is_planned_around_and_never_asked_about() {
     let week = Week::new()

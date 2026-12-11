@@ -1030,6 +1030,63 @@ pub fn standing(course: &Course) -> Standing {
     }
 }
 
+/// What is worth hearing just before a class of `course` that starts at
+/// `starts` (ADR-0210): its attendance when it is under the line, one miss
+/// from dropping under it, or one to spare; its exam when it falls inside the
+/// course's revision window; and the time of today's revision for it, when
+/// the plan has one (`revise_at`). `None` when there is nothing to say, which
+/// is most classes: the line is sent only when it changes what the reader
+/// does.
+///
+/// Every word is the core's (I-9), from the reader's own marks, timetable
+/// and exam date; nothing is read from the phone and nothing is written.
+pub fn before_class(
+    course: &Course,
+    starts: Timestamp,
+    revise_at: Option<Timestamp>,
+    utc_offset_minutes: i16,
+) -> Option<String> {
+    if !course.kind.is_class() {
+        return None;
+    }
+    let s = standing(course);
+    let min = s.min_attendance;
+    let mut parts: Vec<String> = Vec::new();
+    match (s.percent, s.to_recover, s.safe_misses) {
+        (Some(p), Some(1), _) => {
+            parts.push(format!("Attendance {p}%, under {min}%: this one gets you back over."));
+        }
+        (Some(p), Some(need), _) => parts.push(format!(
+            "Attendance {p}%, under {min}%: attend the next {need} to get back over."
+        )),
+        (Some(p), None, Some(0)) => {
+            parts.push(format!("Attendance {p}%: miss this one and you drop under {min}%."));
+        }
+        (Some(p), None, Some(1)) => {
+            parts.push(format!("Attendance {p}%: you can miss 1 more class."));
+        }
+        _ => {}
+    }
+    if let Some(exam) = course.exam.filter(|exam| *exam > starts) {
+        let days = local_day(exam, utc_offset_minutes) - local_day(starts, utc_offset_minutes);
+        match days {
+            0 => parts.push("Exam today.".to_owned()),
+            1 => parts.push("Exam tomorrow.".to_owned()),
+            n if n <= crate::revision::window_for(course) => {
+                parts.push(format!("Exam in {n} days."));
+            }
+            _ => {}
+        }
+    }
+    if let Some(at) = revise_at {
+        parts.push(format!(
+            "Revision at {} today.",
+            clock(local_minute_of(at, utc_offset_minutes))
+        ));
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
 /// The semester's grade point average, in tenths, from the courses whose
 /// grade points are known.
 pub fn sgpa(courses: &[Standing]) -> Option<u32> {

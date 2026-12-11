@@ -3717,6 +3717,8 @@ impl Session {
     /// What the reader's own week asks to hear (ADR-0146): today's exercise
     /// session, ten minutes before it starts, with *Done* and *Skip*; and the
     /// end of each class in the timetable, with *Attended* and *Missed*.
+    /// Since ADR-0210, also a line ten minutes before a class, when its
+    /// attendance, its exam or today's revision gives one, with no buttons.
     /// Never limited and never in quiet hours: the reader set the plan and
     /// gave the timetable.
     fn life_nudges(
@@ -3761,15 +3763,62 @@ impl Session {
                     }
                 }
                 BlockKind::Class => {
-                    let at = Timestamp::from_millis(block.ends().as_millis() + AFTER_CLASS);
-                    // Only a class is asked about: something done every
+                    // Only a class is spoken about: something done every
                     // week is planned around and never marked (ADR-0146).
-                    let course = self
+                    let Some(course) = self
                         .life()
                         .courses()
                         .find(|c| c.name == block.title && c.kind.is_class())
-                        .map(|c| c.course.clone());
-                    if let (true, Some(course)) = (at > now.instant() && at < quiet, course) {
+                    else {
+                        continue;
+                    };
+                    // Ten minutes before, a line - only when its attendance,
+                    // its exam or today's revision gives one (ADR-0210). It
+                    // carries no course, so it carries no buttons: there is
+                    // nothing to mark before a class.
+                    let before =
+                        Timestamp::from_millis(block.starts.as_millis() - BEFORE_SESSION);
+                    let revise_at = plan
+                        .blocks
+                        .iter()
+                        .find(|b| {
+                            b.kind == BlockKind::Revise
+                                && b.course.as_ref() == Some(&course.course)
+                                && b.starts >= block.ends()
+                        })
+                        .map(|b| b.starts);
+                    let said = (before > now.instant() && before < quiet)
+                        .then(|| {
+                            crate::life::before_class(
+                                course,
+                                block.starts,
+                                revise_at,
+                                utc_offset_minutes,
+                            )
+                        })
+                        .flatten();
+                    if let Some(said) = said {
+                        out.push(Nudge {
+                            kind: NudgeKind::Class,
+                            at: before,
+                            title: format!(
+                                "{} at {}",
+                                block.title,
+                                crate::life::clock(crate::life::local_minute_of(
+                                    block.starts,
+                                    utc_offset_minutes
+                                ))
+                            ),
+                            said,
+                            task: None,
+                            exact: false,
+                            later: None,
+                            course: None,
+                            minutes: None,
+                        });
+                    }
+                    let at = Timestamp::from_millis(block.ends().as_millis() + AFTER_CLASS);
+                    if at > now.instant() && at < quiet {
                         out.push(Nudge {
                             kind: NudgeKind::Class,
                             at,
@@ -3779,7 +3828,7 @@ impl Session {
                             task: None,
                             exact: false,
                             later: None,
-                            course: Some(course),
+                            course: Some(course.course.clone()),
                             minutes: None,
                         });
                     }

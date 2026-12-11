@@ -2394,7 +2394,9 @@ pub enum NudgeKind {
     /// Never limited: the reader set the plan.
     Exercise,
     /// A class just ended: were you there? From the timetable the reader
-    /// gave (ADR-0146). Never limited.
+    /// gave (ADR-0146). Never limited. Since ADR-0210 also the line ten
+    /// minutes before a class, which carries no course and so no buttons;
+    /// the kind is shared rather than new so the schema stays as it is.
     Class,
 }
 

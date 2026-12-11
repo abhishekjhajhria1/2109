@@ -234,8 +234,10 @@ pub struct Nudge {
     /// When *Later* on the notification moves it to (ADR-0124), for a task
     /// nudge; `None` for every other kind, which carries no actions.
     pub later: Option<Timestamp>,
-    /// The course, for a [`NudgeKind::Class`] nudge: *Attended* and *Missed*
-    /// on it mark this course (ADR-0146).
+    /// The course, for a [`NudgeKind::Class`] nudge after a class:
+    /// *Attended* and *Missed* on it mark this course (ADR-0146). `None` on
+    /// the line before a class (ADR-0210), which has nothing to mark, and
+    /// that absence is what keeps its buttons off.
     pub course: Option<crate::ids::CourseId>,
     /// The session's minutes, for a [`NudgeKind::Exercise`] nudge: *Done* on
     /// it logs this many (ADR-0146).
