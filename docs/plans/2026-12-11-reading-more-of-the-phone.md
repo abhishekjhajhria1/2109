@@ -18,6 +18,8 @@ now"*. Nothing here is built.
   caught,Easy days for reviews,Just plan now we will build it later let's
   just decide features we can add atp"* (`dec-core-four`). The first is
   section 1's core; the other three are section 6.
+- Then twelve more (section 7). Later, *"What else can be added make an list
+  so we assist students all in"* brought ten more (section 8).
 
 ## What stays the same in all five
 
@@ -278,6 +280,9 @@ mess fee"*.
   - every N days, counted from the due date or from when it was done.
   - Todoist's "every!" is the second kind: a 28-day recharge counts from
     the day it was done.
+- **A repeat can end**, after a count or on a date, from the first version.
+  The medicine course (section 8) needs it: *"three times a day for five
+  days"*. Adding it later would be a second schema step.
 - **The next due date is derived, not written.** It comes from the rule and
   the last `TaskDone`, so a rebuild gives the same answer (I-2). Marking it
   done once never ends the series; `TaskDropped` does.
@@ -383,6 +388,45 @@ These can follow section 6 directly.
 | **Brief read aloud** | The owner's yes, now given. On 22 Nov text-to-speech was still parked (`dec-speech-later`); this reopens it. Android's own text-to-speech, no download, reads the morning brief and the line before a class | S |
 | **Hints before answers** | Horizon deployed (the Cloudflare token, `q-hosts-live`) and Horizon's exam (`q-horizon-exam`). The core decides when to hint; the model only words it (`dec-core-decides-ai-words`) | M |
 
+## 8. Ten more for students, chosen the same day (`dec-student-ten`)
+
+The owner asked: *"What else can be added make an list so we assist students
+all in"*. From a list of twenty
+(`docs/memory/research/2026-12-11-student-life-all-in.md`), the owner chose
+ten:
+
+- *"Placement notices,Alarm from first class,Cards from your notes"*
+- *"Medicine course,Exam-day kit,Where I kept it,Mess menu"*
+- *"Applications tracker (Recommended),Split with friends,A hard week
+  noticed"*
+
+**Not chosen:**
+- spends caught from payments (Claude's first pick);
+- Saekhi in Hindi;
+- the eight that were in the list but not in the questions.
+
+They stay in the research note.
+
+### A. Core or Android only, no new screen
+
+| Feature | What it is | How | Size |
+|---|---|---|---|
+| **Placement notices, with eligibility** | A placement-cell notice gives the last date to register, and *"you're eligible: 7.4 against a 7.0 cutoff"* | **After section 1's catch.** A core rule reads the cutoff (*"CGPA 7.0 and above"*) and compares it with the grades Saekhi keeps (ADR-0145). It is offered as a task with a date | S |
+| **Medicine course** | *"Antibiotic three times a day for five days"*, said to Ask, sets reminders that stop on their own | A repeating task with an end. Section 6 gives `Repeat` an end from the start, so there is no second schema step | S |
+| **Tomorrow's alarm from the first class** | The evening before: *"Physics at 9, 20 minutes' walk: alarm at 7:50?"*, set in the phone's Clock with one tap | Android's `AlarmClock.ACTION_SET_ALARM`, under the normal `SET_ALARM` permission. The core picks the time from tomorrow's first class, the walk told to Ask once, and the sleep goal (`SleepSet`). The phone's Clock owns the alarm | S |
+| **Cards from your notes** | A note's lines written *"term - meaning"*, *"term: meaning"* or *"question? answer"* are offered as cards under the note, one tap each or all | A core rule, offered the way tasks are offered from a note's lines (ADR-0116). `CardCreated` already has a block source, so there is no schema step | S |
+| **Where I kept it** | *"Kept my passport in the blue bag"*, then *"where's my passport?"* answers with the latest place and its day | A core rule reads *kept / rakha … in / mein* into a note Ask can answer from. No new op | S |
+| **Exam-day kit** | The evening before a paper (`CourseExamSet`): admit card, ID, pens and calculator to tick, the alarm above, and *Leave by* for the centre | A checklist note the reader edits once and is reused for every paper. *Leave by* comes with section 5, Places | S |
+
+### B. Needs a drawing first
+
+| Feature | What it is | How | Size |
+|---|---|---|---|
+| **Applications tracker** | Every internship and job: the stage (applied, test, interview, offer), the next date, and what to prepare from the role's roadmap | A new op for an application and its stage (schema step, ADR). Test and interview dates come from section 1's catch. **Drawing:** the list and a row | M |
+| **Split with friends** | A dinner split four ways: who owes what, reminded once, paid in any UPI app with the amount filled in | One task per person with the `TaskSource::Owed` source (ADR-0202), which is *Waiting on*. Paying opens a `upi://pay` link, so Saekhi never handles money. A shared bill may need a group id: decide in its ADR. **Drawing:** the split sheet | M |
+| **A hard week noticed** | Short sleep three nights running in a crunch week: a light day is offered (`LightDaySet`) and the reason said once. *"I'm not okay"* on the mood tap shows Tele-MANAS, India's free mental-health line | A core rule over sleep, crunch weeks (M52) and `MoodNoted`. It never diagnoses. It is never shown to a guardian or a friend. The number is checked on the government's page before building. **Drawing:** the words and the mood tap's line | M |
+| **Mess menu** | The week's menu is photographed once; today's meals show on Today, and a skipped meal goes to the food log | Read on the phone (ML Kit). The reader confirms the grid once, and it is kept as a note the core reads. A skipped meal is `MealLogged`. **Drawing:** the confirm sheet and the meal row | S-M |
+
 ## The whole order, on one line
 
 The core's catch rules → repeating tasks → clash → easy days → breathing
@@ -395,6 +439,20 @@ drawings have been approved:
 - the pause;
 - picture cards;
 - study together.
+
+Section 8's no-screen six slot in with their foundations:
+
+- the medicine course ships with repeating tasks;
+- placement notices come after the catch;
+- the alarm, cards from notes, where I kept it and the exam-day kit fit
+  anywhere after section 6.
+
+Section 8's drawings follow section 7's, in this order:
+
+1. the applications tracker;
+2. a hard week noticed;
+3. split with friends;
+4. the mess menu.
 
 Read aloud whenever it fits. Hints once Horizon is live.
 

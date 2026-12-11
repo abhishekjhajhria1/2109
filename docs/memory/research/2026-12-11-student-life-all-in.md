@@ -3,9 +3,24 @@
 The owner asked: "What else can be added make an list so we assist students
 all in".
 
-**This is a list to choose from, not a plan.** Nothing here is decided. What
-the owner picks goes into `docs/plans/2026-12-11-reading-more-of-the-phone.md`
-as plan only, the same as the fifteen features chosen earlier that day.
+**This is a list to choose from, not a plan.** What the owner picks goes into
+`docs/plans/2026-12-11-reading-more-of-the-phone.md` as plan only, the same
+as the fifteen features chosen earlier that day.
+
+**The owner chose ten the same day** (plan section 8, `dec-student-ten`):
+
+- placement notices;
+- tomorrow's alarm;
+- cards from your notes;
+- the medicine course;
+- the exam-day kit;
+- where I kept it;
+- the mess menu;
+- the applications tracker;
+- split with friends;
+- a hard week noticed.
+
+The other ten stay here to choose from.
 
 ## How the list was made
 
