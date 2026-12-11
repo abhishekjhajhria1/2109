@@ -205,11 +205,28 @@ None of the first nine needs a model or a server.
 | 10 | **"Ask me, don't tell me"** | ChatGPT study mode, NotebookLM, Khanmigo (US only) | Hints and questions before the answer. **Needs a model** (Horizon); the core decides, the model only words | M |
 | 11 | **Snap a problem, get the steps** | Photomath, Lens | **Needs a model.** Better handed to Lens, keeping the problem in #2 | L |
 
+### Catching from every notification (corrected 11 Dec, the same day)
+
+**Ranked or summarised notifications from every app** (Apple) was first listed
+here as refused because it reaches past ADR-0182, which reads only messages and
+only during busy stretches. That was wrong:
+
+- **It is already plan step M30**, the opt-in notification catch. Its ADR,
+  ADR-0134, has not been written.
+- **The owner said the same day:** "Well we can change consent anyday so don't
+  worry about that we are in developing phase we better serve the best"
+  (`dec-consent-not-walls`).
+
+So it is a candidate, recommended first: catch dates, changes and notices from
+every app's notifications after one yes.
+
+- **It runs on the phone.** The core's rules find the dates and the words
+  "cancelled", "postponed" and "submit by". Hundreds of notifications a day
+  per student would use up Horizon's 1,000-a-day cap in minutes.
+- **A message never makes Saekhi send anything to anyone.**
+
 ### Refused
 
-- **Ranked or summarised notifications from every app** (Apple). This breaks
-  rule 4 and ADR-0182: it reads outside busy stretches and gives message words
-  to a model.
 - **Guilt mechanics**: Opal's "no way out" and Forest's dying tree. They break
   the taste rule.
 
