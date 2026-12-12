@@ -183,6 +183,9 @@ pub struct Today {
     /// When the reader works, as they said it (ADR-0192), with the words
     /// Settings shows. `None` when never asked.
     pub work_hours: Option<WorkHours>,
+    /// Something in the calendar over a class or an exam in the week ahead
+    /// (ADR-0213), soonest first. Empty without the calendar's grant.
+    pub clashes: Vec<Clash>,
 }
 
 /// The reader's work hours as they said them, and in words (ADR-0192).
@@ -279,6 +282,7 @@ pub fn today(inputs: &Inputs<'_>, now: Now, offset: i16) -> Today {
         work_hours: life
             .work_hours()
             .map(|slots| WorkHours { slots: slots.to_vec(), said: work_said(slots) }),
+        clashes: Vec::new(),
     }
 }
 
@@ -1085,6 +1089,135 @@ pub fn before_class(
         ));
     }
     (!parts.is_empty()).then(|| parts.join(" "))
+}
+
+/// How long an exam is taken to last when something is over it: three
+/// hours, the length of a university paper. The reader gives only when it
+/// begins (ADR-0201).
+const EXAM_MINUTES: i64 = 180;
+/// A busy time this long or longer is a day marked in the calendar, not an
+/// hour taken out of it, and says nothing about one class.
+const ALL_DAY_MS: i64 = 12 * 3_600_000;
+/// How near a busy time's ends must be to a class's for it to be that
+/// class, written in the calendar too.
+const SAME_MS: i64 = 10 * 60_000;
+/// How many days ahead a clash is looked for: today and the six after it.
+const CLASH_DAYS: i64 = 7;
+
+/// Something in the reader's calendar over a class, a lab or an exam
+/// (ADR-0213).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Clash {
+    /// The course.
+    pub course: CourseId,
+    /// Whether it is the course's exam rather than a class.
+    pub exam: bool,
+    /// When the class or the exam begins.
+    pub starts: Timestamp,
+    /// The busy time over it.
+    pub from: Timestamp,
+    /// See [`Clash::from`].
+    pub to: Timestamp,
+    /// The line *Needs you* says: *Tomorrow: Team call at 9:00 am is over
+    /// Physics. You have 1 miss to spare.*
+    pub said: String,
+}
+
+/// What in the calendar is over a class or an exam, from now to the end of
+/// the sixth day after today (ADR-0213). `busy` is what the reader allowed
+/// the calendar to give - start and end, and a name only with the meeting
+/// names' grant - so with no grant there is nothing here.
+///
+/// A busy time that ends as the class starts is not over it; one that is
+/// the class itself, written in the calendar too, is not either; a whole
+/// day marked in the calendar says nothing about one class; and a class on
+/// a day off is not on (ADR-0203).
+pub fn clashes(
+    life: &Life,
+    busy: &[crate::day::BusyTime],
+    now: Now,
+    offset: i16,
+) -> Vec<Clash> {
+    let today = local_day(now.instant(), offset);
+    let horizon = local_instant(today + CLASH_DAYS, 0, offset);
+    let busy: Vec<&crate::day::BusyTime> = busy
+        .iter()
+        .filter(|b| b.to.as_millis() - b.from.as_millis() < ALL_DAY_MS && b.to > now.instant())
+        .collect();
+    let over = |start: Timestamp, end: Timestamp| {
+        busy.iter().copied().find(|b| {
+            let itself = (b.from.as_millis() - start.as_millis()).abs() <= SAME_MS
+                && (b.to.as_millis() - end.as_millis()).abs() <= SAME_MS;
+            b.from < end && b.to > start && !itself
+        })
+    };
+    let mut out = Vec::new();
+    for day in today..today + CLASH_DAYS {
+        for (course, slot) in classes_on(life, day) {
+            if !course.kind.is_class() {
+                continue;
+            }
+            let (start, end) = slot_span(day, slot, offset);
+            // Gone, or already marked: nothing to decide.
+            if end <= now.instant() || course.recent_marks.iter().any(|m| *m >= start) {
+                continue;
+            }
+            if let Some(b) = over(start, end) {
+                out.push(clash(course, false, start, b, today, offset));
+            }
+        }
+    }
+    for course in life.courses().filter(|c| c.kind.is_class()) {
+        let Some(exam) = course.exam.filter(|exam| *exam < horizon) else { continue };
+        let end = Timestamp::from_millis(exam.as_millis() + EXAM_MINUTES * 60_000);
+        if end <= now.instant() {
+            continue;
+        }
+        if let Some(b) = over(exam, end) {
+            out.push(clash(course, true, exam, b, today, offset));
+        }
+    }
+    out.sort_by(|a, b| a.starts.cmp(&b.starts).then_with(|| a.course.cmp(&b.course)));
+    out
+}
+
+/// One clash, worded with the course's standing: the same numbers as the
+/// line before a class (ADR-0210).
+fn clash(
+    course: &Course,
+    exam: bool,
+    starts: Timestamp,
+    busy: &crate::day::BusyTime,
+    today: i64,
+    offset: i16,
+) -> Clash {
+    let day = local_day(starts, offset);
+    let when = match day - today {
+        0 => "Today",
+        1 => "Tomorrow",
+        _ => weekday_name(weekday_of(day)),
+    };
+    let what = busy.title.as_deref().unwrap_or("Something in your calendar");
+    let at = clock(local_minute_of(busy.from, offset));
+    let over = if exam { format!("your {} exam", course.name) } else { course.name.clone() };
+    let mut said = format!("{when}: {what} at {at} is over {over}.");
+    if !exam {
+        let s = standing(course);
+        let min = s.min_attendance;
+        let more = match (s.percent, s.to_recover, s.safe_misses) {
+            (Some(p), Some(_), _) => {
+                Some(format!("Attendance {p}%, under {min}%: you need this one."))
+            }
+            (Some(_), None, Some(0)) => Some(format!("Miss it and you drop under {min}%.")),
+            (Some(_), None, Some(1)) => Some("You have 1 miss to spare.".to_owned()),
+            (Some(_), None, Some(n)) => Some(format!("You have {n} misses to spare.")),
+            _ => None,
+        };
+        if let Some(more) = more {
+            said = format!("{said} {more}");
+        }
+    }
+    Clash { course: course.course.clone(), exam, starts, from: busy.from, to: busy.to, said }
 }
 
 /// The semester's grade point average, in tenths, from the courses whose

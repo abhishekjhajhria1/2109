@@ -48,6 +48,25 @@ struct LifeDto {
     light_day: Option<&'static str>,
     /// When the reader works (ADR-0192): `null` when never asked.
     work_hours: Option<WorkHoursDto>,
+    /// Something in the calendar over a class or an exam this week
+    /// (ADR-0213), soonest first: empty without the calendar's grant.
+    clashes: Vec<ClashDto>,
+}
+
+#[derive(Serialize)]
+struct ClashDto {
+    /// The course's id.
+    course: String,
+    /// Whether it is the course's exam rather than a class.
+    exam: bool,
+    /// When the class or the exam begins.
+    at_ms: i64,
+    /// The busy time over it.
+    from_ms: i64,
+    to_ms: i64,
+    /// The core's line: `Tomorrow: Team call at 9:00 am is over Physics.
+    /// You have 1 miss to spare.`
+    said: String,
 }
 
 #[derive(Serialize)]
@@ -260,6 +279,18 @@ fn dto(today: &Today) -> LifeDto {
                 .collect(),
             said: w.said.clone(),
         }),
+        clashes: today
+            .clashes
+            .iter()
+            .map(|c| ClashDto {
+                course: c.course.as_str().to_owned(),
+                exam: c.exam,
+                at_ms: c.starts.as_millis(),
+                from_ms: c.from.as_millis(),
+                to_ms: c.to.as_millis(),
+                said: c.said.clone(),
+            })
+            .collect(),
     }
 }
 

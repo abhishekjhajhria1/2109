@@ -3336,10 +3336,21 @@ impl Session {
     /// meeting_titles }` as well. Whatever the phone sent, this is the only
     /// place a title gets past. Never written anywhere.
     pub fn meetings(&self, phone: &Phone) -> Vec<crate::day::BusyTime> {
+        let mut busy = self.calendar_busy(phone);
+        // What the reader is weighing is their own words, not a signal read
+        // (ADR-0173): it takes no grant.
+        busy.extend(
+            phone.weighing.iter().map(|(from, to)| crate::day::BusyTime::untitled(*from, *to)),
+        );
+        busy
+    }
+
+    /// The calendar's own busy times, without what the reader is weighing:
+    /// what [`Session::meetings`] holds before that is added.
+    fn calendar_busy(&self, phone: &Phone) -> Vec<crate::day::BusyTime> {
         let shape = self.shape();
         let names = shape.may_read(crate::op::Signal::MeetingTitles);
-        let mut busy: Vec<crate::day::BusyTime> = if shape.may_read(crate::op::Signal::Calendar)
-        {
+        if shape.may_read(crate::op::Signal::Calendar) {
             phone
                 .busy
                 .iter()
@@ -3355,13 +3366,7 @@ impl Session {
                 .collect()
         } else {
             Vec::new()
-        };
-        // What the reader is weighing is their own words, not a signal read
-        // (ADR-0173): it takes no grant.
-        busy.extend(
-            phone.weighing.iter().map(|(from, to)| crate::day::BusyTime::untitled(*from, *to)),
-        );
-        busy
+        }
     }
 
     /// The nights the phone handed in, when the reader allowed sleep to be
@@ -3403,7 +3408,16 @@ impl Session {
             busy: &busy,
             workouts,
         };
-        crate::life::today(&inputs, now, utc_offset_minutes)
+        let mut today = crate::life::today(&inputs, now, utc_offset_minutes);
+        // Only the calendar itself, never what the reader is weighing: a
+        // plan they are trying out is not yet over anything (ADR-0213).
+        today.clashes = crate::life::clashes(
+            self.life(),
+            &self.calendar_busy(phone),
+            now,
+            utc_offset_minutes,
+        );
+        today
     }
 
     /// Ward, the butler (ADR-0138): its setting, the moods noted, what it sent.

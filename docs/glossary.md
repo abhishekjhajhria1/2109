@@ -1057,6 +1057,14 @@ it?*, *Move it?*, *Clear it?* - never applied and never answered. Not
 which is a message read during a busy stretch (ADR-0182). Nothing on the
 phone asks for one yet.
 
+**Clash** *(ADR-0213)*
+Something in the reader's calendar over a class, a lab or an exam in the week
+ahead, found by `life::clashes` and said with the course's standing: *Tomorrow:
+Interview at 10:30 am is over Physics. You have 1 miss to spare.* Only a real
+overlap with the calendar's own events: not the class itself written in the
+calendar, not a whole day marked, not a plan the reader is weighing. Said,
+never applied: nothing moves the event or the class.
+
 **Catching** *(ADR-0080)*
 Noticing something the reader made **elsewhere on the phone** — a screenshot, or
 whatever they last copied — and offering to keep it. Deliberately not called
