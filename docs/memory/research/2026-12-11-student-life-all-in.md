@@ -104,7 +104,7 @@ cards, study together, easy days.
 | New | What it is | How | Size |
 |---|---|---|---|
 | **Spends caught from payments** | *"₹120 paid to Canteen"* from GPay, PhonePe or a bank app is offered as a spend, one tap to keep | After the catch. SMS stays off limits: Play bars `READ_SMS` | S |
-| **Split with friends** | A dinner split four ways: who owes what, reminded once, paid in any UPI app with the amount filled in | Uses *Waiting on*. Payment goes through a `upi://pay` link, so Saekhi never handles money. **Drawn first** | M |
+| **Split with friends** | A dinner split four ways: who owes what | **Already decided on 5 Dec** as group splits (`feat-splits`), settled by the receiver's live UPI QR (NPCI bans person-to-person intent payments). *(Corrected 12 Dec: this row first proposed it as new, with a `upi://pay` link.)* | M |
 
 ## 5. Health
 
@@ -119,7 +119,7 @@ cards, study together, easy days.
 | New | What it is | How | Size |
 |---|---|---|---|
 | **Medicine course** | *"Antibiotic three times a day for five days"* sets reminders that stop on their own | A repeating task with an end. Needs repeating tasks first | S |
-| **A hard week noticed** | Short sleep for three nights in a crunch week: the plan lightens on its own and says why, once. *"I'm not okay"* on the mood tap shows Tele-MANAS, India's free mental-health line | A core rule. It never diagnoses and never tells anyone. The number is checked before building. **The words are drawn and checked first** | M |
+| **A hard week noticed** | Short sleep for three nights in a crunch week: the plan lightens on its own and says why, once | A core rule on top of the wellbeing floor already built (M53). It never names a condition and never tells anyone. *(Corrected 12 Dec: this row first added a Tele-MANAS row, which the owner refused on 2 Nov and 8 Dec - `q-wellbeing-floor`.)* | S-M |
 | **Cycle-aware light days** | Only if the reader turns it on: a light day is offered when their cycle says so. It is never shown anywhere else | Health Connect's cycle records, behind their own yes. **Ask a few women students before building** | S-M |
 
 ## 6. Placements and career
@@ -182,3 +182,62 @@ first, while waiting.
   same line.
 - **Anything ranked against friends.** Refused under the taste rules.
 - **A predicted score.** Refused in the plan.
+
+## 12 Dec: what would make the app "do everything"
+
+The owner asked: "Anything else that can be built and improved so this apps
+does everything".
+
+**The answer: breadth is nearly done; what's left is depth and proof.**
+
+- The plan now covers every part of a student's day this note names.
+- 90 decisions are waiting to be built (`node tools/memory.cjs brief`), and
+  several hold ten or more features each.
+- Nothing since 17 Oct has run on a real phone by us.
+
+What would make the app do everything is the list below, in this order.
+
+**Only the owner can unblock these, and they unblock the most:**
+
+1. **A Play developer account and the upload key** (`q-play-account`,
+   `q-upload-key`).
+   - Play Protect in India refuses the sideloaded APK.
+   - Play's internal testing installs the whole app.
+2. **The Cloudflare token** (`q-hosts-live`). It makes these live:
+   - Horizon;
+   - the connector host;
+   - the party host, so *Studying with you* works;
+   - the small model's home on R2 (`q-model-home`).
+3. **A yes on the two drawings waiting:**
+   - the + Ask chat (`q-ask-chat-look`);
+   - the three Duet screens (`q-duet-three-look`).
+
+**Built in the core but not on the screen, or half done:**
+
+4. The stop sign, *Can't miss this week*, the fixes and the day's size line.
+   The core answers them, but nothing on the phone has drawn them since M1
+   (`feat-iteration-1`).
+5. The re-plan notification when the day moves (M35). It needs the core to
+   answer with the app closed (M29).
+6. A daily ceiling on new cards: a student's queue refills as they answer
+   (`q-new-card-ceiling`).
+7. Partly built:
+   - a PDF link downloaded on a tap (M23);
+   - facts from screenshots kept earlier (M33);
+   - Google Classroom (M38, after sign-in, M43).
+8. Speech that hears Hindi and Hinglish (parked 5 Nov).
+9. Content not yet written:
+   - GMAT, GRE and CAT verbal;
+   - MBBS beyond the pre-clinical years.
+
+**Decided and queued, not started:**
+
+10. In order:
+    - smart files;
+    - group splits (the owner's *Split with friends* pick);
+    - the class and team groups;
+    - the eight widgets;
+    - the laptop app.
+
+**New:** only the ten left on the list above. Claude's advice: add nothing
+more before the phone test.
