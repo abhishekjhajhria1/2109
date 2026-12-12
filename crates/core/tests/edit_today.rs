@@ -94,6 +94,7 @@ fn due_friday(reader: Reader) -> Reader {
             minutes: None,
             concept: None,
             source: None,
+            repeat: None,
         },
     )
 }

@@ -109,6 +109,7 @@ fn task(id: &str, due: Option<Timestamp>, planned: Option<Timestamp>, minutes: u
         minutes: Some(minutes),
         concept: None,
         source: None,
+        repeat: None,
     }
 }
 

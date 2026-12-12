@@ -5982,6 +5982,25 @@ mod tests {
                     330,
                 )),
             );
+            // ADR-0211. A repeat read from words is the same rule on both.
+            let rent = "Pay rent on the 1st every month";
+            same(
+                "a repeat read from words",
+                brain_wasm::intention_read(rent, now, 330).expect("i"),
+                take(brain_intention_read(ffi, c(rent).as_ptr(), now, 330)),
+            );
+            same(
+                "the repeating task it asks for",
+                brain_wasm::intention_task_op("op-rent", now, "t-rent", rent, 330).expect("t"),
+                take(brain_intention_task_op(
+                    ffi,
+                    c("op-rent").as_ptr(),
+                    now,
+                    c("t-rent").as_ptr(),
+                    c(rent).as_ptr(),
+                    330,
+                )),
+            );
             let todo = brain_wire::block_upserted_op(
                 "op-ni",
                 now,

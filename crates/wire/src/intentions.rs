@@ -5,7 +5,7 @@
 //! already decided: its title, when it is due and when the phone should ring.
 //! It formats instants in the reader's own way and decides nothing.
 
-use super::tasks::task_set_op;
+use super::tasks::task_set_repeating;
 use super::{at, encode};
 use brain_core::ids::{BlockId, NoteId};
 use brain_core::intentions::{self, Intention, Standing};
@@ -71,7 +71,7 @@ pub fn intention_task_op(
     let now = at(at_ms);
     let intention = intentions::read(text, now.instant(), utc_offset_minutes)
         .ok_or_else(|| format!("\u{201c}{}\u{201d} says when, and not what", text.trim()))?;
-    task_set_op(
+    task_set_repeating(
         op_id,
         at_ms,
         task_id,
@@ -86,6 +86,7 @@ pub fn intention_task_op(
         "",
         -1.0,
         if intention.owed_by.is_some() { super::tasks::OWED } else { "" },
+        intention.repeat.clone(),
     )
 }
 
@@ -154,7 +155,7 @@ pub fn note_intention_task_op(
         .into_iter()
         .find(|found| found.block == block && found.line == line)
         .ok_or_else(|| format!("the note no longer says \u{201c}{line}\u{201d}"))?;
-    task_set_op(
+    task_set_repeating(
         op_id,
         at_ms,
         task_id,
@@ -169,6 +170,7 @@ pub fn note_intention_task_op(
         "",
         -1.0,
         "",
+        found.intention.repeat.clone(),
     )
 }
 
@@ -277,5 +279,28 @@ mod tests {
         assert_eq!(kind["source"]["person"], "Mom");
         assert_eq!(kind["source"]["via"], "said");
         assert!(kind["planned"].is_number(), "tonight is the time chosen: {kind}");
+    }
+
+    #[test]
+    fn rent_said_once_is_one_task_that_says_how_it_comes_round_and_moves_on_a_tick() {
+        use brain_core::session::Session;
+        let mut session = Session::new();
+        let op =
+            super::intention_task_op("op-1", NOW, "rent", "Pay rent on the 1st every month", 0)
+                .expect("built");
+        assert!(op.contains("\"repeat\""), "the op carries the rule: {op}");
+        session.record(serde_json::from_str(&op).expect("pending")).expect("recorded");
+        let tasks: Value =
+            serde_json::from_str(&crate::tasks::tasks(&session).expect("tasks")).expect("json");
+        let rent = &tasks["open"][0];
+        assert_eq!(rent["title"], "Pay rent");
+        assert_eq!(rent["repeats"], "Every month on the 1st");
+        let first = rent["due_ms"].as_i64().expect("due");
+        let tick = crate::tasks::task_done_op("op-2", NOW + 1.0, "rent", true).expect("tick");
+        session.record(serde_json::from_str(&tick).expect("pending")).expect("recorded");
+        let tasks: Value =
+            serde_json::from_str(&crate::tasks::tasks(&session).expect("tasks")).expect("json");
+        let next = tasks["open"][0]["due_ms"].as_i64().expect("still on the list");
+        assert!(next - first >= 28 * 86_400_000, "a month on, not off the list");
     }
 }

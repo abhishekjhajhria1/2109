@@ -133,6 +133,7 @@ pub mod projection;
 pub mod prose;
 pub mod quarterly;
 pub mod ready;
+pub mod repeat;
 pub mod replies;
 pub mod rest;
 pub mod revision;
@@ -178,4 +179,4 @@ pub use time::{Now, Timestamp};
 /// makes a stale client fail loudly instead of silently dropping ops it cannot
 /// parse. A widening bump carries no migration work - see
 /// [`migrate::Change::Widens`] and ADR-0014.
-pub const SCHEMA_VERSION: u32 = 42;
+pub const SCHEMA_VERSION: u32 = 43;

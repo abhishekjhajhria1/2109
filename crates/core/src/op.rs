@@ -641,13 +641,30 @@ pub enum OpKind {
         concept: Option<ConceptId>,
         /// What it came from, when it came from something (ADR-0104).
         source: Option<TaskSource>,
+        /// How it comes round again, when it does (ADR-0211): rent on the
+        /// 1st, a recharge every 28 days, medicine three times a day for
+        /// five days. Its first time is `due`, or `planned` when it has no
+        /// due. **Absent keeps what the task had**: surfaces older than
+        /// schema 43 write `TaskSet` without it, and an edit there must not
+        /// quietly turn a series into one task. A series is ended by its own
+        /// `ends`, or by `TaskDropped`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        repeat: Option<Repeat>,
     },
-    /// A task was done, or turned out not to be.
+    /// A task was done, or turned out not to be. On a repeating task, one
+    /// time of it was done, and the next comes round (ADR-0211).
     TaskDone {
         /// Which task.
         task: TaskId,
         /// Done, or not done after all.
         done: bool,
+        /// Which time of a repeating task this was for: the due (or planned)
+        /// time the surface showed. Two devices ticking the same time are one
+        /// tick, not two, because the second names a time that has already
+        /// moved on. Absent from surfaces older than schema 43, and then the
+        /// tick is for whichever time is current (ADR-0211).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        occurrence: Option<Timestamp>,
     },
     /// A task was taken off the list. A retraction: its history stays.
     TaskDropped {
@@ -1620,6 +1637,79 @@ pub enum TaskSource {
         /// The name as the reader typed or said it. Nothing about them is
         /// read from anywhere else.
         person: String,
+    },
+}
+
+/// How a task comes round again (ADR-0211).
+///
+/// The rule, not the dates: each time is derived from the task's first time,
+/// the rule and the ticks so far, so a rebuild gives the same dates (I-2).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub struct Repeat {
+    /// The rhythm.
+    pub every: Every,
+    /// Whether the next time counts from when the last was done - a 28-day
+    /// recharge, a daily habit, a dose of medicine, where a missed time is
+    /// not owed twice - rather than from when it was due, as rent is: each
+    /// month of it is owed, so a late tick moves on by one month only.
+    #[serde(default)]
+    pub from_done: bool,
+    /// When the series stops, if it does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ends: Option<Ends>,
+    /// The reader's offset from UTC when it was set, in minutes. The local
+    /// calendar its days are counted in - the 1st, a Monday, 8 in the
+    /// morning - is fixed by the op, so every replay reads the same days.
+    pub utc_offset_minutes: i16,
+}
+
+/// The rhythm of a repeat (ADR-0211).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "kind")]
+pub enum Every {
+    /// Every day, at these minutes after local midnight - several for
+    /// medicine. Empty: at the time of day it was first due.
+    Day {
+        /// Minutes after local midnight, in any order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        at: Vec<u16>,
+    },
+    /// On these weekdays, one bit each: Monday 1, Tuesday 2, ... Sunday 64.
+    /// None set: the weekday it was first due.
+    Week {
+        /// The weekdays, as bits.
+        days: u8,
+    },
+    /// On one day of the month, every `months` months - 12 is yearly, for a
+    /// birthday. A day the month lacks (the 31st in April) falls on its
+    /// last day.
+    Month {
+        /// The day of the month, 1 to 31. 0: the day it was first due.
+        day: u8,
+        /// How many months apart, 1 to 12. 0 is read as 1.
+        #[serde(default)]
+        months: u8,
+    },
+    /// Every this many days.
+    Days {
+        /// Days apart, at least 1.
+        n: u16,
+    },
+}
+
+/// When a repeat stops (ADR-0211).
+#[derive(Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "kind")]
+pub enum Ends {
+    /// After it has been done this many times.
+    After {
+        /// How many times in all.
+        times: u16,
+    },
+    /// No time after this instant: *for five days*, *until 20 December*.
+    On {
+        /// The last instant a time may fall on.
+        at: Timestamp,
     },
 }
 

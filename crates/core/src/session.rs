@@ -1891,6 +1891,7 @@ impl Session {
             minutes: task.minutes,
             concept: task.concept.clone(),
             source: task.source.clone(),
+            repeat: None,
         })
     }
 
@@ -2620,6 +2621,7 @@ impl Session {
                 minutes: u16::try_from(held.minutes).ok(),
                 concept: None,
                 source: None,
+                repeat: None,
             },
         })
     }
@@ -2807,7 +2809,11 @@ impl Session {
                         said: format!("Mark {} as done?", quoted(&task.title)),
                         go: "Mark done",
                         done: "Done. It is off To do.",
-                        kind: OpKind::TaskDone { task: task.task.clone(), done: true },
+                        kind: OpKind::TaskDone {
+                            task: task.task.clone(),
+                            done: true,
+                            occurrence: None,
+                        },
                     }
                 })
             }
@@ -2845,6 +2851,7 @@ impl Session {
                         minutes: task.minutes,
                         concept: task.concept.clone(),
                         source: task.source.clone(),
+                        repeat: None,
                     },
                 })
             }
@@ -6924,6 +6931,7 @@ mod tests {
             minutes: Some(30),
             concept: None,
             source: None,
+            repeat: None,
         };
         let mut session = Fixture::new().on(1, task).session;
         let at = Now::at(Timestamp::from_millis(2 * DAY + 10 * 3_600_000));

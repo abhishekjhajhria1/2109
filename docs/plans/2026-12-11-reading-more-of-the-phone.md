@@ -67,8 +67,10 @@ These can be built while the drawings for the rest wait for a yes.
 | 4 | **For office workers** | Most of it comes free with 1; the rest is drawn first | M |
 | 5 | **Places** | Play's background-location review is the heaviest; Leave by joins it | M |
 
-Each schema step goes one at a time. Schema 43 is the + Ask chat's (the 8 Dec
-plan, Phase 2), so these take 44 onwards.
+Each schema step goes one at a time. Schema 43 went to repeating tasks on 12
+Dec (ADR-0211), because the owner asked for the core first and the + Ask chat
+still waits on its drawing. The chat's history takes the next free step, and
+these take the ones after it.
 
 ## 1. Every notification (plan step M30, ADR-0134)
 

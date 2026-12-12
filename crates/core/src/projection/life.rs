@@ -598,7 +598,8 @@ impl Projection for Life {
                     entry.planned = *planned;
                 }
             }
-            OpKind::TaskDone { task, done: true } | OpKind::TaskDropped { task } => {
+            OpKind::TaskDone { task, done: true, occurrence: None }
+            | OpKind::TaskDropped { task } => {
                 self.putting.remove(task);
             }
             _ => {}

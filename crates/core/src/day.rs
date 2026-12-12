@@ -2496,6 +2496,9 @@ mod tests {
             source: None,
             done: false,
             done_at: None,
+            repeat: None,
+            times_done: 0,
+            first: None,
             made: Timestamp::from_millis(0),
         }
     }

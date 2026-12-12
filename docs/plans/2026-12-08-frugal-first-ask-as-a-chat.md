@@ -170,7 +170,8 @@ The 5 Dec targets still stand: cold start ≤ 0.7 s, a tap shows its change in �
    - Enter still writes nothing;
    - idle with the keyboard down = 0 frames;
    - goldens at 2 widths × 2 themes × 3 sizes;
-   - an old log replays unchanged at schema 43.
+   - an old log replays unchanged at the chat's schema step (43 went to
+     repeating tasks on 12 Dec, ADR-0211, so the chat takes the next free one).
 
 **Where it stands, 8 Dec 2026:** step 1 is drawn, at
 `docs/prototypes/ask-chat.html` (https://claude.ai/artifact/WL7252aY8FDTzvjFm1cmU1).
@@ -205,7 +206,7 @@ Nothing else is built until the owner answers `q-ask-chat-look`.
   hours, and a weekly day off from work is already a day with no work
   slot. What is left is a one-date day off (a holiday, leave) and the
   all-day event offered as *Day off?*. That is a schema step with its own
-  ADR, after Phase 2's schema 43. **Built 8 Dec 2026 at schema 42 instead** (ADR-0203, `feat-day-off-once`), while Phase 2 waits on the owner's drawing; the chat takes 43.
+  ADR, after Phase 2's schema 43. **Built 8 Dec 2026 at schema 42 instead** (ADR-0203, `feat-day-off-once`), while Phase 2 waits on the owner's drawing. 43 then went to repeating tasks (ADR-0211, 12 Dec); the chat takes the next free step.
 - **(e) is done.** All 139 concepts now carry an example and a hook
   (tech-roles 53, study 86), so every one of the 2,045 does. Each batch was
   checked by `tools/check-content.cjs` and read for accuracy. Writing them

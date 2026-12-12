@@ -499,6 +499,15 @@ pub const STEPS: &[Step] = &[
         reason: "DayOffSet: a day the reader is off, so its work hours, classes and study \
                  are cleared; a new variant, and no older op changes meaning (ADR-0203)",
     },
+    Step {
+        from: 42,
+        to: 43,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "TaskSet.repeat and TaskDone.occurrence: a task that comes round again, and \
+                 which time of it a tick was for; two optional fields, absent on every \
+                 older op, and absence keeps what a task had (ADR-0211)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

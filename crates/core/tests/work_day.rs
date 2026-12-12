@@ -299,5 +299,6 @@ fn task_due(id: &str, due: Timestamp) -> OpKind {
         minutes: Some(30),
         concept: None,
         source: None,
+        repeat: None,
     }
 }

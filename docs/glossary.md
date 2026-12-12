@@ -456,6 +456,22 @@ superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
 
+**Repeat** *(ADR-0211)*
+The rule on a task that comes round again: daily (with dose times or
+without), weekly on named days, monthly on a day, or every N days; owed on its
+own rhythm (rent: paid late, the next is still the 1st) or counted **from
+done** (a recharge: 28 days after the day it was done); and perhaps an
+**end**, after so many times or on a date. Written in `TaskSet.repeat`, read
+from words by `repeat::read`. Not the **Timetable**'s *Every week*: a repeat
+is a task to tick, a timetable entry is a block that is planned around.
+
+**Series** *(ADR-0211)*
+A repeating task's times, one after another. The task's `due` (or `planned`)
+is the **current time** of its series, derived from the rule and its ticks,
+never written. Ticking it moves it to the next time; an ended series is done;
+`TaskDropped` ends it. **Occurrence** is which time a tick was for, so the
+same time ticked on two devices is one tick.
+
 **To do** *(ADR-0197)*
 The reader's name for their tasks, everywhere: the sheet's title, a task's
 block source, every sentence (*Added to To do.*, *Nothing in To do.*, *Take
