@@ -2317,6 +2317,36 @@ pub unsafe extern "C" fn brain_note_intention_task_op(
     })
 }
 
+/// What one notification holds for the reader's day (ADR-0212): a date, a
+/// change or an ask, or the JSON `null`. See `brain_wire::catch::caught`.
+/// Reads only the words handed in; writes nothing.
+///
+/// # Safety
+/// `handle` must be live; the string arguments must be NUL-terminated or null.
+#[no_mangle]
+pub unsafe extern "C" fn brain_caught(
+    handle: *mut Brain,
+    app: *const c_char,
+    title: *const c_char,
+    text: *const c_char,
+    at_ms: f64,
+    utc_offset_minutes: i16,
+) -> *mut c_char {
+    let app = borrow(app).map(str::to_owned);
+    let title = borrow(title).map(str::to_owned);
+    let text = borrow(text).map(str::to_owned);
+    answering(handle, "caught", move |brain| {
+        brain_wire::catch::caught(
+            &brain.session,
+            &app.ok_or("app was null or not valid UTF-8")?,
+            &title.ok_or("title was null or not valid UTF-8")?,
+            &text.ok_or("text was null or not valid UTF-8")?,
+            at_ms,
+            utc_offset_minutes,
+        )
+    })
+}
+
 /// Builds a `BlockUpserted` op - a block written or rewritten.
 ///
 /// `parent` may be null for a block at the top level.
@@ -6001,6 +6031,26 @@ mod tests {
                     330,
                 )),
             );
+            // ADR-0212. A notification reads the same on both, matched
+            // against the same reader.
+            for (app, title, text) in [
+                ("WhatsApp", "CS group", "Riya: lab moved to Thursday 2 pm"),
+                ("Gmail", "Accounts", "Semester fee due 20 Dec"),
+                ("Messages", "AD-BANK", "123456 is your OTP"),
+            ] {
+                same(
+                    "a notification caught",
+                    wasm.caught(app, title, text, now, 330).expect("c"),
+                    take(brain_caught(
+                        ffi,
+                        c(app).as_ptr(),
+                        c(title).as_ptr(),
+                        c(text).as_ptr(),
+                        now,
+                        330,
+                    )),
+                );
+            }
             let todo = brain_wire::block_upserted_op(
                 "op-ni",
                 now,

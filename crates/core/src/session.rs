@@ -3264,6 +3264,17 @@ impl Session {
         crate::rest::hours(self.life().sleep(), self.slept(nights), utc_offset_minutes)
     }
 
+    /// What one notification holds for the reader's day (ADR-0212): a date,
+    /// a change or an ask, matched against their courses and open tasks.
+    /// A query: it reads only the words handed to it and writes nothing.
+    pub fn caught(
+        &self,
+        notification: &crate::catch::Notification<'_>,
+        utc_offset_minutes: i16,
+    ) -> Option<crate::catch::Catch> {
+        crate::catch::caught(notification, self.life(), self.tasks(), utc_offset_minutes)
+    }
+
     /// Life around the studying (ADR-0145): exercise, courses, what is in
     /// the way, the light day.
     pub fn life(&self) -> &crate::projection::Life {

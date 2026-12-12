@@ -95,6 +95,7 @@ pub mod brief;
 pub mod busy;
 pub mod butler;
 pub mod calendar;
+pub mod catch;
 pub mod connect;
 pub mod dates;
 pub mod day;

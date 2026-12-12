@@ -196,26 +196,35 @@ impl Intention {
             };
             return Some(format!("{}, from {from}", repeat::words(rule, first, 0)));
         }
-        let named = match day - today {
-            0 => "Today".to_owned(),
-            1 => "Tomorrow".to_owned(),
-            2..=6 => {
-                crate::butler::date_words(day).split(' ').next().unwrap_or_default().to_owned()
-            }
-            _ => crate::butler::date_words(day),
-        };
-        let named = if self.deadline {
-            match day - today {
-                0 | 1 => format!("By {}", named.to_lowercase()),
-                _ => format!("By {named}"),
-            }
-        } else {
-            named
-        };
-        Some(match self.minutes {
-            Some(minutes) => format!("{named}, {}", crate::life::clock(i64::from(minutes))),
-            None => named,
-        })
+        Some(when_words(day, self.minutes, self.deadline, today))
+    }
+}
+
+/// A day and perhaps a time in the words a reading says them (ADR-0191):
+/// *Today, 6:00 pm*, *Tomorrow*, *By Friday, 5:00 pm*, *Saturday 25
+/// October*. `today` is the reader's local day; a day in the coming week is
+/// its weekday alone. Ask's reading and a caught notification
+/// ([`crate::catch`]) say a time this one way.
+pub(crate) fn when_words(day: i64, minutes: Option<u32>, deadline: bool, today: i64) -> String {
+    let named = match day - today {
+        0 => "Today".to_owned(),
+        1 => "Tomorrow".to_owned(),
+        2..=6 => {
+            crate::butler::date_words(day).split(' ').next().unwrap_or_default().to_owned()
+        }
+        _ => crate::butler::date_words(day),
+    };
+    let named = if deadline {
+        match day - today {
+            0 | 1 => format!("By {}", named.to_lowercase()),
+            _ => format!("By {named}"),
+        }
+    } else {
+        named
+    };
+    match minutes {
+        Some(minutes) => format!("{named}, {}", crate::life::clock(i64::from(minutes))),
+        None => named,
     }
 }
 

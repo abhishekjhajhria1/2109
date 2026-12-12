@@ -1047,6 +1047,16 @@ wrong place.
 A UI layer consuming the Core: the browser extension, the Flutter app, the web
 view. Surfaces render and collect input. Surfaces do not decide anything.
 
+**Catch** *(ADR-0212)*
+What one notification holds for the reader's day, read by `catch::caught`: a
+**date** (a fee due, an interview), a **change** (a class cancelled, moved,
+postponed, a holiday) or an **ask** (*can you send*, *please submit*),
+matched against the reader's courses and open tasks and **offered** - *Add
+it?*, *Move it?*, *Clear it?* - never applied and never answered. Not
+*catching*, which is the clipboard offer below, and not a `busy::Caught`,
+which is a message read during a busy stretch (ADR-0182). Nothing on the
+phone asks for one yet.
+
 **Catching** *(ADR-0080)*
 Noticing something the reader made **elsewhere on the phone** — a screenshot, or
 whatever they last copied — and offering to keep it. Deliberately not called
