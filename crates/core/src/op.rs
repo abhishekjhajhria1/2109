@@ -951,6 +951,12 @@ pub enum OpKind {
         date: i64,
         /// Whether it is off. `false` takes it back.
         off: bool,
+        /// The reader's offset from UTC, in minutes, when it was said
+        /// (ADR-0214): what says when the day begins and ends, so a review
+        /// due on it can be asked the day before. `None` on a day off said
+        /// before schema 44, which leaves reviews where they fall.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        utc_offset_minutes: Option<i16>,
     },
     // ---- Practice (ADR-0153) ----
     /// A skill the reader practises - guitar, speaking, drawing, a sport -

@@ -206,7 +206,7 @@ Nothing else is built until the owner answers `q-ask-chat-look`.
   hours, and a weekly day off from work is already a day with no work
   slot. What is left is a one-date day off (a holiday, leave) and the
   all-day event offered as *Day off?*. That is a schema step with its own
-  ADR, after Phase 2's schema 43. **Built 8 Dec 2026 at schema 42 instead** (ADR-0203, `feat-day-off-once`), while Phase 2 waits on the owner's drawing. 43 then went to repeating tasks (ADR-0211, 12 Dec); the chat takes the next free step.
+  ADR, after Phase 2's schema 43. **Built 8 Dec 2026 at schema 42 instead** (ADR-0203, `feat-day-off-once`), while Phase 2 waits on the owner's drawing. 43 then went to repeating tasks (ADR-0211, 12 Dec) and 44 to easy days (ADR-0214, 12 Dec); the chat takes the next free step.
 - **(e) is done.** All 139 concepts now carry an example and a hook
   (tech-roles 53, study 86), so every one of the 2,045 does. Each batch was
   checked by `tools/check-content.cjs` and read for accuracy. Writing them

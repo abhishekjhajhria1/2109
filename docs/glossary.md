@@ -263,6 +263,13 @@ Theorem." Concepts are global and shared across all exams and all users — ther
 is exactly one "Time, Speed & Distance" in the system. Concepts are the nodes of
 the knowledge DAG.
 
+**Easy days** *(ADR-0214)*
+The step after FSRS that moves **when** a review is asked, never what the
+model knows: a **spread** of a day or two either way, by the card's own id,
+so cards learned together do not come back together; and a review that would
+fall on a **day off** asked the day before. An interval under two days is
+never moved. Not the **light day**, which only shortens study.
+
 **Edge**
 A *typed* relation between two Concepts. Types: `requires` (prerequisite),
 `part-of`, `example-of`, `contradicts`. An untyped "these are related" link is

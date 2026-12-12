@@ -508,6 +508,15 @@ pub const STEPS: &[Step] = &[
                  which time of it a tick was for; two optional fields, absent on every \
                  older op, and absence keeps what a task had (ADR-0211)",
     },
+    Step {
+        from: 43,
+        to: 44,
+        change: Change::Widens,
+        apply: nothing,
+        reason: "DayOffSet.utc_offset_minutes: the offset a day off was said in, so the \
+                 review queue knows when that day begins; one optional field, absent on \
+                 every older op, and absence moves no review (ADR-0214)",
+    },
 ];
 
 /// The whole of a widening step. Named rather than a closure so that reading

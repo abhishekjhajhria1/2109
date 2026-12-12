@@ -69,8 +69,9 @@ These can be built while the drawings for the rest wait for a yes.
 
 Each schema step goes one at a time. Schema 43 went to repeating tasks on 12
 Dec (ADR-0211), because the owner asked for the core first and the + Ask chat
-still waits on its drawing. The chat's history takes the next free step, and
-these take the ones after it.
+still waits on its drawing; 44 went the same day to the offset a day off is
+said in, for easy days (ADR-0214). The chat's history takes the next free
+step, and these take the ones after it.
 
 ## 1. Every notification (plan step M30, ADR-0134)
 

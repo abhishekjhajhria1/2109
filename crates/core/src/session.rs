@@ -2699,7 +2699,11 @@ impl Session {
                 said: format!("{named} off? No work, classes or study planned that day."),
                 go: "Take the day off",
                 done: "Done. Nothing is planned that day but what you timed yourself.",
-                kind: OpKind::DayOffSet { date: day, off: true },
+                kind: OpKind::DayOffSet {
+                    date: day,
+                    off: true,
+                    utc_offset_minutes: Some(utc_offset_minutes),
+                },
             });
         }
         // A spend (ADR-0168): "spent 120 on lunch". Read first, because it

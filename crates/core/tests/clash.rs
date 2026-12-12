@@ -260,7 +260,11 @@ fn a_class_gone_marked_on_a_day_off_or_not_a_class_says_nothing() {
     assert!(marked.said(at(MONDAY, 9, 55), over()).is_empty());
 
     // A day off: college is not on (ADR-0203).
-    let off = Week::calendar().on(OpKind::DayOffSet { date: MONDAY, off: true });
+    let off = Week::calendar().on(OpKind::DayOffSet {
+        date: MONDAY,
+        off: true,
+        utc_offset_minutes: Some(IST),
+    });
     assert!(off.said(morning(), over()).is_empty());
 
     // The gym is planned around, never marked: nothing over it is a clash.

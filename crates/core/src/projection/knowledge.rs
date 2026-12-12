@@ -59,8 +59,10 @@ pub enum Temperature {
 /// Recall probability below which a previously-learned concept is cooling.
 ///
 /// Matches the scheduler's default retention target: the moment a card becomes
-/// due is the moment its concept starts to dim, so the map and the queue never
-/// disagree.
+/// due is the moment its concept starts to dim, so the map and the queue
+/// agree. Easy days (ADR-0214) are the one exception, and a bounded one: a
+/// review spread a day or two either way, or asked the day before a day off,
+/// is due a little before or after its concept dims.
 const COOLING_BELOW: f64 = 0.9;
 
 /// Reviews needed before a concept can be called mastered.
@@ -311,6 +313,11 @@ pub struct Knowledge {
     /// and evicted oldest-last-review-first, so a reader with ten thousand
     /// cards keeps the five hundred they are actually working on.
     traces: BTreeMap<CardId, Chain>,
+    /// The days the reader took off, each with the offset from UTC it was
+    /// said in (ADR-0214): what keeps a review off them. Also folded by
+    /// `Life`, which plans the day; this one schedules, and a day off said
+    /// with no offset is not here, because nobody can say when it begins.
+    off: BTreeMap<i64, i16>,
 }
 
 /// One card's review chain, and when it was last touched.
@@ -477,6 +484,18 @@ impl Projection for Knowledge {
                 }
             }
 
+            OpKind::DayOffSet { date, off, utc_offset_minutes } => {
+                match (off, utc_offset_minutes) {
+                    (true, Some(offset)) => {
+                        self.off.insert(*date, *offset);
+                    }
+                    (true, None) => {}
+                    (false, _) => {
+                        self.off.remove(date);
+                    }
+                }
+            }
+
             // Every other op belongs to a different projection. Listing them
             // implicitly rather than with a wildcard would mean a new variant
             // compiles here silently; the wildcard is deliberate and the
@@ -607,7 +626,11 @@ impl Knowledge {
                 let (memory, last) = (card.memory?, card.last_review?);
                 let elapsed = last.days_until(now.instant());
                 let recall = self.params.retrievability(elapsed, memory.stability);
-                (recall < self.params.desired_retention).then(|| (id.clone(), recall))
+                let due = match self.easy_due(id, memory, last) {
+                    Some(at) => now.instant() >= at,
+                    None => recall < self.params.desired_retention,
+                };
+                due.then(|| (id.clone(), recall))
             })
             .collect();
 
@@ -616,6 +639,21 @@ impl Knowledge {
         // nondeterministic projection by another name.
         due.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
         due.into_iter().map(|(id, _)| id).collect()
+    }
+
+    /// When easy days (ADR-0214) move a card's review: spread a few days
+    /// either way, kept off a day off. `None` leaves it to the model, due
+    /// the moment its recall falls below the target.
+    fn easy_due(
+        &self,
+        card: &CardId,
+        memory: MemoryState,
+        last: Timestamp,
+    ) -> Option<Timestamp> {
+        let interval = self.params.interval(memory.stability);
+        let natural = last
+            .plus_days(self.params.days_until(memory.stability, self.params.desired_retention));
+        crate::easy::due_at(card, last, natural, interval, &self.off)
     }
 
     /// Cards due at `now`, worst recall first, each ready to be asked.

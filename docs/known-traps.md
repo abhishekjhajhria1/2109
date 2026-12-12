@@ -3657,3 +3657,19 @@ have no such nudge. A test looking for *the* class nudge should pick it by
 **If you change it:** give it a course and it grows two buttons that mark
 attendance for a class that has not happened.
 **See:** ADR-0210, `session.rs` (`life_nudges`), `crates/core/tests/week.rs`.
+
+### A card due while its recall is still above 90%
+**Looks like:** `Knowledge::due` returns a card whose recall is 0.92, or
+leaves out one at 0.88, so the queue and the map (`Temperature::Cooling`)
+disagree and the 0.9 check looks broken.
+**Actually:** easy days (ADR-0214). A review is spread a day either way
+(two for a long interval, 5% past a month) by the card's own id and last
+review, and one that would fall on a day off is asked from the start of
+the day before. FSRS is untouched; it scores the review with the days that
+really passed. An interval under two days is never moved, so a card still
+being learned is due exactly when its recall falls.
+**If you change it:** "fix" it back to `recall < target` and reviews pile
+onto one day again and land on the reader's holidays; make the spread
+weigh other cards' days and a card in today's queue can vanish when another
+is answered.
+**See:** ADR-0214, `crates/core/src/easy.rs`, `crates/core/tests/easy_days.rs`.

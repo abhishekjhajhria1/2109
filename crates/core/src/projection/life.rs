@@ -376,7 +376,7 @@ impl Projection for Life {
                     }
                 }
             }
-            OpKind::DayOffSet { date, off } => {
+            OpKind::DayOffSet { date, off, .. } => {
                 if *off {
                     self.days_off.insert(*date);
                 } else {
