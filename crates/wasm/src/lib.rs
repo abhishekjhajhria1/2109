@@ -568,6 +568,20 @@ impl Brain {
         )
     }
 
+    /// What one notification holds for the reader's day (ADR-0212). See
+    /// `brain_wire::catch::caught`.
+    #[wasm_bindgen(js_name = caught)]
+    pub fn caught(
+        &self,
+        app: &str,
+        title: &str,
+        text: &str,
+        at_ms: f64,
+        utc_offset_minutes: i16,
+    ) -> Result<String, String> {
+        brain_wire::catch::caught(&self.session, app, title, text, at_ms, utc_offset_minutes)
+    }
+
     /// The task for one intention found in a note (ADR-0116). See
     /// `brain_wire::intentions::note_intention_task_op`.
     #[wasm_bindgen(js_name = noteIntentionTaskOp)]

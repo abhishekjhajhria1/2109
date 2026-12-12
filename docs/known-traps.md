@@ -3642,3 +3642,34 @@ setState there would throw.
 **If you change it:** dispose a `Beat` inside a widget test's body, not in
 `addTearDown`: the binding checks for pending timers first.
 **See:** ADR-0200, `screens/your_day.dart` (`_minute`).
+
+### A class nudge with no course is not a broken class nudge
+**Looks like:** `plan.nudges` holds a `NudgeKind::Class` nudge whose `course`
+is `None`, ten minutes before a class, so the course lookup failed and the
+*Attended* / *Missed* buttons went missing.
+**Actually:** it is the line before a class (ADR-0210). It reuses the kind
+so the schema did not move, and its missing course is what keeps Android
+from showing the buttons (`Nudges.kt`: `kind == "class" &&
+!course.isNullOrEmpty()`): there is nothing to mark before a class. It is
+set only when `life::before_class` has something to say, so most classes
+have no such nudge. A test looking for *the* class nudge should pick it by
+`course` or by time, not take the first `Class` it finds.
+**If you change it:** give it a course and it grows two buttons that mark
+attendance for a class that has not happened.
+**See:** ADR-0210, `session.rs` (`life_nudges`), `crates/core/tests/week.rs`.
+
+### A card due while its recall is still above 90%
+**Looks like:** `Knowledge::due` returns a card whose recall is 0.92, or
+leaves out one at 0.88, so the queue and the map (`Temperature::Cooling`)
+disagree and the 0.9 check looks broken.
+**Actually:** easy days (ADR-0214). A review is spread a day either way
+(two for a long interval, 5% past a month) by the card's own id and last
+review, and one that would fall on a day off is asked from the start of
+the day before. FSRS is untouched; it scores the review with the days that
+really passed. An interval under two days is never moved, so a card still
+being learned is due exactly when its recall falls.
+**If you change it:** "fix" it back to `recall < target` and reviews pile
+onto one day again and land on the reader's holidays; make the spread
+weigh other cards' days and a card in today's queue can vanish when another
+is answered.
+**See:** ADR-0214, `crates/core/src/easy.rs`, `crates/core/tests/easy_days.rs`.

@@ -263,6 +263,13 @@ Theorem." Concepts are global and shared across all exams and all users — ther
 is exactly one "Time, Speed & Distance" in the system. Concepts are the nodes of
 the knowledge DAG.
 
+**Easy days** *(ADR-0214)*
+The step after FSRS that moves **when** a review is asked, never what the
+model knows: a **spread** of a day or two either way, by the card's own id,
+so cards learned together do not come back together; and a review that would
+fall on a **day off** asked the day before. An interval under two days is
+never moved. Not the **light day**, which only shortens study.
+
 **Edge**
 A *typed* relation between two Concepts. Types: `requires` (prerequisite),
 `part-of`, `example-of`, `contradicts`. An untyped "these are related" link is
@@ -455,6 +462,22 @@ line of a note it came from. Three ops: `TaskSet` (the whole task,
 superseding), `TaskDone`, `TaskDropped`. **Not a card and not a capture**: a
 card is asked, a capture is read, a task is done. Done is never counted
 anywhere (I-80). See ADR-0103.
+
+**Repeat** *(ADR-0211)*
+The rule on a task that comes round again: daily (with dose times or
+without), weekly on named days, monthly on a day, or every N days; owed on its
+own rhythm (rent: paid late, the next is still the 1st) or counted **from
+done** (a recharge: 28 days after the day it was done); and perhaps an
+**end**, after so many times or on a date. Written in `TaskSet.repeat`, read
+from words by `repeat::read`. Not the **Timetable**'s *Every week*: a repeat
+is a task to tick, a timetable entry is a block that is planned around.
+
+**Series** *(ADR-0211)*
+A repeating task's times, one after another. The task's `due` (or `planned`)
+is the **current time** of its series, derived from the rule and its ticks,
+never written. Ticking it moves it to the next time; an ended series is done;
+`TaskDropped` ends it. **Occurrence** is which time a tick was for, so the
+same time ticked on two devices is one tick.
 
 **To do** *(ADR-0197)*
 The reader's name for their tasks, everywhere: the sheet's title, a task's
@@ -1030,6 +1053,24 @@ wrong place.
 **Surface**
 A UI layer consuming the Core: the browser extension, the Flutter app, the web
 view. Surfaces render and collect input. Surfaces do not decide anything.
+
+**Catch** *(ADR-0212)*
+What one notification holds for the reader's day, read by `catch::caught`: a
+**date** (a fee due, an interview), a **change** (a class cancelled, moved,
+postponed, a holiday) or an **ask** (*can you send*, *please submit*),
+matched against the reader's courses and open tasks and **offered** - *Add
+it?*, *Move it?*, *Clear it?* - never applied and never answered. Not
+*catching*, which is the clipboard offer below, and not a `busy::Caught`,
+which is a message read during a busy stretch (ADR-0182). Nothing on the
+phone asks for one yet.
+
+**Clash** *(ADR-0213)*
+Something in the reader's calendar over a class, a lab or an exam in the week
+ahead, found by `life::clashes` and said with the course's standing: *Tomorrow:
+Interview at 10:30 am is over Physics. You have 1 miss to spare.* Only a real
+overlap with the calendar's own events: not the class itself written in the
+calendar, not a whole day marked, not a plan the reader is weighing. Said,
+never applied: nothing moves the event or the class.
 
 **Catching** *(ADR-0080)*
 Noticing something the reader made **elsewhere on the phone** — a screenshot, or

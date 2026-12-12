@@ -29,12 +29,16 @@
 use crate::dates::{self, FILLER};
 use crate::ids::{BlockId, NoteId, TaskId};
 use crate::markdown;
+use crate::op::{Ends, Repeat};
 use crate::projection::notes::{Held, Notes, Page};
 use crate::projection::tasks::{Tasks, LONGEST_TITLE};
+use crate::repeat::{self, Lasting};
 use crate::time::{Now, Timestamp};
 
 const DAY_MS: i64 = 86_400_000;
 const MINUTE_MS: i64 = 60_000;
+/// The day's last minute, which a day said without a time is due at.
+const LAST_MINUTE: u32 = 24 * 60 - 1;
 
 /// When a day said without a time rings: nine in the morning.
 pub const MORNING_MINUTES: u32 = 9 * 60;
@@ -115,6 +119,11 @@ pub struct Intention {
     /// deck?*, and the task's source names them. A day said with it is
     /// when it is due from them, so it is read as a deadline.
     pub owed_by: Option<String>,
+    /// How it comes round again, when the words say (ADR-0211): *rent on
+    /// the 1st every month*, *roz*, *3 times a day for 5 days*. `day` and
+    /// `minutes` are then its first time, which the words name or the
+    /// rhythm gives; *until Friday* is when it ends, not a deadline.
+    pub repeat: Option<Repeat>,
     /// The reader's offset from UTC when it was read, in milliseconds.
     offset_ms: i64,
 }
@@ -176,26 +185,46 @@ impl Intention {
     pub fn when_said(&self, now: Now) -> Option<String> {
         let day = self.day?;
         let today = (now.instant().as_millis() + self.offset_ms).div_euclid(DAY_MS);
-        let named = match day - today {
-            0 => "Today".to_owned(),
-            1 => "Tomorrow".to_owned(),
-            2..=6 => {
-                crate::butler::date_words(day).split(' ').next().unwrap_or_default().to_owned()
-            }
-            _ => crate::butler::date_words(day),
-        };
-        let named = if self.deadline {
-            match day - today {
-                0 | 1 => format!("By {}", named.to_lowercase()),
-                _ => format!("By {named}"),
-            }
-        } else {
-            named
-        };
-        Some(match self.minutes {
-            Some(minutes) => format!("{named}, {}", crate::life::clock(i64::from(minutes))),
-            None => named,
-        })
+        // A repeat says its rhythm, then when it starts: *Every month on the
+        // 1st, from Friday 1 January*.
+        if let Some(rule) = &self.repeat {
+            let first = self.local(day, self.minutes.unwrap_or(LAST_MINUTE));
+            let from = match day - today {
+                0 => "today".to_owned(),
+                1 => "tomorrow".to_owned(),
+                _ => crate::butler::date_words(day),
+            };
+            return Some(format!("{}, from {from}", repeat::words(rule, first, 0)));
+        }
+        Some(when_words(day, self.minutes, self.deadline, today))
+    }
+}
+
+/// A day and perhaps a time in the words a reading says them (ADR-0191):
+/// *Today, 6:00 pm*, *Tomorrow*, *By Friday, 5:00 pm*, *Saturday 25
+/// October*. `today` is the reader's local day; a day in the coming week is
+/// its weekday alone. Ask's reading and a caught notification
+/// ([`crate::catch`]) say a time this one way.
+pub(crate) fn when_words(day: i64, minutes: Option<u32>, deadline: bool, today: i64) -> String {
+    let named = match day - today {
+        0 => "Today".to_owned(),
+        1 => "Tomorrow".to_owned(),
+        2..=6 => {
+            crate::butler::date_words(day).split(' ').next().unwrap_or_default().to_owned()
+        }
+        _ => crate::butler::date_words(day),
+    };
+    let named = if deadline {
+        match day - today {
+            0 | 1 => format!("By {}", named.to_lowercase()),
+            _ => format!("By {named}"),
+        }
+    } else {
+        named
+    };
+    match minutes {
+        Some(minutes) => format!("{named}, {}", crate::life::clock(i64::from(minutes))),
+        None => named,
     }
 }
 
@@ -224,6 +253,10 @@ fn read_as(
     let body = call.as_ref().map_or(text.as_str(), |(_, rest)| rest.as_str());
     let (marked, rest) = strip_marker(body);
     let marked = marked || call.is_some();
+    // A repeat said in the words (ADR-0211), taken out first: what is left
+    // says its first time or its end, and what it is.
+    let rhythm = repeat::read(rest);
+    let rest = rhythm.as_ref().map_or(rest, |found| found.left.as_str());
     let local = written.as_millis() + offset_ms;
     let today = local.div_euclid(DAY_MS);
     let now_minutes = u32::try_from(local.rem_euclid(DAY_MS) / MINUTE_MS).unwrap_or(0);
@@ -256,6 +289,32 @@ fn read_as(
         said = Some(hour_said.clone());
         removed.push(hour_said);
     }
+    // *Daily until Friday*: with a repeat, a day said with *until* or *till*
+    // is when it ends, not a deadline and not its first time.
+    let mut until = None;
+    if rhythm.is_some() {
+        if let Some(hit) = read.dates.first() {
+            let said_until = |word: &str| {
+                ["until", "till", "tak"].iter().any(|u| word.eq_ignore_ascii_case(u))
+            };
+            let opens = hit.said.split_whitespace().next().is_some_and(said_until);
+            if opens || word_before(rest, &hit.said).is_some_and(said_until) {
+                until = day.take();
+                if hit.time.is_some() {
+                    minutes = None;
+                }
+                deadline = false;
+                said = None;
+                if let Some(time) =
+                    read.times.first().filter(|time| !hit.said.contains(&time.said))
+                {
+                    minutes = Some(time.from);
+                    said = Some(time.said.clone());
+                    removed.push(time.said.clone());
+                }
+            }
+        }
+    }
     // A day said with a bare hour beside it - *tomorrow at 2* - is that hour
     // on that day (ADR-0157): the day reader takes the day and leaves the
     // hour, which used to stay in the title as "Coffee with Max at 2".
@@ -266,6 +325,45 @@ fn read_as(
             removed.push(hour_said);
         }
     }
+
+    // A repeat with no first day said starts on the next day its rhythm
+    // falls on, at the first of its times when it has times of its own.
+    let repeat = rhythm.as_ref().map(|found| {
+        let first = day.unwrap_or_else(|| {
+            repeat::first_day(
+                &found.every,
+                today,
+                i64::from(now_minutes),
+                minutes.map(i64::from),
+            )
+        });
+        day = Some(first);
+        if minutes.is_none() {
+            minutes = repeat::first_minute(&found.every, first, today, i64::from(now_minutes))
+                .and_then(|m| u32::try_from(m).ok());
+        }
+        let ends = match (until, found.lasting) {
+            (Some(last), _) => Some(Ends::On {
+                at: Timestamp::from_millis(
+                    (last + 1) * DAY_MS - MINUTE_MS - i64::from(utc_offset_minutes) * MINUTE_MS,
+                ),
+            }),
+            (None, Some(Lasting::Days(days))) => {
+                Some(Ends::On { at: repeat::last_instant(first, days, utc_offset_minutes) })
+            }
+            (None, Some(Lasting::Times(times))) => Some(Ends::After { times }),
+            (None, None) => None,
+        };
+        if said.is_none() {
+            said = Some(found.said.clone());
+        }
+        Repeat {
+            every: found.every.clone(),
+            from_done: found.from_done,
+            ends,
+            utc_offset_minutes,
+        }
+    });
 
     // A time with no day is the next one: today, or tomorrow once it has gone.
     if day.is_none() {
@@ -304,6 +402,7 @@ fn read_as(
         marked,
         reply_to,
         owed_by,
+        repeat,
         offset_ms,
     })
 }
@@ -1399,6 +1498,7 @@ mod tests {
             minutes: None,
             concept: None,
             source: from(line),
+            repeat: None,
         };
         let n = NoteId::new("n");
 
@@ -1426,5 +1526,65 @@ mod tests {
             in_notes(&notes, &Tasks::default(), later, IST, Some(&NoteId::new("n"))).len(),
             1
         );
+    }
+
+    // -- Repeats said in the words (ADR-0211) --------------------------------
+
+    #[test]
+    fn rent_on_the_1st_every_month_starts_on_the_coming_1st() {
+        let rent = said("Pay rent on the 1st every month");
+        assert_eq!(rent.title, "Pay rent");
+        let rule = rent.repeat.clone().expect("a repeat");
+        assert_eq!(rule.every, crate::op::Every::Month { day: 1, months: 1 });
+        assert_eq!(rule.ends, None);
+        assert_eq!(rent.due(), Some(at(2026, 11, 1, 23, 59)));
+        assert_eq!(
+            rent.when_said(now()).as_deref(),
+            Some("Every month on the 1st, from Sunday 1 November")
+        );
+    }
+
+    #[test]
+    fn until_friday_ends_a_repeat_and_is_not_its_deadline() {
+        let vitamin = said("remind me to take vitamin D daily until Friday");
+        assert_eq!(vitamin.title, "Take vitamin D");
+        assert!(!vitamin.deadline);
+        let rule = vitamin.repeat.clone().expect("a repeat");
+        assert_eq!(rule.every, crate::op::Every::Day { at: Vec::new() });
+        assert_eq!(rule.ends, Some(crate::op::Ends::On { at: at(2026, 10, 16, 23, 59) }));
+        assert_eq!(vitamin.due(), Some(at(2026, 10, 12, 23, 59)), "from today");
+    }
+
+    #[test]
+    fn a_course_of_medicine_takes_its_doses_and_its_days() {
+        let course = said("Antibiotic 3 times a day for 5 days");
+        assert_eq!(course.title, "Antibiotic");
+        let rule = course.repeat.clone().expect("a repeat");
+        assert_eq!(rule.every, crate::op::Every::Day { at: vec![480, 840, 1200] });
+        assert_eq!(rule.ends, Some(crate::op::Ends::On { at: at(2026, 10, 16, 23, 59) }));
+        assert_eq!(course.planned(now()), Some(at(2026, 10, 12, 14, 0)), "the next dose");
+        assert_eq!(course.due(), None, "a dose is a time to take it, not a deadline");
+    }
+
+    #[test]
+    fn every_sunday_at_6_starts_on_the_next_sunday_at_six_in_the_evening() {
+        let call = said("call Mum every Sunday at 6");
+        assert_eq!(call.title, "Call Mum");
+        assert_eq!(
+            call.repeat.as_ref().map(|r| r.every.clone()),
+            Some(crate::op::Every::Week { days: 64 })
+        );
+        assert_eq!(call.planned(now()), Some(at(2026, 10, 18, 18, 0)));
+        assert_eq!(
+            call.when_said(now()).as_deref(),
+            Some("Every Sunday at 6:00 pm, from Sunday 18 October")
+        );
+    }
+
+    #[test]
+    fn words_with_no_rhythm_in_them_are_read_as_before() {
+        for text in ["call Mum tomorrow at 6", "Submit the form by Friday", "Read chapter 5"] {
+            assert_eq!(read(text, monday_ten(), IST).and_then(|i| i.repeat), None, "{text}");
+        }
     }
 }

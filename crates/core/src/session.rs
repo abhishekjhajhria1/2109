@@ -1891,6 +1891,7 @@ impl Session {
             minutes: task.minutes,
             concept: task.concept.clone(),
             source: task.source.clone(),
+            repeat: None,
         })
     }
 
@@ -2620,6 +2621,7 @@ impl Session {
                 minutes: u16::try_from(held.minutes).ok(),
                 concept: None,
                 source: None,
+                repeat: None,
             },
         })
     }
@@ -2697,7 +2699,11 @@ impl Session {
                 said: format!("{named} off? No work, classes or study planned that day."),
                 go: "Take the day off",
                 done: "Done. Nothing is planned that day but what you timed yourself.",
-                kind: OpKind::DayOffSet { date: day, off: true },
+                kind: OpKind::DayOffSet {
+                    date: day,
+                    off: true,
+                    utc_offset_minutes: Some(utc_offset_minutes),
+                },
             });
         }
         // A spend (ADR-0168): "spent 120 on lunch". Read first, because it
@@ -2807,7 +2813,11 @@ impl Session {
                         said: format!("Mark {} as done?", quoted(&task.title)),
                         go: "Mark done",
                         done: "Done. It is off To do.",
-                        kind: OpKind::TaskDone { task: task.task.clone(), done: true },
+                        kind: OpKind::TaskDone {
+                            task: task.task.clone(),
+                            done: true,
+                            occurrence: None,
+                        },
                     }
                 })
             }
@@ -2845,6 +2855,7 @@ impl Session {
                         minutes: task.minutes,
                         concept: task.concept.clone(),
                         source: task.source.clone(),
+                        repeat: None,
                     },
                 })
             }
@@ -3257,6 +3268,17 @@ impl Session {
         crate::rest::hours(self.life().sleep(), self.slept(nights), utc_offset_minutes)
     }
 
+    /// What one notification holds for the reader's day (ADR-0212): a date,
+    /// a change or an ask, matched against their courses and open tasks.
+    /// A query: it reads only the words handed to it and writes nothing.
+    pub fn caught(
+        &self,
+        notification: &crate::catch::Notification<'_>,
+        utc_offset_minutes: i16,
+    ) -> Option<crate::catch::Catch> {
+        crate::catch::caught(notification, self.life(), self.tasks(), utc_offset_minutes)
+    }
+
     /// Life around the studying (ADR-0145): exercise, courses, what is in
     /// the way, the light day.
     pub fn life(&self) -> &crate::projection::Life {
@@ -3318,10 +3340,21 @@ impl Session {
     /// meeting_titles }` as well. Whatever the phone sent, this is the only
     /// place a title gets past. Never written anywhere.
     pub fn meetings(&self, phone: &Phone) -> Vec<crate::day::BusyTime> {
+        let mut busy = self.calendar_busy(phone);
+        // What the reader is weighing is their own words, not a signal read
+        // (ADR-0173): it takes no grant.
+        busy.extend(
+            phone.weighing.iter().map(|(from, to)| crate::day::BusyTime::untitled(*from, *to)),
+        );
+        busy
+    }
+
+    /// The calendar's own busy times, without what the reader is weighing:
+    /// what [`Session::meetings`] holds before that is added.
+    fn calendar_busy(&self, phone: &Phone) -> Vec<crate::day::BusyTime> {
         let shape = self.shape();
         let names = shape.may_read(crate::op::Signal::MeetingTitles);
-        let mut busy: Vec<crate::day::BusyTime> = if shape.may_read(crate::op::Signal::Calendar)
-        {
+        if shape.may_read(crate::op::Signal::Calendar) {
             phone
                 .busy
                 .iter()
@@ -3337,13 +3370,7 @@ impl Session {
                 .collect()
         } else {
             Vec::new()
-        };
-        // What the reader is weighing is their own words, not a signal read
-        // (ADR-0173): it takes no grant.
-        busy.extend(
-            phone.weighing.iter().map(|(from, to)| crate::day::BusyTime::untitled(*from, *to)),
-        );
-        busy
+        }
     }
 
     /// The nights the phone handed in, when the reader allowed sleep to be
@@ -3385,7 +3412,16 @@ impl Session {
             busy: &busy,
             workouts,
         };
-        crate::life::today(&inputs, now, utc_offset_minutes)
+        let mut today = crate::life::today(&inputs, now, utc_offset_minutes);
+        // Only the calendar itself, never what the reader is weighing: a
+        // plan they are trying out is not yet over anything (ADR-0213).
+        today.clashes = crate::life::clashes(
+            self.life(),
+            &self.calendar_busy(phone),
+            now,
+            utc_offset_minutes,
+        );
+        today
     }
 
     /// Ward, the butler (ADR-0138): its setting, the moods noted, what it sent.
@@ -3717,6 +3753,8 @@ impl Session {
     /// What the reader's own week asks to hear (ADR-0146): today's exercise
     /// session, ten minutes before it starts, with *Done* and *Skip*; and the
     /// end of each class in the timetable, with *Attended* and *Missed*.
+    /// Since ADR-0210, also a line ten minutes before a class, when its
+    /// attendance, its exam or today's revision gives one, with no buttons.
     /// Never limited and never in quiet hours: the reader set the plan and
     /// gave the timetable.
     fn life_nudges(
@@ -3761,15 +3799,62 @@ impl Session {
                     }
                 }
                 BlockKind::Class => {
-                    let at = Timestamp::from_millis(block.ends().as_millis() + AFTER_CLASS);
-                    // Only a class is asked about: something done every
+                    // Only a class is spoken about: something done every
                     // week is planned around and never marked (ADR-0146).
-                    let course = self
+                    let Some(course) = self
                         .life()
                         .courses()
                         .find(|c| c.name == block.title && c.kind.is_class())
-                        .map(|c| c.course.clone());
-                    if let (true, Some(course)) = (at > now.instant() && at < quiet, course) {
+                    else {
+                        continue;
+                    };
+                    // Ten minutes before, a line - only when its attendance,
+                    // its exam or today's revision gives one (ADR-0210). It
+                    // carries no course, so it carries no buttons: there is
+                    // nothing to mark before a class.
+                    let before =
+                        Timestamp::from_millis(block.starts.as_millis() - BEFORE_SESSION);
+                    let revise_at = plan
+                        .blocks
+                        .iter()
+                        .find(|b| {
+                            b.kind == BlockKind::Revise
+                                && b.course.as_ref() == Some(&course.course)
+                                && b.starts >= block.ends()
+                        })
+                        .map(|b| b.starts);
+                    let said = (before > now.instant() && before < quiet)
+                        .then(|| {
+                            crate::life::before_class(
+                                course,
+                                block.starts,
+                                revise_at,
+                                utc_offset_minutes,
+                            )
+                        })
+                        .flatten();
+                    if let Some(said) = said {
+                        out.push(Nudge {
+                            kind: NudgeKind::Class,
+                            at: before,
+                            title: format!(
+                                "{} at {}",
+                                block.title,
+                                crate::life::clock(crate::life::local_minute_of(
+                                    block.starts,
+                                    utc_offset_minutes
+                                ))
+                            ),
+                            said,
+                            task: None,
+                            exact: false,
+                            later: None,
+                            course: None,
+                            minutes: None,
+                        });
+                    }
+                    let at = Timestamp::from_millis(block.ends().as_millis() + AFTER_CLASS);
+                    if at > now.instant() && at < quiet {
                         out.push(Nudge {
                             kind: NudgeKind::Class,
                             at,
@@ -3779,7 +3864,7 @@ impl Session {
                             task: None,
                             exact: false,
                             later: None,
-                            course: Some(course),
+                            course: Some(course.course.clone()),
                             minutes: None,
                         });
                     }
@@ -6875,6 +6960,7 @@ mod tests {
             minutes: Some(30),
             concept: None,
             source: None,
+            repeat: None,
         };
         let mut session = Fixture::new().on(1, task).session;
         let at = Now::at(Timestamp::from_millis(2 * DAY + 10 * 3_600_000));

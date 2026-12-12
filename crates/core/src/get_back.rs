@@ -420,6 +420,9 @@ mod tests {
             }),
             done: false,
             done_at: None,
+            repeat: None,
+            times_done: 0,
+            first: None,
             made: Timestamp::from_millis(made),
         }
     }

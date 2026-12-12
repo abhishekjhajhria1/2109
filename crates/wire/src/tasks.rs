@@ -17,7 +17,7 @@ use brain_core::day::{Block, BlockKind, Plan};
 use brain_core::design::fill_of;
 use brain_core::ids::{ConceptId, NoteId, TaskId};
 use brain_core::keywords::{self, Hit, LONGEST_WORD, MOST_WORDS};
-use brain_core::op::{NudgeKind, OpKind, ReplyVia, TaskSource};
+use brain_core::op::{NudgeKind, OpKind, Repeat, ReplyVia, TaskSource};
 use brain_core::projection::tasks::LONGEST_TITLE;
 use brain_core::projection::Task;
 use brain_core::session::Session;
@@ -73,6 +73,33 @@ pub fn task_set_op(
     app: &str,
     wrote_ms: f64,
     via: &str,
+) -> Result<String, String> {
+    task_set_repeating(
+        op_id, at_ms, task, title, due_ms, planned_ms, minutes, concept, note, line, person,
+        app, wrote_ms, via, None,
+    )
+}
+
+/// [`task_set_op`] with a repeat (ADR-0211). Only the core's own reading of
+/// words makes one, so no surface hand-writes a rule: `intention_task_op`
+/// passes what it read. `None` keeps whatever repeat the task had.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn task_set_repeating(
+    op_id: &str,
+    at_ms: f64,
+    task: &str,
+    title: &str,
+    due_ms: f64,
+    planned_ms: f64,
+    minutes: u32,
+    concept: &str,
+    note: &str,
+    line: &str,
+    person: &str,
+    app: &str,
+    wrote_ms: f64,
+    via: &str,
+    repeat: Option<Repeat>,
 ) -> Result<String, String> {
     if task.trim().is_empty() {
         return Err("a task needs an id".to_owned());
@@ -153,6 +180,7 @@ pub fn task_set_op(
             minutes: (minutes > 0).then(|| u16::try_from(minutes).unwrap_or(u16::MAX)),
             concept: (!concept.trim().is_empty()).then(|| ConceptId::new(concept.trim())),
             source,
+            repeat,
         },
     )
 }
@@ -162,7 +190,11 @@ pub fn task_done_op(op_id: &str, at_ms: f64, task: &str, done: bool) -> Result<S
     if task.trim().is_empty() {
         return Err("a task needs an id".to_owned());
     }
-    encode_op(op_id, at_ms, OpKind::TaskDone { task: TaskId::new(task), done })
+    encode_op(
+        op_id,
+        at_ms,
+        OpKind::TaskDone { task: TaskId::new(task), done, occurrence: None },
+    )
 }
 
 /// Builds the op taking a task off the list. Its history stays.
@@ -331,6 +363,7 @@ fn task_dto(session: &Session, task: &Task) -> TaskDto {
         reply,
         done: task.done,
         made_ms: task.made.as_millis(),
+        repeats: task.repeats(),
     }
 }
 
@@ -568,6 +601,11 @@ struct TaskDto {
     done: bool,
     /// When it was first written.
     made_ms: i64,
+    /// How it comes round again (ADR-0211), said under the title: *Every
+    /// month on the 1st*, *Every weekday at 8:00 am, 4 more times*. Null
+    /// when it does not repeat. `due_ms` and `planned_ms` are its current
+    /// time; ticking it moves them to the next.
+    repeats: Option<String>,
 }
 
 /// Someone to get back to (ADR-0194): never what they wrote.

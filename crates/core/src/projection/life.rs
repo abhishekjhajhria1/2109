@@ -376,7 +376,7 @@ impl Projection for Life {
                     }
                 }
             }
-            OpKind::DayOffSet { date, off } => {
+            OpKind::DayOffSet { date, off, .. } => {
                 if *off {
                     self.days_off.insert(*date);
                 } else {
@@ -598,7 +598,8 @@ impl Projection for Life {
                     entry.planned = *planned;
                 }
             }
-            OpKind::TaskDone { task, done: true } | OpKind::TaskDropped { task } => {
+            OpKind::TaskDone { task, done: true, occurrence: None }
+            | OpKind::TaskDropped { task } => {
                 self.putting.remove(task);
             }
             _ => {}

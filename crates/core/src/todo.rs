@@ -249,6 +249,12 @@ pub fn to_do(owed: &Owed<'_>, now: Now, utc_offset_minutes: i16) -> ToDo {
             (false, 1) => "Was due yesterday".to_owned(),
             (false, d) => format!("Was due {d} days ago"),
         };
+        // A repeating task says how it comes round (ADR-0211): *Due today,
+        // every month on the 1st*.
+        let said = match task.repeats() {
+            Some(repeats) => format!("{said}, {}", lower_first(&repeats)),
+            None => said,
+        };
         items.push(ToDoItem {
             kind: ToDoKind::Task,
             title: task.title.clone(),
@@ -307,6 +313,13 @@ pub fn to_do(owed: &Owed<'_>, now: Now, utc_offset_minutes: i16) -> ToDo {
 }
 
 /// A row about one capture.
+/// Words that open a sentence, to follow a comma: *Every month* is *every
+/// month*.
+fn lower_first(words: &str) -> String {
+    let mut chars = words.chars();
+    chars.next().map_or_else(String::new, |c| c.to_lowercase().chain(chars).collect())
+}
+
 fn about(item: &Item, kind: ToDoKind, said: String, since: Timestamp) -> ToDoItem {
     ToDoItem {
         kind,
@@ -579,6 +592,9 @@ mod tests {
             source: None,
             done: false,
             done_at: None,
+            repeat: None,
+            times_done: 0,
+            first: None,
             made: Timestamp::from_millis(made),
         }
     }

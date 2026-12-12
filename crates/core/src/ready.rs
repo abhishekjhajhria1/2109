@@ -148,6 +148,7 @@ impl Offer {
                 minutes: None,
                 concept: None,
                 source: Some(TaskSource::Note { note: note.clone(), line: line.clone() }),
+                repeat: None,
             }),
             Kind::Class { course } => {
                 Some(OpKind::ClassMarked { course: course.clone(), attended: !other })
@@ -166,6 +167,7 @@ impl Offer {
                     minutes: Some(*minutes),
                     concept: None,
                     source: None,
+                    repeat: None,
                 })
             }
             Kind::Sleep { bed, wake } => Some(OpKind::SleepSet {

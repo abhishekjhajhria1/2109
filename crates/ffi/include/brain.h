@@ -278,6 +278,12 @@ char *brain_note_intention_task_op(BrainHandle *handle, const char *op_id, doubl
                                    const char *block_id, const char *line,
                                    int16_t utc_offset_minutes);
 
+/* What one notification holds for the reader's day (ADR-0212): a date, a
+ * change or an ask matched against their courses and tasks, or `null`.
+ * Reads only the words handed in; writes nothing. */
+char *brain_caught(BrainHandle *handle, const char *app, const char *title, const char *text,
+                   double at_ms, int16_t utc_offset_minutes);
+
 /* Dates still ahead in the reader's notes, soonest first, each with what a
  * calendar entry and a reminder need (ADR-0111). `note_id` NULL or empty is
  * every note on the shelf; a note's id is that note alone, archived or not.
